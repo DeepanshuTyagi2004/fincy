@@ -76,6 +76,16 @@ class OnboardingFlow {
     };
   }
 
+  /// Where [step] stands among the steps this phone shows, and how many there
+  /// are. The import is the result, not a step, so it is not counted.
+  (int, int) numbered(OnboardingStep step) {
+    final shown = [
+      for (final s in OnboardingStep.values)
+        if (s != OnboardingStep.import && _applies(s)) s,
+    ];
+    return (shown.indexOf(step) + 1, shown.length);
+  }
+
   /// Goes to the step after [from], or ends the first run.
   Future<void> advance(OnboardingStep from) async {
     final keys = _ref.read(keyStoreProvider);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/fincy_config.dart';
 import '../../app/import_controller.dart';
@@ -14,6 +15,8 @@ import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -21,6 +24,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
+import '../../widgets/silk_panel.dart';
 import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
 import '../scan/upi_app_choice.dart';
@@ -30,6 +34,7 @@ import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
+import '../../widgets/silk.dart';
 
 /// A short note under a section's rows. Announced when it changes.
 class _Note extends StatelessWidget {
@@ -101,6 +106,19 @@ class NotificationsSection extends ConsumerWidget {
           ],
         ),
         const RowGroup(rows: [_SplitUpdatesRow()]),
+        RowGroup(
+          title: l10n.notifyInstant,
+          rows: [
+            navRow(
+              context,
+              icon: Icons.chat_bubble_outline,
+              title: l10n.settingsPaymentAlerts,
+              subtitle: l10n.settingsAlertsRowSub,
+              // The section id of SettingsSections.alerts.
+              route: Routes.settingsOf('alerts'),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -295,7 +313,8 @@ class _PaymentNotificationsSectionState
   }
 }
 
-/// The last import's status and a button to run it again.
+/// Your data: a missing payment (read the messages again, Android), a
+/// statement to bring in, an export to take out, and adding by hand.
 class ImportSection extends ConsumerWidget {
   const ImportSection({super.key});
 
@@ -303,8 +322,6 @@ class ImportSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(importControllerProvider);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final running = status is ImportRunning || status is ImportRescanning;
     String progress(ImportProgress p) =>
         l10n.importProgress(p.scanned, p.parsed);
@@ -326,9 +343,11 @@ class ImportSection extends ConsumerWidget {
       ),
       ImportUnsupported() => (l10n.importSectionIos, null),
     };
+    final android = status is! ImportUnsupported;
     return ProfileFrame(
-      title: l10n.settingsImport,
-      bottom: status is ImportUnsupported
+      title: l10n.settingsYourData,
+      // Pinned, so it is on screen at any text size.
+      bottom: !android
           ? null
           : FincyButton(
               label: running ? l10n.importSectionRunning : l10n.importAgain,
@@ -338,11 +357,36 @@ class ImportSection extends ConsumerWidget {
                   : () => hardRefreshWithNote(context, ref),
             ),
       children: [
-        Text(
-          l10n.importSectionIntro,
-          style: text.bodyMedium!.copyWith(color: colors.text2),
-        ),
-        const SizedBox(height: Space.s16),
+        if (android) ...[
+          SilkPanel(
+            pigment: Pigments.plain,
+            flow: SilkFlow.ribbon,
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: Space.s48),
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: FrameTokens.posterMaxScale,
+                    child: Text(
+                      l10n.importCardTitle,
+                      style: FincyType.say34.copyWith(
+                        color: context.fincyColors.text,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s8),
+                  Text(
+                    l10n.importSectionIntro,
+                    style: FincyType.p.copyWith(
+                      color: context.fincyColors.soft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         Semantics(
           liveRegion: true,
           container: true,
@@ -356,6 +400,7 @@ class ImportSection extends ConsumerWidget {
                   _ => Icons.receipt_long_outlined,
                 },
                 title: title,
+                titleMaxLines: null,
                 subtitle: detail,
                 trailing: running
                     ? const SizedBox.square(
@@ -368,6 +413,32 @@ class ImportSection extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+        RowGroup(
+          title: l10n.dataInOut,
+          rows: [
+            navRow(
+              context,
+              icon: Icons.picture_as_pdf_outlined,
+              title: l10n.settingsStatement,
+              subtitle: l10n.statementSettingsBody,
+              route: Routes.statementImport,
+            ),
+            navRow(
+              context,
+              icon: Icons.ios_share,
+              title: l10n.settingsExport,
+              // The section id of SettingsSections.export.
+              route: Routes.settingsOf('export'),
+            ),
+            navRow(
+              context,
+              icon: Icons.add_rounded,
+              title: l10n.dataAddByHand,
+              subtitle: l10n.settingsAddPaymentSub,
+              route: Routes.add,
+            ),
+          ],
         ),
       ],
     );
@@ -462,43 +533,51 @@ class _ExportSectionState extends ConsumerState<ExportSection> {
   }
 }
 
-/// The About rows: version (when the build carries one), licences, privacy
-/// policy and terms.
+/// A row that opens [url] in the browser, with a snack when that fails.
+Widget aboutLink(
+  BuildContext context,
+  WidgetRef ref, {
+  required IconData icon,
+  required String title,
+  required String url,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return ListRow(
+    icon: icon,
+    title: title,
+    trailing: Icon(Icons.open_in_new, color: context.fincyColors.text3),
+    onTap: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      var ok = false;
+      try {
+        ok = await ref.read(urlOpenerProvider)(Uri.parse(url));
+      } on Object {
+        ok = false;
+      }
+      if (!ok) showFincySnack(messenger, l10n.aboutLinkFailed);
+    },
+  );
+}
+
+/// The About rows: terms, privacy policy, licences and help.
 List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
   final colors = context.fincyColors;
   final version = ref.watch(appVersionProvider);
-  Future<void> open(String url) async {
-    final messenger = ScaffoldMessenger.of(context);
-    var ok = false;
-    try {
-      ok = await ref.read(urlOpenerProvider)(Uri.parse(url));
-    } on Object {
-      ok = false;
-    }
-    if (!ok) {
-      showFincySnack(messenger, l10n.aboutLinkFailed);
-    }
-  }
-
-  Widget link(IconData icon, String title, String url) => ListRow(
-    icon: icon,
-    title: title,
-    trailing: Icon(Icons.open_in_new, color: colors.text3),
-    onTap: () => open(url),
-  );
   return [
-    if (version.isNotEmpty)
-      ListRow(
-        icon: Icons.info_outline,
-        title: l10n.aboutVersion,
-        trailing: Text(
-          version,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: colors.text3),
-        ),
-      ),
+    ListRow(
+      icon: Icons.gavel_outlined,
+      title: l10n.aboutTerms,
+      trailing: Icon(Icons.chevron_right, color: colors.text3),
+      onTap: () => context.push(Routes.terms),
+    ),
+    aboutLink(
+      context,
+      ref,
+      icon: Icons.privacy_tip_outlined,
+      title: l10n.aboutPrivacyPolicy,
+      url: FincyConfig.privacyUrl,
+    ),
     ListRow(
       icon: Icons.description_outlined,
       title: l10n.aboutLicences,
@@ -509,16 +588,11 @@ List<Widget> aboutRows(BuildContext context, WidgetRef ref) {
         ),
       ),
     ),
-    link(
-      Icons.privacy_tip_outlined,
-      l10n.aboutPrivacyPolicy,
-      FincyConfig.privacyUrl,
-    ),
-    ListRow(
-      icon: Icons.gavel_outlined,
-      title: l10n.aboutTerms,
-      trailing: Icon(Icons.chevron_right, color: colors.text3),
-      onTap: () => context.push(Routes.terms),
+    navRow(
+      context,
+      icon: Icons.help_outline,
+      title: l10n.helpTitle,
+      route: Routes.help,
     ),
   ];
 }

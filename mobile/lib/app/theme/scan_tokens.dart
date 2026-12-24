@@ -13,7 +13,6 @@ abstract final class ScanLook {
   static const double bracketStroke = 3;
   static const double glowStroke = 6;
   static const double glowBlur = 8;
-  static const double hairlineStroke = 1;
 
   /// A full pulse, in and out; each way takes half.
   static const Duration pulse = Duration(milliseconds: 1600);

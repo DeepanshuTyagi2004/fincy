@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy Home, black and white</title>
+<script>if (innerWidth < 760) location.replace('home.html');</script>
+<style>
+  @font-face { font-family: Geist; src: url(fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { display: grid; grid-template-columns: 1fr 1fr; height: 100vh; overflow: hidden; font: 400 15px/1.4 Geist, system-ui, sans-serif; }
+  section { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .black { background: #0b0b0b; color: #fff; }
+  .white { background: #efefef; color: #000; }
+  .slot { width: calc(390px * var(--k)); height: calc(844px * var(--k)); }
+  iframe { width: 390px; height: 844px; border: 0; border-radius: 52px; transform: scale(var(--k)); transform-origin: 0 0; display: block; }
+  a { color: inherit; text-decoration: none; padding: 6px 12px; border-radius: 99px; }
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  a:focus-visible { outline: 2px solid; }
+</style>
+</head>
+<body>
+  <section class="black"><div class="slot"><iframe src="home.html?theme=black&frame=1" title="Fincy Home in black"></iframe></div><a href="home.html?theme=black">Black</a></section>
+  <section class="white"><div class="slot"><iframe src="home.html?theme=white&frame=1" title="Fincy Home in white"></iframe></div><a href="home.html?theme=white">White</a></section>
+  <script>
+    const fit = () => document.body.style.setProperty('--k', Math.min(1, (innerHeight - 96) / 844, (innerWidth / 2 - 48) / 390));
+    addEventListener('resize', fit); fit();
+  </script>
+</body>
+</html>

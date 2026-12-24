@@ -1,17 +1,19 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_card.dart';
+import 'nav_glyph.dart';
 
 /// The icon of each tab, by branch index.
 const tabIcons = [
-  Icons.home_rounded,
+  Icons.home_outlined,
   Icons.bar_chart_rounded,
   Icons.track_changes_rounded,
-  Icons.call_split_rounded,
+  Icons.people_outline_rounded,
 ];
 
 /// The label of each tab, by branch index.
@@ -22,12 +24,10 @@ List<String> tabLabels(AppLocalizations l10n) => [
   l10n.tabSplits,
 ];
 
-const int _slots = 5;
-const int _plusSlot = 2;
-
-/// The floating glass bottom bar: four tabs, a sliding indicator and the
-/// centre + button. [plusTurns] drives the + button's rotation (0.125 is the
-/// 45 degree turn into a close button) so it follows the chooser.
+/// The bottom bar: the four tabs joined in one pill, a short line under the
+/// one on show, and the round + button on its own beside it. The page fades
+/// into the bar from above. [plusTurns] drives the + button's rotation (0.125
+/// is the 45 degree turn into a close button) so it follows the chooser.
 class FincyNavBar extends StatelessWidget {
   const FincyNavBar({
     super.key,
@@ -56,83 +56,77 @@ class FincyNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final labels = tabLabels(l10n);
-    // Positions 0 and 1 sit left of the + slot, 2 and 3 right of it; the
-    // branch at each position comes from [order].
-    int slotOf(int tab) {
-      final position = order.indexOf(tab);
-      return position < _plusSlot ? position : position + 1;
-    }
 
-    int tabOf(int slot) => order[slot < _plusSlot ? slot : slot - 1];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.s16,
-        Space.s8,
-        Space.s16,
-        Space.s16,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [colors.page.withValues(alpha: 0), colors.page],
+          stops: const [0, FrameTokens.navFade],
+        ),
       ),
-      child: FincyCard(
-        radius: Radii.pill,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // Space.s4 inset on each side of the track.
-            final slot = (box.maxWidth - Space.s8) / _slots;
-            final width = slot < Sizes.navIndicatorWidth
-                ? slot
-                : Sizes.navIndicatorWidth;
-            return Stack(
-              children: [
-                AnimatedPositioned(
-                  key: const ValueKey('nav-indicator'),
-                  duration: reduced ? Duration.zero : FincyDurations.indicator,
-                  curve: FincyCurves.overshoot,
-                  top: Space.s8,
-                  bottom: Space.s8,
-                  left:
-                      Space.s4 +
-                      slotOf(currentIndex) * slot +
-                      (slot - width) / 2,
-                  width: width,
-                  child: const FincyCard(
-                    radius: Radii.pill,
-                    selected: true,
-                    child: SizedBox.expand(),
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.screen,
+          Space.s12,
+          Space.screen,
+          Space.s12,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.press,
+                  borderRadius: BorderRadius.circular(Radii.pill),
                 ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: Sizes.navBarMinHeight,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-                    child: Row(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final slot = box.maxWidth / order.length;
+                    return Stack(
                       children: [
-                        for (var slotIndex = 0; slotIndex < _slots; slotIndex++)
-                          Expanded(
-                            child: slotIndex == _plusSlot
-                                ? _PlusButton(
-                                    turns: plusTurns,
-                                    open: plusOpen,
-                                    onTap: onPlus,
-                                  )
-                                : _NavItem(
-                                    tab: tabOf(slotIndex),
-                                    icon: tabIcons[tabOf(slotIndex)],
-                                    label: labels[tabOf(slotIndex)],
-                                    selected: currentIndex == tabOf(slotIndex),
-                                    onTap: onTab,
-                                  ),
+                        Row(
+                          children: [
+                            for (final tab in order)
+                              Expanded(
+                                child: _NavItem(
+                                  tab: tab,
+                                  label: labels[tab],
+                                  selected: currentIndex == tab,
+                                  onTap: onTab,
+                                ),
+                              ),
+                          ],
+                        ),
+                        AnimatedPositioned(
+                          key: const ValueKey('nav-indicator'),
+                          duration: reduced
+                              ? Duration.zero
+                              : FincyDurations.indicator,
+                          curve: FincyCurves.overshoot,
+                          bottom: FrameTokens.navLineBottom,
+                          left:
+                              order.indexOf(currentIndex) * slot +
+                              (slot - FrameTokens.navLineWidth) / 2,
+                          width: FrameTokens.navLineWidth,
+                          height: FrameTokens.navLineHeight,
+                          child: IgnorePointer(
+                            child: ColoredBox(color: colors.text),
                           ),
+                        ),
                       ],
-                    ),
-                  ),
+                    );
+                  },
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+            const SizedBox(width: FrameTokens.navGap),
+            _PlusButton(turns: plusTurns, open: plusOpen, onTap: onPlus),
+          ],
         ),
       ),
     );
@@ -142,14 +136,13 @@ class FincyNavBar extends StatelessWidget {
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.tab,
-    required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final int tab;
-  final IconData icon;
+
   final String label;
   final bool selected;
   final ValueChanged<int> onTap;
@@ -157,37 +150,23 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final color = selected ? colors.text : colors.text3;
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        key: ValueKey('nav-tab-$tab'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onTap(tab),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.navItemMinHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: color, size: Space.s24),
-                // Scales down at large text sizes rather than overflow.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelSmall!.copyWith(color: color),
-                  ),
-                ),
-              ],
+      onTap: () => onTap(tab),
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: GestureDetector(
+          key: ValueKey('nav-tab-$tab'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onTap(tab),
+          child: SizedBox(
+            height: FrameTokens.navHeight,
+            child: Center(
+              child: NavGlyph(tab, color: selected ? colors.text : colors.soft),
             ),
           ),
         ),
@@ -211,26 +190,25 @@ class _PlusButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
-    // heightFactor: the bar sizes to its tallest item, not the screen.
-    return Center(
-      heightFactor: 1,
-      child: Semantics(
-        button: true,
-        label: open ? l10n.navClose : l10n.navNew,
-        excludeSemantics: true,
-        child: GestureDetector(
-          key: const ValueKey('nav-plus'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: RotationTransition(
-            turns: turns,
-            child: FincyCard(
-              radius: Radii.pill,
-              style: colors.litButton,
-              child: SizedBox.square(
-                dimension: Sizes.fab,
-                child: Icon(Icons.add_rounded, color: colors.onAccent),
-              ),
+    return Semantics(
+      button: true,
+      label: open ? l10n.navClose : l10n.navNew,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        key: const ValueKey('nav-plus'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: RotationTransition(
+          turns: turns,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.text,
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox.square(
+              dimension: Sizes.fab,
+              child: Icon(CupertinoIcons.add, color: colors.page),
             ),
           ),
         ),

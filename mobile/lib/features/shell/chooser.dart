@@ -5,10 +5,15 @@ import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../transaction/entry_display.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/silk.dart';
+import '../../widgets/poster_text.dart';
 
 /// Opening runs the card for 520 ms with the bottom row starting 40 ms later;
 /// closing is a 200 ms accelerate (MOTION.md §3). Durations are tokens.
@@ -19,10 +24,10 @@ final double _cardEnd =
     FincyDurations.chooserCardEnd.inMilliseconds /
     FincyDurations.chooserOpen.inMilliseconds;
 
-/// The + chooser card: "Split a recent payment" with up to three recent
-/// debits, and the Split and Add expense row at the bottom, with Scan to pay
-/// under it. [animation] runs
-/// 0 (closed) to 1 (open); the scrim lives in the shell.
+/// The + chooser, Split first: splitting a bill leads on silk, up to three
+/// recent payments to split in one tap, then adding a payment or money
+/// received, importing a statement and, when switched on, Scan to pay.
+/// [animation] runs 0 (closed) to 1 (open); the scrim lives in the shell.
 class Chooser extends StatefulWidget {
   const Chooser({
     super.key,
@@ -31,6 +36,9 @@ class Chooser extends StatefulWidget {
     required this.onChip,
     required this.onSplit,
     required this.onAddExpense,
+    required this.onAddReceived,
+    required this.onImport,
+    required this.onClose,
     this.onScan,
   });
 
@@ -39,6 +47,9 @@ class Chooser extends StatefulWidget {
   final ValueChanged<LedgerEntry> onChip;
   final VoidCallback onSplit;
   final VoidCallback onAddExpense;
+  final VoidCallback onAddReceived;
+  final VoidCallback onImport;
+  final VoidCallback onClose;
 
   /// "Scan to pay"; null while the feature is switched off, which hides it.
   final VoidCallback? onScan;
@@ -73,7 +84,6 @@ class _ChooserState extends State<Chooser> {
     final recents = widget.recents;
     final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
 
     return Semantics(
       scopesRoute: true,
@@ -83,91 +93,173 @@ class _ChooserState extends State<Chooser> {
         animation: _card,
         rise: Sizes.chooserCardRise,
         scaled: true,
-        child: FincyCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (recents.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(
-                    left: Space.s16,
-                    top: Space.s16,
-                    right: Space.s16,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
+        child: Material(
+          color: colors.raised,
+          borderRadius: BorderRadius.circular(Radii.card),
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const SizedBox(width: Space.s8),
+                    Expanded(
+                      child: Semantics(
                         header: true,
                         child: Text(
-                          l10n.chooserTitle,
-                          style: text.titleSmall!.copyWith(color: colors.text2),
+                          l10n.chooserSheetTitle,
+                          style: FincyType.heading.copyWith(color: colors.text),
                         ),
                       ),
-                      const SizedBox(height: Space.s12),
-                      for (final entry in recents) ...[
+                    ),
+                    FincyIconButton(
+                      key: const ValueKey('chooser-close'),
+                      icon: Icons.close_rounded,
+                      label: l10n.navClose,
+                      onPressed: widget.onClose,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.s8),
+                _SplitCard(onTap: widget.onSplit),
+                if (recents.isNotEmpty) ...[
+                  const SizedBox(height: Space.s12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.chooserTitle,
+                        style: FincyType.s.copyWith(color: colors.soft),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s8),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      for (final entry in recents)
                         _PayChip(
                           entry: entry,
                           onTap: () => widget.onChip(entry),
                         ),
-                        const SizedBox(height: Space.s8),
-                      ],
                     ],
                   ),
-                ),
-              _Rise(
-                animation: _actions,
-                rise: Sizes.chooserActionsRise,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: recents.isEmpty
-                        ? null
-                        : Border(top: BorderSide(color: colors.line)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Space.s16,
-                      Space.s12,
-                      Space.s16,
-                      Space.s12,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
+                ],
+                const SizedBox(height: Space.s8),
+                _Rise(
+                  animation: _actions,
+                  rise: Sizes.chooserActionsRise,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(
-                              child: _ActionPill(
-                                icon: Icons.call_split_rounded,
-                                label: l10n.chooserSplit,
-                                onTap: widget.onSplit,
+                              child: _Tile(
+                                icon: Icons.add_rounded,
+                                label: l10n.chooserAddPayment,
+                                onTap: widget.onAddExpense,
                               ),
                             ),
-                            const SizedBox(width: Space.s12),
+                            const SizedBox(width: Space.s8),
                             Expanded(
-                              child: _ActionPill(
-                                icon: Icons.add_rounded,
-                                label: l10n.chooserAddExpense,
-                                onTap: widget.onAddExpense,
+                              child: _Tile(
+                                icon: Icons.south_rounded,
+                                label: l10n.chooserAddReceived,
+                                onTap: widget.onAddReceived,
                               ),
                             ),
                           ],
                         ),
-                        if (widget.onScan != null) ...[
-                          const SizedBox(height: Space.s12),
-                          _ActionPill(
-                            icon: Icons.qr_code_scanner,
-                            label: l10n.chooserScan,
-                            onTap: widget.onScan!,
-                          ),
-                        ],
+                      ),
+                      const SizedBox(height: Space.s8),
+                      _Tile(
+                        icon: Icons.description_outlined,
+                        label: l10n.homeImportStatement,
+                        onTap: widget.onImport,
+                        row: true,
+                      ),
+                      if (widget.onScan != null) ...[
+                        const SizedBox(height: Space.s8),
+                        _Tile(
+                          icon: Icons.qr_code_scanner,
+                          label: l10n.chooserScan,
+                          onTap: widget.onScan!,
+                          row: true,
+                        ),
                       ],
-                    ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Split a bill" on silk, the chooser's first choice.
+class _SplitCard extends StatelessWidget {
+  const _SplitCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return Semantics(
+      button: true,
+      label: l10n.chooserSplitBill,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: ColoredBox(
+          color: colors.ask,
+          child: Silk(
+            pigment: Pigments.of('transport'),
+            flow: SilkFlow.ribbon,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: const ValueKey('chooser-split'),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.screen),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Icon(
+                          Icons.call_split_rounded,
+                          color: colors.askInk,
+                        ),
+                      ),
+                      const SizedBox(height: Space.s16),
+                      PosterText(
+                        l10n.chooserSplitBill,
+                        style: FincyType.say26.copyWith(color: colors.askInk),
+                      ),
+                      const SizedBox(height: Space.s4),
+                      Text(
+                        l10n.chooserSplitBody,
+                        style: FincyType.s.copyWith(color: colors.askSoft),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -228,82 +320,105 @@ class _PayChip extends StatelessWidget {
     final amount = AmountMask.of(context)
         ? maskedAmount
         : formatRupees(entry.amount);
+    final colors = context.fincyColors;
     return Semantics(
       button: true,
       label: l10n.chooserRecentLabel(payee, amount),
       excludeSemantics: true,
-      child: FincyCard(
-        radius: Radii.card,
+      onTap: onTap,
+      child: _Pressed(
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: LitTokens.padX,
-              vertical: Space.s12,
-            ),
-            // The box is taller than the text: centre it (Padding alone
-            // leaves the text at the top).
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                '$payee · $amount',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-          ),
+        child: Text(
+          '$payee · $amount',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: FincyType.p.copyWith(color: colors.text),
         ),
       ),
     );
   }
 }
 
-class _ActionPill extends StatelessWidget {
-  const _ActionPill({
+/// A filled block in a 48 dp target.
+class _Pressed extends StatelessWidget {
+  const _Pressed({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.fincyColors.press,
+      borderRadius: BorderRadius.circular(Radii.control),
+    ),
+    child: ControlTap(
+      radius: Radii.control,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.minTarget),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s16),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            heightFactor: 1,
+            widthFactor: 1,
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// One of the chooser's other choices: an icon over its words, or beside them
+/// with [row].
+class _Tile extends StatelessWidget {
+  const _Tile({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.row = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool row;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
+    final words = Text(
+      label,
+      style: FincyType.p.copyWith(
+        color: colors.text,
+        fontWeight: FontWeight.w500,
+      ),
+    );
     return Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
-      child: FincyCard(
-        radius: Radii.pill,
+      onTap: onTap,
+      child: _Pressed(
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.s12,
-              vertical: Space.s8,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: Space.s16, color: colors.text),
-                const SizedBox(width: Space.s8),
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        child: row
+            ? Row(
+                children: [
+                  Icon(icon, color: colors.text),
+                  const SizedBox(width: Space.s12),
+                  Expanded(child: words),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, color: colors.text),
+                  const SizedBox(height: Space.s24),
+                  words,
+                ],
+              ),
       ),
     );
   }

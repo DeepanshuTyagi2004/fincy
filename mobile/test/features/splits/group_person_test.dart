@@ -10,8 +10,6 @@ import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/orb.dart';
-import 'package:fincy/widgets/rings.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
@@ -19,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -29,26 +28,12 @@ void main() {
       await openSplits(tester, splitsApi(), location: '/group/$flatId');
       expect(find.byType(GroupPage), findsOneWidget);
       expect(find.text('Flat 302'), findsWidgets);
-      expect(find.text('You get back'), findsOneWidget);
-      expect(find.text('+₹1,620', findRichText: true), findsOneWidget);
-      expect(find.text('Rohan Mehta'), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      expect(find.text('You get back ₹1,620'), findsOneWidget);
       expect(find.text('BESCOM electricity'), findsOneWidget);
       expect(find.text('You paid · 5 Dec 2026'), findsOneWidget);
-      // The group's avatar is the centre of the orbit, with no separate
-      // "group · N people" line under it.
-      expect(find.text('Flat 302 · 3 people'), findsNothing);
-      expect(
-        find.descendant(of: find.byType(Rings), matching: find.byType(Orb)),
-        findsWidgets,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(Rings),
-          matching: find.text('You get back'),
-        ),
-        findsOneWidget,
-      );
+      await openBalances(tester);
+      expect(find.text('Rohan Mehta'), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
     });
 
     shellTest('history names a member who left, and Someone for a deleted '
@@ -87,8 +72,10 @@ void main() {
         ),
         location: '/group/$flatId',
       );
-      expect(find.text('+₹1,620.33', findRichText: true), findsOneWidget);
+      expect(find.text('You get back ₹1,620.33'), findsOneWidget);
+      await openBalances(tester);
       expect(find.text('+₹1,240.33', findRichText: true), findsOneWidget);
+      await closeSheet(tester);
       expect(find.text('you lent ₹33.33'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Water'),
@@ -101,8 +88,8 @@ void main() {
       // The split and its edit form name them too.
       await tester.tap(find.text('Gas'));
       await tester.pumpAndSettle();
-      expect(find.text('Paid by Neha Iyer'), findsOneWidget);
-      await tester.tap(find.text('Edit'));
+      expect(find.textContaining('Paid by Neha Iyer'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('detail-edit')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Neha Iyer'), findsWidgets);
     });
@@ -123,10 +110,12 @@ void main() {
       expect(find.text('Someone'), findsOneWidget);
       await tester.tap(find.text('Someone'));
       await tester.pumpAndSettle();
-      expect(find.text('Settle up with Someone'), findsOneWidget);
-      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      expect(find.text('Someone paid you'), findsOneWidget);
+      expect(
+        find.text('Someone owes ₹1,240. This settles it.'),
+        findsOneWidget,
+      );
+      await settleCash(tester);
       final sent = api.requests.singleWhere((r) => r.method == 'POST');
       expect((sent.body! as Map)['groupId'], flatId);
     });
@@ -136,9 +125,8 @@ void main() {
         tester,
         splitsApi(balances: [balance(rohanId, '', 124000)]),
       );
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Someone owes you ₹1,240'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Someone owes you ₹1,240'), findsOneWidget);
     });
 
     shellTest('lists the user as You, then members, then who is invited', (
@@ -157,6 +145,7 @@ void main() {
         splitsApi(detail: detail),
         location: '/group/$flatId',
       );
+      await openBalances(tester);
       expect(find.text('You'), findsOneWidget);
       // The members are an orb grid: reading order is top to bottom, then
       // left to right.
@@ -186,8 +175,9 @@ void main() {
         splitsApi(detail: detail),
         location: '/group/$flatId',
       );
+      expect(find.text('Everyone is settled up'), findsOneWidget);
+      await openBalances(tester);
       expect(find.text('You'), findsOneWidget);
-      expect(find.text('Settled up'), findsOneWidget);
     });
 
     shellTest('names the payer, a fallback title, owe and settled states', (
@@ -207,8 +197,10 @@ void main() {
       );
       expect(find.text('Shared expense'), findsOneWidget);
       expect(find.text('Rohan Mehta paid · 5 Dec 2026'), findsOneWidget);
-      // The caption and the two settled-up balances all use one string.
-      expect(find.text('Settled up'), findsNWidgets(3));
+      expect(find.text('Everyone is settled up'), findsOneWidget);
+      await openBalances(tester);
+      // Both members read settled up.
+      expect(find.text('Settled up'), findsNWidgets(2));
     });
 
     shellTest('expense added by a non-participant shows Added by', (
@@ -293,6 +285,7 @@ void main() {
         location: '/group/$flatId',
         keys: keys,
       );
+      await openBalances(tester);
       expect(find.text('Kabir Shah'), findsOneWidget);
       // Kabir owes 810: the figure shows, dimmed with a dashed ring.
       expect(find.text('+₹810'), findsOneWidget);
@@ -394,7 +387,7 @@ void main() {
         splitsApi(detail: detail),
         location: '/group/$flatId',
       );
-      expect(find.text('You owe'), findsWidgets);
+      expect(find.text('You owe ₹50'), findsOneWidget);
       expect(find.text('No expenses in this group yet.'), findsOneWidget);
     });
 
@@ -402,6 +395,7 @@ void main() {
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/group/$flatId');
+      await openBalances(tester);
       await tester.tap(find.text('Rohan Mehta'));
       await tester.pumpAndSettle();
       expect(find.byType(PersonPage), findsOneWidget);
@@ -414,19 +408,21 @@ void main() {
       );
     });
 
-    shellTest('Split a bill opens the new split with this group', (
+    shellTest('Add a split opens the new split with this group', (
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/group/$flatId');
       await tester.scrollUntilVisible(
-        find.text('Split a bill'),
+        find.text('Add a split'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('Split a bill'));
+      await tester.tap(find.text('Add a split'));
       await tester.pumpAndSettle();
-      expect(find.byType(SplitForm), findsOneWidget);
-      expect(find.text('Rohan Mehta'), findsWidgets);
+      expect(
+        tester.widget<SplitForm>(find.byType(SplitForm)).args.groupId,
+        flatId,
+      );
     });
 
     shellTest('expense rows say what the split means for the user', (
@@ -451,14 +447,14 @@ void main() {
       expect(find.text('₹3,240'), findsNWidgets(2));
     });
 
-    shellTest('Split a bill and Settle up sit in the bottom bar', (
+    shellTest('Settle up sits under the cover, Add a split at the foot', (
       tester,
     ) async {
       await openSplits(tester, splitsApi(), location: '/group/$flatId');
-      final split = tester.getRect(find.text('Split a bill'));
+      final split = tester.getRect(find.text('Add a split'));
       final settle = tester.getRect(find.text('Settle up'));
-      expect(split.bottom, lessThan(settle.top));
-      expect(settle.bottom, lessThanOrEqualTo(844));
+      expect(settle.bottom, lessThan(split.top));
+      expect(split.bottom, lessThanOrEqualTo(844));
     });
 
     shellTest('Settle up asks who when several owe, then opens that one', (
@@ -541,6 +537,7 @@ void main() {
         location: '/group/$flatId',
         keys: keys,
       );
+      await openBalances(tester);
       expect(find.text('Not on Fincy yet'), findsOneWidget);
     });
 
@@ -584,6 +581,7 @@ void main() {
       expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
+      await openBalances(tester);
       expect(find.text('Rohan Mehta'), findsOneWidget);
     });
 
@@ -603,11 +601,11 @@ void main() {
   group('person screen', () {
     shellTest('shows who owes what and opens settle', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
-      // The name is in the header, and the caption names who owes whom.
+      // The name is on the card, and the line names who owes whom.
       expect(find.text('Rohan Mehta'), findsOneWidget);
       expect(find.text('Rohan Mehta owes you'), findsOneWidget);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
-      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+      expect(balanceRow('Rohan Mehta owes you ₹1,240'), findsNothing);
+      expect(find.text('₹1,240'), findsOneWidget);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
       expect(find.byType(SettlePage), findsOneWidget);
@@ -616,8 +614,8 @@ void main() {
     shellTest('shows what the user owes', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$priyaId');
       expect(find.text('You owe Priya Nair'), findsOneWidget);
-      expect(find.text('You owe Priya Nair ₹350'), findsNothing);
-      expect(find.text('−₹350', findRichText: true), findsWidgets);
+      expect(balanceRow('You owe Priya Nair ₹350'), findsNothing);
+      expect(find.text('₹350'), findsOneWidget);
     });
 
     FakeApi settledApi({
@@ -728,8 +726,8 @@ void main() {
         );
       await openSplits(tester, api, location: '/person/$rohanId');
       expect(find.text('Splits with Rohan Mehta'), findsOneWidget);
-      expect(find.text('Flat 302 · 5 Dec 2026'), findsNWidgets(2));
-      expect(find.text('Just you two · 5 Dec 2026'), findsOneWidget);
+      expect(find.textContaining('Flat 302 · 5 Dec 2026'), findsNWidgets(2));
+      expect(find.textContaining('Just you two · 5 Dec 2026'), findsOneWidget);
       // The user paid: Rohan owes his half. Rohan paid: the user owes theirs.
       expect(find.text('+₹1,620', findRichText: true), findsWidgets);
       expect(find.text('You lent'), findsOneWidget);
@@ -818,7 +816,7 @@ void main() {
       expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Not on Fincy yet · +919811111111'), findsOneWidget);
       // Phone line only: the amount is not said in words too.
-      expect(find.text('Kabir Shah owes you ₹810'), findsNothing);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsNothing);
       expect(find.text('History'), findsOneWidget);
       expect(find.text('BESCOM electricity'), findsOneWidget);
     });
@@ -871,10 +869,10 @@ void main() {
         splitsApi(detail: detail),
         location: '/person/$rohanId?group=$flatId',
       );
-      expect(find.text('−₹500', findRichText: true), findsWidgets);
+      expect(find.text('₹500'), findsOneWidget);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(TextField, '500'), findsOneWidget);
+      expect(settleAmount(tester), contains('500'));
     });
 
     shellTest('a group balance with zero global net is not "not found"', (
@@ -886,7 +884,7 @@ void main() {
         location: '/person/$rohanId?group=$flatId',
       );
       expect(find.text('Not found'), findsNothing);
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      expect(find.text('₹1,240'), findsOneWidget);
     });
 
     shellTest('an unknown pending person is not found', (tester) async {
@@ -989,8 +987,8 @@ void main() {
       expect(find.text('You get back ₹5'), findsNothing);
       await tester.tap(find.text('Flat 302'));
       await tester.pumpAndSettle();
-      expect(find.text('You get back'), findsNothing);
-      expect(find.text('Settled up'), findsWidgets);
+      expect(find.textContaining('You get back'), findsNothing);
+      expect(find.text('Everyone is settled up'), findsOneWidget);
     });
 
     shellTest('a group row with debts both ways reads cancel out', (
@@ -1021,9 +1019,11 @@ void main() {
         tester,
         splitsApi(breakdown: [balance(rohanId, 'Rohan Mehta', 0)]),
       );
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('You are settled up with Rohan Mehta.'), findsOneWidget);
+      await openOverview(tester);
+      expect(
+        balanceRow('You are settled up with Rohan Mehta.'),
+        findsOneWidget,
+      );
     });
 
     shellTest('settling from a group says settled in this group', (
@@ -1047,7 +1047,8 @@ void main() {
         splitsApi(detail: group),
         location: '/group/$flatId',
       );
-      expect(find.text('₹99.50'), findsOneWidget);
+      // The row, and the day's total over it.
+      expect(find.text('₹99.50'), findsNWidgets(2));
     });
 
     shellTest('a group that is gone says so, in the settings too', (
@@ -1090,4 +1091,17 @@ void main() {
       expect(find.text('Groceries'), findsOneWidget);
     });
   });
+}
+
+/// Opens the group's Balances sheet: every member and what they owe.
+Future<void> openBalances(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const ValueKey('group-balances')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('group-balances')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> closeSheet(WidgetTester tester) async {
+  await tester.tapAt(const Offset(10, 10));
+  await tester.pumpAndSettle();
 }

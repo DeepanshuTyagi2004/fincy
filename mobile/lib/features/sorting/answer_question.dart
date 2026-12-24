@@ -20,7 +20,7 @@ ProviderListenable<AsyncValue<List<CategoryQuestion>>> questionsFor(
     ? categoryQuestionsProvider
     : periodQuestionsProvider(period);
 
-/// Answers [q] with [category] and says so with an Undo snack.
+/// Answers [q] with [category] and says so with an Undo island.
 ///
 /// "Always" writes a rule for the payee, so every payment of it is sorted;
 /// without a [CategoryQuestion.rulePattern] (no payee) it is forced to "just
@@ -40,7 +40,7 @@ ProviderListenable<AsyncValue<List<CategoryQuestion>>> questionsFor(
 /// user is asked anew. A question that is gone is not answered either.
 Future<bool> answerQuestion(
   WidgetRef ref,
-  ScaffoldMessengerState messenger,
+  OverlayState overlay,
   CategoryQuestion q,
   String category, {
   required bool always,
@@ -57,7 +57,7 @@ Future<bool> answerQuestion(
   final everyPayment = always && pattern != null;
   if (!everyPayment && !live.txnIds.contains(q.shown.id)) return false;
   final engine = ref.read(engineProvider);
-  final l10n = AppLocalizations.of(messenger.context);
+  final l10n = AppLocalizations.of(overlay.context);
   final payee = q.shown.payeeLabelText(l10n);
   final name = categoryLabel(l10n, category);
   // Read before the write, so Undo puts back exactly what was there.
@@ -70,8 +70,8 @@ Future<bool> answerQuestion(
   } else {
     await engine.setCategory(q.shown.id, category);
   }
-  showFincySnack(
-    messenger,
+  showFincyIsland(
+    overlay,
     everyPayment
         ? l10n.justPaidAnsweredAlways(payee, name)
         : l10n.justPaidAnsweredOnce(payee, name),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Every colour token from docs/design/fincy-theme/README.md and the
-/// `:root` blocks of prototype.html, plus the finance meanings.
+import 'pigments.dart';
+
+/// Every colour token of the Mono look (docs/design/mono), plus the finance
+/// meanings. Colour only means a spending category (`pigments.dart`).
 @immutable
 class FincyColors extends ThemeExtension<FincyColors> {
   const FincyColors({
@@ -13,16 +15,18 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.text,
     required this.text2,
     required this.text3,
+    required this.faint,
+    required this.ask,
+    required this.askInk,
+    required this.askSoft,
+    required this.askLine,
     required this.accent,
     required this.onAccent,
     required this.accentSoft,
     required this.ink,
     required this.glassLine,
-    required this.dmOn,
     required this.dmOff,
     required this.rgLine,
-    required this.catA,
-    required this.catB,
     required this.error,
     required this.spend,
     required this.income,
@@ -31,127 +35,90 @@ class FincyColors extends ThemeExtension<FincyColors> {
     required this.txn,
     required this.litCard,
     required this.litSelected,
-    required this.litButton,
   });
 
-  /// Dark theme (default look).
+  /// The ink theme: black page, white ink (docs/design/mono, `INKS` 1).
+  /// Formulas for the steps between page and ink: `studio/kit.css`.
   static const FincyColors dark = FincyColors(
-    // Near-black page under the lit cards (#80, canvas option 2 `#08080A`).
-    bg: Color(0xFF08080A),
-    surface: Color(0xFF151517),
-    surface2: Color(0xFF1E1E21),
-    surface3: Color(0xFF2A2A2E),
-    line: Color.fromRGBO(255, 255, 255, .07),
-    text: Color(0xFFF4F4F5),
-    text2: Color(0xFFA1A1AA),
-    text3: Color(0xFF86868F),
-    accent: Color(0xFF5CC8B2),
-    onAccent: Color(0xFF04211C),
-    accentSoft: Color.fromRGBO(92, 200, 178, .14),
-    // The README lists ink for light only; dark reuses the same scope colour.
+    bg: Color(0xFF000000),
+    surface: Color(0xFF121212),
+    surface2: Color(0xFF1C1C1C),
+    surface3: Color(0xFF262626),
+    line: Color(0xFF262626),
+    text: Color(0xFFFFFFFF),
+    text2: Color(0xFFA8A8A8),
+    text3: Color(0xFFA8A8A8),
+    faint: Color(0xFF4D4D4D),
+    ask: Color(0xFFF7F7F7),
+    askInk: Color(0xFF000000),
+    askSoft: Color(0xFF3D3D3D),
+    askLine: Color(0xFFC2C2C2),
+    accent: Color(0xFFFFFFFF),
+    onAccent: Color(0xFF000000),
+    accentSoft: Color(0xFF1C1C1C),
     ink: Color(0xFF121214),
-    glassLine: Color.fromRGBO(255, 255, 255, .1),
-    dmOn: Color(0xFFA1A1AA),
-    dmOff: Color.fromRGBO(255, 255, 255, .07),
-    rgLine: Color.fromRGBO(255, 255, 255, .12),
-    catA: Color(0xFFDADADE),
-    catB: Color(0xFF7A7A82),
-    error: Color(0xFFFF8A80),
-    // Spent is plain text with a minus sign; received is teal with a plus.
-    spend: Color(0xFFF4F4F5),
-    income: Color(0xFF5CC8B2),
-    needsReview: Color(0xFF5CC8B2),
-    transfer: Color(0xFFA1A1AA),
+    glassLine: Color(0xFF262626),
+    dmOff: Color(0xFF262626),
+    rgLine: Color(0xFF262626),
+    error: Color(0xFFFF6A5C),
+    spend: Color(0xFFFFFFFF),
+    income: Color(0xFFFFFFFF),
+    needsReview: Color(0xFFFFFFFF),
+    transfer: Color(0xFFA8A8A8),
     txn: TxnColors.dark,
     litCard: LitStyle(
-      top: Color(0xFF121215),
-      bottom: Color(0xFF0C0C0E),
-      ring: Color.fromRGBO(255, 255, 255, .06),
-      edge: Color.fromRGBO(255, 255, 255, .09),
+      top: Color(0xFF121212),
+      bottom: Color(0xFF121212),
+      ring: Color(0x00000000),
+      edge: Color(0x00000000),
     ),
     litSelected: LitStyle(
-      top: Color(0xFF121816),
-      bottom: Color(0xFF0C0E0E),
-      ring: Color.fromRGBO(92, 200, 178, .45),
-      edge: Color.fromRGBO(140, 230, 210, .35),
-      tint: Color.fromRGBO(92, 200, 178, .16),
-      glow: BoxShadow(
-        color: Color.fromRGBO(92, 200, 178, .35),
-        offset: Offset(0, 10),
-        blurRadius: 40,
-        spreadRadius: -12,
-      ),
-    ),
-    litButton: LitStyle(
-      top: Color(0xFF74D9C4),
-      bottom: Color(0xFF4FB9A3),
-      ring: Color(0x00000000),
-      edge: Color.fromRGBO(255, 255, 255, .35),
-      glow: BoxShadow(
-        color: Color.fromRGBO(92, 200, 178, .6),
-        offset: Offset(0, 8),
-        blurRadius: 24,
-        spreadRadius: -8,
-      ),
+      top: Color(0xFF121212),
+      bottom: Color(0xFF121212),
+      ring: Color(0xFFFFFFFF),
+      edge: Color(0x00000000),
     ),
   );
 
-  /// Light theme.
+  /// The paper theme: cream page, brown-black ink (`PAPERS` 1).
   static const FincyColors light = FincyColors(
-    bg: Color(0xFFEFEFEC),
-    surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFEDEDEA),
-    surface3: Color(0xFFE0E0DC),
-    line: Color.fromRGBO(0, 0, 0, .06),
-    text: Color(0xFF111113),
-    text2: Color(0xFF5C5C64),
-    text3: Color(0xFF6A6A72),
-    accent: Color(0xFF0A7363),
-    onAccent: Color(0xFFFFFFFF),
-    accentSoft: Color(0xFFDDF0EB),
+    bg: Color(0xFFF5EEDF),
+    surface: Color(0xFFFAF6ED),
+    surface2: Color(0xFFE6DFD1),
+    surface3: Color(0xFFD7D0C2),
+    line: Color(0xFFD7D0C2),
+    text: Color(0xFF1D1812),
+    text2: Color(0xFF5E5850),
+    text3: Color(0xFF5E5850),
+    faint: Color(0xFFB4AEA2),
+    ask: Color(0xFF231E18),
+    askInk: Color(0xFFF5EEDF),
+    askSoft: Color(0xFFC1BBAE),
+    askLine: Color(0xFF514B43),
+    accent: Color(0xFF1D1812),
+    onAccent: Color(0xFFF5EEDF),
+    accentSoft: Color(0xFFE6DFD1),
     ink: Color(0xFF121214),
-    glassLine: Color.fromRGBO(0, 0, 0, .06),
-    dmOn: Color(0xFFA3A3AA),
-    dmOff: Color.fromRGBO(0, 0, 0, .05),
-    rgLine: Color.fromRGBO(0, 0, 0, .10),
-    catA: Color(0xFF2E2E33),
-    catB: Color(0xFFA3A3AA),
+    glassLine: Color(0xFFD7D0C2),
+    dmOff: Color(0xFFD7D0C2),
+    rgLine: Color(0xFFD7D0C2),
     error: Color(0xFFB3261E),
-    spend: Color(0xFF111113),
-    income: Color(0xFF0A7363),
-    needsReview: Color(0xFF0A7363),
-    transfer: Color(0xFF5C5C64),
+    spend: Color(0xFF1D1812),
+    income: Color(0xFF1D1812),
+    needsReview: Color(0xFF1D1812),
+    transfer: Color(0xFF5E5850),
     txn: TxnColors.light,
     litCard: LitStyle(
-      top: Color(0xFFFFFFFF),
-      bottom: Color(0xFFFAFAF9),
-      ring: Color.fromRGBO(0, 0, 0, .06),
-      edge: Color(0xFFFFFFFF),
+      top: Color(0xFFFAF6ED),
+      bottom: Color(0xFFFAF6ED),
+      ring: Color(0x00000000),
+      edge: Color(0x00000000),
     ),
     litSelected: LitStyle(
-      top: Color(0xFFFFFFFF),
-      bottom: Color(0xFFF6FAF9),
-      ring: Color.fromRGBO(10, 115, 99, .4),
-      edge: Color(0xFFFFFFFF),
-      tint: Color.fromRGBO(10, 115, 99, .08),
-      glow: BoxShadow(
-        color: Color.fromRGBO(10, 115, 99, .2),
-        offset: Offset(0, 10),
-        blurRadius: 40,
-        spreadRadius: -12,
-      ),
-    ),
-    litButton: LitStyle(
-      top: Color(0xFF0F8170),
-      bottom: Color(0xFF0A6B5C),
-      ring: Color(0x00000000),
-      edge: Color.fromRGBO(255, 255, 255, .25),
-      glow: BoxShadow(
-        color: Color.fromRGBO(10, 115, 99, .35),
-        offset: Offset(0, 8),
-        blurRadius: 24,
-        spreadRadius: -8,
-      ),
+      top: Color(0xFFFAF6ED),
+      bottom: Color(0xFFFAF6ED),
+      ring: Color(0xFF1D1812),
+      edge: Color(0x00000000),
     ),
   );
 
@@ -163,18 +130,30 @@ class FincyColors extends ThemeExtension<FincyColors> {
   final Color text;
   final Color text2;
   final Color text3;
+
+  /// Ticks, handles and outlines (30% ink). Not for text.
+  final Color faint;
+
+  /// The card that asks: the opposite of the page, its text, soft text and
+  /// lines.
+  final Color ask;
+  final Color askInk;
+  final Color askSoft;
+  final Color askLine;
+
+  /// Legacy name from the teal look: now the ink itself ([text]).
   final Color accent;
   final Color onAccent;
   final Color accentSoft;
+
+  /// Legacy near-black for scrims and shadows in both themes. It is NOT the
+  /// theme's ink: text and filled controls use [text].
   final Color ink;
   final Color glassLine;
-  final Color dmOn;
   final Color dmOff;
 
-  /// Dashed ring line (prototype `--rgline`).
+  /// Legacy.
   final Color rgLine;
-  final Color catA;
-  final Color catB;
   final Color error;
   final Color spend;
   final Color income;
@@ -184,15 +163,24 @@ class FincyColors extends ThemeExtension<FincyColors> {
   /// Transaction type colours and tile fallbacks (#101).
   final TxnColors txn;
 
-  /// Every box (#80 "Lit edge"): near-black gradient, hairline ring, light on
-  /// the top edge only.
+  /// Every box: a flat [raised] fill.
   final LitStyle litCard;
 
-  /// The selected or primary box: [litCard] plus a teal glow from behind.
+  /// The selected box: [litCard] with an ink ring.
   final LitStyle litSelected;
 
-  /// The primary button: a lit teal gradient with a soft glow.
-  final LitStyle litButton;
+  /// The Mono names of the tokens above.
+  Color get page => bg;
+  Color get soft => text2;
+  Color get raised => surface;
+  Color get press => surface2;
+  Color get danger => error;
+
+  Brightness get brightness => ThemeData.estimateBrightnessForColor(bg);
+
+  /// The pigment of a category key or pick, ready to paint on this theme.
+  CategoryTones category(String pick) =>
+      Pigments.of(pick).tones(brightness, bg);
 
   @override
   FincyColors copyWith({
@@ -204,16 +192,18 @@ class FincyColors extends ThemeExtension<FincyColors> {
     Color? text,
     Color? text2,
     Color? text3,
+    Color? faint,
+    Color? ask,
+    Color? askInk,
+    Color? askSoft,
+    Color? askLine,
     Color? accent,
     Color? onAccent,
     Color? accentSoft,
     Color? ink,
     Color? glassLine,
-    Color? dmOn,
     Color? dmOff,
     Color? rgLine,
-    Color? catA,
-    Color? catB,
     Color? error,
     Color? spend,
     Color? income,
@@ -222,7 +212,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     TxnColors? txn,
     LitStyle? litCard,
     LitStyle? litSelected,
-    LitStyle? litButton,
   }) => FincyColors(
     bg: bg ?? this.bg,
     surface: surface ?? this.surface,
@@ -232,16 +221,18 @@ class FincyColors extends ThemeExtension<FincyColors> {
     text: text ?? this.text,
     text2: text2 ?? this.text2,
     text3: text3 ?? this.text3,
+    faint: faint ?? this.faint,
+    ask: ask ?? this.ask,
+    askInk: askInk ?? this.askInk,
+    askSoft: askSoft ?? this.askSoft,
+    askLine: askLine ?? this.askLine,
     accent: accent ?? this.accent,
     onAccent: onAccent ?? this.onAccent,
     accentSoft: accentSoft ?? this.accentSoft,
     ink: ink ?? this.ink,
     glassLine: glassLine ?? this.glassLine,
-    dmOn: dmOn ?? this.dmOn,
     dmOff: dmOff ?? this.dmOff,
     rgLine: rgLine ?? this.rgLine,
-    catA: catA ?? this.catA,
-    catB: catB ?? this.catB,
     error: error ?? this.error,
     spend: spend ?? this.spend,
     income: income ?? this.income,
@@ -250,7 +241,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
     txn: txn ?? this.txn,
     litCard: litCard ?? this.litCard,
     litSelected: litSelected ?? this.litSelected,
-    litButton: litButton ?? this.litButton,
   );
 
   @override
@@ -266,16 +256,18 @@ class FincyColors extends ThemeExtension<FincyColors> {
       text: mix(text, other.text),
       text2: mix(text2, other.text2),
       text3: mix(text3, other.text3),
+      faint: mix(faint, other.faint),
+      ask: mix(ask, other.ask),
+      askInk: mix(askInk, other.askInk),
+      askSoft: mix(askSoft, other.askSoft),
+      askLine: mix(askLine, other.askLine),
       accent: mix(accent, other.accent),
       onAccent: mix(onAccent, other.onAccent),
       accentSoft: mix(accentSoft, other.accentSoft),
       ink: mix(ink, other.ink),
       glassLine: mix(glassLine, other.glassLine),
-      dmOn: mix(dmOn, other.dmOn),
       dmOff: mix(dmOff, other.dmOff),
       rgLine: mix(rgLine, other.rgLine),
-      catA: mix(catA, other.catA),
-      catB: mix(catB, other.catB),
       error: mix(error, other.error),
       spend: mix(spend, other.spend),
       income: mix(income, other.income),
@@ -284,7 +276,6 @@ class FincyColors extends ThemeExtension<FincyColors> {
       txn: TxnColors.lerp(txn, other.txn, t),
       litCard: LitStyle.lerp(litCard, other.litCard, t),
       litSelected: LitStyle.lerp(litSelected, other.litSelected, t),
-      litButton: LitStyle.lerp(litButton, other.litButton, t),
     );
   }
 }
@@ -305,36 +296,36 @@ class TxnColors {
   });
 
   static const TxnColors dark = TxnColors(
-    spend: Color(0xFFE4E4E7),
-    received: Color(0xFF5CC8B2),
-    transfer: Color(0xFF9AA8FF),
-    cardBill: Color(0xFFF2B866),
-    check: Color(0xFFFF9F6B),
-    linked: Color(0xFFC9C9CF),
+    spend: Color(0xFFFFFFFF),
+    received: Color(0xFFFFFFFF),
+    transfer: Color(0xFFA8A8A8),
+    cardBill: Color(0xFFA8A8A8),
+    check: Color(0xFFFFFFFF),
+    linked: Color(0xFFA8A8A8),
     neutralTiles: [
-      Color(0xFF26262B),
-      Color(0xFF1F2A2A),
-      Color(0xFF2A2630),
-      Color(0xFF2B2824),
-      Color(0xFF222A33),
-      Color(0xFF282A22),
+      Color(0xFF141414),
+      Color(0xFF171717),
+      Color(0xFF1A1A1A),
+      Color(0xFF1C1C1C),
+      Color(0xFF1F1F1F),
+      Color(0xFF212121),
     ],
   );
 
   static const TxnColors light = TxnColors(
-    spend: Color(0xFF27272A),
-    received: Color(0xFF096557),
-    transfer: Color(0xFF4350BC),
-    cardBill: Color(0xFF7F5200),
-    check: Color(0xFFA8420C),
-    linked: Color(0xFF5F5F68),
+    spend: Color(0xFF1D1812),
+    received: Color(0xFF1D1812),
+    transfer: Color(0xFF5E5850),
+    cardBill: Color(0xFF5E5850),
+    check: Color(0xFF1D1812),
+    linked: Color(0xFF5E5850),
     neutralTiles: [
-      Color(0xFFE4E4E0),
-      Color(0xFFDDE8E5),
-      Color(0xFFE6E0EA),
-      Color(0xFFEBE5DA),
-      Color(0xFFDCE3EC),
-      Color(0xFFE3E8D8),
+      Color(0xFFE4DDCF),
+      Color(0xFFE2DBCD),
+      Color(0xFFDFD9CB),
+      Color(0xFFDDD6C8),
+      Color(0xFFDBD4C6),
+      Color(0xFFD9D2C4),
     ],
   );
 
@@ -381,10 +372,8 @@ class TxnColors {
   }
 }
 
-/// The colours of one "Lit edge" box (#80): a top-to-bottom gradient from
-/// [top] to [bottom], a 1 px [ring], a 1 px [edge] of light along the top
-/// inside the shape, and for the selected card and the primary button a
-/// [tint] glowing down from the top centre and a [glow] behind the box.
+/// The colours of one box: a top-to-bottom gradient from [top] to [bottom], a
+/// 1 px [ring] and a 1 px [edge] of light along the top inside the shape.
 @immutable
 class LitStyle {
   const LitStyle({
@@ -392,20 +381,12 @@ class LitStyle {
     required this.bottom,
     required this.ring,
     required this.edge,
-    this.tint,
-    this.glow,
   });
 
   final Color top;
   final Color bottom;
   final Color ring;
   final Color edge;
-  final Color? tint;
-  final BoxShadow? glow;
-
-  /// The same box with its ring in [color]: the outline look (#184).
-  LitStyle withRing(Color color) =>
-      LitStyle(top: top, bottom: bottom, ring: color, edge: edge);
 
   static LitStyle lerp(LitStyle a, LitStyle b, double t) {
     Color mix(Color x, Color y) => Color.lerp(x, y, t)!;
@@ -414,8 +395,6 @@ class LitStyle {
       bottom: mix(a.bottom, b.bottom),
       ring: mix(a.ring, b.ring),
       edge: mix(a.edge, b.edge),
-      tint: Color.lerp(a.tint, b.tint, t),
-      glow: BoxShadow.lerp(a.glow, b.glow, t),
     );
   }
 }

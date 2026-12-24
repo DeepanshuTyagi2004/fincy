@@ -3,11 +3,18 @@ import 'package:flutter/material.dart';
 
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
-import '../../widgets/fincy_segmented.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_toggle.dart';
+import '../../widgets/cover_card.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/poster_text.dart';
+import '../../widgets/silk_panel.dart';
 import '../categories/category_picker.dart';
 import 'entry_display.dart';
 
@@ -16,24 +23,32 @@ import 'entry_display.dart';
 typedef CategoryChoice = ({String category, bool always});
 
 /// Lets the user pick a category for [entry]. The payment is shown on top and
-/// its current category is marked. The scope is "Always for {payee}" (a rule,
-/// the default) or "Just this payment"; a payment with no payee or UPI ID, or
+/// its current category is marked. "Remember for {payee}" is on (a rule, the
+/// default) or off (just this payment); a payment with no payee or UPI ID, or
 /// one added by hand, has nothing to remember, so it offers only the second. [always] sets the scope
-/// the sheet starts with. [guess] is Fincy's guess: its row is marked, and it
+/// the sheet starts with. [guess] is Fincy's guess: a card offers it, and it
 /// is the selected row when the payment has no category of its own. A search
-/// field filters the rows and offers to create a category from its text.
+/// field filters the tiles and offers to create a category from its text.
 /// A received payment lists only the income categories (the guess first), has
 /// no scope choice and no own categories: a payer rule would overwrite the
 /// payee's spend rule, so Fincy learns the payer from this one choice instead.
+/// With [why] (Just paid) the search comes first, the guess is a card with a
+/// "Yes" button, the rest are chips and [onSplit] offers to split instead.
 /// Resolves with the choice, or null when dismissed.
 Future<CategoryChoice?> showCategorySheet(
   BuildContext context,
   LedgerEntry entry, {
   String? guess,
   bool? always,
+  String? why,
+  VoidCallback? onSplit,
 }) {
   final l10n = AppLocalizations.of(context);
   final payee = entry.payeeLabelText(l10n);
+  // Read here: the sheet opens above the card's "Hide amounts" scope.
+  final amount = AmountMask.of(context)
+      ? maskedAmount
+      : formatRupees(entry.amount, sign: entry.sign);
   final credit = entry.direction == Direction.credit;
   final choices = credit ? incomeChoices(guess) : null;
   final canRemember = entry.payee != null && !entry.isManual;
@@ -43,81 +58,263 @@ Future<CategoryChoice?> showCategorySheet(
   // An unsorted credit is "no category", so nothing but the guess is marked.
   final current = unsorted && (guess != null || credit) ? guess : entry.pick;
   var query = '';
+  final searchFirst = why != null && !credit;
   return showFincyBottomSheet<CategoryChoice>(
     context,
-    title: l10n.splitsCategoryTitle,
+    title: searchFirst
+        ? l10n.justPaidWhatWasIt
+        : credit
+        ? l10n.catSheetIncomeTitle
+        : l10n.splitsCategoryTitle,
     builder: (sheet) => OpenCategory(
       current: current,
       child: StatefulBuilder(
         builder: (sheet, setState) {
           final colors = sheet.fincyColors;
           final text = Theme.of(sheet).textTheme;
+          final quiet = text.bodySmall!.copyWith(color: colors.soft);
+          void pick(String category) => Navigator.of(
+            sheet,
+          ).pop((category: category, always: scopeAlways));
+          final paid = Text(
+            l10n.categorySheetFor(
+              payee,
+              amount,
+              formatIstDate(entry.occurredAt),
+            ),
+            style: quiet,
+          );
+          final search = CategorySearchField(
+            canCreate: !credit,
+            onChanged: (value) => setState(() => query = value),
+          );
+          final note = Text(
+            entry.cashPartOf != null
+                ? l10n.txnCategorySheetNoteCashPart
+                : entry.isManual
+                ? l10n.txnCategorySheetNoteManual
+                : !canRemember
+                ? l10n.txnCategorySheetNoteNoPayee
+                : credit
+                ? l10n.txnCategorySheetNoteIncome(payee)
+                : scopeAlways
+                ? l10n.txnCategorySheetNote(payee)
+                : l10n.txnCategorySheetNoteOne,
+            style: quiet,
+          );
+          final remember = [
+            if (scopeChoice)
+              Row(
+                children: [
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        l10n.catSheetRemember(payee),
+                        style: text.bodyLarge,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.s12),
+                  FincyToggle(
+                    key: const ValueKey('cat-scope'),
+                    label: l10n.catSheetRemember(payee),
+                    value: scopeAlways,
+                    onChanged: (on) => setState(() => scopeAlways = on),
+                  ),
+                ],
+              ),
+            const SizedBox(height: Space.s8),
+            // Money received: the note closes the sheet.
+            if (!credit) note,
+          ];
+          final tiles = [
+            if (!credit)
+              CustomCategoryPills(current: current, query: query, onPick: pick),
+            CategoryRows(
+              current: current,
+              guess: guess,
+              // The card above says which; a search hides that card.
+              markGuess: query.trim().isNotEmpty,
+              query: query,
+              choices: choices,
+              chips: searchFirst,
+              onPick: pick,
+            ),
+          ];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.categorySheetFor(
-                  payee,
-                  formatRupees(entry.amount, sign: entry.sign),
-                  formatIstDate(entry.occurredAt),
-                ),
-                style: text.bodyMedium!.copyWith(color: colors.text2),
-              ),
-              const SizedBox(height: Space.s16),
-              CategorySearchField(
-                onChanged: (value) => setState(() => query = value),
-              ),
-              const SizedBox(height: Space.s16),
-              if (!credit)
-                CustomCategoryPills(
-                  current: current,
-                  query: query,
-                  onPick: (category) => Navigator.of(
-                    sheet,
-                  ).pop((category: category, always: scopeAlways)),
-                ),
-              if (scopeChoice) ...[
-                FincySegmented(
-                  keyPrefix: 'cat-scope',
-                  labels: [
-                    l10n.txnCategoryAlways(payee),
-                    l10n.txnCategoryJustThis,
+            children: searchFirst
+                ? [
+                    search,
+                    const SizedBox(height: Space.s12),
+                    paid,
+                    const SizedBox(height: Space.s8),
+                    if (guess != null && query.trim().isEmpty) ...[
+                      _GuessAsk(
+                        category: guess,
+                        why: why,
+                        onYes: () => pick(guess),
+                      ),
+                      const SizedBox(height: Space.s16),
+                      Text(l10n.catSheetOrElse, style: quiet),
+                      const SizedBox(height: Space.s8),
+                    ],
+                    ...tiles,
+                    const SizedBox(height: Space.s12),
+                    const Divider(),
+                    ...remember,
+                    const SizedBox(height: Space.s8),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        TextButton.icon(
+                          key: const ValueKey('cat-new'),
+                          onPressed: () => createAndPick(sheet, pick),
+                          icon: const Icon(Icons.add_rounded),
+                          label: Text(l10n.categoryNew),
+                        ),
+                        if (onSplit != null)
+                          TextButton.icon(
+                            key: const ValueKey('cat-split'),
+                            onPressed: () {
+                              Navigator.of(sheet).pop();
+                              onSplit();
+                            },
+                            icon: const Icon(Icons.call_split),
+                            label: Text(l10n.catSheetSplitInstead),
+                          ),
+                      ],
+                    ),
+                  ]
+                : [
+                    paid,
+                    const SizedBox(height: Space.s16),
+                    if (guess != null && query.trim().isEmpty) ...[
+                      _Guess(category: guess, onTap: () => pick(guess)),
+                      const SizedBox(height: Space.s8),
+                    ],
+                    search,
+                    const SizedBox(height: Space.s16),
+                    // Above the tiles: a tap on one saves at once, so the
+                    // choice has to be seen first.
+                    ...remember,
+                    const SizedBox(height: Space.s12),
+                    if (credit) ...[
+                      Text(l10n.catSheetCountsAsIncome, style: quiet),
+                      const SizedBox(height: Space.s8),
+                    ],
+                    ...tiles,
+                    if (credit) ...[const SizedBox(height: Space.s12), note],
                   ],
-                  selected: scopeAlways ? 0 : 1,
-                  onChanged: (i) => setState(() => scopeAlways = i == 0),
-                ),
-                const SizedBox(height: Space.s8),
-              ],
-              Text(
-                entry.cashPartOf != null
-                    ? l10n.txnCategorySheetNoteCashPart
-                    : entry.isManual
-                    ? l10n.txnCategorySheetNoteManual
-                    : !canRemember
-                    ? l10n.txnCategorySheetNoteNoPayee
-                    : credit
-                    ? l10n.txnCategorySheetNoteIncome(payee)
-                    : scopeAlways
-                    ? l10n.txnCategorySheetNote(payee)
-                    : l10n.txnCategorySheetNoteOne,
-                style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-              const SizedBox(height: Space.s8),
-              CategoryRows(
-                current: current,
-                guess: guess,
-                query: query,
-                choices: choices,
-                onPick: (category) => Navigator.of(
-                  sheet,
-                ).pop((category: category, always: scopeAlways)),
-              ),
-            ],
           );
         },
       ),
     ),
   );
+}
+
+/// The guess on the search-first sheet: why, and a button that takes it.
+class _GuessAsk extends StatelessWidget {
+  const _GuessAsk({
+    required this.category,
+    required this.why,
+    required this.onYes,
+  });
+
+  final String category;
+  final String why;
+  final VoidCallback onYes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name = categoryLabel(l10n, category);
+    return SilkPanel(
+      pigment: Pigments.of(category),
+      // Below the panel, so words and button read the card's colours.
+      child: Builder(
+        builder: (context) {
+          final text = Theme.of(context).textTheme;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: Space.s16),
+              PosterText(
+                l10n.justPaidCategoryQuestion(name),
+                style: text.displaySmall!,
+              ),
+              const SizedBox(height: Space.s4),
+              Text(
+                why,
+                style: text.bodySmall!.copyWith(
+                  color: context.fincyColors.soft,
+                ),
+              ),
+              const SizedBox(height: Space.s12),
+              FincyButton(
+                key: const ValueKey('cat-guess'),
+                label: l10n.askYesCategory(name.toLowerCase()),
+                onPressed: onYes,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Fincy's guess on its category's silk; a tap takes it.
+class _Guess extends StatelessWidget {
+  const _Guess({required this.category, required this.onTap});
+
+  final String category;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    const ink = Pigments.onBright;
+    final name = categoryLabel(l10n, category);
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${l10n.categoryFincysGuess}, $name, ${l10n.catSheetUseIt}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: ControlTap(
+        key: const ValueKey('cat-guess'),
+        onTap: onTap,
+        radius: Radii.card,
+        child: CoverCard(
+          pigment: Pigments.of(category),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.categoryFincysGuess,
+                      style: text.bodySmall!.copyWith(color: ink),
+                    ),
+                    Text(name, style: text.headlineSmall!.copyWith(color: ink)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s12),
+              Text(
+                l10n.catSheetUseIt,
+                style: text.titleSmall!.copyWith(color: ink),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Lets the user pick one category when there is no payment to show, such as

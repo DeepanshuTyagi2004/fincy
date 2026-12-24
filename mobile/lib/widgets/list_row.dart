@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
+import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
-import 'fincy_card.dart';
+import 'app_tile.dart';
 
-/// A list row (the prototype's `.tx`): round icon tile, title and subtitle that
-/// truncate with an ellipsis, and a trailing widget (usually an `AmountText`)
-/// that scales down rather than overflow. Grows with text size; at least 48 dp
-/// tall.
+/// An open list row: a tile, title and subtitle that truncate with an
+/// ellipsis, and a trailing widget (usually an `AmountText`) that scales down
+/// rather than overflow. No box or rule; grows with text size.
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
@@ -15,6 +16,7 @@ class ListRow extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.iconColor,
+    this.titleColor,
     this.leading,
     this.trailing,
     this.onTap,
@@ -22,6 +24,10 @@ class ListRow extends StatelessWidget {
     this.titleMaxLines = 1,
     this.expanded,
     this.selected,
+    this.chevron = false,
+    this.footer,
+    this.keepChildSemantics = false,
+    this.customSemanticsActions,
   });
 
   final String title;
@@ -31,7 +37,10 @@ class ListRow extends StatelessWidget {
   /// The icon's colour; the text colour when null.
   final Color? iconColor;
 
-  /// A widget in place of the round icon tile, such as an app's own icon.
+  /// The title's colour, such as for a destructive action.
+  final Color? titleColor;
+
+  /// A widget in place of the icon tile, such as a [FincyAppTile].
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -52,52 +61,72 @@ class ListRow extends StatelessWidget {
   /// Null for a row that is not a choice.
   final bool? selected;
 
+  /// A chevron at the end, for a row that opens a page.
+  final bool chevron;
+
+  /// Something small under the subtitle, such as a chip.
+  final Widget? footer;
+
+  /// For a row with its own buttons in [trailing] or [footer]:
+  /// [semanticsLabel] then stands in for the tile and the words only, and the
+  /// buttons stay reachable.
+  final bool keepChildSemantics;
+
+  /// Screen reader actions on the row's own node, such as a swipe's.
+  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    Widget spoken(Widget child) =>
+        keepChildSemantics ? ExcludeSemantics(child: child) : child;
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Space.minTarget),
+      constraints: const BoxConstraints(minHeight: ControlTokens.rowHeight),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.s12),
         child: LayoutBuilder(
           builder: (context, box) => Row(
             children: [
               if (leading != null) ...[
-                leading!,
-                const SizedBox(width: Space.s12),
+                spoken(leading!),
+                const SizedBox(width: ControlTokens.rowGap),
               ] else if (icon != null) ...[
-                FincyCard(
-                  radius: Radii.pill,
-                  child: SizedBox.square(
-                    dimension: Sizes.tile,
-                    child: Icon(
-                      icon,
-                      color: iconColor ?? colors.text,
-                      size: Sizes.tileIcon,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.s12),
+                FincyAppTile.icon(icon!, color: iconColor),
+                const SizedBox(width: ControlTokens.rowGap),
               ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: titleMaxLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium,
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
+                    spoken(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: titleMaxLines,
+                            overflow: titleMaxLines == null
+                                ? null
+                                : TextOverflow.ellipsis,
+                            style: text.titleMedium!.copyWith(
+                              color: titleColor,
+                            ),
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall!.copyWith(
+                                color: colors.soft,
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
+                    ?footer,
                   ],
                 ),
               ),
@@ -108,6 +137,16 @@ class ListRow extends StatelessWidget {
                     maxWidth: box.maxWidth * Sizes.rowTrailingShare,
                   ),
                   child: trailing,
+                ),
+              ],
+              if (chevron) ...[
+                const SizedBox(width: Space.s8),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded,
+                  size: ControlTokens.smallIcon,
+                  color: colors.soft,
                 ),
               ],
             ],
@@ -122,7 +161,8 @@ class ListRow extends StatelessWidget {
       button: onTap != null,
       expanded: expanded,
       selected: selected,
-      excludeSemantics: semanticsLabel != null,
+      customSemanticsActions: customSemanticsActions,
+      excludeSemantics: semanticsLabel != null && !keepChildSemantics,
       child: Material(
         type: MaterialType.transparency,
         child: onTap == null ? row : InkWell(onTap: onTap, child: row),

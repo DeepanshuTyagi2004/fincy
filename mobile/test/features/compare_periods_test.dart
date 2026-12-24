@@ -102,33 +102,6 @@ void main() {
     expect(avg.settled, isFalse);
   });
 
-  test('percent change, signed text and ring dots', () {
-    expect(percentChange(const Paise(75), const Paise(100)), -25);
-    expect(percentChange(const Paise(150), const Paise(100)), 50);
-    expect(percentChange(const Paise(5), const Paise(0)), isNull);
-    expect(signedPercent(0), '0%');
-    expect(signedPercent(13), '+13%');
-    expect(signedPercent(-13), '−13%');
-    expect(ringLit(const Paise(50), const Paise(100), 84), 42);
-    expect(ringLit(const Paise(1), const Paise(1000), 84), 1);
-    expect(ringLit(const Paise(100), const Paise(100), 84), 84);
-    expect(ringLit(const Paise(900), const Paise(100), 84), 84);
-    expect(ringLit(const Paise(0), const Paise(100), 84), 0);
-    expect(ringLit(const Paise(10), const Paise(0), 84), 0);
-  });
-
-  test('a day dot stands for a round amount that fits the tallest day', () {
-    // Rs 1,500 over 8 rows needs Rs 187.5 a dot: next step is Rs 250.
-    expect(dayDotPaise(150000, 8), 25000);
-    expect(dayDotPaise(0, 8), 1000);
-    expect(dayDotPaise(40000, 8), 5000);
-    expect(dayDotPaise(7000000, 8), 1000000);
-    expect(dotsFor(const Paise(0), 25000, 8), 0);
-    expect(dotsFor(const Paise(100), 25000, 8), 1);
-    expect(dotsFor(const Paise(150000), 25000, 8), 6);
-    expect(dotsFor(const Paise(900000), 25000, 8), 8);
-  });
-
   group('pastSide', () {
     test('one past range is returned as it is', () {
       final r = compareRanges(ComparePeriod.fullMonth, now);

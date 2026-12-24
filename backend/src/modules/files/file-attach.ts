@@ -17,7 +17,8 @@ export type AttachTarget = { splitId: string } | { groupId: string };
 /**
  * Attaches uploaded files to a split or group. Each file must be the caller's own upload of the
  * right kind and not attached anywhere yet; a file already attached to this same target is kept
- * as is (an edit re-sends the ids it keeps). Anything else is 400 `invalid_file`.
+ * as is (an edit re-sends the ids it keeps). Anything else is 400 `invalid_file`. A split's photos
+ * keep the order of `fileIds`.
  */
 export async function attachFiles(em: EntityManager, userId: string, fileIds: string[], target: AttachTarget): Promise<void> {
   if (fileIds.length === 0) return;
@@ -35,6 +36,9 @@ export async function attachFiles(em: EntityManager, userId: string, fileIds: st
   }
   if (toAttach.length > 0) {
     await rows(em, `update files set ${column} = ?, updated_at = now() where id in (${marks(toAttach.length)})`, [targetId, ...toAttach]);
+  }
+  if (kind === 'split_photo') {
+    for (const [position, id] of fileIds.entries()) await rows(em, 'update files set position = ? where id = ?', [position, id]);
   }
 }
 

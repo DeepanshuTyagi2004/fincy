@@ -4,10 +4,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
+import '../app/theme/fincy_type.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/tokens.dart';
 import 'fincy_card.dart';
+import 'fincy_icon_button.dart';
 
 /// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
 /// back), appears at once under reduced motion, and lifts above the keyboard.
@@ -83,8 +87,9 @@ class FincySheetDismiss extends InheritedWidget {
       onDismiss != oldWidget.onDismiss;
 }
 
-/// The sheet surface: rounded top, drag handle, optional title, scrollable
-/// content that stays clear of the keyboard and the home indicator. A
+/// The sheet surface: a card floating clear of the screen edges, rounded all
+/// round, with a drag handle, an optional title with a close button, and
+/// scrollable content that stays clear of the keyboard and home indicator. A
 /// [pinned] footer stays below the scrolling content, always in view.
 ///
 /// Swipe down always dismisses: from the handle or title, or by pulling down
@@ -200,12 +205,28 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
     return false;
   }
 
+  void _close() =>
+      (widget.onDismiss ??
+      FincySheetDismiss.maybeOf(context) ??
+      () => Navigator.maybePop(context))();
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final title = widget.title;
     final pinned = widget.pinned;
+    final media = MediaQuery.of(context);
+    // The floating card is narrower than the screen: a small phone gets the
+    // tighter side padding.
+    final side = media.size.width < FrameTokens.narrowWidth
+        ? Space.s16
+        : Space.screen;
+    // The card floats above the home indicator by its own margin; what the
+    // indicator needs beyond that is padded inside it.
+    final indicator = math.max(
+      0.0,
+      media.padding.bottom - FrameTokens.sheetMargin,
+    );
     return Listener(
       onPointerCancel: (_) => _cancelled = true,
       onPointerDown: (e) {
@@ -220,91 +241,59 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
             Transform.translate(offset: Offset(0, _offset.value), child: child),
         child: Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
+            left: FrameTokens.sheetMargin,
+            right: FrameTokens.sheetMargin,
+            bottom: FrameTokens.sheetMargin + media.viewInsets.bottom,
           ),
-          child: FincyCard(
-            radius: Radii.hero,
-            flatBottom: true,
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Outside the scroll view, so a drag on it is always the
-                  // sheet's.
-                  GestureDetector(
-                    key: const ValueKey('sheet-grab'),
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragStart: (_) => _fromTop = true,
-                    onVerticalDragUpdate: (d) => _pull(d.delta.dy),
-                    onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: Space.s24,
-                        top: Space.s12,
-                        right: Space.s24,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(
-                            child: ExcludeSemantics(
-                              child: SizedBox(
-                                width: Space.s32,
-                                height: Space.s4,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: colors.surface3,
-                                    borderRadius: BorderRadius.circular(
-                                      Radii.pill,
-                                    ),
-                                  ),
-                                ),
-                              ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: media.size.height * FrameTokens.sheetMaxShare,
+            ),
+            child: FincyCard(
+              radius: FrameTokens.sheetRadius,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(FrameTokens.sheetRadius),
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: indicator),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Outside the scroll view, so a drag on it is always the
+                      // sheet's.
+                      _grab(colors, title),
+                      Flexible(
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _onScroll,
+                          child: SingleChildScrollView(
+                            // Scrollable even when short, so a pull down at
+                            // the top always reaches the sheet.
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: ClampingScrollPhysics(),
                             ),
+                            padding: EdgeInsets.fromLTRB(
+                              side,
+                              Space.s12,
+                              side,
+                              pinned == null ? Space.s24 : Space.s8,
+                            ),
+                            child: widget.child,
                           ),
-                          if (title != null) ...[
-                            const SizedBox(height: Space.s16),
-                            Semantics(
-                              header: true,
-                              child: Text(title, style: text.titleLarge),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  Flexible(
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: _onScroll,
-                      child: SingleChildScrollView(
-                        // Scrollable even when short, so a pull down at the top
-                        // always reaches the sheet.
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: ClampingScrollPhysics(),
                         ),
-                        padding: EdgeInsets.fromLTRB(
-                          Space.s24,
-                          Space.s16,
-                          Space.s24,
-                          pinned == null ? Space.s24 : Space.s8,
+                      ),
+                      if (pinned != null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            side,
+                            Space.s8,
+                            side,
+                            Space.s24,
+                          ),
+                          child: pinned,
                         ),
-                        child: widget.child,
-                      ),
-                    ),
+                    ],
                   ),
-                  if (pinned != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Space.s24,
-                        Space.s8,
-                        Space.s24,
-                        Space.s16,
-                      ),
-                      child: pinned,
-                    ),
-                ],
+                ),
               ),
             ),
           ),
@@ -312,4 +301,64 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
       ),
     );
   }
+
+  /// The handle and, with a [title], the heading and its close button.
+  Widget _grab(FincyColors colors, String? title) => GestureDetector(
+    key: const ValueKey('sheet-grab'),
+    behavior: HitTestBehavior.opaque,
+    onVerticalDragStart: (_) => _fromTop = true,
+    onVerticalDragUpdate: (d) => _pull(d.delta.dy),
+    onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: FrameTokens.grabTop),
+        Center(
+          child: ExcludeSemantics(
+            child: SizedBox(
+              width: FrameTokens.grabWidth,
+              height: FrameTokens.grabHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.faint,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (title != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: Space.screen,
+              top: Space.s12,
+              end: Space.s8,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    // Stops growing where it would push the content off a
+                    // small phone.
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: ControlTokens.titleMaxScale,
+                      child: Text(
+                        title,
+                        style: FincyType.heading.copyWith(color: colors.text),
+                      ),
+                    ),
+                  ),
+                ),
+                FincyIconButton(
+                  icon: Icons.close_rounded,
+                  label: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onPressed: _close,
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

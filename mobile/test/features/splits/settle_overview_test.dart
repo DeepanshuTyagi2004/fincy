@@ -50,11 +50,10 @@ void main() {
           '/v1/settlements',
           (_) => FakeReply(201, settlementJson(paise: 0)),
         );
-      await openSplits(tester, api);
-      await _tap(tester, find.byKey(const ValueKey('splits-tab-1')));
-      expect(find.text('Flat 302 · +₹300'), findsOneWidget);
+      await openSplits(tester, api, location: '/splits/overview');
+      expect(find.textContaining('Flat 302 · +₹300'), findsOneWidget);
 
-      await _tap(tester, find.text('Balances with Rohan Mehta cancel out.'));
+      await _tap(tester, balanceRow('Balances with Rohan Mehta cancel out.'));
       expect(find.byType(PersonPage), findsOneWidget);
       expect(
         find.text('Balances with Rohan Mehta cancel out.'),
@@ -123,7 +122,10 @@ void main() {
     expect(find.byKey(const ValueKey('settle-linked-glyph')), findsOneWidget);
 
     await _tap(tester, find.byKey(const ValueKey('settle-row-st2')));
-    expect(find.byKey(const ValueKey('settle-linked-payment')), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('settle-linked-payment-$credit')),
+      findsOneWidget,
+    );
     await _tap(tester, find.byKey(const ValueKey('settle-detail-delete')));
     expect(find.textContaining('in every group it covered'), findsOneWidget);
     await _tap(tester, find.text('Delete').last);

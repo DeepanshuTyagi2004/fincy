@@ -1,5 +1,5 @@
 import 'package:fincy/app/mask_amounts.dart';
-import 'package:fincy/features/splits/splits_page.dart';
+import 'package:fincy/features/splits/splits_overview.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,30 +23,39 @@ FakeApi _api({int owed = 124000, int owe = 0, int lent = 50000}) =>
       }),
     );
 
+const _overview = '/splits/overview';
+
 void main() {
-  shellTest('hero leads with the net, then owed, owe and lent this month', (
+  shellTest('the overview leads with the net, then in, out and lent', (
     tester,
   ) async {
-    await openSplits(tester, _api(owe: 35000));
-    expect(find.byType(SplitsPage), findsOneWidget);
-    expect(find.text('Net with you'), findsOneWidget);
-    expect(find.text('+₹890', findRichText: true), findsOneWidget);
-    expect(find.text('Owed to you'), findsOneWidget);
-    expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
-    expect(find.text('You owe'), findsOneWidget);
-    expect(find.text('−₹350', findRichText: true), findsOneWidget);
-    expect(find.text('Lent this month'), findsOneWidget);
-    expect(find.text('₹500', findRichText: true), findsOneWidget);
+    await openSplits(tester, _api(owe: 35000), location: _overview);
+    expect(find.text('Overall you get back'), findsOneWidget);
+    expect(find.text('₹890'), findsOneWidget);
+    expect(
+      find.textContaining('₹1,240 coming in, ₹350 going out'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Lent this month ₹500'), findsOneWidget);
   });
 
-  shellTest('a negative net is plain with a minus', (tester) async {
-    await openSplits(tester, _api(owed: 20000, owe: 35000));
-    expect(find.text('−₹150', findRichText: true), findsOneWidget);
+  shellTest('a negative net says you owe', (tester) async {
+    await openSplits(
+      tester,
+      _api(owed: 20000, owe: 35000),
+      location: _overview,
+    );
+    expect(find.text('Overall you owe'), findsOneWidget);
+    expect(find.text('₹150'), findsOneWidget);
     expect(find.text('Settled up'), findsNothing);
   });
 
   shellTest('a zero net with money both ways reads cancel out', (tester) async {
-    await openSplits(tester, _api(owed: 35000, owe: 35000));
+    await openSplits(
+      tester,
+      _api(owed: 35000, owe: 35000),
+      location: _overview,
+    );
     expect(find.text('Balances cancel out'), findsOneWidget);
     expect(find.text('Settled up'), findsNothing);
   });
@@ -56,6 +65,7 @@ void main() {
       tester,
       _api(owed: 0)
         ..on('GET', '/v1/balances', (_) => const FakeReply(200, <Object?>[])),
+      location: _overview,
     );
     expect(find.text('Settled up'), findsOneWidget);
   });
@@ -64,11 +74,10 @@ void main() {
     await openSplits(tester, _api(), location: '/home');
     final chip = find.byKey(const ValueKey('owed-chip'));
     expect(chip, findsOneWidget);
-    expect(find.text('Owed to you ₹1,240'), findsOneWidget);
+    expect(balanceRow('Owed to you ₹1,240'), findsOneWidget);
     await tester.tap(chip);
     await tester.pumpAndSettle();
-    expect(find.byType(SplitsPage), findsOneWidget);
-    expect(find.text('Owed to you'), findsOneWidget);
+    expect(find.byType(SplitsOverviewPage), findsOneWidget);
   });
 
   shellTest('home chip masks the amount while Home hides amounts', (
@@ -76,7 +85,7 @@ void main() {
   ) async {
     final keys = MemoryKeyStore()..values['mask_amounts'] = 'on'.codeUnits;
     await openSplits(tester, _api(), location: '/home', keys: keys);
-    expect(find.text('Owed to you $maskedAmount'), findsOneWidget);
+    expect(balanceRow('Owed to you $maskedAmount'), findsOneWidget);
     expect(find.textContaining('1,240'), findsNothing);
   });
 
@@ -116,10 +125,11 @@ void main() {
     container.invalidate(balanceSummaryProvider);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('owed-chip')), findsNothing);
-    await tester.tap(find.text('Splits'));
+    await tester.tap(find.byTooltip('Splits'));
     await tester.pumpAndSettle();
-    expect(find.byType(SplitsPage), findsOneWidget);
-    expect(find.text('Owed to you'), findsOneWidget);
-    expect(find.text('–'), findsNWidgets(4));
+    await openOverview(tester);
+    expect(find.text('–'), findsOneWidget);
+    expect(find.textContaining('– coming in, – going out'), findsOneWidget);
+    expect(find.textContaining('Lent this month –'), findsOneWidget);
   });
 }

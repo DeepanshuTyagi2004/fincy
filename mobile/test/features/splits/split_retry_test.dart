@@ -1,5 +1,6 @@
 import 'package:fincy/features/splits/split_drawer.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,7 +34,7 @@ Future<void> _save(
     SplitNewArgs(paise: paise, txnId: txnId),
   );
   await tester.pumpAndSettle();
-  await _tap(tester, find.widgetWithText(FilterChip, person));
+  await _tap(tester, find.widgetWithText(FincyChip, person));
   await splitToDetails(tester);
   await _tap(tester, find.text('Save split'));
 }
@@ -131,6 +132,8 @@ void main() {
     expect(ids, hasLength(3));
     expect(ids[1], ids[0]);
     expect(ids[2], isNot(ids[0]));
+    await tester.tap(find.byKey(const ValueKey('saved-done')));
+    await tester.pumpAndSettle();
     expect(find.byType(SplitForm), findsNothing);
   });
 }

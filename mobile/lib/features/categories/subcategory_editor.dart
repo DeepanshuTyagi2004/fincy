@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/list_row.dart';
 import '../profile/profile_frame.dart' show runGuarded;
 import 'category_editor.dart';
@@ -103,15 +104,15 @@ class _SubcategoryList extends ConsumerWidget {
             Row(
               children: [
                 Expanded(child: ListRow(title: own.name)),
-                IconButton(
-                  tooltip: l10n.categoryEditTooltip(own.name),
-                  icon: const Icon(Icons.edit_outlined),
+                FincyIconButton(
+                  label: l10n.categoryEditTooltip(own.name),
+                  icon: Icons.edit_outlined,
                   onPressed: () =>
                       showSubcategoryEditor(context, category, existing: own),
                 ),
-                IconButton(
-                  tooltip: l10n.categoryDeleteTooltip(own.name),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                FincyIconButton(
+                  label: l10n.categoryDeleteTooltip(own.name),
+                  icon: Icons.delete_outline_rounded,
                   onPressed: () => _delete(context, ref, own),
                 ),
               ],

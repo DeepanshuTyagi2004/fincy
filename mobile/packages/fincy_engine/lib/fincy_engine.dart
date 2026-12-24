@@ -1,4 +1,8 @@
 export 'src/budgets/budgets.dart' show Budget, BudgetSuggestion, BudgetUsage;
+export 'src/budgets/custom_budgets.dart'
+    show BudgetPeriod, CustomBudget, CustomBudgetUsage, maxBudgetDays;
+export 'src/privacy/mask_sample.dart' show maxSampleLength;
+export 'src/classify/classifier.dart' show payeeKeyOf;
 export 'src/categories/custom_categories.dart'
     show
         CategoryException,

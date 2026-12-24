@@ -1,4 +1,6 @@
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/payment_suggestions.dart';
+import 'package:fincy/features/splits/settle_parts.dart';
 import 'package:fincy/features/splits/settlement_link.dart';
 import 'package:fincy/features/splits/split_payment_step.dart'
     show splittablePayments;
@@ -143,7 +145,6 @@ void main() {
           suggestPayments([inGroup], receiving: false, name: 'x', now: _now),
           isEmpty,
         );
-        expect(searchPayments([inGroup], 'swiggy', receiving: false), isEmpty);
       }
       expect(canSplitOrSettle(entry(), direction: Direction.debit), isTrue);
       expect(canSplitOrSettle(entry(), direction: Direction.credit), isFalse);
@@ -157,9 +158,22 @@ void main() {
         canSettleWith(entry(splitId: 's', myShare: 1), receiving: false),
         isFalse,
       );
+      // A payment can serve several settle-ups, while something is left.
       expect(
         canSettleWith(
-          entry(settlementId: 'x', settledPaise: 1),
+          entry(paise: 4999, settlementId: 'x', settledPaise: 1),
+          receiving: false,
+        ),
+        isTrue,
+      );
+      expect(
+        canSettleWith(
+          entry(
+            paise: 0,
+            paidPaise: 5000,
+            settlementId: 'x',
+            settledPaise: 5000,
+          ),
           receiving: false,
         ),
         isFalse,
@@ -215,41 +229,37 @@ void main() {
       expect(got, hasLength(maxSuggestions));
       expect(got.first.id, 1);
     });
+  });
 
-    test('search matches payee, UPI id, merchant and amount; any date', () {
-      final ledger = [
-        credit(1, daysAgo: 90, who: 'Rohan Mehta', paise: 124000),
-        entry(
+  group('settle-up parts', () {
+    SettlePart cash(int paise) => SettlePart(PartKind.cash, paise);
+
+    test('an extra is cut from the last parts first', () {
+      final parts = [cash(100), cash(50), cash(30)];
+      expect([for (final p in trimParts(parts, 120)) p.paise], [100, 20]);
+      expect([for (final p in trimParts(parts, 180)) p.paise], [100, 50, 30]);
+      expect(trimParts(parts, 0), isEmpty);
+    });
+
+    test(
+      'a new payment takes what is left to cover, never more than it has',
+      () {
+        final small = entry(id: 1, paise: 4000);
+        final part = entry(
           id: 2,
-          direction: Direction.credit,
-          counterparty: null,
-          upiId: 'x@upi',
-          merchantName: 'Chai Point',
-          paise: 5000,
-        ),
-        debit(3, who: 'Rohan'),
-        credit(4, who: 'Other', paise: 99900),
-      ];
-      List<int> ids(String q) => [
-        for (final e in searchPayments(ledger, q, receiving: true)) e.id,
-      ];
-      expect(ids('  '), isEmpty);
-      expect(ids('rohan'), [1]);
-      expect(ids('X@UPI'), [2]);
-      expect(ids('chai'), [2]);
-      expect(ids('₹1,240'), [1]);
-      expect(ids('999'), [4]);
-      expect(ids('nothing'), isEmpty);
-    });
-
-    test('search shows at most eight, newest first', () {
-      final ledger = [
-        for (var i = 0; i < 12; i++) credit(i, daysAgo: i, who: 'Rohan'),
-      ];
-      final got = searchPayments(ledger, 'rohan', receiving: true);
-      expect(got, hasLength(maxSearchResults));
-      expect(got.first.id, 0);
-    });
+          paise: 8000,
+          paidPaise: 10000,
+          settlementId: 'x',
+          settledPaise: 2000,
+        );
+        final got = takePayments([cash(1000)], [small, part], target: 10000);
+        expect([for (final p in got) p.paise], [1000, 4000, 5000]);
+        // Unticking drops that payment only.
+        final less = takePayments(got, [part], target: 10000);
+        expect([for (final p in less) p.payment?.id], [null, 2]);
+        expect(paymentParts(less), {2: Paise(5000)});
+      },
+    );
   });
 
   group('settlement link helpers', () {
@@ -273,44 +283,35 @@ void main() {
       addTearDown(engine.close);
       await engine.ingest([sampleMessages.first]);
       final id = (await engine.watchLedger().first).single.id;
-      await linkSettlement(
+      Future<void> link(String settlementId, int paise) => linkSettlement(
         engine,
-        txnId: id,
-        settlementId: 's1',
-        settledPaise: 100,
+        settlementId: settlementId,
+        parts: {id: Paise(paise)},
       );
+      await link('s1', 100);
       expect(await engine.txnForSettlement('s1'), id);
-      // A bad link is swallowed.
-      await linkSettlement(
-        engine,
-        txnId: id,
-        settlementId: 's2',
-        settledPaise: 0,
-      );
+      // Nothing to link is left out.
+      await link('s2', 0);
       expect(await engine.txnForSettlement('s2'), isNull);
       await unlinkSettlement(engine, 's1');
       expect(await engine.txnForSettlement('s1'), isNull);
       // Nothing linked: nothing to do.
       await unlinkSettlement(engine, 'nope');
 
-      await linkSettlement(
-        engine,
-        txnId: id,
-        settlementId: 's3',
-        settledPaise: 100,
-      );
+      // A part is cut to what the payment still has.
+      final paid = (await engine.watchLedger().first).single.paidAmount.value;
+      await link('s3', paid + 1);
+      expect((await engine.watchLedger().first).single.settlementLinks, {
+        's3': Paise(paid),
+      });
+      expect((await engine.settlementLeft(id)).value, 0);
       final api = FakeApi()
         ..on('DELETE', '/v1/settlements/s3', (_) => const FakeReply(204));
       await deleteSettlementLinked(_repo(api), engine, _settlement('s3'));
       expect(await engine.txnForSettlement('s3'), isNull);
 
       // The server refusing keeps the link.
-      await linkSettlement(
-        engine,
-        txnId: id,
-        settlementId: 's4',
-        settledPaise: 100,
-      );
+      await link('s4', 100);
       final failing = FakeApi()
         ..on(
           'DELETE',
@@ -359,7 +360,7 @@ void main() {
         ),
       );
       expect(find.byKey(const ValueKey('txn-settle-up')), findsOneWidget);
-      expect(find.text('Settle-up ₹820.00'), findsOneWidget);
+      expect(find.text('Settle-up ₹820'), findsOneWidget);
     });
 
     testWidgets('an ordinary payment has no Settle-up line', (tester) async {
@@ -368,6 +369,8 @@ void main() {
         ProviderScope(
           overrides: [
             ledgerOf([entry(id: 8)]),
+            // The silk on the card would never settle.
+            ambientMotionProvider.overrideWithValue(false),
           ],
           child: const TransactionPage(id: 8),
         ),

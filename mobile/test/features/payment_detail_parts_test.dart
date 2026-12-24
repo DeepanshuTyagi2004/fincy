@@ -5,7 +5,6 @@ import 'package:fincy/features/transaction/payment_detail_parts.dart';
 import 'package:fincy/features/transaction/original_sms.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -23,7 +22,7 @@ Future<void> _pump(
 }) => pumpFincy(
   tester,
   ProviderScope(
-    overrides: overrides,
+    overrides: [ambientMotionProvider.overrideWithValue(false), ...overrides],
     child: Scaffold(body: SingleChildScrollView(child: child)),
   ),
 );
@@ -130,7 +129,8 @@ void main() {
         patternsProvider.overrideWith((ref) => Stream.value(const [])),
       ],
     );
-    expect(find.text('Spent'), findsOneWidget);
+    // The category chip stands where the direction pill was.
+    expect(find.text('Food'), findsOneWidget);
     expect(find.text('Swiggy'), findsOneWidget);
   });
 
@@ -255,11 +255,9 @@ void main() {
       ],
     );
     await tester.pumpAndSettle();
-    await tester.tapAt(
-      tester.getTopLeft(find.byType(DotMatrix)) + const Offset(1, 1),
-    );
+    await tester.tap(find.text('To Swiggy this month'));
     await tester.pumpAndSettle();
-    expect(router.pushed, ['/calendar?m=2026-12&d=01']);
+    expect(router.pushed, ['/calendar?m=2026-12&d=08']);
   });
 
   testWidgets('a linked group reads as Linked with a plain account label', (
@@ -272,7 +270,7 @@ void main() {
         patternsProvider.overrideWith((ref) => Stream.value(const [])),
       ],
     );
-    // The tile and the pill.
-    expect(find.byIcon(Icons.link_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.link_rounded), findsOneWidget);
+    expect(find.text('Linked'), findsOneWidget);
   });
 }

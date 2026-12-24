@@ -5,36 +5,46 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/catch_up.dart';
-import '../../app/refresh_actions.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
+import '../../app/theme/insights_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../premium/premium_gate.dart';
-import '../../widgets/fincy_refresh.dart';
-import '../../widgets/dot_matrix.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/app_tile.dart';
 import '../../widgets/entrance.dart';
-import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/pill.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/fincy_refresh.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/fincy_segmented.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/month_wave.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
-import 'breakdown.dart';
 import '../linked/link_suggestion_card.dart';
-import 'category_breakdown.dart';
+import '../transaction/entry_display.dart';
+import 'breakdown.dart';
+import 'category_rows.dart';
 import 'compare_periods.dart';
 import 'entry_tiles.dart';
-import 'patterns_section.dart';
+import 'insights_providers.dart';
 import 'top_spends.dart';
-import '../../widgets/fincy_segmented.dart';
+import '../../widgets/cover_card.dart';
 
-enum _InsightTab { overview, spent, received }
+enum _InsightTab { spent, received }
 
-/// The Insights tab: the month's real totals as dot digits under Overview,
-/// Spent and Received tabs, over dot pies of where the month's money went
-/// (spending by category, income by payer) from the ledger.
+/// The Insights tab (mono insights): what was spent this month as one figure
+/// and a wave of its payments, the pages to look closer on and where it went;
+/// or what came in and what is still with you.
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
 
@@ -45,95 +55,58 @@ class InsightsPage extends ConsumerStatefulWidget {
 class _InsightsPageState extends ConsumerState<InsightsPage> {
   _InsightTab _tab = _InsightTab.spent;
 
+  /// The day picked on the month wave.
+  int? _day;
+
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final locale = Localizations.localeOf(context).toString();
     final now = ref.watch(nowProvider);
     final ist = istNow(now);
-    void openMonth() => context.push(Routes.calendarOf(ist.year, ist.month));
-    // The calendar shows spending only, so money received opens its list.
-    void openReceived() => context.push(
-      Routes.transactionsFiltered(
-        from: DateTime.utc(ist.year, ist.month),
-        to: DateTime.utc(ist.year, ist.month + 1, 0),
-        receivedOnly: true,
-      ),
-    );
-    final month = monthName(ist.month, locale);
-    // DateTime rolls month 0 back to December.
-    final lastMonth = DateTime.utc(ist.year, ist.month - 1).month;
-    final summary = ref.watch(monthSummaryProvider(istYearMonth(now)));
-
-    final received = _tab == _InsightTab.received;
-    final cardTitle = received
-        ? l10n.heroReceivedLabel(month)
-        : l10n.heroSpentLabel(month);
     final ledger = ref.watch(ledgerProvider);
-    // Every figure and slice is a total: none shows until the ledger is
-    // settled (#95).
-    final settled = !ref.watch(firstReadProvider);
+    void openMonth() => context.push(Routes.calendarOf(ist.year, ist.month));
 
     return FincyRefresh(
       onRefresh: () => ref.read(catchUpProvider).pull(),
       onHardRefresh: () => hardRefreshWithNote(context, ref),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          Space.screen,
-          Space.s16,
-          Space.screen,
-          FincyContentInset.of(context) + Space.s16,
+        padding: EdgeInsets.only(
+          bottom: FincyContentInset.of(context) + Space.s16,
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Entrance(
               index: 0,
-              // The month pill ends flush right; it gets at most its share of
-              // the row (wrapping at large text) and the title the rest.
-              child: LayoutBuilder(
-                builder: (context, box) => Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.tabInsights,
-                          style: text.headlineLarge,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s12),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
-                      ),
-                      child: FincyPill(
-                        label: monthYear(ist, locale),
-                        icon: Icons.calendar_today_outlined,
-                      ),
-                    ),
-                  ],
+              child: FincyScreenHeader(
+                root: true,
+                title: l10n.tabInsights,
+                action: FincyIconButton(
+                  icon: Icons.calendar_today_outlined,
+                  label: l10n.insightsOpenCalendar,
+                  onPressed: openMonth,
                 ),
               ),
             ),
-            const SizedBox(height: Space.s16),
-            Entrance(
-              index: 1,
-              child: FincySegmented(
-                keyPrefix: 'insight-tab',
-                labels: [
-                  l10n.insightsTabOverview,
-                  l10n.insightsTabSpent,
-                  l10n.insightsTabReceived,
-                ],
-                selected: _tab.index,
-                onChanged: (i) => setState(() => _tab = _InsightTab.values[i]),
+            _inset(
+              Entrance(
+                index: 1,
+                child: FincySegmented(
+                  keyPrefix: 'insight-tab',
+                  labels: [l10n.insightsTabSpent, l10n.insightsTabReceived],
+                  selected: _tab.index,
+                  onChanged: (i) =>
+                      setState(() => _tab = _InsightTab.values[i]),
+                ),
               ),
             ),
-            const SizedBox(height: Space.s16),
+            const SizedBox(height: Space.s24),
             Entrance(
               index: 2,
               child: ledger.whenKept(
@@ -141,245 +114,518 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   height: Sizes.emptyCardHeight,
                   child: LoadingState(message: l10n.insightsLoading),
                 ),
-                // In a card like the empty state, so the page keeps its shape.
-                error: (_, _) => FincyCard(
+                // Tall enough for the poster.
+                error: (_, _) => SizedBox(
+                  height: FrameTokens.posterRoom,
                   child: ErrorState(
-                    title: l10n.insightsErrorTitle,
-                    message: l10n.insightsErrorMessage,
+                    title: l10n.insightsPageErrorTitle,
+                    message: l10n.insightsPageErrorMessage,
                     actionLabel: l10n.homeErrorRetry,
-                    onAction: () {
-                      ref
-                        ..invalidate(ledgerProvider)
-                        ..invalidate(monthSummaryProvider);
-                    },
+                    onAction: () => ref
+                      ..invalidate(ledgerProvider)
+                      ..invalidate(monthSummaryProvider),
                   ),
                 ),
-                data: (entries) {
-                  if (!settled) return const _Reading();
-                  final slices = breakdown(
-                    entries,
-                    year: ist.year,
-                    month: ist.month,
-                    spent: !received,
-                    nowUtc: now,
-                  );
-                  if (slices.isEmpty) {
-                    return FincyCard(
-                      child: SizedBox(
-                        height: Sizes.emptyCardHeight,
-                        child: EmptyState(
-                          icon: Icons.donut_large_rounded,
-                          title: l10n.insightsCategoriesTitle,
-                          message: received
-                              ? l10n.insightsCategoriesReceivedMessage
-                              : l10n.insightsCategoriesMessage,
-                        ),
-                      ),
-                    );
-                  }
-                  // The month the pies sum, spend only (#106).
-                  void open(Slice slice, {String? sub}) => context.push(
-                    periodListRoute(
-                      (
-                        fromUtc: istMonthStartUtc(now),
-                        toUtc: istMonthStartUtc(now, monthsBack: -1),
-                      ),
-                      sub: sub,
-                      insight: received
-                          ? null
-                          : InsightFilters(categories: slice.categories),
-                      payers: received ? slice.payers : null,
-                    ),
-                  );
-                  // Keyed by tab, so a new set of pies starts on its largest.
-                  return CategoryBreakdown(
-                    key: ValueKey(received),
-                    title: cardTitle,
-                    slices: slices,
-                    spent: !received,
-                    month: month,
-                    lastMonth: monthName(lastMonth, locale),
-                    lastMonthShort: monthShort(lastMonth, locale),
-                    onSeePayments: open,
-                    onSeeSubcategory: (slice, sub) => open(slice, sub: sub),
-                  );
-                },
+                data: (entries) => _month(entries),
               ),
             ),
-            // The ledger failing fails the totals too: one error and one retry
-            // above, not the same message twice.
-            if (!ledger.hasError) ...[
-              const SizedBox(height: Space.s24),
-              Entrance(
-                index: 3,
-                // Trends is Premium (#70): Free taps through to the paywall.
-                // It charts spending only, so Received opens its payments.
-                child: SectionHeader(
-                  title: switch (_tab) {
-                    _InsightTab.overview => l10n.insightsMonthOverviewTitle,
-                    _InsightTab.spent => l10n.insightsOverviewTitle,
-                    _InsightTab.received => l10n.insightsReceivedTitle,
-                  },
-                  actionLabel: l10n.insightsViewAll,
-                  onAction: received
-                      ? openReceived
-                      : () => PremiumGate.run(
-                          context,
-                          ref,
-                          () => context.push(Routes.trends),
-                        ),
-                ),
-              ),
-              const SizedBox(height: Space.s16),
-              Entrance(
-                index: 4,
-                child: !settled
-                    ? const _Reading()
-                    : summary.whenKept(
-                        loading: () => SizedBox(
-                          height: Sizes.emptyCardHeight,
-                          child: LoadingState(message: l10n.insightsLoading),
-                        ),
-                        error: (_, _) => FincyCard(
-                          child: ErrorState(
-                            title: l10n.insightsErrorTitle,
-                            message: l10n.insightsErrorMessage,
-                            actionLabel: l10n.homeErrorRetry,
-                            onAction: () =>
-                                ref.invalidate(monthSummaryProvider),
-                          ),
-                        ),
-                        data: (s) => !s.settled
-                            ? const _Reading()
-                            : _tab == _InsightTab.overview
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: _Total(
-                                      caption: l10n.insightsTabSpent,
-                                      amount: s.spend,
-                                      onTap: openMonth,
-                                    ),
-                                  ),
-                                  const SizedBox(width: Space.s16),
-                                  Expanded(
-                                    child: _Total(
-                                      caption: l10n.insightsTabReceived,
-                                      amount: s.income,
-                                      onTap: openReceived,
-                                      opensList: true,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : _Total(
-                                amount: _tab == _InsightTab.spent
-                                    ? s.spend
-                                    : s.income,
-                                onTap: received ? openReceived : openMonth,
-                                opensList: received,
-                              ),
-                      ),
-              ),
-              // Pace and top spends are about spending, so not on Received.
-              if (_tab != _InsightTab.received) ...[
-                const SizedBox(height: Space.s16),
-                const Entrance(index: 5, child: SpendInsights()),
-              ],
-              // Directly below Top spends (owner feedback, #112).
-              const LinkSuggestionSection(
-                padding: EdgeInsets.only(top: Space.s16),
-              ),
-              const SizedBox(height: Space.s24),
-              const Entrance(index: 6, child: EntryTiles()),
-            ],
             // Free for everyone (#66); independent of the ledger totals above.
             const SizedBox(height: Space.s24),
-            const Entrance(index: 7, child: PatternsSection()),
+            _inset(const Entrance(index: 6, child: _AlsoRows())),
           ],
         ),
       ),
     );
   }
-}
 
-/// Stands in for a total or the breakdown while the ledger is being read.
-class _Reading extends StatelessWidget {
-  const _Reading();
-
-  @override
-  Widget build(BuildContext context) => const FincyCard(
-    child: SizedBox(height: Sizes.emptyCardHeight, child: ReadingState()),
-  );
-}
-
-/// An amount as a Geist ₹ and dot digits, scaled down to fit. The exact
-/// amount, paise included, is the spoken value.
-class _Total extends StatelessWidget {
-  const _Total({
-    required this.amount,
-    required this.onTap,
-    this.opensList = false,
-    this.caption,
-  });
-
-  final Paise amount;
-
-  /// Opens this month's calendar (#106), or with [opensList] the payments.
-  final VoidCallback onTap;
-  final bool opensList;
-  final String? caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
+  /// Everything that needs the ledger. No figure shows until it is settled
+  /// (#95).
+  Widget _month(List<LedgerEntry> entries) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final digits = formatRupees(amount).replaceFirst('₹', '');
-    final exact = formatRupees(amount, paise: true).replaceFirst('₹', '');
-    final caption = this.caption;
+    final locale = Localizations.localeOf(context).toString();
+    final now = ref.watch(nowProvider);
+    final ist = istNow(now);
+    final received = _tab == _InsightTab.received;
+    const reading = FincyCard(
+      child: SizedBox(height: Sizes.emptyCardHeight, child: ReadingState()),
+    );
+    if (ref.watch(firstReadProvider)) return _inset(reading);
 
-    return Semantics(
-      container: true,
-      label: caption,
-      value: l10n.amountLabel(exact),
-      excludeSemantics: true,
-      button: true,
-      hint: opensList ? l10n.chartOpensPayments : l10n.chartOpensCalendar,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final summary = ref.watch(monthSummaryProvider(istYearMonth(now)));
+    final slices = breakdown(
+      entries,
+      year: ist.year,
+      month: ist.month,
+      spent: !received,
+      nowUtc: now,
+    );
+    // The month the rows sum, spend only (#106).
+    final range = (
+      fromUtc: istMonthStartUtc(now),
+      toUtc: istMonthStartUtc(now, monthsBack: -1),
+    );
+    final empty = FincyCard(
+      child: SizedBox(
+        height: Sizes.emptyCardHeight,
+        child: EmptyState(
+          icon: Icons.donut_large_rounded,
+          title: l10n.insightsCategoriesTitle,
+          message: received
+              ? l10n.insightsCategoriesReceivedMessage
+              : l10n.insightsCategoriesMessage,
+        ),
+      ),
+    );
+
+    final totals = summary.whenKept(
+      loading: () => SizedBox(
+        height: Sizes.emptyCardHeight,
+        child: LoadingState(message: l10n.insightsLoading),
+      ),
+      error: (_, _) => FincyCard(
+        child: ErrorState(
+          title: l10n.insightsErrorTitle,
+          message: l10n.insightsErrorMessage,
+          actionLabel: l10n.homeErrorRetry,
+          onAction: () => ref.invalidate(monthSummaryProvider),
+        ),
+      ),
+      data: (s) => !s.settled
+          ? reading
+          : received
+          ? _StillWithYou(summary: s, month: monthName(ist.month, locale))
+          : _Spent(total: s.spend, month: monthName(ist.month, locale)),
+    );
+
+    if (received) {
+      return _inset(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (caption != null) ...[
-              Text(
-                caption,
-                style: text.bodySmall!.copyWith(color: colors.text2),
+            totals,
+            const SizedBox(height: Space.s24),
+            if (slices.isEmpty)
+              empty
+            else
+              _CameIn(
+                slices: slices,
+                entries: entries,
+                total: summary.value?.income,
               ),
-              const SizedBox(height: Space.s8),
-            ],
-            Row(
-              children: [
-                Text(
-                  '₹',
-                  style: text.displaySmall!.copyWith(color: colors.text2),
-                ),
-                const SizedBox(width: Space.s12),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: DotMatrix.digits(digits),
-                  ),
-                ),
-              ],
+            const SizedBox(height: Space.s24),
+            _WentOut(
+              spent: summary.value?.spend,
+              onByCategory: () => setState(() => _tab = _InsightTab.spent),
             ),
           ],
         ),
+      );
+    }
+
+    final lastMonth = DateTime.utc(ist.year, ist.month - 1).month;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _inset(totals),
+        const SizedBox(height: Space.s16),
+        _wave(entries),
+        const SizedBox(height: Space.s32),
+        _inset(SectionHeader(title: l10n.insightsLookCloser)),
+        const SizedBox(height: Space.s8),
+        _inset(const EntryTiles()),
+        const SizedBox(height: Space.s32),
+        _inset(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(
+                title: l10n.insightsWhereItWent,
+                actionLabel: l10n.insightsCompareTile,
+                onAction: () => context.push(Routes.insightsCompare),
+              ),
+              if (slices.isEmpty)
+                empty
+              else ...[
+                CategoryRows(
+                  slices: slices,
+                  lastMonth: monthShort(lastMonth, locale),
+                  onOpen: (slice) => context.push(
+                    Routes.insightsCategoryOf(slice.isOther ? '' : slice.key),
+                  ),
+                ),
+                const SizedBox(height: Space.s8),
+                FincyButton(
+                  key: const ValueKey('insights-all-payments'),
+                  label: l10n.insightsAllPayments,
+                  kind: FincyButtonKind.secondary,
+                  onPressed: () => context.push(periodListRoute(range)),
+                ),
+              ],
+              const SizedBox(height: Space.s32),
+              const SpendInsights(),
+              // Directly below Top spends (owner feedback, #112).
+              const LinkSuggestionSection(
+                padding: EdgeInsets.only(top: Space.s16),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The month so far as one line per payment; a picked day says what it came
+  /// to and opens its payments.
+  Widget _wave(List<LedgerEntry> entries) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final locale = Localizations.localeOf(context).toString();
+    final ist = istNow(ref.watch(nowProvider));
+    final days = DateTime.utc(ist.year, ist.month + 1, 0).day;
+    final byDay = <int, int>{};
+    final payments = <WavePayment>[];
+    for (final e in entries) {
+      if (e.ledgerClass != LedgerClass.spend) continue;
+      final at = istNow(e.occurredAt);
+      if (at.year != ist.year || at.month != ist.month) continue;
+      payments.add(
+        WavePayment(
+          day: at.day,
+          paise: e.amount.value,
+          pigment: Pigments.of(e.category),
+        ),
+      );
+      byDay[at.day] = (byDay[at.day] ?? 0) + e.amount.value;
+    }
+    payments.sort((a, b) => a.day.compareTo(b.day));
+    final month = monthName(ist.month, locale);
+    String says(int day) => l10n.insightsWaveDay(
+      '$day $month',
+      formatRupees(Paise(byDay[day] ?? 0)),
+    );
+    final picked = _day;
+
+    Widget tick(int day, String label, {bool strong = false}) => Align(
+      alignment: Alignment(days <= 1 ? 0 : (day - 1) / (days - 1) * 2 - 1, 0),
+      child: Text(
+        label,
+        style: FincyType.s.copyWith(
+          color: strong ? colors.text : colors.soft,
+          fontWeight: strong ? FontWeight.w600 : null,
+        ),
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MonthWave(
+          days: days,
+          today: ist.day,
+          payments: payments,
+          picked: picked,
+          onPicked: (day) => setState(() => _day = day),
+          semanticsLabel: l10n.insightsWaveLabel(month),
+          dayLabel: says,
+        ),
+        _inset(
+          ExcludeSemantics(
+            child: Stack(
+              children: [
+                for (final day in [
+                  // Every week, and always the last day.
+                  for (
+                    var day = 1;
+                    day < days - InsightsTokens.waveTickClear;
+                    day += InsightsTokens.waveTickStep
+                  )
+                    day,
+                  days,
+                ])
+                  if ((day - ist.day).abs() > InsightsTokens.waveTickClear)
+                    tick(day, '$day'),
+                tick(ist.day, l10n.insightsWaveToday, strong: true),
+              ],
+            ),
+          ),
+        ),
+        if (picked != null)
+          _inset(
+            ListRow(
+              key: const ValueKey('insights-wave-day'),
+              title: says(picked),
+              subtitle: l10n.insightsWaveDaySee,
+              chevron: true,
+              onTap: () => context.push(
+                Routes.transactionsFiltered(
+                  from: DateTime.utc(ist.year, ist.month, picked),
+                  to: DateTime.utc(ist.year, ist.month, picked),
+                  spentOnly: true,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// This month's spending as one figure, which opens its calendar (#106), with
+/// the line against last month under it.
+class _Spent extends ConsumerWidget {
+  const _Spent({required this.total, required this.month});
+
+  final Paise total;
+  final String month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final ist = istNow(ref.watch(nowProvider));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.heroSpentLabel(month),
+          style: FincyType.body.copyWith(color: colors.soft),
+        ),
+        Semantics(
+          button: true,
+          hint: l10n.chartOpensCalendar,
+          child: InkWell(
+            key: const ValueKey('insights-total'),
+            onTap: () => context.push(Routes.calendarOf(ist.year, ist.month)),
+            child: AmountText(
+              total,
+              size: AmountSize.hero,
+              alignment: AlignmentDirectional.centerStart,
+            ),
+          ),
+        ),
+        const PaceLine(),
+      ],
+    );
+  }
+}
+
+/// What this month's money in is still worth after its spending, on colour.
+class _StillWithYou extends StatelessWidget {
+  const _StillWithYou({required this.summary, required this.month});
+
+  final MonthSummary summary;
+  final String month;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final income = summary.income.value;
+    final left = income - summary.spend.value;
+    // A shortfall is spending over income, never a minus "kept".
+    final over = left < 0;
+    return CoverCard(
+      pigment: Pigments.of('subscriptions'),
+      child: Builder(
+        builder: (context) {
+          final colors = context.fincyColors;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                over ? l10n.insightsOverIncome : l10n.insightsStillWithYou,
+                style: FincyType.body.copyWith(
+                  color: colors.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: Space.s48),
+              AmountText(
+                Paise(left.abs()),
+                size: AmountSize.hero,
+                alignment: AlignmentDirectional.centerStart,
+              ),
+              const SizedBox(height: Space.s12),
+              Text(
+                income == 0 || over
+                    ? l10n.insightsOverIncomeBody(
+                        formatRupees(summary.income),
+                        month,
+                      )
+                    : l10n.insightsKept(
+                        (left * InsightsTokens.percentMax / income).round(),
+                        formatRupees(summary.income),
+                        month,
+                      ),
+                style: FincyType.p.copyWith(color: colors.text),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Who the money came from, one row per payer.
+class _CameIn extends ConsumerWidget {
+  const _CameIn({
+    required this.slices,
+    required this.entries,
+    required this.total,
+  });
+
+  final List<Slice> slices;
+  final List<LedgerEntry> entries;
+  final Paise? total;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.watch(nowProvider);
+    final ist = istNow(now);
+    final from = istMonthStartUtc(now);
+    final to = istMonthStartUtc(now, monthsBack: -1);
+    final total = this.total;
+    int count(Slice slice) => entries
+        .where(
+          (e) =>
+              e.ledgerClass == LedgerClass.income &&
+              !e.occurredAt.isBefore(from) &&
+              e.occurredAt.isBefore(to) &&
+              slice.payers.contains(e.payee ?? ''),
+        )
+        .length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: l10n.insightsCameIn,
+          total: total == null ? null : formatRupees(total),
+          actionLabel: l10n.insightsViewAll,
+          // The calendar shows spending only, so money received opens its list.
+          onAction: () => context.push(
+            Routes.transactionsFiltered(
+              from: DateTime.utc(ist.year, ist.month),
+              to: DateTime.utc(ist.year, ist.month + 1, 0),
+              receivedOnly: true,
+            ),
+          ),
+        ),
+        for (final slice in slices)
+          ListRow(
+            key: ValueKey('source-${slice.isOther ? 'other' : slice.key}'),
+            leading: ExcludeSemantics(
+              child: slice.isOther
+                  ? const FincyAppTile.icon(Icons.more_horiz_rounded)
+                  : FincyAppTile.face(slice.key),
+            ),
+            title: slice.isOther ? l10n.insightsOtherSources : slice.key,
+            subtitle: l10n.insightsSourceCount(count(slice)),
+            trailing: AmountText(slice.amount, sign: AmountSign.income),
+            onTap: () => context.push(
+              periodListRoute((fromUtc: from, toUtc: to), payers: slice.payers),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The other side of the month: what was spent, and what could be kept.
+class _WentOut extends ConsumerWidget {
+  const _WentOut({required this.spent, required this.onByCategory});
+
+  final Paise? spent;
+  final VoidCallback onByCategory;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final ist = istNow(ref.watch(nowProvider));
+    final save = ref.watch(savingsReportProvider).value;
+    final spent = this.spent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: l10n.insightsWentOut,
+          actionLabel: l10n.insightsByCategory,
+          onAction: onByCategory,
+        ),
+        if (spent != null)
+          ListRow(
+            key: const ValueKey('insights-spent-row'),
+            title: l10n.insightsSpentRow,
+            trailing: AmountText(spent),
+            chevron: true,
+            onTap: () => context.push(Routes.calendarOf(ist.year, ist.month)),
+          ),
+        if (save != null && save.settled && save.tips.isNotEmpty)
+          ListRow(
+            key: const ValueKey('insights-save-row'),
+            title: l10n.insightsSaveEyebrow,
+            subtitle: l10n.insightsSaveMonthly(formatRupees(save.totalMonthly)),
+            chevron: true,
+            onTap: () => context.push(Routes.saveMore),
+          ),
+      ],
+    );
+  }
+}
+
+/// The pages beside the month: patterns, the year and milestones.
+class _AlsoRows extends ConsumerWidget {
+  const _AlsoRows();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final waiting = ref
+        .watch(patternsProvider)
+        .value
+        ?.where((p) => p.status == PatternStatus.suggested)
+        .length;
+    Widget row(
+      String key,
+      IconData icon,
+      String title,
+      String subtitle,
+      String route,
+    ) => ListRow(
+      key: ValueKey(key),
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      chevron: true,
+      onTap: () => context.push(route),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: l10n.insightsAlso),
+        row(
+          'also-patterns',
+          Icons.auto_awesome_outlined,
+          l10n.insightsPatternsRow,
+          waiting != null && waiting > 0
+              ? l10n.insightsPatternsNeedOk(waiting)
+              : l10n.insightsPatternsSub,
+          Routes.insightsPatterns,
+        ),
+        row(
+          'also-year',
+          Icons.calendar_month_outlined,
+          l10n.yearTitle,
+          l10n.insightsYearSub,
+          Routes.year,
+        ),
+        row(
+          'also-milestones',
+          Icons.flag_outlined,
+          l10n.milestonesTitle,
+          l10n.insightsMilestonesSub,
+          Routes.milestones,
+        ),
+      ],
     );
   }
 }

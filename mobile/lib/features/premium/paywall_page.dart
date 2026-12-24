@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,18 +8,19 @@ import '../../app/auth/entitlement.dart';
 import '../../app/premium/purchase_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/entrance.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/silk_panel.dart';
+import 'plan_facts.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/orb.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/satellite.dart';
-import 'premium_header.dart';
+import '../../widgets/silk.dart';
 
 /// The Premium offer as a full screen (decision #75): yearly and monthly
 /// plans with the store's prices, what Premium adds, the 7-day trial button
@@ -58,13 +61,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final ent = ref.watch(entitlementProvider);
     final premium = ent.premium;
 
-    final features = [
-      l10n.paywallFeatureHistory,
-      l10n.paywallFeatureTrends,
-      l10n.paywallFeatureBudgets,
-      l10n.paywallFeatureRecurring,
-      l10n.paywallFeatureSplits,
-    ];
     final message = switch (state.progress) {
       PurchaseProgress.idle when ent.unconfirmed => l10n.paywallUnconfirmed,
       PurchaseProgress.idle =>
@@ -88,129 +84,86 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       body: Column(
         children: [
           Expanded(
-            // The back button scrolls with the hero (prototype), so the orb
-            // never slides under a fixed bar and gets cut off.
+            // The close button scrolls with the cover, so nothing slides under
+            // a fixed bar and gets cut off.
             child: SingleChildScrollView(
               padding: const EdgeInsets.only(
-                left: Space.screen,
-                right: Space.screen,
+                left: Space.s12,
+                right: Space.s12,
                 bottom: Space.s16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const PremiumHeader(padding: PremiumHeader.scrollPadding),
-                  Entrance(
-                    index: 0,
-                    child: Column(
-                      children: [
-                        Rings(
-                          size: PremiumTokens.paywallRings,
-                          ringCount: 2,
-                          center: Orb(
-                            id: 'me',
-                            size: PremiumTokens.paywallOrb,
-                            label: l10n.paywallTitle,
-                          ),
-                          satellites: [
-                            RingSatellite(
-                              angle: PremiumTokens.satelliteAngle,
-                              child: Satellite(
-                                leading: const Icon(
-                                  Icons.bar_chart_rounded,
-                                  size: Sizes.pillIcon,
-                                ),
-                                label: l10n.trendsTitle,
-                              ),
-                            ),
-                            RingSatellite(
-                              angle: PremiumTokens.splitsSatelliteAngle,
-                              child: Satellite(
-                                leading: const Icon(
-                                  Icons.safety_divider,
-                                  size: Sizes.pillIcon,
-                                ),
-                                label: l10n.paywallFeatureSplits,
-                              ),
-                            ),
-                          ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.s8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: KeyedSubtree(
+                        key: const ValueKey('premium-back'),
+                        child: FincyIconButton(
+                          icon: Icons.close_rounded,
+                          label: l10n.paywallClose,
+                          onPressed: () => context.canPop()
+                              ? context.pop()
+                              : context.go(Routes.home),
                         ),
-                        const SizedBox(height: Space.s8),
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            l10n.paywallTitle,
-                            textAlign: TextAlign.center,
-                            style: text.headlineLarge,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Space.s16),
-                  Entrance(
-                    index: 1,
-                    child: Column(
-                      children: [
-                        _PlanOption(
-                          key: const ValueKey('plan-yearly'),
-                          title: l10n.paywallYearly(
-                            state.priceOf(PremiumPlan.yearly),
-                          ),
-                          note: l10n.paywallYearlyNote,
-                          selected: state.plan == PremiumPlan.yearly,
-                          onTap: () => controller.select(PremiumPlan.yearly),
-                        ),
-                        const SizedBox(height: Space.s8),
-                        _PlanOption(
-                          key: const ValueKey('plan-monthly'),
-                          title: l10n.paywallMonthly(
-                            state.priceOf(PremiumPlan.monthly),
-                          ),
-                          note: l10n.paywallMonthlyNote,
-                          selected: state.plan == PremiumPlan.monthly,
-                          onTap: () => controller.select(PremiumPlan.monthly),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Space.s16),
-                  Entrance(
-                    index: 2,
-                    child: FincyCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: LitTokens.padX,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (i, f) in features.indexed) ...[
-                            if (i > 0) Divider(height: 1, color: colors.line),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: Space.s12,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ExcludeSemantics(
-                                    child: Icon(
-                                      Icons.check_rounded,
-                                      size: Sizes.tileIcon,
-                                      color: colors.accent,
-                                    ),
-                                  ),
-                                  const SizedBox(width: Space.s12),
-                                  Expanded(
-                                    child: Text(f, style: text.bodyLarge),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
                       ),
                     ),
+                  ),
+                  SilkPanel(
+                    pigment: Pigments.plain,
+                    flow: SilkFlow.veils,
+                    child: Builder(
+                      builder: (context) {
+                        final ink = context.fincyColors.text;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: Space.s48),
+                            Semantics(
+                              header: true,
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: FrameTokens.posterMaxScale,
+                                child: Text(
+                                  l10n.paywallTitle,
+                                  style: FincyType.say48.copyWith(color: ink),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Space.s16),
+                            FeatureTicks(ink: ink),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  _Plans(
+                    children: [
+                      _PlanOption(
+                        key: const ValueKey('plan-yearly'),
+                        name: l10n.paywallYearlyName,
+                        price: state.priceOf(PremiumPlan.yearly),
+                        note: l10n.paywallYearlySave,
+                        spoken:
+                            '${l10n.paywallYearly(state.priceOf(PremiumPlan.yearly))}'
+                            '. ${l10n.paywallYearlyNote}',
+                        selected: state.plan == PremiumPlan.yearly,
+                        onTap: () => controller.select(PremiumPlan.yearly),
+                      ),
+                      _PlanOption(
+                        key: const ValueKey('plan-monthly'),
+                        name: l10n.paywallMonthlyName,
+                        price: state.priceOf(PremiumPlan.monthly),
+                        note: l10n.paywallMonthlyNote,
+                        spoken:
+                            '${l10n.paywallMonthly(state.priceOf(PremiumPlan.monthly))}'
+                            '. ${l10n.paywallMonthlyNote}',
+                        selected: state.plan == PremiumPlan.monthly,
+                        onTap: () => controller.select(PremiumPlan.monthly),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: Space.s12),
                   Text(
@@ -218,31 +171,47 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                         ? l10n.paywallFallbackNote
                         : l10n.paywallFootnote,
                     textAlign: TextAlign.center,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
+                    style: text.bodySmall!.copyWith(color: colors.soft),
                   ),
-                  Center(
-                    child: FincyButton(
-                      key: const ValueKey('paywall-terms'),
-                      label: l10n.paywallTerms,
-                      kind: FincyButtonKind.text,
-                      expand: false,
-                      onPressed: () => context.push(Routes.terms),
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      FincyButton(
+                        key: const ValueKey('paywall-compare'),
+                        label: l10n.planCompareLink,
+                        kind: FincyButtonKind.text,
+                        expand: false,
+                        onPressed: () => unawaited(
+                          showPlanCompare(
+                            context,
+                            yearly: state.priceOf(PremiumPlan.yearly),
+                            monthly: state.priceOf(PremiumPlan.monthly),
+                          ),
+                        ),
+                      ),
+                      FincyButton(
+                        key: const ValueKey('paywall-terms'),
+                        label: l10n.paywallTerms,
+                        kind: FincyButtonKind.text,
+                        expand: false,
+                        onPressed: () => context.push(Routes.terms),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          FincyCard(
-            flatBottom: true,
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s12,
-              Space.screen,
-              Space.s8,
-            ),
-            child: FincyBottomBar(
+          FincyBottomBar(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.s8,
+                Space.screen,
+                Space.s8,
+              ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (message != null) ...[
@@ -257,14 +226,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                   ? Icon(
                                       Icons.hourglass_top_rounded,
                                       size: Sizes.tileIcon,
-                                      color: colors.accent,
+                                      color: colors.text,
                                     )
                                   : SizedBox.square(
                                       dimension: Sizes.tileIcon,
                                       child: CircularProgressIndicator(
                                         strokeWidth:
                                             PremiumTokens.spinnerStroke,
-                                        color: colors.accent,
+                                        color: colors.text,
                                       ),
                                     ),
                             ),
@@ -276,7 +245,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                               key: const ValueKey('paywall-message'),
                               textAlign: TextAlign.center,
                               style: text.bodyMedium!.copyWith(
-                                color: failed ? colors.error : colors.accent,
+                                color: failed ? colors.error : colors.text,
                               ),
                             ),
                           ),
@@ -318,19 +287,54 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   }
 }
 
-/// A plan row: title and billing note with a radio on the right. The whole
-/// row is the target; screen readers hear one selectable button.
+/// The two plans side by side, or one under the other at large text.
+class _Plans extends StatelessWidget {
+  const _Plans({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            children.first,
+            const SizedBox(height: Space.s8),
+            children.last,
+          ],
+        )
+      : IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: children.first),
+              const SizedBox(width: Space.s8),
+              Expanded(child: children.last),
+            ],
+          ),
+        );
+}
+
+/// A plan tile: name, price large, billing note. The chosen one is filled. The whole
+/// tile is the target; screen readers hear one selectable button.
 class _PlanOption extends StatelessWidget {
   const _PlanOption({
     super.key,
-    required this.title,
+    required this.name,
+    required this.price,
     required this.note,
+    required this.spoken,
     required this.selected,
     required this.onTap,
   });
 
-  final String title;
+  final String name;
+  final String price;
   final String note;
+
+  /// The whole tile as one sentence, for screen readers.
+  final String spoken;
   final bool selected;
   final VoidCallback onTap;
 
@@ -338,64 +342,43 @@ class _PlanOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final ink = selected ? colors.page : colors.text;
     return Semantics(
       button: true,
       inMutuallyExclusiveGroup: true,
       selected: selected,
-      label: '$title. $note',
+      label: spoken,
       excludeSemantics: true,
       onTap: onTap,
-      child: FincyCard(
-        selected: selected,
-        onTap: onTap,
-        padding: FincyCard.inset,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: text.titleMedium!.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: Space.s4),
-                  Text(
-                    note,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.s12),
-            SizedBox.square(
-              dimension: PremiumTokens.radio,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? colors.accent : colors.text3,
-                    width: PremiumTokens.radioBorder,
+      child: Material(
+        color: selected ? colors.text : colors.page,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.card),
+          side: BorderSide(color: colors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(name, style: text.titleMedium!.copyWith(color: ink)),
+                const SizedBox(height: Space.s8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    price,
+                    style: FincyType.say34.copyWith(color: ink),
                   ),
                 ),
-                child: selected
-                    ? Center(
-                        child: SizedBox.square(
-                          dimension: PremiumTokens.radioDot,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colors.accent,
-                            ),
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
+                const SizedBox(height: Space.s4),
+                Text(note, style: text.bodySmall!.copyWith(color: ink)),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

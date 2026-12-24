@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/first_run_tokens.dart';
+import 'notification_access_copy.dart' show DisclosureCopy;
+import 'step_top.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/gmail/gmail_link.dart';
-import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/first_run_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/rings.dart';
 import 'onboarding_flow.dart';
-import 'sms_disclosure_page.dart' show DisclosurePoint;
 
 /// The prominent disclosure that comes right before Google's consent screen
 /// for Gmail (`GOOGLE_PLAY_COMPLIANCE.md`). "Link Gmail" is the only thing
@@ -65,57 +63,21 @@ class _EmailPageState extends ConsumerState<EmailPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final note = _note;
     return FirstRunScaffold(
-      hero: FirstRunHero(
-        title: l10n.emailTitle,
-        titleStyle: text.headlineMedium,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.smsRings,
-          ringCount: RingTokens.minCount,
-          center: const FirstRunDisc(
-            icon: Icons.mail_outline,
-            diameter: FirstRunTokens.discSms,
-          ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[0],
-              l10n.disclosureChipBank,
-              teal: true,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[2],
-              l10n.lockChipPhone,
-              teal: true,
-              ring: 2,
-            ),
-          ],
-        ),
+      top: const StepTop(OnboardingStep.email),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _Envelope(),
+          const SizedBox(height: Space.s24),
+          FirstRunHero(title: l10n.emailTitle),
+        ],
       ),
       body: [
-        DisclosurePoint(
-          Icons.check_circle_outline,
-          l10n.emailReadsHead,
-          l10n.emailReads,
-          colors.accent,
-        ),
-        DisclosurePoint(
-          Icons.phone_android_outlined,
-          l10n.emailStaysHead,
-          l10n.emailStays,
-          colors.accent,
-        ),
-        FincyCard(
-          radius: Radii.tile,
-          padding: FincyCard.inset,
-          child: Text(
-            l10n.emailUnlinkNote,
-            style: text.bodySmall!.copyWith(color: colors.text2),
-          ),
+        DisclosureCopy(
+          main: [l10n.emailReads, l10n.emailStays],
+          fine: [l10n.emailUnlinkNote],
         ),
         if (note != null) ...[
           const SizedBox(height: Space.s12),
@@ -130,6 +92,54 @@ class _EmailPageState extends ConsumerState<EmailPage> {
           onPressed: _busy ? null : _next,
         ),
       ],
+    );
+  }
+}
+
+/// A drawing of a bank email and the payment made of it. All made up.
+class _Envelope extends StatelessWidget {
+  const _Envelope();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final soft = FincyType.s.copyWith(color: colors.soft);
+    return ExcludeSemantics(
+      child: Column(
+        children: [
+          Text(l10n.emailSampleLabel, style: soft),
+          const SizedBox(height: Space.s8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(Space.s16),
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.line),
+              borderRadius: BorderRadius.circular(Radii.tile),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.emailSampleFrom, style: soft),
+                const SizedBox(height: Space.s4),
+                Text(
+                  l10n.emailSampleSubject,
+                  style: FincyType.body.copyWith(color: colors.text),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: FirstRunTokens.envelopeLine,
+            child: VerticalDivider(color: colors.faint),
+          ),
+          Text(
+            l10n.emailSampleAmount,
+            style: FincyType.n44.copyWith(color: colors.text),
+          ),
+          Text(l10n.emailSamplePayee, style: soft),
+        ],
+      ),
     );
   }
 }

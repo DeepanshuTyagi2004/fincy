@@ -146,20 +146,18 @@ void main() {
       );
       // No pill for an unsorted credit.
       expect(find.text('Other income'), findsNothing);
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('cat-salary')), findsOneWidget);
       expect(find.byKey(const ValueKey('cat-from_people')), findsOneWidget);
       expect(find.byKey(const ValueKey('cat-food')), findsNothing);
       expect(find.byKey(const ValueKey('cat-new')), findsNothing);
-      expect(find.byKey(const ValueKey('cat-scope-0')), findsNothing);
+      expect(find.byKey(const ValueKey('cat-scope')), findsNothing);
       expect(find.text("Fincy's guess"), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('cat-salary'))).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('cat-refund'))).dy,
-        ),
-      );
+      // The guess is the first tile.
+      final guess = tester.getTopLeft(find.byKey(const ValueKey('cat-salary')));
+      final next = tester.getTopLeft(find.byKey(const ValueKey('cat-refund')));
+      expect(guess.dy < next.dy || guess.dx < next.dx, isTrue);
       expect(find.textContaining('pays you'), findsOneWidget);
       // A search never offers to create a category.
       await tester.enterText(find.byKey(const ValueKey('cat-search')), 'zzz');
@@ -174,7 +172,7 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/4');
       expect(find.text('Salary'), findsNothing);
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('cat-salary')));
       await tester.pumpAndSettle();
@@ -195,9 +193,9 @@ void main() {
           ledgerOf([entry(direction: Direction.credit, counterparty: null)]),
         ],
       );
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.radio_button_checked), findsNothing);
+      expect(find.byKey(const ValueKey('cat-selected')), findsNothing);
       expect(find.textContaining('pays you'), findsNothing);
     });
 

@@ -232,6 +232,45 @@ void main() {
     expect(month.income, const Paise(300000));
   });
 
+  test('a row left out is not stored and is offered again', () async {
+    final rows = [
+      _row(1, 100, Direction.debit, 900, payee: 'CHAI POINT'),
+      _row(2, 200, Direction.debit, 700, payee: 'BOOK STALL'),
+    ];
+    final reading = _reading(rows);
+    final first = await preview(reading);
+    expect(first.missing, rows);
+    expect(
+      await engine.importStatement(
+        reading,
+        bank: 'Canara',
+        accountLast4: '111',
+        leaveOut: {first.missing.first},
+      ),
+      1,
+    );
+    final again = await preview(reading);
+    expect(again.alreadyInFincy, 1);
+    expect(again.missing, [rows.first]);
+    expect(await import(reading), 1);
+    expect(await ledgerCount(), 2);
+  });
+
+  test('leaving out a matched row changes nothing for it', () async {
+    await _insertLedger(engine, rupees: 100, at: DateTime.utc(2026, 12, 1, 6));
+    final rows = [_row(1, 100, Direction.debit, 900)];
+    expect(
+      await engine.importStatement(
+        _reading(rows),
+        bank: 'Canara',
+        accountLast4: '111',
+        leaveOut: rows.toSet(),
+      ),
+      0,
+    );
+    expect((await preview(_reading(rows))).alreadyInFincy, 1);
+  });
+
   test('re-import adds nothing', () async {
     final reading = _reading([
       _row(8, 1250, Direction.debit, 20000),

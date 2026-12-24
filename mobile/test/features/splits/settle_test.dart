@@ -6,6 +6,7 @@ import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/features/splits/save_tries.dart';
 import 'package:fincy/features/splits/url_opener.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -47,18 +49,17 @@ void main() {
       await openSplits(tester, api, location: '/person/$rohanId');
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
-      expect(find.text('Settle up with Rohan'), findsOneWidget);
-      expect(find.text('Receiving'), findsOneWidget);
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '1240'), findsOneWidget);
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      expect(find.text('Rohan paid you'), findsOneWidget);
+      expect(find.text('Rohan owes ₹1,240. This settles it.'), findsOneWidget);
+      expect(settleAmount(tester), contains('1,240'));
+      await settleCash(tester);
       expect(_settlements(api), [
         {
           'withUserId': rohanId,
           'paise': 124000,
           'direction': 'received',
           'occurredOn': '2026-12-09',
+          'note': 'Cash ₹1,240',
         },
       ]);
       // Back on the person, and the balances were asked for again.
@@ -76,8 +77,7 @@ void main() {
           (_) => const FakeReply(403, {'error': 'not_connected'}),
         );
       await openSplits(tester, api, location: '/settle/$rohanId');
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect(
         find.text(
           'You can only split with people in a group with you or who accepted '
@@ -95,17 +95,12 @@ void main() {
     shellTest('a partial amount is sent, a bad one is refused', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/settle/$rohanId');
-      await tester.enterText(find.byKey(const ValueKey('settle-amount')), '0');
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter an amount above zero.'), findsOneWidget);
-      expect(_settlements(api), isEmpty);
-      await tester.enterText(
-        find.byKey(const ValueKey('settle-amount')),
-        '500.50',
-      );
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      await settleType(tester, '0');
+      final next = find.byKey(const ValueKey('settle-next'));
+      expect(tester.widget<FincyButton>(next).onPressed, isNull);
+      await settleType(tester, '500.50');
+      expect(find.text('Out of ₹1,240. ₹739.50 stays open.'), findsOneWidget);
+      await settleCash(tester);
       expect((_settlements(api).single! as Map)['paise'], 50050);
     });
 
@@ -114,8 +109,7 @@ void main() {
     ) async {
       final api = _api();
       await openSplits(tester, api, location: '/settle/$rohanId?group=$flatId');
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect((_settlements(api).single! as Map)['groupId'], flatId);
     });
 
@@ -129,20 +123,24 @@ void main() {
           urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
         ],
       );
-      expect(find.text('Record a payment I made'), findsOneWidget);
+      expect(find.text('You paid Priya'), findsOneWidget);
+      await settleTap(tester, 'settle-next');
       expect(find.text('Pay via UPI'), findsNothing);
       expect(find.text('Their UPI ID'), findsNothing);
-      expect(find.byType(TextField), findsNWidgets(3));
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'settle-next');
+      expect(
+        find.text('Fincy only records this. No money moves.'),
+        findsOneWidget,
+      );
       expect(opened, 0);
     });
 
-    shellTest('settle up when owed shows only the received action', (
-      tester,
-    ) async {
+    shellTest('settle up when owed says they paid', (tester) async {
       await openSplits(tester, _api(), location: '/settle/$rohanId');
-      expect(find.text('Record a payment I received'), findsOneWidget);
+      expect(find.text('Rohan paid you'), findsOneWidget);
+      expect(find.text('You paid Rohan'), findsNothing);
       expect(find.text('Pay via UPI'), findsNothing);
-      expect(find.byType(TextField), findsNWidgets(3));
     });
 
     shellTest('recording a payment I made posts paid and never opens UPI', (
@@ -158,14 +156,14 @@ void main() {
           urlOpenerProvider.overrideWithValue((_) async => ++opened > 0),
         ],
       );
-      await tester.tap(find.text('Record a payment I made'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect(_settlements(api), [
         {
           'withUserId': priyaId,
           'paise': 35000,
           'direction': 'paid',
           'occurredOn': '2026-12-09',
+          'note': 'Cash ₹350',
         },
       ]);
       expect(opened, 0);
@@ -180,11 +178,9 @@ void main() {
           FakeReply(201, settlementJson()),
         ]);
       await openSplits(tester, api, location: '/settle/$priyaId');
-      await tester.tap(find.text('Record a payment I made'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect(find.text('Could not record this. Try again.'), findsOneWidget);
-      await tester.tap(find.text('Record a payment I made'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect(api.count('POST', '/v1/settlements'), 2);
       expect(find.byType(SettlePage), findsNothing);
       final ids = [
@@ -205,18 +201,11 @@ void main() {
         await tester.tap(find.text('Settle up'));
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       final sent = api.requests.lastWhere(
         (r) => r.method == 'POST' && r.path == '/v1/settlements',
       );
       return (sent.body! as Map)['clientId'];
-    }
-
-    Future<void> close(WidgetTester tester) async {
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.byType(SettlePage), findsNothing);
     }
 
     final saved = FakeReply(201, settlementJson());
@@ -229,9 +218,9 @@ void main() {
         ..reply('POST', '/v1/settlements', [lost, lost, saved, saved]);
       final keys = await openSplits(tester, api, location: '/person/$rohanId');
       final first = await record(tester, api);
-      await close(tester);
+      await settleClose(tester);
       expect(await record(tester, api), first);
-      await close(tester);
+      await settleClose(tester);
       // The app was killed in between: the id is on the device.
       await tester.pumpWidget(const SizedBox());
       await openSplits(tester, api, location: '/person/$rohanId', keys: keys);
@@ -255,9 +244,11 @@ void main() {
           ]);
         await openSplits(tester, api, location: '/person/$rohanId');
         final first = await record(tester, api);
-        await close(tester);
+        await settleClose(tester);
         expect(await record(tester, api), first);
-        if (find.byType(SettlePage).evaluate().isNotEmpty) await close(tester);
+        if (find.byType(SettlePage).evaluate().isNotEmpty) {
+          await settleClose(tester);
+        }
         expect(await record(tester, api), isNot(first));
       });
     }
@@ -274,9 +265,9 @@ void main() {
           ]);
         await openSplits(tester, api, location: '/person/$rohanId');
         final first = await record(tester, api);
-        await close(tester);
+        await settleClose(tester);
         await record(tester, api);
-        await close(tester);
+        await settleClose(tester);
         expect(await record(tester, api), first);
       });
     }
@@ -309,8 +300,7 @@ void main() {
       final keys = _NoTries()..values[dataOwnerKeyName] = meId.codeUnits;
       final api = _api();
       await openSplits(tester, api, location: '/settle/$rohanId', keys: keys);
-      await tester.tap(find.text('Record a payment I received'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect(_settlements(api), hasLength(1));
       expect(find.byType(SettlePage), findsNothing);
     });
@@ -327,8 +317,7 @@ void main() {
       await openSplits(tester, api, location: '/person/$priyaId');
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Record a payment I made'));
-      await tester.pumpAndSettle();
+      await settleCash(tester);
       expect(find.byType(SettlePage), findsNothing);
       expect(
         find.text('Your earlier try was saved. These changes were not.'),
@@ -423,12 +412,12 @@ void main() {
         textScale: 2,
         size: const Size(320, 568),
       );
-      await tester.scrollUntilVisible(
-        find.text('Record a payment I made'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      for (final key in ['settle-next', 'settle-how-cash', 'settle-next']) {
+        expect(tester.takeException(), isNull);
+        await settleTap(tester, key);
+      }
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('settle-record')), findsOneWidget);
     });
   });
 }

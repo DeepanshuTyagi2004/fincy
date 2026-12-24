@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
-import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -21,20 +20,6 @@ final balanceGapsProvider = FutureProvider<List<BalanceGap>>((ref) async {
   await untilSettled(ref);
   return engine.balanceGaps(now: now);
 }, retry: (_, _) => null);
-
-/// "₹480 more in Canara ••1234 than Fincy saw. Money received?", or the
-/// "less ... Money spent?" form for money that left. [masked] prints
-/// [maskedAmount] for the amount (Home's "Hide amounts").
-String balanceGapMessage(
-  AppLocalizations l10n,
-  BalanceGap gap, {
-  bool masked = false,
-}) {
-  final amount = masked ? maskedAmount : formatRupees(gap.amount);
-  return gap.direction == Direction.credit
-      ? l10n.balanceGapReceived(amount, gap.bank, gap.accountLast4)
-      : l10n.balanceGapSpent(amount, gap.bank, gap.accountLast4);
-}
 
 /// "Between 12 Dec, 3:10 pm and 13 Dec, 9:02 am", in IST. A date outside the
 /// IST year of [now] shows its year.

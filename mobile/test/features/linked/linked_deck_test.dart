@@ -1,3 +1,4 @@
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/mask_amounts.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/entries.dart';
 import '../../support/pump_fincy.dart';
 
 LedgerEntry _entry(int id, int paise, Direction d, DateTime at) => LedgerEntry(
@@ -83,6 +85,9 @@ Future<GoRouter> _pump(
     ProviderScope(
       overrides: [
         linkSuggestionsProvider.overrideWith((_) => Stream.value(suggestions)),
+        // The silk would never settle.
+        ambientMotionProvider.overrideWithValue(false),
+        ledgerOf(const []),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -111,30 +116,38 @@ Future<GoRouter> _pump(
 
 Finder _text(String t) => find.text(t, findRichText: true);
 
-Color? _colourOf(WidgetTester tester, String t) =>
-    tester.widget<RichText>(_text(t).first).text.style?.color;
-
 void main() {
-  test('the linked token is silver in both themes', () {
-    expect(TxnColors.dark.linked, const Color(0xFFC9C9CF));
-    expect(TxnColors.light.linked, const Color(0xFF5F5F68));
+  test('the linked token carries no category colour in either theme', () {
+    expect(TxnColors.dark.linked, const Color(0xFFA8A8A8));
+    expect(TxnColors.light.linked, const Color(0xFF5E5850));
   });
 
   group('LinkDeckCard', () {
-    testWidgets('shows person, range, net, chips and opens the group', (
+    testWidgets('a suggestion of money in only still has a face', (
+      tester,
+    ) async {
+      final s = LinkSuggestion(
+        id: 3,
+        counterparty: 'Asha',
+        members: [
+          _entry(31, 50000, Direction.credit, _d(12, 3)),
+          _entry(32, 60000, Direction.credit, _d(12, 4)),
+        ],
+        net: const Paise(110000),
+        netDirection: Direction.credit,
+      );
+      await _pump(tester, LinkDeckCard(suggestion: s), const []);
+      expect(tester.takeException(), isNull);
+      expect(_text('Asha'), findsOneWidget);
+      expect(find.textContaining('1,100'), findsOneWidget);
+    });
+
+    testWidgets('shows person, count and net, and opens the group', (
       tester,
     ) async {
       await _pump(tester, LinkDeckCard(suggestion: _s()), const []);
-      expect(_text('LINKED? · 3–7 DEC'), findsOneWidget);
       expect(_text('Aditya Sharma'), findsOneWidget);
-      expect(_text('+₹2,500'), findsOneWidget);
-      expect(_text('net of 3'), findsOneWidget);
-      expect(_text('+₹500'), findsOneWidget);
-      expect(_text('−₹600'), findsOneWidget);
-      expect(_text('+₹2,000'), findsOneWidget);
-      final c = FincyColors.dark;
-      expect(_colourOf(tester, '+₹500'), c.txn.received);
-      expect(_colourOf(tester, '−₹600'), c.text2);
+      expect(_text('3 payments · ₹2,500'), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp('Aditya Sharma, 3 payments.*Net')),
         findsOneWidget,
@@ -144,24 +157,14 @@ void main() {
       expect(_text('GROUP 7'), findsOneWidget);
     });
 
-    testWidgets('one day and cross-month ranges', (tester) async {
+    testWidgets('hidden amounts leave the net off the tile', (tester) async {
       await _pump(
         tester,
-        Column(
-          children: [
-            LinkDeckCard(
-              suggestion: _s(id: 1, from: _d(11, 11), to: _d(11, 11)),
-            ),
-            LinkDeckCard(
-              suggestion: _s(id: 2, from: _d(11, 28), to: _d(12, 2)),
-            ),
-          ],
-        ),
+        AmountMask(masked: true, child: LinkDeckCard(suggestion: _s())),
         const [],
-        dark: false,
       );
-      expect(_text('LINKED? · 11 NOV'), findsOneWidget);
-      expect(_text('LINKED? · 28 NOV – 2 DEC'), findsOneWidget);
+      expect(_text('3 payments · ₹ ••••'), findsOneWidget);
+      expect(find.textContaining('2,500', findRichText: true), findsNothing);
     });
 
     testWidgets('a settled group shows Settled', (tester) async {
@@ -170,7 +173,7 @@ void main() {
         LinkDeckCard(suggestion: _s(net: 0, dir: Direction.unknown)),
         const [],
       );
-      expect(_text('Settled · ₹0'), findsOneWidget);
+      expect(_text('3 payments · Settled · ₹0'), findsOneWidget);
     });
 
     for (final scale in [1.0, 2.0]) {
@@ -201,6 +204,8 @@ void main() {
         _s(id: 8, who: 'Rohit Verma'),
       ]);
       expect(find.byType(LinkDeckCard), findsNWidgets(2));
+      await tester.ensureVisible(find.text('Rohit Verma'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Rohit Verma'));
       await tester.pumpAndSettle();
       expect(_text('GROUP 8'), findsOneWidget);
@@ -268,7 +273,7 @@ void main() {
               ),
             )
             .color,
-        FincyColors.dark.txn.linked,
+        isNull,
       );
 
       await tester.tap(find.byKey(const ValueKey('link-mini-7')));

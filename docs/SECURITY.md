@@ -323,7 +323,8 @@ Based on OWASP API Security Top 10 (2023) and ASVS 5.0.
 - **CERT-In directions (2022):** report listed cyber incidents to CERT-In within 6 hours of noticing them; keep ICT logs for 180 days; sync clocks to NIC/NPL time; name a point of contact.
 - **Play Data safety and Apple privacy labels** declare the security practices: encryption in transit, deletion on request, and what syncs.
 - Non-users' phone numbers for splits still wait for the legal check (#25, #43).
-- **Bank requests (built, #85):** the backend stores only the typed bank name (2-80 characters) and its lower-cased key with the account id. No message text, sender or other SMS-derived data. Deleted with the account (§6, "Deleted").
+- **Bank requests (built, #85):** the backend stores the typed bank name (2-80 characters) and its lower-cased key with the account id. Deleted with the account (§6, "Deleted").
+- **Bank request sample (#231):** `POST /v1/bank-requests` also accepts `sample` (at most 500 characters): one bank message the user pasted, masked on the phone. No sender code is sent. The server refuses it (400 `invalid_request`) if it has a digit other than `0`, an `@`, a control character or a link (`http`, `www`, `://`, or a dot, including `。` and similar, followed by a letter with no space: the phone always writes that space). This is a second check, not the masking: it cannot spot a name or other words, which only the phone's allow list removes (a listed word that is also a name is kept only in its banking sense). Never logged. Set to null 180 days after the request (hourly `files-purge` job); the request stays. **The app side is behind the `FINCY_BANK_SAMPLE` build flag, off by default.** Do not turn it on before: the privacy policy says it, the Play Data safety form declares it, and the owner has agreed (`GOOGLE_PLAY_COMPLIANCE.md` §2.4).
 
 ## 10. Operations
 

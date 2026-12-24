@@ -1,9 +1,8 @@
 import 'dart:async';
 
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
-import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
@@ -111,7 +110,7 @@ void main() {
       expect(find.byIcon(Icons.call_split_rounded), findsNothing);
     });
 
-    testWidgets('the panel is a rounded pill, inset from the row', (
+    testWidgets('the panel is a flat block, inset from the row', (
       tester,
     ) async {
       await pumpFincy(
@@ -133,18 +132,13 @@ void main() {
       await g.moveBy(const Offset(-30, 0));
       await g.moveBy(const Offset(-60, 0));
       await tester.pump();
-      final box = tester.widget<Container>(
-        find
-            .ancestor(
-              of: find.byType(FincyCard),
-              matching: find.byType(Container),
-            )
-            .first,
-      );
-      final card = tester.widget<FincyCard>(find.byType(FincyCard));
-      expect(card.radius, Radii.card);
-      expect(card.style!.ring, FincyColors.dark.litCard.ring);
-      expect(box.margin, const EdgeInsets.symmetric(vertical: 4));
+      final panel = find
+          .ancestor(of: find.text('Split'), matching: find.byType(ColoredBox))
+          .first;
+      expect(tester.widget<ColoredBox>(panel).color, FincyColors.dark.press);
+      // Inset by the row's own vertical margin, and flush with its right edge.
+      expect(tester.getSize(panel).height, 72 - 2 * 4);
+      expect(tester.getRect(panel).right, 390);
       await g.up();
       await tester.pumpAndSettle();
     });
@@ -380,6 +374,7 @@ void main() {
       tester,
       ProviderScope(
         overrides: [
+          ambientMotionProvider.overrideWithValue(false),
           ledgerOf([split]),
           groupsProvider.overrideWith(
             (ref) async => const [
@@ -391,10 +386,7 @@ void main() {
       ),
     );
     expect(find.byKey(const ValueKey('txn-your-share')), findsOneWidget);
-    expect(
-      find.textContaining('Your share ₹1,200.00 of ₹5,000.00'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Your share ₹1,200 of ₹5,000'), findsOneWidget);
   });
 
   testWidgets('Your share line names the group of the split', (tester) async {
@@ -409,6 +401,7 @@ void main() {
       tester,
       ProviderScope(
         overrides: [
+          ambientMotionProvider.overrideWithValue(false),
           ledgerOf([split]),
           splitsRepositoryProvider.overrideWithValue(_Repo()),
           groupsProvider.overrideWith(
@@ -421,7 +414,7 @@ void main() {
       ),
     );
     expect(
-      find.textContaining('Your share ₹1,200.00 of ₹5,000.00 · Goa trip'),
+      find.textContaining('Your share ₹1,200 of ₹5,000 · Goa trip'),
       findsOneWidget,
     );
   });
@@ -441,6 +434,7 @@ void main() {
       tester,
       ProviderScope(
         overrides: [
+          ambientMotionProvider.overrideWithValue(false),
           ledgerOf([split]),
           groupsProvider.overrideWith((ref) async => const <Group>[]),
         ],
@@ -448,7 +442,7 @@ void main() {
       ),
     );
     expect(
-      find.text('Counts as ₹3,500.00 of ₹5,000.00, your share ₹1,500.00'),
+      find.text('Counts as ₹3,500 of ₹5,000, your share ₹1,500'),
       findsOneWidget,
     );
   });
@@ -467,6 +461,7 @@ void main() {
       tester,
       ProviderScope(
         overrides: [
+          ambientMotionProvider.overrideWithValue(false),
           ledgerOf([split]),
           splitDetailProvider.overrideWith(
             (ref, id) => Completer<Expense>().future,
@@ -499,6 +494,7 @@ void main() {
       tester,
       ProviderScope(
         overrides: [
+          ambientMotionProvider.overrideWithValue(false),
           ledgerOf([split]),
           splitDetailProvider.overrideWith(
             (ref, id) => Completer<Expense>().future,

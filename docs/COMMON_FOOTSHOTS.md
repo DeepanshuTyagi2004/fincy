@@ -90,6 +90,7 @@ Mistakes that are easy to make in this project and costly to fix later. Add new 
 - **Soft delete skips database cascades.** `DELETE /v1/me` only sets `deleted_at`, so FK `on delete cascade` never runs. Each module cleans up explicitly (`cleanupDeletedAccount`), and background paths (reconcile, webhooks, voided notifications) must skip deleted users or they re-create data.
 - **A throwing referral or other optional hook rolls back sign-up.** Hooks that run inside the sign-in transaction (`onNewUser`) swallow and log their own errors.
 
+- **Never guess which row a `client_id_reused` meant.** Matching the saved settle-up by amount, day and group linked the wrong one, and failed when the server filed it under another group. The 409 carries its id (`settlementId`); without it, say the payments were not linked.
 - **A lost reply is not a failed save.** A timeout after `POST /v1/splits` or `/v1/settlements` can mean the row exists. A create that moves money needs a form-scoped `clientId` with a unique index; a read-then-insert check alone loses the race. An id that lives only in the form is lost when the form is reopened: keep it until the server answers (`SaveTries`). Key it by something a reopened form can rebuild: not by uploaded file ids, which change. And the replay of a saved row can be one deleted since: do not show that as saved.
 - **A settled debt can come back.** Deleting or editing a split or settle-up moves the balance of people who have left the group and are no longer told. Any new money write on a group must go through `sparingThoseOut` (#209), which also takes the group lock: without it two changes that are each harmless (pay off what they are owed, delete the split behind it) add up to a debt.
 - **A total across groups is not a place to save money.** A settle-up saved outside groups hid the total while every group still showed the debt. Write the rows where the debts are (`divideSettleUp`), and never drop a person just because their parts add up to zero.
@@ -274,6 +275,12 @@ Home "N unsure" counted one rule in the engine (`monthSummary`) while the list i
 A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`) rebuilds during a read and goes to `AsyncLoading` with the old value attached. Plain `.when(loading: ...)` shows the loading card then, so the Home month card became a "Loading your transactions" spinner for about 5 seconds after a pull, against #115. The settled-snapshot tests missed it because they only ingested rows (no rebuild).
 
 **Fix:** render settled-gated async values with `whenKept` (`app/async_keep.dart`): previous data stays, loading shows only with no value yet. A test must invalidate `ledgerProvider` while unsettled and assert no `LoadingState` (`reread_keeps_content_test.dart`).
+
+## A refresh that throws away a half-filled form (2026-12-24)
+
+The settle-up page rendered its flow from `when(skipLoadingOnRefresh: false)`, so any splits push during settling swapped the flow for a spinner and lost the amount, parts and notes. A failed refresh lost them too.
+
+**Fix:** a multi-step form holds the value it was built on once a fresh one arrived (`SettlePage._held`), takes newer values through `didUpdateWidget`, and says what changed. Choices made against the old value are asked again. A test must invalidate mid-flow, both with a good and a failing answer.
 
 ## Source label must follow channels; re-matched SMS must heal `inbox_id` (2026-12-09)
 
@@ -591,3 +598,12 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 - **Symptom:** Insights on Received showed "Spending overview" over the money received, "3 categories" over payers, and a tap opened a calendar that shows spending only. The same bug was on many screens.
 - **Cause:** the number follows the tab, but the words and the tap around it were fixed; one test even pinned the fixed title.
 - **Fix:** choose the words and the route in the same `switch` as the number (`UI_RULES.md`, "Words that follow the data"). Test each side of a switch for its words, not only its number.
+
+## A derived provider resuming under a returning screen
+
+- **Symptom:** "setState() or markNeedsBuild() called during build" when a page closes and the screen under it comes back.
+- **Cause:** a covered screen pauses its Riverpod subscriptions. If the deck of dealt colours changed meanwhile, a provider derived from it (`dealtProvider`) rebuilds as the subscription resumes, in the middle of a build.
+- **Fix:** widgets read colours with `ref.dealt(key)` / `ref.groupDealt(key)` (`app/dealt.dart`), which watch `dealDeckProvider` itself. The same holds for any provider that only combines others: compute it in the widget. `test/app/dealt_resume_test.dart`.
+- **A banking word can be a person's name (2026-12-24).** `Will`, `Bob`, `Bal`, `Date`, `Kotak` and month names passed the mask's allow list. A new allowed word that is also a name goes in `_alsoNames` (`mask_sample.dart`) with the banking context that keeps it. Server and phone checks share `backend/test/fixtures/bank_samples.json`.
+- **Removing a warning can remove the evidence (2026-12-24).** Stripping "Do not share OTP" left the code behind it looking harmless. Keep the warning when digits follow it, and do not read "will be debited" as money moved.
+- **Cap the total, not each step or part (2026-12-24).** A running calculator term clamped before a later `÷` gave a wrong amount with no error; settle-up parts capped one by one added up to more than the payment. Clamp the final total; fill parts cumulatively.

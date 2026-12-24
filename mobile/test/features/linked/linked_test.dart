@@ -1,3 +1,4 @@
+import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/linked/linked_providers.dart';
@@ -164,16 +165,10 @@ final _minis = find.byWidgetPredicate(
   (w) => w.key.toString().contains('link-mini-'),
 );
 
-/// Opens the group page of the first small deck card on Home or Insights.
-Future<void> _openFirstDeck(WidgetTester tester) async {
-  await tester.tap(_minis.first);
+/// Answers a suggestion from the chip on its payment's row, then goes back.
+Future<void> _answerFromRow(WidgetTester tester, Key button) async {
+  await tester.tap(find.byKey(const ValueKey('linked-chip')).first);
   await tester.pumpAndSettle();
-  expect(find.byType(LinkedGroupPage), findsOneWidget);
-}
-
-/// Answers a suggestion on its group page, then goes back.
-Future<void> _answerOnGroupPage(WidgetTester tester, Key button) async {
-  await _openFirstDeck(tester);
   await _answer(tester, find.byKey(button));
   await tester.pageBack();
   await tester.pumpAndSettle();
@@ -310,19 +305,18 @@ void main() {
   });
 
   group('with the engine', () {
-    shellTest('Club calls clubGroup: Home shows one linked row', (
-      tester,
-    ) async {
+    shellTest('Club calls clubGroup: one linked row is left', (tester) async {
       final engine = await openEngine(tester, messages: _chain());
-      await pumpApp(tester, engine, size: _tall);
-      expect(find.byType(HomePage), findsOneWidget);
-      expect(find.byType(LinkSuggestionSection), findsOneWidget);
-      expect(_minis, findsOneWidget);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.transactions,
+      );
       // Both payments count on their own, each with a chip.
       expect(find.byKey(const ValueKey('linked-chip')), findsNWidgets(2));
 
-      await _answerOnGroupPage(tester, const ValueKey('link-club'));
-      expect(_minis, findsNothing);
+      await _answerFromRow(tester, const ValueKey('link-club'));
       expect(find.byKey(const ValueKey('linked-chip')), findsNothing);
       // The members left the list: one linked row with the net.
       expect(find.byType(TransactionRow), findsOneWidget);
@@ -334,9 +328,13 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester, messages: _chain());
-      await pumpApp(tester, engine, size: _tall);
-      await _answerOnGroupPage(tester, const ValueKey('link-keep'));
-      expect(_minis, findsNothing);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.transactions,
+      );
+      await _answerFromRow(tester, const ValueKey('link-keep'));
       expect(find.byKey(const ValueKey('linked-chip')), findsNothing);
       expect(find.byType(TransactionRow), findsNWidgets(2));
     });
@@ -369,7 +367,12 @@ void main() {
 
     shellTest('no suggestion, no card', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine, size: _tall);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.insights,
+      );
       expect(_text('Linked payments?'), findsNothing);
       expect(_minis, findsNothing);
     });
@@ -378,7 +381,12 @@ void main() {
       tester,
     ) async {
       final engine = await openEngine(tester, messages: _chain());
-      await pumpApp(tester, engine, size: _tall);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.transactions,
+      );
       expect(_text('Linked?'), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey('linked-chip')).first);
       await tester.pumpAndSettle();
@@ -391,7 +399,12 @@ void main() {
         tester,
         messages: [..._chain(), ..._second()],
       );
-      await pumpApp(tester, engine, size: _tall);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.insights,
+      );
       expect(_text('See all 2'), findsOneWidget);
       expect(_minis, findsNWidgets(2));
       // The newest group comes first in the row.
@@ -415,7 +428,10 @@ void main() {
       await _answer(tester, find.byKey(const ValueKey('link-keep')));
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(_text('Nothing to decide right now.'), findsOneWidget);
+      // Nothing waits; the counted group keeps its row.
+      expect(find.byType(LinkDeckCard), findsNothing);
+      expect(_text('Counted as one'), findsOneWidget);
+      expect(find.byType(TransactionRow), findsOneWidget);
     });
 
     shellTest('clubbed members are hidden from the recent list', (
@@ -468,7 +484,7 @@ void main() {
       // A member opens its own payment.
       await _answer(tester, find.byType(LinkedPaymentRow).first);
       expect(find.byType(TransactionPage), findsOneWidget);
-      expect(_text('−₹600.00'), findsWidgets);
+      expect(_text('−₹600'), findsWidgets);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -595,17 +611,22 @@ void main() {
         tester,
         messages: [..._chain(), ..._third()],
       );
-      await pumpApp(tester, engine, size: _tall);
-      await _openFirstDeck(tester);
+      await pumpApp(
+        tester,
+        engine,
+        size: _tall,
+        initialLocation: Routes.transactions,
+      );
+      await tester.tap(find.byKey(const ValueKey('linked-chip')).first);
+      await tester.pumpAndSettle();
       expect(_text('net received · 3 payments · 5 Dec'), findsOneWidget);
       // The newest payment (the last row) is left out.
-      await tester.tap(find.byType(Checkbox).last);
+      await tester.tap(find.byType(FincyCheck).last);
       await tester.pump();
       expect(_text('Club 2 payments'), findsOneWidget);
       await _answer(tester, find.byKey(const ValueKey('link-club')));
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(_minis, findsNothing);
       // The linked row, and the left-out payment on its own.
       expect(_linkedRow, findsOneWidget);
       expect(find.byType(TransactionRow), findsNWidgets(2));
@@ -624,7 +645,7 @@ void main() {
         size: _tall,
         initialLocation: Routes.linkedGroupOf(id),
       );
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(find.byType(FincyCheck).first);
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('link-club')));
       await tester.pumpAndSettle();
@@ -654,6 +675,8 @@ void main() {
       );
       expect(_text('net paid · 2 payments · 5 Dec'), findsOneWidget);
       expect(_text('−₹100'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
       await _answer(
         tester,
         find.byKey(ValueKey('link-remove-${detail.members.first.id}')),
@@ -791,6 +814,8 @@ void main() {
         final members = (await tester.runAsync(
           () => engine.groupDetail(id),
         ))!.members;
+        await tester.tap(find.byKey(const ValueKey('link-add')));
+        await tester.pumpAndSettle();
         await doubleTap(tester, ValueKey('link-remove-${members.last.id}'));
         expect(
           find.byType(LinkedPaymentRow),

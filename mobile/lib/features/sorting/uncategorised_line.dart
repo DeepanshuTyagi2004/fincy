@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart' show stackButtons;
@@ -41,18 +42,17 @@ class UncategorisedLine extends ConsumerWidget {
     if (count == 0) return null;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final theme = Theme.of(context).textTheme;
     void open() => context.push(Routes.justPaidIn(period));
     final message = Row(
       children: [
         ExcludeSemantics(
-          child: Icon(Icons.warning_amber_rounded, color: colors.text2),
+          child: Icon(Icons.warning_amber_rounded, color: colors.soft),
         ),
         const SizedBox(width: Space.s12),
         Expanded(
           child: Text(
             l10n.uncategorisedLineMessage(count, periodLabel(l10n, period)),
-            style: theme.bodySmall!.copyWith(color: colors.text),
+            style: FincyType.s.copyWith(color: colors.text),
           ),
         ),
       ],
@@ -65,7 +65,7 @@ class UncategorisedLine extends ConsumerWidget {
       child: InkWell(
         key: const ValueKey('uncategorised-line-action'),
         onTap: open,
-        borderRadius: BorderRadius.circular(Radii.button),
+        borderRadius: BorderRadius.circular(Radii.control),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: Space.minTarget),
           child: Padding(
@@ -74,8 +74,9 @@ class UncategorisedLine extends ConsumerWidget {
               widthFactor: 1,
               child: Text(
                 l10n.uncategorisedLineAction,
-                style: theme.labelLarge!.copyWith(
-                  color: colors.accent,
+                style: FincyType.s.copyWith(
+                  color: colors.text,
+                  decoration: TextDecoration.underline,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -88,10 +89,7 @@ class UncategorisedLine extends ConsumerWidget {
       container: true,
       child: DecoratedBox(
         key: const ValueKey('uncategorised-line'),
-        decoration: BoxDecoration(
-          color: colors.surface2,
-          border: Border(bottom: BorderSide(color: colors.line)),
-        ),
+        decoration: BoxDecoration(color: colors.press),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Space.screen,

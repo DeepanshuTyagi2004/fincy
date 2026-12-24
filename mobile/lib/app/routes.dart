@@ -125,6 +125,11 @@ abstract final class Routes {
 
   /// The supported-banks screen as a first-run step.
   static const supportedBanksStep = '/banks-step';
+
+  /// Shown once after a deletion; open while signed out.
+  static const accountDeleted = '/account-deleted';
+  static const helpTopic = '/help/:topic';
+  static String helpTopicOf(int topic) => '/help/$topic';
   static const settings = '/settings';
   static const settingsSection = '/settings/:section';
   static String settingsOf(String section) => '/settings/$section';
@@ -199,11 +204,19 @@ abstract final class Routes {
   static String settleOf(String id, {String? groupId}) =>
       groupId == null ? '/settle/$id' : '/settle/$id?group=$groupId';
   static const groupNew = '/groups/new';
+  static const splitsOverview = '/splits/overview';
+  static const invites = '/splits/invites';
   static const splitNew = '/split/new';
   static const splitWait = '/split/wait';
   static const splitLimit = '/split/limit';
   static const paywall = '/paywall';
   static const trends = '/trends';
+
+  /// One slice of this month's spending; [key] is its category, or '' for
+  /// the smaller ones gathered as "other".
+  static const insightsCategory = '/insights/category';
+  static String insightsCategoryOf(String key) =>
+      Uri(path: insightsCategory, queryParameters: {'key': key}).toString();
   static const recurring = '/recurring';
   static const terms = '/terms';
   static const add = '/add';
@@ -229,6 +242,32 @@ abstract final class Routes {
     },
   ).toString();
   static const budgetNew = '/budget/new';
+
+  /// [budgetNew] with [category] picked, or editing the custom budget [custom].
+  static String budgetNewFor(String? category, {int? custom}) => custom != null
+      ? '$budgetNew?custom=$custom'
+      : category == null
+      ? budgetNew
+      : '$budgetNew?category=${Uri.encodeQueryComponent(category)}';
+
+  static const budgetDetailPath = '/budget/detail';
+  static const budgetEditPath = '/budget/edit';
+
+  /// One budget's page: a custom one by id, else the monthly one of its
+  /// category (none for the overall budget).
+  static String budgetDetail(({String? category, int? custom}) ref) =>
+      _budget(budgetDetailPath, ref);
+
+  /// Changes the monthly limit of a category or the overall budget.
+  static String budgetEdit(String? category) =>
+      _budget(budgetEditPath, (category: category, custom: null));
+
+  static String _budget(String path, ({String? category, int? custom}) ref) =>
+      ref.custom != null
+      ? '$path?custom=${ref.custom}'
+      : ref.category == null
+      ? path
+      : '$path?category=${Uri.encodeQueryComponent(ref.category!)}';
 
   /// The newest open balance gap, with Add it, Not now and Import statement.
   static const balanceChecks = '/balance-checks';

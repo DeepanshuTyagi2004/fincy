@@ -208,37 +208,3 @@ String signedPercent(int percent) => switch (percent) {
   > 0 => '+$percent%',
   _ => '−${-percent}%',
 };
-
-/// Dots of a ring of [total] lit for [now] against [then]: none when there is
-/// no [then], all at or above it, and at least one for any spend.
-int ringLit(Paise now, Paise then, int total) {
-  if (then.value <= 0 || now.value <= 0) return 0;
-  if (now.value >= then.value) return total;
-  final lit = (now.value * total / then.value).round();
-  return lit < 1 ? 1 : lit;
-}
-
-/// Rupee steps a day-by-day dot can stand for, per decade.
-const _dotSteps = [10, 25, 50];
-const _paisePerRupee = 100;
-const _decade = 10;
-
-/// The paise one day-by-day dot stands for: the smallest of Rs 10, 25, 50,
-/// 100, 250 ... that fits [maxPaise] into [rows] dots.
-int dayDotPaise(int maxPaise, int rows) {
-  final needed = (maxPaise + rows - 1) ~/ rows;
-  for (var scale = 1; ; scale *= _decade) {
-    for (final step in _dotSteps) {
-      final unit = step * scale * _paisePerRupee;
-      if (unit >= needed) return unit;
-    }
-  }
-}
-
-/// Dots for [value] at [unitPaise] a dot, at least one for any spend, at most
-/// [rows].
-int dotsFor(Paise value, int unitPaise, int rows) {
-  if (value.value <= 0) return 0;
-  final dots = (value.value / unitPaise).round();
-  return dots < 1 ? 1 : (dots > rows ? rows : dots);
-}

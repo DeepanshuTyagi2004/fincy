@@ -1,8 +1,10 @@
 import 'package:fincy/app/catch_up.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
+import 'package:fincy/app/theme/frame_tokens.dart';
 import 'package:fincy/app/theme/refresh_tokens.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:fincy/widgets/fincy_wave.dart';
 import 'package:fincy/widgets/refresh_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,20 +76,18 @@ Future<void> _gone(WidgetTester tester, Duration wait) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-double _dotOpacity(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find
-          .descendant(
-            of: find.byKey(_pill),
-            matching: find.byType(FadeTransition),
-          )
-          .first,
-    )
-    .opacity
-    .value;
+WavePainter _wave(WidgetTester tester) =>
+    tester
+            .widget<CustomPaint>(
+              find.byWidgetPredicate(
+                (w) => w is CustomPaint && w.painter is WavePainter,
+              ),
+            )
+            .painter!
+        as WavePainter;
 
 void main() {
-  testWidgets('re-reading: pulsing dot, stays, gone when reads end', (
+  testWidgets('re-reading: moving wave, stays, gone when reads end', (
     tester,
   ) async {
     final c = await _open(tester, button: (_) => _show(_started, true, (_) {}));
@@ -95,9 +95,10 @@ void main() {
     expect(find.text(_started), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     expect(find.text(_started), findsOneWidget);
-    final first = _dotOpacity(tester);
-    await tester.pump(RefreshTokens.pillPulseHalf ~/ 2);
-    expect(_dotOpacity(tester), isNot(first));
+    expect(_wave(tester).moving, isTrue);
+    final first = _wave(tester).cycle.value;
+    await tester.pump(FrameTokens.wavePeriod ~/ 3);
+    expect(_wave(tester).cycle.value, isNot(first));
     c.read(_going.notifier).state = true;
     await tester.pump();
     expect(find.text(_started), findsOneWidget);
@@ -139,12 +140,12 @@ void main() {
     expect(find.text(_started), findsNothing);
   });
 
-  testWidgets('already done: still dot, gone after the hold', (tester) async {
+  testWidgets('already done: still wave, gone after the hold', (tester) async {
     await _open(tester, button: (_) => _show(_tooSoon, false, (_) {}));
     await _go(tester);
     expect(find.text(_tooSoon), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
-    expect(_dotOpacity(tester), 1);
+    expect(_wave(tester).moving, isFalse);
     expect(find.text(_tooSoon), findsOneWidget);
     await _gone(tester, RefreshTokens.pillDoneHold);
     expect(find.text(_tooSoon), findsNothing);
@@ -200,7 +201,7 @@ void main() {
     expect(find.text(_started), findsNothing);
   });
 
-  testWidgets('the pulse stops when the pill turns static', (tester) async {
+  testWidgets('the wave stops when the pill turns static', (tester) async {
     Widget pill(bool pulsing) => MaterialApp(
       theme: FincyTheme.dark(),
       home: Scaffold(

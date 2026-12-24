@@ -1,9 +1,13 @@
 import 'dart:io';
 
+import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy/features/statement/statement_copy.dart';
 import 'package:fincy/features/statement/statement_pdf.dart';
+import 'package:fincy/features/transactions/transactions_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/profile_harness.dart' show settleReal;
@@ -83,12 +87,16 @@ Future<(FincyEngine, _FakePdf)> _open(
   String? picked = '/storage/statement.pdf',
   List<IncomingSms> messages = const [],
   TargetPlatform? platform,
+  Size size = const Size(390, 844),
+  double textScale = 1,
 }) async {
   final engine = await openEngine(tester, messages: messages);
   await pumpApp(
     tester,
     engine,
     now: _now,
+    size: size,
+    textScale: textScale,
     initialLocation: '/import-statement',
     platform: platform,
     reducedMotion: true,
@@ -103,6 +111,14 @@ Future<(FincyEngine, _FakePdf)> _open(
 
 Future<void> _choose(WidgetTester tester) async {
   await tester.tap(find.text('Choose PDF'));
+  await settleReal(tester);
+}
+
+final _use = find.byKey(const ValueKey('statement-use-bank'));
+
+Future<void> _change(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const ValueKey('statement-change')));
+  await tester.tap(find.byKey(const ValueKey('statement-change')));
   await settleReal(tester);
 }
 
@@ -121,6 +137,19 @@ final _add5 = find.text('Add 5 payments');
 
 void main() {
   group('Statement import', () {
+    shellTest('the first screen fits 320 x 568 at text scale 2', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _FakePdf([_statement]),
+        size: const Size(320, 568),
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('not kept or sent'), findsOneWidget);
+    });
+
     shellTest('pick, preview and import', (tester) async {
       final (engine, pdf) = await _open(
         tester,
@@ -131,17 +160,45 @@ void main() {
       await _choose(tester);
       expect(pdf.openedPath, '/storage/statement.pdf');
       expect(find.text('Canara Bank'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '1234'), findsOneWidget);
-      expect(find.text('••'), findsOneWidget);
+      expect(find.text('••1234'), findsOneWidget);
+      expect(find.text('Fincy missed 4 payments'), findsOneWidget);
       expect(find.text('1 Dec 2026 to 5 Dec 2026'), findsOneWidget);
       expect(
-        find.text('1 already in Fincy · 4 new · 1 row couldn\'t be read'),
+        find.text('1 already in Fincy · 1 row couldn\'t be read'),
         findsOneWidget,
       );
       await tester.tap(_add4);
       await settleReal(tester);
       expect(await _ledger(tester, engine), hasLength(5));
       expect(find.text('Added 4 payments from your statement'), findsOneWidget);
+    });
+
+    shellTest('only the ticked rows are added; the rest are offered again', (
+      tester,
+    ) async {
+      final (engine, _) = await _open(
+        tester,
+        _FakePdf([_statement]),
+        messages: [_already],
+        size: const Size(390, 2000),
+      );
+      await _choose(tester);
+      expect(find.byType(FincyCheck), findsNWidgets(4));
+      expect(find.byKey(const ValueKey('statement-total')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('statement-tick-all')));
+      await tester.pumpAndSettle();
+      final none = find.widgetWithText(FincyButton, 'Add 0 payments');
+      expect(tester.widget<FincyButton>(none).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('statement-tick-all')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byType(FincyCheck).first);
+      await tester.tap(find.byType(FincyCheck).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 3 payments'));
+      await settleReal(tester);
+      expect(await _ledger(tester, engine), hasLength(4));
     });
 
     shellTest('locked PDF asks for the password and asks again when wrong', (
@@ -152,21 +209,21 @@ void main() {
         _FakePdf([_statement], password: 'secret'),
       );
       await _choose(tester);
-      expect(find.text('Statement password'), findsOneWidget);
+      expect(find.text('This statement has a password'), findsOneWidget);
       expect(find.text('That password did not work. Try again.'), findsNothing);
       await tester.enterText(find.byType(TextField), 'wrong');
-      await tester.tap(find.text('Unlock'));
+      await tester.tap(find.text('Open statement'));
       await settleReal(tester);
       expect(find.text('That password did not work. Try again.'), findsOne);
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.obscureText, isTrue);
       expect(field.controller!.text, isEmpty);
       await tester.enterText(find.byType(TextField), 'secret');
-      await tester.tap(find.text('Unlock'));
+      await tester.tap(find.text('Open statement'));
       await settleReal(tester);
       expect(pdf.asked, [false, true]);
       expect(find.text('Canara Bank'), findsOneWidget);
-      expect(find.text('Statement password'), findsNothing);
+      expect(find.text('This statement has a password'), findsNothing);
     });
 
     shellTest('cancel at the password goes back with nothing added', (
@@ -236,20 +293,64 @@ void main() {
         messages: [_already],
       );
       await _choose(tester);
-      await tester.enterText(find.byType(TextField), '56');
+      await _change(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('statement-account')),
+        '56',
+      );
       await tester.pump();
-      expect(find.textContaining('Add '), findsNothing);
-      await tester.enterText(find.byType(TextField), '5678');
+      // Two digits are no account.
+      expect(tester.widget<FincyButton>(_use).onPressed, isNull);
+      await tester.enterText(
+        find.byKey(const ValueKey('statement-account')),
+        '5678',
+      );
+      await tester.pump();
+      await tester.ensureVisible(_use);
+      await tester.tap(_use);
       await settleReal(tester);
       // The SMS row is on account 1234, so all five readable rows are new.
       expect(
-        find.text('0 already in Fincy · 5 new · 1 row couldn\'t be read'),
+        find.text('0 already in Fincy · 1 row couldn\'t be read'),
         findsOneWidget,
       );
       await tester.tap(find.text('Add 5 payments'));
       await settleReal(tester);
       final rows = await _ledger(tester, engine);
       expect(rows.where((r) => r.account == '5678'), hasLength(5));
+    });
+
+    shellTest('a screen reader can pick the bank', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(tester, _FakePdf([_noBank]));
+      await _choose(tester);
+      await _change(tester);
+      tester.semantics.performAction(
+        find.semantics.byLabel('HDFC Bank'),
+        SemanticsAction.tap,
+      );
+      await tester.pump();
+      await tester.ensureVisible(_use);
+      await tester.tap(_use);
+      await settleReal(tester);
+      expect(find.text('HDFC Bank'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    shellTest('money received only is said to be not counted', (tester) async {
+      await _open(
+        tester,
+        _FakePdf([
+          '''
+Canara Bank
+Account No : XXXXXXX1234
+Opening Balance 25,000.00
+02-12-2026 SALARY CREDIT 1,00,000.00 1,25,000.00
+''',
+        ]),
+      );
+      await _choose(tester);
+      expect(find.text('received and not counted yet'), findsOneWidget);
     });
 
     shellTest('a statement that names no bank waits for the user to pick', (
@@ -259,13 +360,16 @@ void main() {
       await _choose(tester);
       expect(find.text('Choose your bank'), findsOneWidget);
       expect(find.textContaining('already in Fincy'), findsNothing);
-      await tester.tap(find.text('Choose your bank'));
+      await _change(tester);
       await settleReal(tester);
       await tester.tap(find.text('HDFC Bank'));
+      await tester.pump();
+      await tester.ensureVisible(_use);
+      await tester.tap(_use);
       await settleReal(tester);
       expect(find.text('HDFC Bank'), findsOneWidget);
       expect(
-        find.text('0 already in Fincy · 5 new · 1 row couldn\'t be read'),
+        find.text('0 already in Fincy · 1 row couldn\'t be read'),
         findsOneWidget,
       );
       await tester.tap(find.text('Add 5 payments'));
@@ -301,8 +405,15 @@ void main() {
     ) async {
       final (engine, _) = await _open(tester, _FakePdf([_statement]));
       await _choose(tester);
+      await _change(tester);
       await tester.runAsync(engine.close);
-      await tester.enterText(find.byType(TextField), '5678');
+      await tester.enterText(
+        find.byKey(const ValueKey('statement-account')),
+        '5678',
+      );
+      await tester.pump();
+      await tester.ensureVisible(_use);
+      await tester.tap(_use);
       await settleReal(tester);
       expect(find.text('Couldn\'t check this statement. Try again.'), findsOne);
       expect(find.textContaining('Add '), findsNothing);
@@ -323,6 +434,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Add '), findsNothing);
+      await tester.tap(find.text('See payments'));
+      await settleReal(tester);
+      expect(find.byType(TransactionsPage), findsOneWidget);
     });
   });
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:fincy/features/splits/files_repository.dart';
 import 'package:fincy/features/splits/group_avatar.dart' show fileBytesProvider;
@@ -8,6 +9,7 @@ import 'package:fincy/features/splits/photo_picker.dart';
 import 'package:fincy/features/splits/split_photos_row.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -49,12 +51,13 @@ class _FakeFiles extends FilesRepository {
 class _Rig {
   final files = _FakeFiles();
   final squares = <bool>[];
+  Uint8List picked = _png;
 
   List<Override> get overrides => [
     filesRepositoryProvider.overrideWithValue(files),
     photoPickerProvider.overrideWithValue((context, {required square}) async {
       squares.add(square);
-      return _png;
+      return picked;
     }),
   ];
 }
@@ -80,7 +83,7 @@ final _add = find.byKey(const ValueKey('photo-add'));
 /// Amount 100 shared with Rohan, ready to Save.
 Future<void> _fillSplit(WidgetTester tester) async {
   await _fill(tester, 'Amount (₹)', '100');
-  await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+  await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
 }
 
 Map<String, Object?> _splitBody(FakeApi api) =>
@@ -179,6 +182,23 @@ void main() {
       expect(_add, findsOneWidget);
     });
 
+    shellTest('the Undo offer goes when a photo is added', (tester) async {
+      final rig = _Rig();
+      await openSplits(
+        tester,
+        _api(),
+        location: '/split/new',
+        overrides: rig.overrides,
+      );
+      for (var i = 0; i < 4; i++) {
+        await _tap(tester, _add);
+      }
+      await _tap(tester, find.byKey(const ValueKey('photo-remove')).first);
+      expect(find.text('Undo'), findsOneWidget);
+      await _tap(tester, _add);
+      expect(find.text('Undo'), findsNothing);
+    });
+
     shellTest('remove and retry taps do not overlap', (tester) async {
       final rig = _Rig();
       rig.files.fail = true;
@@ -218,7 +238,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, find.widgetWithText(FilterChip, 'Rohan Mehta'));
+      final people = find.byKey(const ValueKey('split-who-tab-1'));
+      if (people.evaluate().isNotEmpty) await _tap(tester, people);
+      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
       await splitToDetails(tester);
       await tester.ensureVisible(_add);
       await tester.pumpAndSettle();
@@ -276,14 +298,14 @@ void main() {
         overrides: rig.overrides,
       );
       await _fill(tester, 'Group name', 'Goa trip');
-      // No photo yet: a neutral camera placeholder, not a random orb.
+      // No photo yet: the cover shows the group's colour.
       expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
       expect(find.text('Change photo'), findsNothing);
       await _tap(tester, find.text('Add photo'));
       expect(rig.squares, [true]);
       expect(find.text('Change photo'), findsOneWidget);
       expect(find.text('Add photo'), findsNothing);
-      expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
+      expect(find.byKey(const ValueKey('group-photo')), findsOneWidget);
       await _tap(tester, find.text('Create group'));
       expect(api.requests.singleWhere((r) => r.method == 'POST').body, {
         'name': 'Goa trip',
@@ -472,5 +494,41 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byKey(const ValueKey('photo-viewer')), findsNothing);
     });
+  });
+
+  // The thumbs above use a 1x1 picture, which would look like an empty viewer.
+  shellTest('the viewer draws the photo, as large as it has room for', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(recorder).drawRect(
+        const ui.Rect.fromLTWH(0, 0, 600, 800),
+        ui.Paint()..color = const ui.Color(0xFF2E7D32),
+      );
+      final image = await recorder.endRecording().toImage(600, 800);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      rig.picked = data!.buffer.asUint8List();
+    });
+    await openSplits(
+      tester,
+      _api(),
+      location: '/split/new',
+      overrides: rig.overrides,
+    );
+    await _tap(tester, _add);
+    await _tap(tester, find.byKey(const ValueKey('photo-open')));
+    final viewer = find.byKey(const ValueKey('photo-viewer'));
+    final shown = tester.widget<Image>(
+      find.descendant(of: viewer, matching: find.byType(Image)),
+    );
+    await tester.runAsync(
+      () => precacheImage(shown.image, tester.element(viewer)),
+    );
+    await tester.pumpAndSettle();
+    final drawn = find.descendant(of: viewer, matching: find.byType(RawImage));
+    expect(tester.widget<RawImage>(drawn).image, isNotNull);
+    expect(tester.getSize(drawn).width, greaterThan(300));
   });
 }

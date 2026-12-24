@@ -6,20 +6,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/day_heading.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/states.dart';
 import 'group_avatar.dart';
+import 'group_filters.dart';
 import 'group_settings_sheet.dart';
 import 'new_split_page.dart';
 import 'pending_people.dart';
@@ -31,6 +37,7 @@ import 'split_receipt.dart' show splitDay;
 import 'history_merge.dart';
 import 'split_snapshot.dart';
 import 'splits_models.dart';
+import 'splits_overview.dart' show balanceWords;
 import 'splits_repository.dart';
 import 'split_row_actions.dart';
 import 'splits_widgets.dart';
@@ -38,8 +45,11 @@ import 'splits_widgets.dart';
 /// How close to the end of the list (in pixels) the next page is read.
 const double _pageAhead = 300;
 
-/// One group: the net balance in rings of member orbs, the members with what
-/// each owes, and the group's expenses.
+/// The cover's least height.
+const double _coverHeight = 236;
+
+/// One group under its cover: settle up and balances, then its splits and
+/// settle-ups day by day, with search and filters.
 class GroupPage extends ConsumerWidget {
   const GroupPage({super.key, required this.id});
 
@@ -86,11 +96,12 @@ class GroupPage extends ConsumerWidget {
       body: Column(
         children: [
           SplitsHeader(
-            title: detail.value?.name ?? l10n.splitsGroups,
+            // The cover carries the name once the group is there.
+            title: detail.hasValue ? '' : l10n.splitsGroups,
             trailing: detail.hasValue
-                ? IconButton(
-                    tooltip: l10n.splitsGroupSettings,
-                    icon: const Icon(Icons.settings_outlined),
+                ? FincyIconButton(
+                    icon: Icons.settings_outlined,
+                    label: l10n.splitsGroupSettings,
                     onPressed: () => showGroupSettings(context, id),
                   )
                 : null,
@@ -126,6 +137,18 @@ class _ContentState extends ConsumerState<_Content> {
   late String? _next = widget.group.nextBefore;
   bool _loading = false;
   bool _pageFailed = false;
+
+  var _filter = const GroupFilter();
+  final _search = TextEditingController();
+
+  /// Which filter's choices are open: `who`, `when` or none.
+  String? _menu;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// Bumped when the group is read again: a page still on its way for the old
   /// list is dropped when it arrives.
@@ -234,8 +257,7 @@ class _ContentState extends ConsumerState<_Content> {
   String _signed(int net) => '${net > 0 ? '+' : '−'}${_money(net.abs())}';
 
   /// Paise only when there are some: a balance is never rounded away.
-  String _money(int paise) =>
-      formatRupees(Paise(paise), paise: paise % 100 != 0);
+  String _money(int paise) => formatRupees(Paise(paise));
 
   /// The total, and under it what it means for the user: their share, or what
   /// the others owe them when they paid.
@@ -253,7 +275,7 @@ class _ContentState extends ConsumerState<_Content> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        AmountText(Paise(e.paise), paise: e.paise % 100 != 0),
+        AmountText(Paise(e.paise)),
         if (line != null)
           Text(
             line,
@@ -274,12 +296,6 @@ class _ContentState extends ConsumerState<_Content> {
       if (pending.net(m.id) != 0)
         (id: m.id, name: m.name, hue: null, net: pending.net(m.id)),
   ];
-
-  /// Nothing to see in the sum, but money still owed between members.
-  String _zeroCaption(AppLocalizations l10n) =>
-      group.balances.any((b) => b.userId != me && b.netPaise != 0)
-      ? l10n.splitsBalancesCancelOut
-      : l10n.splitsSettledUp;
 
   String _settleRoute(String id) => id.startsWith(pendingIdPrefix)
       ? Routes.settleOf(id)
@@ -304,7 +320,7 @@ class _ContentState extends ConsumerState<_Content> {
               key: ValueKey('settle-${p.id}'),
               leading: PersonOrb(
                 id: p.id,
-                hue: p.hue,
+                name: p.name,
                 size: SplitsTokens.rowOrb,
               ),
               // A deleted account has no name.
@@ -325,7 +341,6 @@ class _ContentState extends ConsumerState<_Content> {
     String Function(Expense e, String paid) addedBy,
     String Function(String userId) nameOf,
   ) {
-    final colors = context.fincyColors;
     return SplitRowActions(
       key: ValueKey('split-row-${e.id}'),
       title: e.note ?? l10n.splitsExpenseFallback,
@@ -338,17 +353,8 @@ class _ContentState extends ConsumerState<_Content> {
       },
       builder: (actions) => OrbRow(
         actions: actions,
-        leading: FincyCard(
-          radius: Radii.pill,
-          child: SizedBox.square(
-            dimension: SplitsTokens.rowOrb,
-            child: Icon(
-              Icons.receipt_long_outlined,
-              size: Sizes.tileIcon,
-              color: colors.text,
-            ),
-          ),
-        ),
+        flush: true,
+        leading: const FincyAppTile.icon(Icons.receipt_long_outlined),
         title: e.note ?? l10n.splitsExpenseFallback,
         subtitle: addedBy(
           e,
@@ -370,15 +376,11 @@ class _ContentState extends ConsumerState<_Content> {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final today = istDay(ref.watch(nowProvider));
     // Without people kept on this phone: their balance is not per group, so
     // it would count again in every group they are in.
     final net = group.net;
     final others = group.members.where((m) => m.userId != me).toList();
-    final caption = net > 0
-        ? l10n.splitsGetBack
-        : net < 0
-        ? l10n.splitsYouOwe
-        : _zeroCaption(l10n);
     // Those who left are still named in the history.
     String nameOf(String userId) => [...group.members, ...group.formerMembers]
         .firstWhere(
@@ -397,10 +399,6 @@ class _ContentState extends ConsumerState<_Content> {
           ? l10n.splitsPaidAddedByYou(paid)
           : l10n.splitsPaidAddedBy(paid, name);
     }
-
-    int netOf(String userId) => group.balances
-        .where((b) => b.userId == userId)
-        .fold(0, (a, b) => a + b.netPaise);
 
     final expenses = [
       for (final e in [...group.expenses, ..._more])
@@ -422,25 +420,50 @@ class _ContentState extends ConsumerState<_Content> {
     // only a party sees it as theirs, and then the row names the other side.
     String settleName(String userId) =>
         nameOf(userId).isEmpty ? l10n.splitsSomeone : nameOf(userId);
-    // Splits and settle-ups together, newest day first.
+    final openWith = {
+      for (final b in group.balances)
+        if (b.userId != me && b.netPaise != 0) b.userId,
+    };
+    final filter = _filter;
+    // Splits and settle-ups together, newest day first. `paise` is a split's
+    // total (a settle-up counts for nothing in the day's figure).
     final history =
-        <({DateTime on, DateTime at, Widget row})>[
+        <({DateTime on, DateTime at, int paise, Widget row})>[
           for (final e in expenses)
-            (
-              on: e.occurredOn,
-              at: e.createdAt,
-              row: _expenseRow(l10n, e, addedBy, settleName),
-            ),
-          for (final x in settles)
-            (
-              on: x.occurredOn,
-              at: x.createdAt,
-              row: SettlementRow(
-                key: ValueKey('settle-row-${x.id}'),
-                settlement: x,
-                nameOf: settleName,
+            if (filter.matchesSplit(
+              e,
+              me: me,
+              today: today,
+              title: e.note ?? l10n.splitsExpenseFallback,
+              payerName: e.payerUserId == me
+                  ? l10n.splitsYou
+                  : settleName(e.payerUserId),
+              openWith: openWith,
+            ))
+              (
+                on: e.occurredOn,
+                at: e.createdAt,
+                paise: e.paise,
+                row: _expenseRow(l10n, e, addedBy, settleName),
               ),
-            ),
+          for (final x in settles)
+            if (filter.matchesSettlement(
+              x,
+              today: today,
+              names:
+                  '${x.fromUserId == me ? l10n.splitsYou : settleName(x.fromUserId)} '
+                  '${x.toUserId == me ? l10n.splitsYou : settleName(x.toUserId)}',
+            ))
+              (
+                on: x.occurredOn,
+                at: x.createdAt,
+                paise: 0,
+                row: SettlementRow(
+                  key: ValueKey('settle-row-${x.id}'),
+                  settlement: x,
+                  nameOf: settleName,
+                ),
+              ),
         ]..sort((a, b) {
           final c = b.on.compareTo(a.on);
           return c != 0 ? c : b.at.compareTo(a.at);
@@ -458,125 +481,51 @@ class _ContentState extends ConsumerState<_Content> {
         (h) => compareStamps((on: h.on, at: h.at), cutoff) > 0,
       );
     }
+    final more = _next != null || _settlesNext() != null;
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: PinnedBody(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        bodySide: PinnedBody.cardSide,
+        body: CardLed(
+          card: _cover(context, net, others),
           children: [
-            // The orb at the top of the rings sticks out above their box.
-            const SizedBox(height: Space.s24),
-            Center(
-              child: Rings(
-                size: SplitsTokens.groupRings,
-                center: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ExcludeSemantics(
-                      child: GroupAvatar(
-                        groupId: group.id,
-                        photoFileId: group.photoFileId,
-                        size: SplitsTokens.centreOrb,
-                      ),
-                    ),
-                    const SizedBox(height: Space.s4),
-                    Text(
-                      caption,
-                      style: text.bodyMedium!.copyWith(color: colors.text2),
-                    ),
-                    if (net != 0)
-                      AmountText(
-                        Paise(net.abs()),
-                        paise: net % 100 != 0,
-                        sign: net > 0 ? AmountSign.income : AmountSign.spend,
-                        size: AmountSize.large,
-                        alignment: Alignment.center,
-                      ),
-                  ],
+            const SizedBox(height: Space.s12),
+            _pair(
+              context,
+              FincyButton(
+                key: const ValueKey('group-settle'),
+                kind: FincyButtonKind.secondary,
+                label: l10n.splitsSettleUp,
+                onPressed: _owing().isEmpty ? null : _settle,
+              ),
+              FincyButton(
+                key: const ValueKey('group-balances'),
+                kind: FincyButtonKind.secondary,
+                label: l10n.splitsBalancesButton,
+                onPressed: () => _showBalances(others),
+              ),
+            ),
+            const SizedBox(height: Space.s12),
+            FincySearchField(
+              hint: l10n.splitsSearchHint,
+              fieldKey: const ValueKey('group-search'),
+              controller: _search,
+              onChanged: (q) =>
+                  setState(() => _filter = _filter.copy(query: q)),
+            ),
+            const SizedBox(height: Space.s12),
+            ..._filterBar(context, today, settleName),
+            if (history.isEmpty && !filter.active)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.s24),
+                child: Text(
+                  l10n.splitsNoExpenses,
+                  style: text.bodyMedium!.copyWith(color: colors.text3),
                 ),
-                satellites: [
-                  for (
-                    var i = 0;
-                    i < others.length && i < SplitsTokens.maxRingOrbs;
-                    i++
-                  )
-                    RingSatellite(
-                      angle: SplitsTokens.orbAngles[i],
-                      child: PersonOrb(
-                        id: others[i].userId,
-                        hue: others[i].orbHue,
-                        size: SplitsTokens.ringOrb,
-                      ),
-                    ),
-                ],
               ),
-            ),
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsMembers),
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              padding: FincyCard.inset,
-              child: PersonGrid(
-                children: [
-                  // The user is a member too: listed first, as "You".
-                  for (final m in group.members.where((m) => m.userId == me))
-                    PersonGridTile(
-                      id: m.userId,
-                      name: l10n.profileGroupYou,
-                      hue: m.orbHue,
-                    ),
-                  for (final m in others)
-                    PersonGridTile(
-                      id: m.userId,
-                      name: m.name,
-                      hue: m.orbHue,
-                      note: netOf(m.userId) == 0
-                          ? l10n.splitsSettledUp
-                          : _signed(netOf(m.userId)),
-                      onTap: () => context.push(
-                        Routes.personOf(m.userId, groupId: group.id),
-                      ),
-                    ),
-                  for (final m in pending.inGroup(group.id))
-                    PersonGridTile(
-                      id: m.id,
-                      name: m.name,
-                      note: pending.net(m.id) == 0
-                          ? l10n.splitsNotOnFincy
-                          : _signed(pending.net(m.id)),
-                      dimmed: true,
-                      dashed: true,
-                      onTap: () => context.push(Routes.personOf(m.id)),
-                    ),
-                  for (final p in group.pendingInvites)
-                    PersonGridTile(
-                      key: ValueKey('invited-${p.userId}'),
-                      id: p.userId,
-                      name: p.name,
-                      hue: p.orbHue,
-                      note: l10n.addPersonInvitedWaiting,
-                      dimmed: true,
-                      dashed: true,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsExpenses),
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              child: history.isEmpty
-                  ? Padding(
-                      padding: FincyCard.inset,
-                      child: Text(
-                        l10n.splitsNoExpenses,
-                        style: text.bodyMedium!.copyWith(color: colors.text3),
-                      ),
-                    )
-                  : Column(
-                      children: separated([for (final h in history) h.row]),
-                    ),
-            ),
+            if (history.isEmpty && filter.active)
+              ..._noMatches(context, openWith.isEmpty),
+            ..._days(context, history, today, cutoff),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.only(top: Space.s16),
@@ -589,28 +538,296 @@ class _ContentState extends ConsumerState<_Content> {
                   onPressed: _loadMore,
                   child: Text(l10n.splitsErrorRetry),
                 ),
+              )
+            else if (filter.active && more && !_loading)
+              TextButton(
+                key: const ValueKey('group-search-older'),
+                onPressed: _loadMore,
+                child: Text(l10n.splitsSearchOlder),
               ),
           ],
         ),
-        actions: Column(
+        actions: FincyButton(
+          label: l10n.splitsGroupSplit,
+          onPressed: () =>
+              showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
+        ),
+      ),
+    );
+  }
+
+  Widget _pair(BuildContext context, Widget first, Widget second) =>
+      stackButtons(context)
+      ? Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            first,
+            const SizedBox(height: Space.s8),
+            second,
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: Space.s8),
+            Expanded(child: second),
+          ],
+        );
+
+  /// The photo or silk with the members' faces, the name and where you stand.
+  Widget _cover(BuildContext context, int net, List<Member> others) {
+    final l10n = AppLocalizations.of(context);
+    final words =
+        net == 0 &&
+            !group.balances.any((b) => b.userId != me && b.netPaise != 0)
+        ? l10n.splitsEveryoneSettled
+        : balanceWords(l10n, net, cancelsOut: true);
+    return GroupCover(
+      art: GroupArt(groupId: group.id, photoFileId: group.photoFileId),
+      height: _coverHeight,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.screen),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            FincyButton(
-              kind: FincyButtonKind.outline,
-              label: l10n.splitsGroupSplit,
-              onPressed: () =>
-                  showSplitDrawer(context, SplitNewArgs(groupId: group.id)),
+            const SizedBox(height: Space.s48),
+            CoverFaces(
+              names: [
+                for (final m in others.take(SplitsTokens.maxRingOrbs)) m.name,
+              ],
             ),
             const SizedBox(height: Space.s12),
-            FincyButton(
-              key: const ValueKey('group-settle'),
-              kind: FincyButtonKind.secondary,
-              label: l10n.splitsSettleUp,
-              onPressed: _owing().isEmpty ? null : _settle,
+            Semantics(
+              header: true,
+              child: Text(
+                group.name,
+                maxLines: SplitsTokens.nameLines,
+                overflow: TextOverflow.ellipsis,
+                style: FincyType.say34,
+              ),
             ),
+            const SizedBox(height: Space.s4),
+            Text(words, style: FincyType.body),
           ],
         ),
+      ),
+    );
+  }
+
+  List<Widget> _filterBar(
+    BuildContext context,
+    DateTime today,
+    String Function(String userId) nameOf,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final filter = _filter;
+    String call(String id) => id == me ? l10n.splitsYou : nameOf(id);
+    String dateLabel() => switch (filter.when) {
+      GroupWhen.any => l10n.splitsDateChip,
+      GroupWhen.week => l10n.dateLast7,
+      GroupWhen.today => l10n.splitsDayToday,
+      GroupWhen.range => l10n.dateSpan(
+        splitDay(filter.range!.start),
+        splitDay(filter.range!.end),
+      ),
+    };
+    void set(GroupFilter next) => setState(() {
+      _filter = next;
+      _menu = null;
+    });
+    Widget toggle(String menu, String label, bool selected) => FincyChip(
+      key: ValueKey('group-filter-$menu'),
+      label: label,
+      selected: selected,
+      icon: _menu == menu
+          ? Icons.keyboard_arrow_up_rounded
+          : Icons.keyboard_arrow_down_rounded,
+      onTap: () => setState(() => _menu = _menu == menu ? null : menu),
+    );
+    Widget choice(String label, bool on, VoidCallback onTap) =>
+        FincyChip(label: label, selected: on, single: true, onTap: onTap);
+    final payers = [
+      me,
+      for (final m in [...group.members, ...group.formerMembers])
+        if (m.userId != me) m.userId,
+    ];
+    final choices = switch (_menu) {
+      'who' => [
+        choice(
+          l10n.splitsAnyone,
+          filter.payerId == null,
+          () => set(filter.copy(payerId: () => null)),
+        ),
+        for (final id in payers)
+          choice(
+            call(id),
+            filter.payerId == id,
+            () => set(filter.copy(payerId: () => id)),
+          ),
+      ],
+      'when' => [
+        for (final (w, label) in [
+          (GroupWhen.any, l10n.splitsAnyDate),
+          (GroupWhen.week, l10n.dateLast7),
+          (GroupWhen.today, l10n.splitsDayToday),
+        ])
+          choice(label, filter.when == w, () => set(filter.copy(when: w))),
+        choice(l10n.splitsPickDates, filter.when == GroupWhen.range, () async {
+          final picked = await showFincyDateRangePicker(
+            context,
+            today: today,
+            initial: filter.range,
+          );
+          if (picked == null || !mounted) return;
+          set(_filter.copy(when: GroupWhen.range, range: picked));
+        }),
+      ],
+      _ => const <Widget>[],
+    };
+    return [
+      Wrap(
+        spacing: Space.s8,
+        runSpacing: Space.s8,
+        children: [
+          toggle(
+            'who',
+            filter.payerId == null
+                ? l10n.splitsWhoPaid
+                : l10n.splitsWhoPaidNamed(call(filter.payerId!)),
+            filter.payerId != null,
+          ),
+          toggle('when', dateLabel(), filter.when != GroupWhen.any),
+          FincyChip(
+            key: const ValueKey('group-filter-unsettled'),
+            label: l10n.splitsUnsettled,
+            selected: filter.unsettled,
+            onTap: () => set(filter.copy(unsettled: !filter.unsettled)),
+          ),
+          if (filter.active)
+            FincyChip(
+              key: const ValueKey('group-filter-clear'),
+              label: l10n.splitsClearFilters,
+              icon: Icons.close_rounded,
+              onTap: _clear,
+            ),
+        ],
+      ),
+      if (choices.isNotEmpty) ...[
+        const SizedBox(height: Space.s8),
+        Wrap(spacing: Space.s8, runSpacing: Space.s8, children: choices),
+      ],
+    ];
+  }
+
+  void _clear() => setState(() {
+    _filter = const GroupFilter();
+    _menu = null;
+    _search.clear();
+  });
+
+  List<Widget> _noMatches(BuildContext context, bool allSettled) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    return [
+      const SizedBox(height: Space.s24),
+      Text(
+        l10n.splitsNoMatches,
+        textAlign: TextAlign.center,
+        style: FincyType.say26.copyWith(color: colors.text),
+      ),
+      const SizedBox(height: Space.s8),
+      Text(
+        _filter.unsettled && allSettled
+            ? l10n.splitsNothingUnsettled
+            : l10n.splitsNoMatchesBody,
+        textAlign: TextAlign.center,
+        style: FincyType.p.copyWith(color: colors.text2),
+      ),
+    ];
+  }
+
+  /// The history under a heading per day. A day's figure is its splits' total,
+  /// shown only when no older one of that day can still be unread.
+  List<Widget> _days(
+    BuildContext context,
+    List<({DateTime on, DateTime at, int paise, Widget row})> history,
+    DateTime today,
+    HistoryStamp? cutoff,
+  ) {
+    final out = <Widget>[];
+    for (var i = 0; i < history.length;) {
+      final day = history[i].on;
+      var total = 0;
+      var j = i;
+      for (; j < history.length && history[j].on == day; j++) {
+        total += history[j].paise;
+      }
+      final complete = cutoff == null || day.isAfter(cutoff.on);
+      out
+        ..add(const SizedBox(height: Space.s16))
+        ..add(
+          DayHeading(
+            day: day,
+            now: DateTime.utc(today.year, today.month, today.day),
+            total: complete && total > 0 ? _money(total) : null,
+          ),
+        )
+        ..addAll([for (; i < j; i++) history[i].row]);
+    }
+    return out;
+  }
+
+  /// Every member with what is owed, and those not in yet.
+  Future<void> _showBalances(List<Member> others) {
+    final l10n = AppLocalizations.of(context);
+    int netOf(String userId) => group.balances
+        .where((b) => b.userId == userId)
+        .fold(0, (a, b) => a + b.netPaise);
+    void open(BuildContext sheet, String route) {
+      Navigator.of(sheet).pop();
+      context.push(route);
+    }
+
+    return showFincyBottomSheet<void>(
+      context,
+      title: l10n.splitsBalancesButton,
+      builder: (sheet) => PersonGrid(
+        children: [
+          // The user is a member too: listed first, as "You".
+          for (final m in group.members.where((m) => m.userId == me))
+            PersonGridTile(id: m.userId, name: l10n.profileGroupYou),
+          for (final m in others)
+            PersonGridTile(
+              id: m.userId,
+              name: m.name,
+              note: netOf(m.userId) == 0
+                  ? l10n.splitsSettledUp
+                  : _signed(netOf(m.userId)),
+              onTap: () =>
+                  open(sheet, Routes.personOf(m.userId, groupId: group.id)),
+            ),
+          for (final m in pending.inGroup(group.id))
+            PersonGridTile(
+              id: m.id,
+              name: m.name,
+              note: pending.net(m.id) == 0
+                  ? l10n.splitsNotOnFincy
+                  : _signed(pending.net(m.id)),
+              dimmed: true,
+              dashed: true,
+              onTap: () => open(sheet, Routes.personOf(m.id)),
+            ),
+          for (final p in group.pendingInvites)
+            PersonGridTile(
+              key: ValueKey('invited-${p.userId}'),
+              id: p.userId,
+              name: p.name,
+              note: l10n.addPersonInvitedWaiting,
+              dimmed: true,
+              dashed: true,
+            ),
+        ],
       ),
     );
   }

@@ -185,8 +185,8 @@ void main() {
       expect(dec.days[2], DayState.over);
       expect(dec.days[3], DayState.under);
       expect(dec.days[10], DayState.future);
-      expect(data.months.length, yearMonths);
-      expect(data.months.first.month, 6);
+      // It starts at the first month with a payment.
+      expect(data.months.length, 1);
       expect(data.trackedDays, 9);
       expect(data.underDays, 8);
       expect(data.bestMonth, 12);
@@ -196,6 +196,7 @@ void main() {
 
     test('no payments at all: nothing tracked', () {
       final data = yearData(const [], 1000, now);
+      expect(data.months.length, 1);
       expect(data.trackedDays, 0);
       expect(data.underDays, 0);
       expect(data.bestMonthUnder, 0);
@@ -203,10 +204,12 @@ void main() {
 
     test('rolls over the year boundary', () {
       final data = yearData(
-        [entry(at: DateTime.utc(2026, 1, 2))],
+        [entry(at: DateTime.utc(2024, 1, 2))],
         1000,
         DateTime.utc(2026, 2, 3),
       );
+      // No more than the most the page shows.
+      expect(data.months.length, yearMonths);
       expect(data.months.first.year, 2025);
       expect(data.months.first.month, 8);
     });

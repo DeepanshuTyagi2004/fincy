@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
-
-import 'package:fincy/features/insights/category_breakdown.dart';
-import 'package:fincy/features/insights/insights_providers.dart';
+import 'package:fincy/app/format.dart';
+import 'package:fincy/features/insights/category_page.dart';
+import 'package:fincy/features/insights/category_rows.dart';
+import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/widgets/month_wave.dart';
+import 'package:fincy/widgets/thread_meter.dart';
 import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/app/theme/tokens.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
-import 'package:fincy/widgets/pill.dart';
 import 'package:fincy/widgets/section_header.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -19,19 +18,17 @@ import '../support/memory_key_store.dart';
 import '../support/pump_fincy.dart' show smallPhone;
 import '../support/shell_harness.dart';
 
-Finder _digits(String text) => find.byWidgetPredicate(
-  (w) => w is DotMatrix && w.semanticsLabel == text,
-  description: 'dot digits $text',
-);
-
 Finder _tab(int i) => find.byKey(ValueKey('insight-tab-$i'));
-
-double _pillLeft(WidgetTester tester) =>
-    tester.getTopLeft(find.byKey(const ValueKey('insight-tab-pill'))).dx;
 
 void main() {
   group('insights', () {
-    shellTest('Spent shows the real month total, Received the income', (
+    Finder total() => find.byKey(const ValueKey('insights-total'));
+    Finder shows(Finder of, String amount) =>
+        find.descendant(of: of, matching: find.text(amount));
+    Future<void> see(WidgetTester tester, Finder f) => tester
+        .scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+
+    shellTest('Spent shows the real month total, Received what is left', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
@@ -39,61 +36,42 @@ void main() {
         () => engine.monthSummary(2026, 12),
       ))!;
       expect(month.spend.value, 386900);
-      expect(month.income.value, greaterThan(0));
-      final income = (month.income.value + 50) ~/ 100;
+      final left = month.income.value - month.spend.value;
       await pumpApp(tester, engine, initialLocation: '/insights');
 
       expect(find.text('Spent in December'), findsOneWidget);
-      expect(_digits('3,869'), findsOneWidget);
-      expect(find.text('₹'), findsOneWidget);
+      expect(shows(total(), '₹3,869'), findsOneWidget);
 
-      await tester.tap(_tab(2));
+      await tester.tap(_tab(1));
       await tester.pumpAndSettle();
-      expect(find.text('Received in December'), findsOneWidget);
-      expect(_digits('3,869'), findsNothing);
+      expect(total(), findsNothing);
       expect(
-        find.byWidgetPredicate(
-          (w) => w is DotMatrix && w.semanticsLabel == _grouped(income),
+        find.text(left < 0 ? 'Spent over what came in' : 'Still with you'),
+        findsOneWidget,
+      );
+      expect(find.text(formatRupees(Paise(left.abs()))), findsOneWidget);
+      await see(tester, find.byKey(const ValueKey('insights-spent-row')));
+      expect(
+        shows(find.byKey(const ValueKey('insights-spent-row')), '₹3,869'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('uncategorised spending is one Other row', (tester) async {
+      final engine = await openEngine(tester, messages: unbrandedMessages);
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      await see(tester, find.byType(CategoryRows));
+      expect(find.byKey(const ValueKey('slice-row-other')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CategoryRows),
+          matching: find.byType(ThreadMeter),
         ),
         findsOneWidget,
       );
     });
 
-    shellTest('Overview shows spent and received side by side', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(
-        tester,
-        engine,
-        initialLocation: '/insights',
-        // The habit cards below draw dots too; this test counts the overview's.
-        overrides: [habitsProvider.overrideWith((ref) async => null)],
-      );
-      await tester.tap(_tab(0));
-      await tester.pumpAndSettle();
-      expect(find.text('Month overview'), findsOneWidget);
-      expect(find.byType(DotMatrix), findsNWidgets(2));
-      expect(_digits('3,869'), findsOneWidget);
-      expect(find.text('₹'), findsNWidgets(2));
-    });
-
-    shellTest('the exact amount is the spoken value', (tester) async {
-      final handle = tester.ensureSemantics();
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(find.semantics.byValue(RegExp(r'3,869\.00')), findsOneWidget);
-      handle.dispose();
-    });
-
-    shellTest('uncategorised spending is one Other slice', (tester) async {
-      final engine = await openEngine(tester, messages: unbrandedMessages);
-      await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(find.byType(CategoryBreakdown), findsOneWidget);
-      expect(find.text('1 category'), findsOneWidget);
-      expect(find.text('100%'), findsWidgets);
-      expect(find.text('Other'), findsWidgets);
-    });
-
-    shellTest('rules split the spending into ranked category slices', (
+    shellTest('rules split the spending into ranked category rows', (
       tester,
     ) async {
       final engine = await openEngine(tester, messages: unbrandedMessages);
@@ -106,40 +84,33 @@ void main() {
         ),
       );
       await pumpApp(tester, engine, initialLocation: '/insights');
+      final food = find.byKey(const ValueKey('slice-row-food'));
+      await see(tester, food);
+      final other = find.byKey(const ValueKey('slice-row-other'));
+      await see(tester, other);
+      await tester.ensureVisible(food);
+      await tester.pumpAndSettle();
+      await tester.tap(food);
+      await tester.pumpAndSettle();
+      expect(find.byType(CategoryPage), findsOneWidget);
       expect(find.text('Food'), findsWidgets);
-      expect(find.text('2 categories'), findsOneWidget);
-      // Tapping the second pie shows it in the row under the chart.
-      await tester.tap(find.byKey(const ValueKey('pie-1')));
-      await tester.pump();
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('pie-detail')),
-          matching: find.text('Other'),
-        ),
-        findsOneWidget,
-      );
     });
 
     shellTest('received groups by payer', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/insights');
-      await tester.tap(_tab(2));
+      await tester.tap(_tab(1));
       await tester.pumpAndSettle();
-      expect(find.text('Received in December'), findsOneWidget);
-      expect(find.byType(CategoryBreakdown), findsOneWidget);
+      expect(find.text('Came in'), findsOneWidget);
+      expect(find.byType(CategoryRows), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ListRow && '${w.key}'.contains('source-'),
+        ),
+        findsWidgets,
+      );
     });
 
-    shellTest('no transactions: an honest empty state', (tester) async {
-      final engine = await openEngine(tester);
-      await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(find.text('Nothing to show yet'), findsOneWidget);
-      // The others are "Top spends this month" and "Your patterns", which
-      // have nothing yet either.
-      expect(find.byType(EmptyState), findsNWidgets(3));
-      expect(find.byType(CategoryBreakdown), findsNothing);
-    });
-
-    const headings = ['Month overview', 'Spending overview', 'Money received'];
     const noSpend =
         'Where your money went shows here once this month has spending.';
     const noIncome =
@@ -170,18 +141,24 @@ void main() {
             );
           }
         });
-        await pumpApp(tester, engine, initialLocation: '/insights');
-        for (final tab in [0, 1, 2]) {
-          await tester.tap(_tab(tab));
+        await pumpApp(
+          tester,
+          engine,
+          initialLocation: '/insights',
+          size: const Size(390, 3000),
+        );
+        for (final received in [false, true]) {
+          await tester.tap(_tab(received ? 1 : 0));
           await tester.pumpAndSettle();
-          final received = tab == 2;
           final has = received ? income : spend;
-          for (final (i, heading) in headings.indexed) {
-            expect(
-              find.text(heading),
-              i == tab ? findsOneWidget : findsNothing,
-            );
-          }
+          expect(
+            find.text('Where it went'),
+            received ? findsNothing : findsOneWidget,
+          );
+          expect(
+            find.text('Came in'),
+            received && has ? findsOneWidget : findsNothing,
+          );
           expect(
             find.text(noSpend),
             !received && !has ? findsOneWidget : findsNothing,
@@ -189,14 +166,6 @@ void main() {
           expect(
             find.text(noIncome),
             received && !has ? findsOneWidget : findsNothing,
-          );
-          expect(
-            find.text('1 category'),
-            !received && has ? findsOneWidget : findsNothing,
-          );
-          expect(
-            find.text('1 payer'),
-            received && has ? findsOneWidget : findsNothing,
           );
         }
       });
@@ -214,11 +183,11 @@ void main() {
         ),
       );
       await pumpApp(tester, engine, initialLocation: '/insights');
-      await tester.tap(_tab(2));
+      await tester.tap(_tab(1));
       await tester.pumpAndSettle();
       final action = find.descendant(
         of: find.ancestor(
-          of: find.text('Money received'),
+          of: find.text('Came in'),
           matching: find.byType(SectionHeader),
         ),
         matching: find.text('View all'),
@@ -231,69 +200,8 @@ void main() {
         find.byType(TransactionsPage),
       );
       expect(page.initial.direction, Direction.credit);
-    });
-
-    shellTest('the received total opens the money received, not the calendar', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      final engine = await openEngine(tester);
-      await tester.runAsync(
-        () => engine.addManualIncome(
-          amount: const Paise(70000),
-          occurredAt: DateTime.utc(2026, 12, 5, 6),
-          label: 'Asha',
-        ),
-      );
-      for (final tab in [0, 2]) {
-        await pumpApp(tester, engine, initialLocation: '/insights');
-        await tester.tap(_tab(tab));
-        await tester.pumpAndSettle();
-        tester.semantics.tap(
-          find.semantics.byPredicate(
-            (n) =>
-                n.value.contains('700.00') && n.hint == 'Opens these payments',
-          ),
-        );
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pump(const Duration(seconds: 1));
-        final page = tester.widget<TransactionsPage>(
-          find.byType(TransactionsPage),
-        );
-        expect(page.initial.direction, Direction.credit);
-        expect(page.initial.from, DateTime.utc(2026, 12));
-        expect(page.initial.to, DateTime.utc(2026, 12, 31));
-        await tester.pumpWidget(const SizedBox());
-      }
-      semantics.dispose();
-    });
-
-    shellTest('the card title stays on one line at 360 dp, count at the end', (
-      tester,
-    ) async {
-      final engine = await openEngine(tester, messages: unbrandedMessages);
-      await pumpApp(
-        tester,
-        engine,
-        initialLocation: '/insights',
-        size: const Size(360, 780),
-      );
-      await tester.tap(_tab(1));
-      await tester.pumpAndSettle();
-      final title = find.descendant(
-        of: find.byType(CategoryBreakdown),
-        matching: find.text('Spent in December'),
-      );
-      final line = tester.renderObject<RenderParagraph>(title);
-      expect(line.size.height, lessThan(line.text.style!.fontSize! * 2));
-      // The count ends where the detail row ends.
-      expect(
-        tester.getTopRight(find.text('1 category')).dx,
-        moreOrLessEquals(
-          tester.getTopRight(find.byKey(const ValueKey('pie-detail'))).dx,
-          epsilon: 1,
-        ),
-      );
+      expect(page.initial.from, DateTime.utc(2026, 12));
+      expect(page.initial.to, DateTime.utc(2026, 12, 31));
     });
 
     shellTest('a ledger that fails to load offers a retry', (tester) async {
@@ -312,22 +220,18 @@ void main() {
           }),
         ],
       );
-      final error = find.descendant(
+      expect(find.text('Insights did not load'), findsOneWidget);
+      final retry = find.descendant(
         of: find.byType(ErrorState),
-        matching: find.text('Could not add up this month'),
+        matching: find.text('Try again'),
       );
-      expect(error, findsOneWidget);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(ErrorState),
-          matching: find.text('Try again'),
-        ),
-      );
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(CategoryBreakdown), findsOneWidget);
+      expect(total(), findsOneWidget);
     });
 
     shellTest('a failed ledger shows one error, not one per section', (
@@ -348,56 +252,7 @@ void main() {
         ],
       );
       expect(find.byType(ErrorState), findsOneWidget);
-      expect(find.text('Spending overview'), findsNothing);
-    });
-
-    shellTest('the month pill ends at the screen edge', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(
-        tester.getTopRight(find.byType(FincyPill)).dx,
-        moreOrLessEquals(390 - Space.screen, epsilon: 0.5),
-      );
-    });
-
-    shellTest('each tab starts on its largest pie', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine, initialLocation: '/insights');
-      await tester.tap(_tab(2));
-      await tester.pumpAndSettle();
-      final pie = tester.getSemantics(find.byKey(const ValueKey('pie-0')));
-      expect(pie.flagsCollection.isSelected.name, 'isTrue');
-    });
-
-    shellTest('the selected pill slides to the tapped tab', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(tester, engine, initialLocation: '/insights');
-      final spent = _pillLeft(tester);
-      await tester.tap(_tab(2));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      final mid = _pillLeft(tester);
-      expect(mid, greaterThan(spent));
-      await tester.pumpAndSettle();
-      expect(_pillLeft(tester), greaterThan(mid));
-      await tester.tap(_tab(0));
-      await tester.pumpAndSettle();
-      expect(_pillLeft(tester), lessThan(spent));
-    });
-
-    shellTest('reduced motion moves the pill at once', (tester) async {
-      final engine = await openEngine(tester, messages: sampleMessages);
-      await pumpApp(
-        tester,
-        engine,
-        initialLocation: '/insights',
-        reducedMotion: true,
-      );
-      final spent = _pillLeft(tester);
-      await tester.tap(_tab(2));
-      await tester.pump();
-      await tester.pump();
-      expect(_pillLeft(tester), greaterThan(spent));
+      expect(find.text('Where it went'), findsNothing);
     });
 
     shellTest('tabs announce which one is selected', (tester) async {
@@ -414,7 +269,39 @@ void main() {
     ) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/insights');
-      expect(_digits('0'), findsOneWidget);
+      expect(shows(total(), '₹0'), findsOneWidget);
+    });
+
+    shellTest('a picked day says its total and opens its payments', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await tester.runAsync(
+        () => engine.addManualExpense(
+          amount: const Paise(10000),
+          occurredAt: DateTime.utc(2026, 12, 9, 6),
+          label: 'Cafe',
+        ),
+      );
+      await pumpApp(tester, engine, initialLocation: '/insights');
+      final wave = find.byType(MonthWave);
+      // Past today's end: today is picked.
+      await tester.tapAt(tester.getRect(wave).centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('insights-wave-day'));
+      expect(
+        find.descendant(of: row, matching: find.text('9 December, ₹100')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final page = tester.widget<TransactionsPage>(
+        find.byType(TransactionsPage),
+      );
+      expect(page.initial.from, DateTime.utc(2026, 12, 9));
+      expect(page.initial.to, DateTime.utc(2026, 12, 9));
     });
 
     shellTest('loading and error states for the totals', (tester) async {
@@ -436,11 +323,11 @@ void main() {
         ],
       );
       expect(find.text('Could not add up this month'), findsOneWidget);
-      expect(find.byType(DotMatrix), findsNothing);
+      expect(total(), findsNothing);
       await tester.ensureVisible(find.text('Try again'));
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(_digits('123'), findsOneWidget);
+      expect(shows(total(), '₹123'), findsOneWidget);
     });
 
     shellTest('loading shows a message', (tester) async {
@@ -475,8 +362,11 @@ void main() {
         );
         expect(find.text(title), findsWidgets);
         expect(find.text(empty), findsOneWidget);
-        expect(find.byType(EmptyState), findsOneWidget);
-        expect(find.byType(DotMatrix), findsNothing);
+        // The plain start: its ways in, not the shared empty box.
+        expect(
+          find.byKey(const ValueKey('splits-empty-split')),
+          findsOneWidget,
+        );
         if (path == '/budgets') {
           expect(find.textContaining('₹'), findsNothing);
           expect(find.textContaining(RegExp(r'\d')), findsNothing);
@@ -526,15 +416,4 @@ void main() {
       }
     }
   });
-}
-
-String _grouped(int rupees) {
-  final s = '$rupees';
-  if (s.length <= 3) return s;
-  final head = s.substring(0, s.length - 3);
-  final pairs = <String>[];
-  for (var i = head.length; i > 0; i -= 2) {
-    pairs.insert(0, head.substring(i - 2 < 0 ? 0 : i - 2, i));
-  }
-  return '${pairs.join(',')},${s.substring(s.length - 3)}';
 }

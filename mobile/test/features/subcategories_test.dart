@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/routes.dart';
@@ -5,9 +7,7 @@ import 'package:fincy/app/subcategories.dart';
 import 'package:fincy/features/alerts/alert_accepts.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
-import 'package:fincy/features/sorting/full_question_card.dart';
 import 'package:fincy/features/today/today_page.dart';
-import 'package:fincy/features/today/today_section.dart';
 import 'package:fincy/features/transactions/insight_query.dart';
 import 'package:fincy/features/transaction/category_sheet.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
@@ -16,6 +16,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/entries.dart';
 import '../support/fake_api.dart';
@@ -33,6 +34,10 @@ final _apply = Provider<Future<bool> Function()>(
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 /// Scrolls [finder] into view, taps it and lets the engine finish.
+/// The control that opens a built-in row's subcategories.
+Finder _open(String row) =>
+    find.descendant(of: _key(row), matching: find.byIcon(Icons.chevron_right));
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -81,7 +86,7 @@ Future<FincyEngine> _openSheet(
     textScale: textScale,
   );
   await settleReal(tester);
-  await _tap(tester, find.text('Change category'));
+  await _tap(tester, find.byKey(const ValueKey('txn-category')));
   return engine;
 }
 
@@ -95,8 +100,13 @@ Future<FincyEngine> _openSortedToday(WidgetTester tester) async {
   return engine;
 }
 
-Finder _inCard(Finder f) =>
-    find.descendant(of: find.byType(FullQuestionCard), matching: f);
+/// The first widgets whose key starts with [prefix].
+Finder _startsWith(String prefix) => find.byWidgetPredicate(
+  (w) => switch (w.key) {
+    ValueKey<String>(:final value) => value.startsWith(prefix),
+    _ => false,
+  },
+);
 
 /// A month of Transport with two subcategories and one payment with none.
 final _rides = [
@@ -148,7 +158,7 @@ Future<void> _openRides(
 /// The payment count on the month card.
 Finder _count(int n) => find.descendant(
   of: _key('transactions-month-card'),
-  matching: find.text(AppLocalizationsEn().transactionsMonthPayments(n)),
+  matching: find.text('$n'),
 );
 
 void main() {
@@ -206,6 +216,9 @@ void main() {
         isButton: true,
         hasSelectedState: true,
         isSelected: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isInMutuallyExclusiveGroup: true,
         hasTapAction: true,
       ),
     );
@@ -245,7 +258,7 @@ void main() {
 
   shellTest('"Just Transport" picks the plain category', (tester) async {
     final engine = await _openSheet(tester);
-    await _tap(tester, _key('cat-scope-1'));
+    await _tap(tester, _key('cat-scope'));
     await _tap(tester, _key('cat-transport'));
     await _tap(tester, _key('sub-just-transport'));
     expect((await _entry(tester, engine, 3)).pick, 'transport');
@@ -279,7 +292,7 @@ void main() {
     expect(made.name, 'Office cab');
     expect((await _rules(tester, engine)).single.pick, 'transport/${made.id}');
 
-    await _tap(tester, find.text('Change category'));
+    await _tap(tester, find.byKey(const ValueKey('txn-category')));
     // Transport is now current, so it is open.
     expect(_key('sub-transport-${made.id}'), findsOneWidget);
     await _tap(tester, _key('sub-add-transport'));
@@ -316,7 +329,7 @@ void main() {
       '${hobby.id}/${paint.id}',
     );
 
-    await _tap(tester, find.text('Change category'));
+    await _tap(tester, find.byKey(const ValueKey('txn-category')));
     await _tap(tester, _key('sub-add-${hobby.id}'));
     await _saveName(tester, 'Clay');
     final clay = (await tester.runAsync(
@@ -328,7 +341,7 @@ void main() {
     );
   });
 
-  shellTest('Full view: a subcategory pick flies the card off and stores it', (
+  shellTest('Just paid: a subcategory pick answers and stores it', (
     tester,
   ) async {
     final engine = await openEngine(tester, messages: unbrandedMessages);
@@ -337,38 +350,18 @@ void main() {
       engine,
       initialLocation: '/just-paid',
       reducedMotion: true,
-    );
-    await settleReal(tester);
-    final shown = tester
-        .widget<FullQuestionCard>(find.byType(FullQuestionCard).first)
-        .question
-        .shown
-        .id;
-    await _tap(tester, _inCard(_key('pill-change')).first);
-    await _tap(tester, _inCard(_key('cat-transport')).first);
-    await _tap(tester, _inCard(_key('sub-transport-auto')).first);
-    expect((await _entry(tester, engine, shown)).pick, 'transport/auto');
-    expect((await _rules(tester, engine)).single.pick, 'transport/auto');
-  });
-
-  shellTest('Home card: the quick chips answer with the category, the search '
-      'with a subcategory', (tester) async {
-    final engine = await openEngine(tester, messages: unbrandedMessages);
-    // Tall enough that nothing has to scroll.
-    await pumpApp(
-      tester,
-      engine,
-      reducedMotion: true,
       size: const Size(390, 1600),
     );
     await settleReal(tester);
-    await tester.tap(_key('pill-change').hitTestable().first);
-    await settleReal(tester);
-    await tester.enterText(_key('back-search').hitTestable().first, 'bike tax');
-    await tester.pumpAndSettle();
-    await tester.tap(_key('back-chip-transport/bike_taxi').hitTestable().first);
-    await settleReal(tester);
-    expect((await _rules(tester, engine)).single.pick, 'transport/bike_taxi');
+    await _tap(
+      tester,
+      _startsWith('change-').evaluate().isEmpty
+          ? _startsWith('pick-').first
+          : _startsWith('change-').first,
+    );
+    await _tap(tester, _key('cat-transport'));
+    await _tap(tester, _key('sub-transport-auto'));
+    expect((await _rules(tester, engine)).single.pick, 'transport/auto');
   });
 
   shellTest('Today: Yes on a sorted payment keeps its subcategory', (
@@ -376,44 +369,14 @@ void main() {
   ) async {
     final engine = await _openSortedToday(tester);
     expect(find.textContaining('Transport · Auto'), findsOneWidget);
-    await _tap(tester, _inCard(find.text('Looks right')));
+    await _tap(tester, _key('today-looks-right'));
     expect(await todayOf(tester, engine), isEmpty);
     expect((await _rules(tester, engine)).single.pick, 'transport/auto');
   });
 
-  shellTest('Today: a right swipe keeps the subcategory', (tester) async {
-    final engine = await _openSortedToday(tester);
-    await tester.fling(_key('today-deck'), const Offset(300, 0), 2000);
-    await settleReal(tester);
-    await settleReal(tester);
-    expect(await todayOf(tester, engine), isEmpty);
-    expect((await _rules(tester, engine)).single.pick, 'transport/auto');
-  });
-
-  for (final (chip, pick) in [
-    ('sub-transport-cab', 'transport/cab'),
-    ('sub-just-transport', 'transport'),
-  ]) {
-    shellTest('Today: changing Transport · Auto to $pick is written', (
-      tester,
-    ) async {
-      final engine = await _openSortedToday(tester);
-      final id = (await todayOf(tester, engine)).single.entry.id;
-      await _tap(tester, _inCard(_key('pill-change')));
-      // The current category is open already.
-      await _tap(tester, _inCard(_key(chip)));
-      expect((await _rules(tester, engine)).single.pick, pick);
-      expect((await _entry(tester, engine, id)).pick, pick);
-    });
-  }
-
-  /// A Home card or the popup on a payment sorted by a rule as [sub] of
+  /// The popup on a payment sorted by a rule as [sub] of
   /// Transport, with the choices open.
-  Future<FincyEngine> openChoices(
-    WidgetTester tester, {
-    required bool popup,
-    String? own,
-  }) async {
+  Future<FincyEngine> openChoices(WidgetTester tester, {String? own}) async {
     final engine = await openEngine(tester, messages: [known()]);
     final payment = (await todayOf(tester, engine)).single;
     var sub = 'auto';
@@ -427,48 +390,42 @@ void main() {
     );
     await mountToday(
       tester,
-      popup
-          ? PaymentPopup(
-              txnId: payment.entry.id,
-              action: PopupAction.change,
-              onClose: () {},
-              onOpenApp: (_) {},
-            )
-          : const TodaySection(),
+      PaymentPopup(
+        txnId: payment.entry.id,
+        action: PopupAction.change,
+        onClose: () {},
+        onOpenApp: (_) {},
+      ),
       engine: engine,
       // No app above it, as in the popup's own window: the screen itself must
       // load the user's own subcategories.
-      scroll: !popup,
+      scroll: false,
       overrides: [initialAuthStateProvider.overrideWithValue(const Ready())],
     );
     await settleReal(tester);
-    if (!popup) await _tap(tester, _key('pill-change').hitTestable().first);
     return engine;
   }
 
-  for (final popup in [false, true]) {
-    final where = popup ? 'the popup' : 'a Home card';
-    shellTest('$where: the chip of a sorted payment keeps Transport · Auto', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      final engine = await openChoices(tester, popup: popup);
-      final chip = _key('back-chip-transport/auto').hitTestable().first;
-      expect(
-        tester.getSemantics(chip),
-        isSemantics(label: 'Transport · Auto', isSelected: true),
-      );
-      expect(_key('back-chip-transport'), findsNothing);
-      await _tap(tester, chip);
-      expect((await _rules(tester, engine)).single.pick, 'transport/auto');
-      handle.dispose();
-    });
+  shellTest('the popup: the chip of a sorted payment keeps Transport · Auto', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final engine = await openChoices(tester);
+    final chip = _key('back-chip-transport/auto').hitTestable().first;
+    expect(
+      tester.getSemantics(chip),
+      isSemantics(label: 'Transport · Auto', isSelected: true),
+    );
+    expect(_key('back-chip-transport'), findsNothing);
+    await _tap(tester, chip);
+    expect((await _rules(tester, engine)).single.pick, 'transport/auto');
+    handle.dispose();
+  });
 
-    shellTest("$where names the user's own subcategory", (tester) async {
-      await openChoices(tester, popup: popup, own: 'Office cab');
-      expect(find.text('Transport · Office cab'), findsWidgets);
-    });
-  }
+  shellTest("the popup names the user's own subcategory", (tester) async {
+    await openChoices(tester, own: 'Office cab');
+    expect(find.text('Transport · Office cab'), findsWidgets);
+  });
 
   shellTest('the why line of a merchant names its subcategory', (tester) async {
     await _openRides(
@@ -510,6 +467,7 @@ void main() {
       ],
     );
     await settleReal(tester);
+    await _tap(tester, _key('transactions-filter'));
     await _tap(tester, _key('category-transport'));
     await _tap(tester, _key('sub-filter-${made.id}'));
     expect(_shownRows(), [1]);
@@ -529,6 +487,7 @@ void main() {
 
   shellTest("the third row's All says which category", (tester) async {
     await _openRides(tester);
+    await _tap(tester, _key('transactions-filter'));
     await _tap(tester, _key('category-transport'));
     expect(
       find.descendant(
@@ -553,6 +512,7 @@ void main() {
       matching: find.text(text),
     );
     expect(chip('Transport · Auto'), findsOneWidget);
+    await _tap(tester, _key('transactions-filter'));
     await _tap(tester, _key('category-travel'));
     await _tap(tester, _key('sub-filter-bus'));
     expect(chip('Transport'), findsOneWidget);
@@ -587,7 +547,7 @@ void main() {
     await ProfileRig(
       FakeApi(),
     ).pump(tester, engine, location: '/settings/categories');
-    await _tap(tester, _key('builtin-gifts'));
+    await _tap(tester, _open('builtin-gifts'));
     expect(find.text(l10n.subcategoryEmpty), findsOneWidget);
     await _tap(tester, _key('subcategory-add'));
     await _saveName(tester, 'Birthday');
@@ -595,7 +555,16 @@ void main() {
     expect((made.category, made.name), ('gifts', 'Birthday'));
     expect(find.text('Birthday'), findsOneWidget);
 
-    await tester.runAsync(() => engine.setCategory(3, 'gifts/${made.id}'));
+    // The page watches the ledger, so the write runs beside the screen's own
+    // reads: inside runAsync it would wait for them for ever.
+    var written = false;
+    unawaited(
+      engine.setCategory(3, 'gifts/${made.id}').then((_) => written = true),
+    );
+    for (var i = 0; i < 20 && !written; i++) {
+      await settleReal(tester);
+    }
+    expect(written, isTrue);
     await _tap(tester, find.byTooltip('Edit Birthday'));
     await _saveName(tester, 'Wedding');
     made = (await tester.runAsync(engine.customSubcategories))!.single;
@@ -639,7 +608,7 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await _tap(tester, _key('builtin-transport'));
+      await _tap(tester, _open('builtin-transport'));
       expect(find.text('Bike taxi'), findsOneWidget);
       expect(find.byTooltip('Delete Auto'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -660,7 +629,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await _tap(tester, _key('builtin-transport'));
+    await _tap(tester, _open('builtin-transport'));
     await _tap(tester, find.byTooltip('Edit Ferry'));
     await _saveName(tester, 'Metro');
     expect(find.text(l10n.categoryErrorDuplicate), findsOneWidget);
@@ -687,11 +656,11 @@ void main() {
     await pumpApp(tester, engine, initialLocation: '/add', reducedMotion: true);
     await settleReal(tester);
     // The chips leave the whole keypad on screen.
-    for (final key in ['key-0', 'key-back']) {
+    for (final key in ['amount-key-0', 'amount-key-⌫']) {
       expect(_key(key).hitTestable(), findsOneWidget);
     }
     await _tap(tester, _key('sub-food-cafe'));
-    await _tap(tester, _key('key-5'));
+    await _tap(tester, _key('amount-key-5'));
     await _tap(tester, _key('add-save'));
     final entry = (await tester.runAsync(
       () => engine.watchLedger().first,
@@ -706,7 +675,7 @@ void main() {
     await settleReal(tester);
     await _tap(tester, _key('sub-add-food'));
     await _saveName(tester, 'Tiffin');
-    await _tap(tester, _key('key-5'));
+    await _tap(tester, _key('amount-key-5'));
     await _tap(tester, _key('add-save'));
     final made = (await tester.runAsync(engine.customSubcategories))!.single;
     final entry = (await tester.runAsync(
@@ -763,6 +732,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await _openRides(tester);
     expect(_key('sub-filter-all'), findsNothing);
+    await _tap(tester, _key('transactions-filter'));
     await _tap(tester, _key('category-transport'));
     expect(_shownRows(), [1, 2, 3]);
     expect(
@@ -799,7 +769,7 @@ void main() {
 
   shellTest('the breakdown splits a slice, and each row opens exactly its '
       'payments', (tester) async {
-    await _openRides(tester, at: '/insights');
+    await _openRides(tester, at: '/insights/category?key=transport');
     Finder line(String key) => _key('slice-sub-$key');
     final tops = [
       for (final k in ['cab', 'auto', 'none']) tester.getTopLeft(line(k)).dy,
@@ -826,12 +796,19 @@ void main() {
       expect(_key('transactions-linked-chip'), findsOneWidget);
       await _tap(tester, find.byType(BackButtonIcon).first);
     }
-    // The Food pie has no subcategories, so no rows.
-    await _tap(tester, _key('pie-1'));
+    // Food has no subcategories, so no rows.
+    GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    ).go('/insights/category?key=food');
+    await settleReal(tester);
     expect(line('none'), findsNothing);
   });
 
-  for (final at in ['/transactions', '/insights', '/txn/1']) {
+  for (final at in [
+    '/transactions',
+    '/insights/category?key=transport',
+    '/txn/1',
+  ]) {
     shellTest('$at fits a small phone at twice the text size', (tester) async {
       await _openRides(
         tester,
@@ -851,7 +828,7 @@ void main() {
         textScale: 2,
       );
       expect(tester.takeException(), isNull);
-      if (at == '/insights') {
+      if (at.startsWith('/insights')) {
         await tester.scrollUntilVisible(
           _key('slice-sub-bike_taxi'),
           100,

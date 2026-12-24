@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:fincy/widgets/month_wave.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/features/auth/otp_page.dart';
 import 'package:fincy/features/lock/app_lock.dart';
 import 'package:fincy/platform/contract.g.dart';
-import 'package:fincy/widgets/dot_arc.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/first_run_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -52,7 +52,6 @@ void _expectHeroAboveActions(WidgetTester tester) {
 void main() {
   group('hero on top, actions at the bottom', () {
     final screens = <String, (AuthState, TargetPlatform)>{
-      'sign-in': (const SignedOut(), TargetPlatform.android),
       'name': (const Onboarding(OnboardingStep.name), TargetPlatform.android),
       'swipes': (
         const Onboarding(OnboardingStep.swipes),
@@ -88,7 +87,7 @@ void main() {
       await tester.tap(find.widgetWithText(FincyButton, 'Get OTP'));
       await tester.pumpAndSettle();
       expect(find.byType(OtpPage), findsOneWidget);
-      expect(find.byType(DotArc), findsOneWidget);
+      expect(find.byType(FirstRunSilkCard), findsOneWidget);
       _expectHeroAboveActions(tester);
       expect(f.signIn.sent, isNotEmpty);
     });
@@ -104,6 +103,8 @@ void main() {
           textScale: 2,
         );
         await tester.enterText(find.byType(TextField), '9876543210');
+        await tester.ensureVisible(find.text('Get OTP'));
+        await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FincyButton, 'Get OTP'));
         await tester.pumpAndSettle();
         expect(find.byType(OtpPage), findsOneWidget);
@@ -113,28 +114,19 @@ void main() {
   });
 
   group('tour fixes', () {
-    shellTest('the phone field is as tall as Get OTP beside it', (
+    shellTest('sign-in: headline, field, Get OTP under it, terms last', (
       tester,
     ) async {
       await pumpFlow(tester);
-      expect(
-        tester.getSize(find.byType(TextField).first).height,
-        moreOrLessEquals(
-          tester.getSize(find.widgetWithText(FincyButton, 'Get OTP')).height,
-          epsilon: 1,
-        ),
-      );
-      expect(find.byType(FirstRunWordmark), findsOneWidget);
-    });
-
-    shellTest('the swipe hero stays put from page to page', (tester) async {
-      await pumpFlow(tester, initial: const Onboarding(OnboardingStep.swipes));
-      final first = tester.getTopLeft(find.text('Tracks itself')).dy;
-      expect(find.text('Also sorted today'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FincyButton, 'Next'));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.text('Splits without typing')).dy, first);
-      expect(find.text('Owed to you'), findsOneWidget);
+      final headline = tester.getBottomLeft(find.byType(FirstRunHero)).dy;
+      final field = tester.getRect(find.byType(TextField));
+      final otp = tester.getRect(find.widgetWithText(FincyButton, 'Get OTP'));
+      final terms = tester.getRect(find.textContaining('By continuing'));
+      expect(headline, lessThanOrEqualTo(field.top));
+      // A full-width button under the field, not one squeezed beside it.
+      expect(otp.top, greaterThanOrEqualTo(field.bottom));
+      expect(otp.width, field.width);
+      expect(terms.bottom, greaterThan(_phone.height * .85));
     });
 
     shellTest('Unlock shows its progress while the phone asks', (tester) async {
@@ -160,6 +152,8 @@ void main() {
         size: const Size(320, 568),
         textScale: 2,
       );
+      // As on a phone: the field has focus when the keyboard comes up.
+      await tester.showKeyboard(find.byType(TextField));
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
@@ -176,9 +170,7 @@ void main() {
       ..failFromPage = 1
       ..pageError = PlatformException(code: 'query-failed');
 
-    shellTest('running shows a dot arc and the counts, not a bare title', (
-      tester,
-    ) async {
+    shellTest('the result shows the counts, not a bare title', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(
         tester,
@@ -188,10 +180,37 @@ void main() {
         importOnOpen: true,
         initialLocation: '/onboarding/import',
       );
-      expect(find.byType(DotArc), findsOneWidget);
-      expect(find.text('messages read'), findsOneWidget);
-      expect(find.text('payments found'), findsOneWidget);
-      expect(find.text('already saved'), findsOneWidget);
+      expect(find.text('Messages read'), findsOneWidget);
+      expect(find.text('Payments found'), findsOneWidget);
+      expect(find.text('Already saved'), findsOneWidget);
+    });
+
+    shellTest('a day picked on the result\'s wave says what was spent', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        host: FakeHostApi(inbox: sampleInbox()),
+        smsGranted: null,
+        importOnOpen: true,
+        initialLocation: '/onboarding/import',
+      );
+      final wave = find.byType(MonthWave);
+      await tester.ensureVisible(wave);
+      await tester.pumpAndSettle();
+      final box = tester.getRect(wave);
+      // The first day of the month, at the wave's left end.
+      await tester.tapAt(Offset(box.left + 2, box.center.dy));
+      await tester.pumpAndSettle();
+      expect(tester.widget<MonthWave>(wave).picked, 1);
+      expect(
+        tester.getSemantics(wave).value,
+        allOf(startsWith('1 Dec'), contains('₹0')),
+      );
+      semantics.dispose();
     });
 
     shellTest('permission off lists what still works', (tester) async {

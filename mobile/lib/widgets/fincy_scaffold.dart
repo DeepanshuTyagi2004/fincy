@@ -149,6 +149,15 @@ class _FincyScaffoldState extends State<FincyScaffold> {
             ),
           ),
         ),
+        // Under the home indicator the nav's fade ends on the page colour.
+        if (nav != null && bottomInset > 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: bottomInset,
+            child: ColoredBox(color: colors.bg),
+          ),
         if (nav != null)
           Align(
             alignment: Alignment.bottomCenter,

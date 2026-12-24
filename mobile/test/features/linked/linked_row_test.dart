@@ -60,21 +60,13 @@ Future<void> _pump(
 
 Finder _text(String t) => find.text(t, findRichText: true);
 
-/// The colour of the first span of the rich text starting with [start].
-Color? _spanColour(WidgetTester tester, String start) {
-  for (final w in tester.widgetList<RichText>(find.byType(RichText))) {
-    final span = w.text as TextSpan;
-    if (span.toPlainText().startsWith(start) && span.children?.length == 1) {
-      // Text.rich wraps its span. The subtitle's first child is the coloured
-      // type word; an amount sets its colour on the span itself.
-      final inner = span.children!.single as TextSpan;
-      return inner.children!.length > 1
-          ? (inner.children!.first as TextSpan).style?.color
-          : inner.style?.color;
-    }
-  }
-  return null;
-}
+/// The colour of the amount [text].
+Color? _amountColour(WidgetTester tester, String text) =>
+    (tester.widget<RichText>(_text(text)).text as TextSpan)
+        .children!
+        .single
+        .style
+        ?.color;
 
 BoxDecoration _tileDecoration(WidgetTester tester) =>
     tester
@@ -100,15 +92,12 @@ void main() {
         }
       });
 
-      testWidgets('clubbed row uses linked colour and shows net', (
-        tester,
-      ) async {
+      testWidgets('clubbed row is in ink and shows the net', (tester) async {
         await _pump(tester, _grouped(), dark: dark);
         expect(_text('Ravi Kumar'), findsOneWidget);
         expect(_text('Linked · 3 payments · 8 Dec 2026'), findsOneWidget);
-        expect(_spanColour(tester, 'Linked ·'), c.txn.linked);
         expect(_text('−₹100'), findsOneWidget);
-        expect(_spanColour(tester, '−₹100'), c.txn.linked);
+        expect(_amountColour(tester, '−₹100'), c.text);
         expect(find.byIcon(Icons.link_rounded), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

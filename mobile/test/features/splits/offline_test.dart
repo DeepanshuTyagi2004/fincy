@@ -8,13 +8,16 @@ import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/person_view.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
+import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/states.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
+import '../../support/settle_steps.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -27,7 +30,14 @@ class _NoOwnerKeys extends MemoryKeyStore {
       : super.read(name);
 }
 
-Finder _chip(String name) => find.widgetWithText(FilterChip, name);
+Finder _group(String name) => find.ancestor(
+  of: find.text(name),
+  matching: find.byWidgetPredicate(
+    (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
+  ),
+);
+
+Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -50,7 +60,7 @@ void main() {
         offline: true,
       );
       expect(find.byType(SplitsPage), findsOneWidget);
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(
         find.text('The list below has only people not on Fincy yet.'),
         findsOneWidget,
@@ -80,7 +90,7 @@ void main() {
       final release = Completer<void>();
       api.gate = release.future;
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.text('Loading your splits'), findsOneWidget);
       expect(find.byType(LoadingState), findsNothing);
       release.complete();
@@ -95,9 +105,8 @@ void main() {
         ..on('GET', '/v1/me', (_) => const FakeReply(500, {}));
       await openSplits(tester, api, keys: await keysWithKabir());
       expect(find.text('Flat 302'), findsOneWidget);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a phone with no saved owner asks /v1/me and saves it', (
@@ -108,9 +117,8 @@ void main() {
       keys.values.remove(dataOwnerKeyName);
       await openSplits(tester, api, keys: keys);
       expect(find.text('Flat 302'), findsOneWidget);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(String.fromCharCodes(keys.values[dataOwnerKeyName]!), meId);
     });
 
@@ -173,16 +181,24 @@ void main() {
       expect(find.byType(OfflineState), findsOneWidget);
     });
 
-    shellTest('a refresh shows loading, not the old net', (tester) async {
+    shellTest('a refresh keeps the settle form, which takes the new net', (
+      tester,
+    ) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/settle/$rohanId');
-      expect(find.widgetWithText(TextField, '1240'), findsOneWidget);
-      api.gate = Completer<void>().future;
+      expect(settleAmount(tester), contains('1,240'));
+      api.on(
+        'GET',
+        '/v1/balances',
+        (_) => FakeReply(200, [balance(rohanId, 'Rohan Mehta', 50000)]),
+      );
       _container(tester).invalidate(balancesProvider);
       await tester.pump();
-      await tester.pump();
-      expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.widgetWithText(TextField, '1240'), findsNothing);
+      expect(find.byType(LoadingState), findsNothing);
+      await tester.pumpAndSettle();
+      // Nothing was typed: the fresh amount is the one offered.
+      expect(settleAmount(tester), '₹500');
+      expect(find.textContaining('The balance changed'), findsOneWidget);
     });
 
     shellTest('the person page shows loading while it refreshes', (
@@ -190,7 +206,7 @@ void main() {
     ) async {
       final api = splitsApi();
       await openSplits(tester, api, location: '/person/$rohanId');
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      expect(find.text('₹1,240'), findsOneWidget);
       api.gate = Completer<void>().future;
       _container(
         tester,
@@ -199,7 +215,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(LoadingState), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsNothing);
+      expect(find.text('₹1,240'), findsNothing);
     });
   });
 
@@ -273,7 +289,7 @@ void main() {
           FakeReply(200, groupDetail()),
         ]);
       await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(find.byType(UnreachableState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
@@ -293,14 +309,13 @@ void main() {
               : const FakeReply(200, []),
         );
       await openSplits(tester, api, keys: await keysWithKabir());
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.byType(UnreachableState), findsOneWidget);
       down = false;
       await _tap(tester, find.text('Try again'));
       expect(find.byType(UnreachableState), findsNothing);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
     });
 
     shellTest('a group split needs the group: its failure shows the state '
@@ -308,7 +323,7 @@ void main() {
       final api = splitsApi()
         ..on('GET', '/v1/groups/$flatId', (_) => const FakeReply(500, {}));
       await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, _chip('Flat 302'));
+      await _tap(tester, _group('Flat 302'));
       expect(find.byType(UnreachableState), findsOneWidget);
       expect(find.text('Save split'), findsNothing);
     });

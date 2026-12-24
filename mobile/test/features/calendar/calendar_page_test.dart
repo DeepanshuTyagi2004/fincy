@@ -7,6 +7,7 @@ import 'package:fincy/features/calendar/calendar_page.dart';
 import 'package:fincy/features/calendar/calendar_providers.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
+import 'package:fincy/widgets/fincy_icon_button.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +36,7 @@ List<Override> _overrides({
   List<LedgerEntry>? ledger,
 }) => [
   nowProvider.overrideWithValue(_now),
+  ambientMotionProvider.overrideWithValue(false),
   settledProvider.overrideWith((ref) => Stream.value(settled)),
   ledgerOf(ledger ?? _ledger),
   spend ??
@@ -64,12 +66,14 @@ Future<void> _pump(
   disableAnimations: still,
 );
 
-Finder _date(int day) => find.byKey(ValueKey('cal-date-$day'));
+Finder _date(int day) => find.byKey(ValueKey('month-day-$day'));
 
-IconButton _arrow(WidgetTester tester, String tooltip) =>
-    tester.widget<IconButton>(find.widgetWithIcon(IconButton, _icon[tooltip]!));
+FincyIconButton _arrow(WidgetTester tester, String tooltip) =>
+    tester.widget<FincyIconButton>(
+      find.widgetWithIcon(FincyIconButton, thinIcon(_icon[tooltip]!)),
+    );
 
-const _icon = {
+final _icon = {
   'prev': Icons.chevron_left_rounded,
   'next': Icons.chevron_right_rounded,
 };
@@ -133,7 +137,7 @@ void main() {
     await _pump(tester);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('December 2026'), findsOneWidget);
-    expect(find.text('Wednesday, 9 December'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(find.byType(TransactionRow), findsOneWidget);
     expect(find.text('₹860', findRichText: true), findsWidgets);
   });
@@ -176,7 +180,7 @@ void main() {
     await tester.drag(find.byType(PageView), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
-    expect(find.text('Wednesday, 9 December'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('a leftward drag on a row pages the month, never splits', (
@@ -189,6 +193,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('November 2026'), findsOneWidget);
     expect(find.byType(TransactionRow), findsOneWidget);
+    await tester.ensureVisible(find.byType(TransactionRow));
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(TransactionRow), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
@@ -259,7 +265,7 @@ void main() {
       page: const CalendarPage(year: 2027, month: 2, day: 10),
     );
     expect(find.text('February 2027'), findsOneWidget);
-    expect(find.text('Wednesday, 10 February'), findsOneWidget);
+    expect(find.text('Wednesday, 10 February 2027'), findsOneWidget);
     expect(find.text('This day is still to come'), findsOneWidget);
     expect(find.text('No spending'), findsNothing);
     expect(_arrow(tester, 'next').onPressed, isNull);

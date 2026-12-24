@@ -40,6 +40,13 @@ FakeApi _api(List<Map<String, Object?>> incoming) {
   return api;
 }
 
+/// Opens Splits and follows its invites row.
+Future<void> _openInvites(WidgetTester tester, FakeApi api) async {
+  await openSplits(tester, api);
+  await tester.tap(find.byKey(const ValueKey('invites-row')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -52,42 +59,47 @@ void main() {
     shellTest('rows say who added or wants to split, with Accept and Reject', (
       tester,
     ) async {
-      await openSplits(
+      await _openInvites(
         tester,
         _api([_invite('i1', group: 'Goa trip'), _invite('i2')]),
       );
-      expect(find.text('Rohan Mehta invited you to Goa trip'), findsOneWidget);
-      expect(find.text('Rohan Mehta wants to split with you'), findsOneWidget);
+      expect(find.text('Join Goa trip'), findsOneWidget);
+      expect(find.text('Split with me'), findsOneWidget);
+      expect(find.textContaining('Rohan Mehta · '), findsNWidgets(2));
       expect(find.text('Accept'), findsNWidgets(2));
       expect(find.text('Reject'), findsNWidgets(2));
     });
 
-    shellTest('no invites: no card', (tester) async {
+    shellTest('no invites: no row and no card', (tester) async {
       await openSplits(tester, _api([]));
+      expect(find.byKey(const ValueKey('invites-row')), findsNothing);
       expect(find.byKey(const ValueKey('invites-card')), findsNothing);
     });
 
     shellTest('invites card accept calls accept and refreshes', (tester) async {
       final api = _api([_invite('i1', group: 'Goa trip')]);
-      await openSplits(tester, api);
+      await _openInvites(tester, api);
       final groups = api.count('GET', '/v1/groups');
       final balances = api.count('GET', '/v1/balances');
       await _tap(tester, find.text('Accept'));
       expect(api.count('POST', '/v1/invites/i1/accept'), 1);
+      expect(find.text('Join Goa trip'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('splits-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitsPage), findsOneWidget);
+      // Read again for the tab.
       expect(api.count('GET', '/v1/groups'), greaterThan(groups));
       expect(api.count('GET', '/v1/balances'), greaterThan(balances));
-      expect(find.text('Rohan Mehta invited you to Goa trip'), findsNothing);
-      expect(find.byType(SplitsPage), findsOneWidget);
     });
 
     shellTest('reject removes row', (tester) async {
       final api = _api([_invite('i1'), _invite('i2', group: 'Goa trip')]);
-      await openSplits(tester, api);
+      await _openInvites(tester, api);
       await tester.tap(find.text('Reject').first);
       await tester.pumpAndSettle();
       expect(api.count('POST', '/v1/invites/i1/reject'), 1);
-      expect(find.text('Rohan Mehta wants to split with you'), findsNothing);
-      expect(find.text('Rohan Mehta invited you to Goa trip'), findsOneWidget);
+      expect(find.text('Split with me'), findsNothing);
+      expect(find.text('Join Goa trip'), findsOneWidget);
     });
 
     shellTest('a full group says so, not to try again', (tester) async {
@@ -97,7 +109,7 @@ void main() {
           '/v1/invites/i1/accept',
           (_) => const FakeReply(409, {'error': 'group_full'}),
         );
-      await openSplits(tester, api);
+      await _openInvites(tester, api);
       await _tap(tester, find.text('Accept'));
       expect(
         find.text('This group is full. Ask someone in it to make room.'),
@@ -108,9 +120,9 @@ void main() {
     shellTest('a failed answer keeps the row and says so', (tester) async {
       final api = _api([_invite('i1')])
         ..on('POST', '/v1/invites/i1/accept', (_) => const FakeReply(500, {}));
-      await openSplits(tester, api);
+      await _openInvites(tester, api);
       await _tap(tester, find.text('Accept'));
-      expect(find.text('Rohan Mehta wants to split with you'), findsOneWidget);
+      expect(find.text('Split with me'), findsOneWidget);
       expect(
         find.text('Could not answer the invite. Try again.'),
         findsOneWidget,

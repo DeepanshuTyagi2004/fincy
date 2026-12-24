@@ -1,6 +1,7 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -34,6 +35,14 @@ Future<void> _pickForNewRule(
   await tap(chip ?? 'sub-just-$category');
 }
 
+/// Saves the open rule sheet (the add form has its own Save rule under it).
+Future<void> _saveSheet(WidgetTester tester) async {
+  final save = find.widgetWithText(FincyButton, 'Save rule').last;
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+}
+
 void main() {
   group('rules', () {
     shellTest('empty, add a rule, remove it', (tester) async {
@@ -55,13 +64,20 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, 2000));
       await tester.pumpAndSettle();
       expect(find.text('1 rule'), findsOneWidget);
-      // The ring's own caption, under the number.
-      expect(find.text('rule'), findsOneWidget);
       expect(find.text('swiggy'), findsOneWidget);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.single.category, 'groceries');
 
       await tester.tap(find.byTooltip('Remove rule for swiggy'));
+      await tester.pumpAndSettle();
+      // Asked first; keeping it removes nothing.
+      expect(find.text('Forget this rule?'), findsOneWidget);
+      await tester.tap(find.text('Keep'));
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(engine.rules))!, hasLength(1));
+      await tester.tap(find.byTooltip('Remove rule for swiggy'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forget'));
       await settleReal(tester);
       expect(find.text('0 rules'), findsOneWidget);
     });
@@ -96,6 +112,8 @@ void main() {
         await tester.ensureVisible(find.byKey(ValueKey(chip)));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey(chip)));
+        await tester.pumpAndSettle();
+        await _saveSheet(tester);
         await settleReal(tester);
         final rules = (await tester.runAsync(engine.rules))!;
         expect(rules.single.pick, pick);
@@ -150,6 +168,8 @@ void main() {
       await rig.pump(tester, engine, location: '/rules');
       await tester.runAsync(engine.close);
       await tester.tap(find.byTooltip('Remove rule for x'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forget'));
       await tester.pumpAndSettle();
       expect(find.text('That did not work. Try again.'), findsOneWidget);
     });
@@ -207,11 +227,42 @@ void main() {
           ]),
         ],
       );
-      expect(find.text('7 of 8 days under budget'), findsOneWidget);
+      Future<void> see(String text) => tester.scrollUntilVisible(
+        find.text(text),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // The month with the most spent is pressed first.
+      expect(find.text('December 2026'), findsOneWidget);
+      await see('7 of 8 days under budget');
+      await see('December: 7 of 31 days were calm.');
+      await see('Longest streak');
       expect(find.text('Best month'), findsOneWidget);
       expect(find.text('December · 7 days'), findsOneWidget);
-      expect(find.text('Longest streak'), findsOneWidget);
       expect(find.text('6 days'), findsOneWidget);
+    });
+
+    shellTest('pressing a month tells that month\'s story', (tester) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await tester.runAsync(() => engine.setBudget(monthlyPaise: 31000));
+      await rig.pump(
+        tester,
+        engine,
+        location: '/year',
+        size: const Size(390, 1600),
+        overrides: [
+          _premium,
+          ledgerOf([
+            entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 2, 6)),
+            entry(id: 2, paise: 900, at: DateTime.utc(2026, 12, 3, 6)),
+          ]),
+        ],
+      );
+      expect(find.text('₹4 above a usual month of ₹5.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('calm-0')));
+      await tester.pumpAndSettle();
+      expect(find.text('November 2026'), findsOneWidget);
     });
 
     shellTest('with no day under budget no month is the best', (tester) async {
@@ -230,7 +281,11 @@ void main() {
           ]),
         ],
       );
-      expect(find.text('–'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('–'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('· 0 days'), findsNothing);
     });
 
@@ -278,12 +333,20 @@ void main() {
           ]),
         ],
       );
-      expect(find.text('Done'), findsOneWidget);
-      expect(find.text('In progress'), findsOneWidget);
-      expect(find.text('Not yet'), findsOneWidget);
-      expect(find.text('Invite a friend'), findsOneWidget);
-      expect(find.text('69 of 90'), findsOneWidget);
       expect(find.text('2 of 6 done'), findsOneWidget);
+      // The last done one has the card; the nearest open one is next.
+      expect(find.text('Reached'), findsOneWidget);
+      expect(find.text('Invite a friend'), findsOneWidget);
+      expect(find.text('Next'), findsOneWidget);
+      expect(find.text('21 to go'), findsOneWidget);
+      expect(find.text('of 90'), findsOneWidget);
+      for (final title in ['Done', 'In progress', 'Not yet']) {
+        await tester.scrollUntilVisible(
+          find.text(title),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
     });
 
     shellTest('nothing done: no done group', (tester) async {

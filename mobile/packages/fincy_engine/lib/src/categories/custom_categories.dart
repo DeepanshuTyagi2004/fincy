@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../budgets/custom_budgets.dart' show replaceCustomBudgetCategory;
 import '../rules/rules.dart';
 import '../store/database.dart';
 import 'subcategories.dart' show splitPick;
@@ -188,7 +189,7 @@ Future<void> updateCustomCategory(
 
 /// Deletes a category and moves what used it to [moveTo]: the payments the
 /// user put in it, the payee rules, the pattern answers and the budget (kept
-/// only when [moveTo] has none). Its subcategories go with it, so what moved
+/// only when [moveTo] has none); custom budgets name [moveTo] instead. Its subcategories go with it, so what moved
 /// is in the plain [moveTo]. The caller reclassifies afterwards.
 Future<void> deleteCustomCategory(
   FincyDatabase db,
@@ -242,5 +243,6 @@ Future<void> deleteCustomCategory(
           mode: InsertMode.insertOrIgnore,
         );
   }
+  await replaceCustomBudgetCategory(db, id, target);
   await (db.delete(db.customCategories)..where((c) => c.id.equals(id))).go();
 });

@@ -73,20 +73,32 @@ int splitCountedPaise({
   return paid - (splitAmount - share);
 }
 
-/// The part of a payment the user settled up with: value
-/// `<paise>:<settlementId>`.
+/// The parts of a payment the user settled up with: value
+/// `<paise>:<settlementId>`, several joined by commas.
 const decisionSettlementLink = 'settlementLink';
 
-/// The `(settled, settlementId)` in a [decisionSettlementLink] value; null
-/// when it does not parse.
-({int settled, String settlementId})? parseSettlementLink(String? value) {
-  if (value == null) return null;
-  final at = value.indexOf(':');
-  if (at <= 0) return null;
-  final settled = int.tryParse(value.substring(0, at));
-  if (settled == null || settled <= 0) return null;
-  return (settled: settled, settlementId: value.substring(at + 1));
+/// The parts in a [decisionSettlementLink] value; a part that does not parse
+/// is left out.
+List<({int settled, String settlementId})> parseSettlementLinks(String? value) {
+  final links = <({int settled, String settlementId})>[];
+  for (final part in value?.split(',') ?? const <String>[]) {
+    final at = part.indexOf(':');
+    if (at <= 0) continue;
+    final settled = int.tryParse(part.substring(0, at));
+    if (settled == null || settled <= 0) continue;
+    links.add((settled: settled, settlementId: part.substring(at + 1)));
+  }
+  return links;
 }
+
+/// The stored form of [links].
+String settlementLinksValue(
+  Iterable<({int settled, String settlementId})> links,
+) => [for (final l in links) '${l.settled}:${l.settlementId}'].join(',');
+
+/// What all the parts in [links] add up to.
+int settledTotal(Iterable<({int settled, String settlementId})> links) =>
+    links.fold(0, (sum, l) => sum + l.settled);
 
 const _insightKinds = {
   PatternKind.foodDelivery,
@@ -412,9 +424,11 @@ ClassRow classRowOf(
       ? parseSplitShare(decisions[i.id]?[decisionSplitShare])
       : null;
   // A settled credit is a repayment: only the part not settled is income.
-  final settle = i.direction == Direction.credit && split == null
-      ? parseSettlementLink(decisions[i.id]?[decisionSettlementLink])
-      : null;
+  final settled = i.direction == Direction.credit && split == null
+      ? settledTotal(
+          parseSettlementLinks(decisions[i.id]?[decisionSettlementLink]),
+        )
+      : 0;
   return ClassRow(
     txnId: i.id,
     ledgerClass: result.ledgerClass.name,
@@ -435,8 +449,8 @@ ClassRow classRowOf(
             share: split.share,
             splitAmount: split.splitAmount,
           )
-        : settle != null
-        ? i.amount.value - min(settle.settled, i.amount.value)
+        : settled > 0
+        ? i.amount.value - min(settled, i.amount.value)
         : i.group?.amount?.value,
     effectiveDirection: i.group?.direction?.name,
   );

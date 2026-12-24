@@ -17,16 +17,18 @@ abstract final class Space {
   static const double screen = 20;
 }
 
-/// Corner radii from the Fincy theme README ("Shape and spacing").
+/// Corner radii (docs/design/mono, `CORNERS` "Round").
 abstract final class Radii {
-  static const double hero = 30;
+  static const double hero = 28;
 
-  /// Every box (#80, canvas option 2 `border-radius: 18px`).
-  static const double card = 18;
-  static const double tile = 14;
+  /// Every card and sheet.
+  static const double card = 28;
 
-  /// Buttons (#80, canvas option 2 `.btn` `border-radius: 14px`).
-  static const double button = 14;
+  /// Buttons, chips and other controls.
+  static const double control = 24;
+  static const double button = control;
+
+  static const double tile = 12;
   static const double small = 12;
 
   /// Large enough to make any button or pill fully rounded.
@@ -38,16 +40,9 @@ abstract final class Sizes {
   /// Primary button height (the prototype's `.btn`).
   static const double button = 56;
 
-  /// Spinner inside a loading button, and its stroke.
-  static const double buttonSpinner = 20;
-  static const double buttonSpinnerStroke = 2;
-
   /// Round icon tile in a list row (`.tc`) and the icon inside it.
   static const double tile = 46;
   static const double tileIcon = 20;
-
-  /// Widest a habit tile's dot-digit number grows.
-  static const double habitDigitsMax = 120;
 
   /// A UPI app's icon in the picker and in the Settings row.
   static const double upiIcon = 40;
@@ -57,13 +52,6 @@ abstract final class Sizes {
 
   /// The + button in the nav bar.
   static const double fab = 56;
-
-  /// Floating nav bar: minimum height and the sliding indicator's width.
-  static const double navBarMinHeight = 72;
-  static const double navIndicatorWidth = 62;
-
-  /// Smallest height of one nav tab (icon, label and padding).
-  static const double navItemMinHeight = 56;
 
   /// Widest share of a list row the trailing amount takes before it scales down.
   static const double rowTrailingShare = .45;
@@ -79,14 +67,10 @@ abstract final class Sizes {
 
   /// Spinner stroke width, and the spinner's own size on the import page.
   static const double spinnerStroke = 2;
-  static const double spinner = 32;
 
   /// How far the chooser card and its action row rise while entering.
   static const double chooserCardRise = 48;
   static const double chooserActionsRise = 16;
-
-  /// Home: height of the fluted hero art behind the greeting and hero card.
-  static const double homeArtHeight = 448;
 
   /// Pill and its icon (`.pill`).
   static const double pillHeight = 32;
@@ -95,45 +79,12 @@ abstract final class Sizes {
   /// A third-party brand mark inside a button (the Google "G").
   static const double brandMark = 22;
 
-  /// Large icon tile on the detail screen, its icon, and a detail row's icon.
+  /// Large icon tile on the detail screen.
   static const double heroTile = 72;
-  static const double heroTileIcon = 30;
-  static const double detailRowIcon = 18;
-
-  /// The profile orb in Home's header, and the unread dot on the bell.
-  static const double avatar = 46;
-  static const double badgeDot = 8;
-
-  /// Icon in the Home action buttons.
-  static const double actionIcon = 19;
-
-  /// Rows of the payee strip.
-  static const int payeeStripRows = 4;
-
-  /// Dot matrix: pitch and dot radius for digits (amount display) and charts.
-  static const double dotDigitStep = 8;
-  static const double dotChartStep = 10;
-  static const double dotRadius = 3;
-  static const int dotChartRows = 8;
-
-  /// First-run screens: OTP digit box, hero orbs, page dots.
-  static const double otpBoxWidth = 48;
-  static const double otpBoxHeight = 64;
-  static const double heroOrb = 160;
-  static const double stepOrb = 112;
-  static const double pageDot = 8;
-  static const double phoneFieldHeight = 56;
 }
 
-/// "Lit edge" boxes (#80): the selected card's tint is the CSS
-/// `radial-gradient(120% 140% at 50% 0%, tint, transparent 60%)`, an ellipse
-/// centred on the top edge, [tintRadiusX] of the width across and
-/// [tintRadiusY] of the height down, clear from [tintStop] of the way out.
+/// Card values: the raised shadow and the inner padding.
 abstract final class LitTokens {
-  static const double tintRadiusX = 1.2;
-  static const double tintRadiusY = 1.4;
-  static const double tintStop = .6;
-
   /// The soft shadow under a raised card (a snackbar): ink at this alpha.
   static const double raisedShadowAlpha = .35;
   static const double raisedBlur = 16;
@@ -148,20 +99,6 @@ abstract final class LitTokens {
 abstract final class Opacities {
   static const double disabled = .4;
   static const double scrim = .5;
-  static const double navGlow = .45;
-
-  /// Hero art top tint (prototype `art-top`).
-  static const double heroTintDark = .55;
-  static const double heroTintLight = .6;
-}
-
-/// Hero art fade (prototype `art-wrap` mask and `art-top` gradient).
-abstract final class HeroFade {
-  /// The art is opaque down to this fraction of its height, then fades out.
-  static const double solidUntil = .64;
-
-  /// The top tint fades out by this fraction.
-  static const double topTintUntil = .28;
 }
 
 /// "Your patterns" cards (#109, design B3): a dark gradient card with a soft
@@ -169,14 +106,6 @@ abstract final class HeroFade {
 /// dots and two small buttons.
 abstract final class PatternTokens {
   static const double radius = 22;
-  static const double autoRadius = 16;
-
-  /// The glow: a square pushed [glowOffset] out of the corner, clipped by the
-  /// card, fading from [glowAlpha] to nothing by [glowStop] of the way out.
-  static const double glowSize = 140;
-  static const double glowOffset = -40;
-  static const double glowAlpha = .16;
-  static const double glowStop = .7;
 
   /// The icon tile: size, corner and the accent fill and border strengths.
   static const double iconTile = 40;
@@ -187,7 +116,6 @@ abstract final class PatternTokens {
   /// The tag and the readout labels (10 sp, spaced capitals) and the values.
   static const double tagSize = 10;
   static const double tagSpacing = 1.2;
-  static const double valueSize = 15;
 
   /// The visible size of the Not this circle and the Yes pill; both sit in a
   /// 48 dp touch target.
@@ -198,16 +126,6 @@ abstract final class PatternTokens {
 
   /// The close icon on a linked payment row, a size above [closeIconSize].
   static const double memberCloseIconSize = 18;
-
-  /// The review screen's buttons (#129): the glass fill of Keep separate and
-  /// the alpha and blur of the accent glow behind Club.
-  static const double glassFill = .03;
-  static const double actionGlowAlpha = .25;
-  static const double actionGlowBlur = 16;
-
-  /// One weekday dot, and the gap between two weekday columns.
-  static const double dayDot = 5;
-  static const double dayGap = 7;
 
   /// Linked payments (#112): the rule left of a group's member rows and the
   /// outline of a member's include box.
@@ -234,10 +152,6 @@ abstract final class TextScaling {
 
 /// Where a chart's tappable slot is, for the screen-reader tap point.
 abstract final class ChartSlots {
-  /// The middle of slot [index] (0-based) of [count] equal-width slots.
-  static Offset centre(Size size, int index, int count) =>
-      Offset(size.width * (index + .5) / count, size.height / 2);
-
   /// The middle of the right edge.
   static Offset rightEdge(Size size) => size.centerRight(Offset.zero);
 }

@@ -7,7 +7,7 @@ import '../transaction/pattern_label.dart';
 import 'compare_periods.dart';
 import 'insights_providers.dart';
 
-/// One habit card (#120): a dot-digit [figure], and a sentence that says what
+/// One habit card (#120): a large [figure], and a sentence that says what
 /// it counts. The same list feeds "Your patterns", View all and Your habits.
 final class HabitCard {
   const HabitCard({
@@ -15,7 +15,6 @@ final class HabitCard {
     required this.figure,
     required this.facts,
     required this.route,
-    this.name,
     this.isAmount = false,
   });
 
@@ -25,7 +24,6 @@ final class HabitCard {
     key: 'pattern-${c.id}',
     figure: patternFigure(c),
     facts: (l10n, _) => patternFacts(l10n, c),
-    name: (l10n, _) => patternTitle(l10n, c),
     route: (l10n) => Routes.transactionsFiltered(
       ids: c.txnIds,
       title: patternTitle(l10n, c),
@@ -35,14 +33,11 @@ final class HabitCard {
   /// Stable key, so a card keeps its state as the list changes.
   final String key;
 
-  /// What the dots draw: digits, comma, full stop or percent only.
+  /// Digits, comma, full stop or percent only.
   final String figure;
 
   /// The sentence under the figure, for this locale.
   final String Function(AppLocalizations l10n, String locale) facts;
-
-  /// What a screen reader calls the card; the [facts] sentence when null.
-  final String Function(AppLocalizations l10n, String locale)? name;
 
   /// The list of payments the card was worked out from (#130).
   final String Function(AppLocalizations l10n) route;
@@ -78,7 +73,7 @@ List<HabitCard> habitCardsOf(
     if (median != null)
       HabitCard(
         key: 'habit-median',
-        figure: formatRupees(median).replaceFirst('₹', ''),
+        figure: formatRupees(median, paise: false).replaceFirst('₹', ''),
         facts: (l10n, _) => l10n.habitFactsMedian,
         route: (_) => periodListRoute(range),
         isAmount: true,

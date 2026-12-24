@@ -6,17 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/import_controller.dart';
-import '../../app/providers.dart';
-import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
+import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../profile/profile_providers.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/dot_arc.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/pill.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
 import 'sign_in_service.dart';
@@ -101,8 +97,6 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final state = ref.watch(_provider);
     final controller = ref.read(_provider.notifier);
     final error = signInErrorText(l10n, state.error);
@@ -113,8 +107,16 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     if (widget.reverify && state.phone == null) {
       return _reverifyEntry(context, state, error);
     }
-    final arcLit = (FirstRunTokens.otpArcDots * _left / otpResendSeconds)
-        .ceil();
+    void changeNumber() {
+      controller.changeNumber();
+      if (widget.reverify) {
+        _code.clear();
+      } else {
+        context.pop();
+      }
+    }
+
+    const ink = FirstRunSilkCard.ink;
     return FirstRunScaffold(
       top: FirstRunBack(
         onPressed: () {
@@ -122,83 +124,52 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           context.pop();
         },
       ),
-      hero: FirstRunHero(
-        title: widget.reverify ? l10n.reverifyTitle : l10n.otpTitle,
-        subtitle: l10n.otpSentTo(_spaced(state.phone ?? '')),
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.otpRings,
-          center: Stack(
-            alignment: Alignment.center,
-            children: [
-              DotArc(
-                total: FirstRunTokens.otpArcDots,
-                lit: arcLit,
-                teal: arcLit,
-                radius: FirstRunTokens.otpArcRadius,
-              ),
-              if (_left > 0)
-                SizedBox(
-                  width: FirstRunTokens.otpCenterWidth,
-                  child: Semantics(
-                    label: l10n.otpResendIn(_clock),
-                    excludeSemantics: true,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.otpResendLabel,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text2,
-                            ),
-                          ),
-                          Text(_clock, style: text.displaySmall),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+      hero: FirstRunSilkCard(
+        minHeight: FirstRunTokens.codeCardHeight,
+        children: [
+          FirstRunHero(
+            title: widget.reverify ? l10n.reverifyTitle : l10n.otpTitle,
+            subtitle: l10n.otpSentTo(_spaced(state.phone ?? '')),
+            color: ink,
           ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.otpAngles[0],
-              l10n.firstRunSampleBank,
-              teal: true,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.otpAngles[1],
-              l10n.firstRunSampleBank2,
-            ),
-          ],
-        ),
+          const SizedBox(height: Space.s24),
+          _CodeField(
+            controller: _code,
+            label: l10n.otpFieldLabel,
+            onChanged: _changed,
+          ),
+        ],
       ),
       body: [
-        if (android && !state.busy && error == null)
-          Center(child: FincyPill(label: l10n.otpAutoRead)),
+        if (error != null)
+          AuthError(error)
+        else if (android && !state.busy)
+          FirstRunText(l10n.otpAutoRead),
+        const SizedBox(height: Space.s8),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.s8,
+          children: [
+            FincyButton(
+              label: l10n.otpChangeNumber,
+              kind: FincyButtonKind.text,
+              expand: false,
+              onPressed: changeNumber,
+            ),
+            if (_left > 0)
+              FirstRunText(l10n.otpResendIn(_clock), small: true)
+            else
+              FincyButton(
+                label: l10n.otpResend,
+                kind: FincyButtonKind.text,
+                expand: false,
+                onPressed: state.busy ? null : _resend,
+              ),
+          ],
+        ),
       ],
       actions: [
-        AuthField(
-          controller: _code,
-          hint: '——————',
-          label: l10n.otpFieldLabel,
-          maxLength: otpDigits,
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.number,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          formatters: [FilteringTextInputFormatter.digitsOnly],
-          textStyle: text.headlineMedium,
-          onChanged: _changed,
-        ),
-        if (error != null) AuthError(error),
-        if (_left == 0)
-          FincyButton(
-            label: l10n.otpResend,
-            kind: FincyButtonKind.secondary,
-            onPressed: state.busy ? null : _resend,
-          ),
         Semantics(
           liveRegion: state.busy,
           label: state.busy ? l10n.signInBusy : null,
@@ -210,25 +181,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 : () => unawaited(controller.confirm(_code.text)),
           ),
         ),
-        FincyButton(
-          label: l10n.otpChangeNumber,
-          kind: FincyButtonKind.text,
-          onPressed: () {
-            controller.changeNumber();
-            if (widget.reverify) {
-              _code.clear();
-            } else {
-              context.pop();
-            }
-          },
-        ),
       ],
     );
   }
 
-  /// Re-verify before a code was sent: the field for the account's number,
-  /// in the same frame as the code screen (hero on top, field and button at
-  /// the bottom).
+  /// Re-verify before a code was sent: the account's masked number on silk,
+  /// the field for it and the button at the bottom.
   Widget _reverifyEntry(
     BuildContext context,
     SignInState state,
@@ -236,43 +194,51 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     final masked = ref.watch(profileProvider).value?.phone;
+    const ink = FirstRunSilkCard.ink;
     return FirstRunScaffold(
       top: FirstRunBack(onPressed: context.pop),
-      hero: FirstRunHero(
-        title: l10n.reverifyTitle,
-        subtitle: l10n.reverifyBody,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.reverifyRings,
-          ringCount: RingTokens.minCount,
-          center: const FirstRunDisc(
-            icon: Icons.verified_user_outlined,
-            diameter: FirstRunTokens.discNotif,
+      hero: FirstRunSilkCard(
+        minHeight: FirstRunTokens.reverifyCardHeight,
+        children: [
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Icon(
+              Icons.verified_user_outlined,
+              size: FirstRunTokens.cardGlyph,
+            ),
           ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.pairAngles[0],
-              l10n.lockChipPhone,
-              teal: true,
+          const SizedBox(height: Space.s24),
+          FirstRunHero(
+            title: l10n.reverifyTitle,
+            subtitle: l10n.reverifyBody,
+            color: ink,
+          ),
+          if (masked != null) ...[
+            const SizedBox(height: Space.s16),
+            Text(
+              l10n.reverifyHint(_spaced(masked)),
+              style: FincyType.heading.copyWith(color: ink),
             ),
           ],
-        ),
+        ],
       ),
       body: [
-        if (masked != null)
-          FirstRunText(l10n.reverifyHint(_spaced(masked)), centered: true),
-      ],
-      actions: [
         AuthField(
           controller: _phone,
           hint: l10n.signInPhoneHint,
           label: l10n.signInPhoneLabel,
+          placeholder: l10n.signInPhoneDigits,
           prefix: '+91',
           maxLength: phoneDigits,
           keyboardType: TextInputType.phone,
           formatters: [FilteringTextInputFormatter.digitsOnly],
         ),
-        if (error != null) AuthError(error),
+        if (error != null) ...[
+          const SizedBox(height: Space.s8),
+          AuthError(error),
+        ],
+      ],
+      actions: [
         Semantics(
           liveRegion: state.busy,
           label: state.busy ? l10n.signInBusy : null,
@@ -283,6 +249,100 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Six ruled cells on a dark box, over one real field that takes the typing,
+/// the paste and the code the phone reads from the SMS.
+class _CodeField extends StatelessWidget {
+  const _CodeField({
+    required this.controller,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final digit = FincyType.n32.copyWith(color: FirstRunTokens.silk.bright);
+    final clear = digit.color!.withValues(alpha: 0);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s12,
+        vertical: Space.s8,
+      ),
+      decoration: BoxDecoration(
+        color: FirstRunSilkCard.ink,
+        borderRadius: BorderRadius.circular(Radii.tile),
+      ),
+      child: Stack(
+        children: [
+          ExcludeSemantics(
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => Row(
+                children: [
+                  for (var i = 0; i < otpDigits; i++) ...[
+                    if (i > 0) const SizedBox(width: Space.s8),
+                    Expanded(
+                      child: Container(
+                        height: FirstRunTokens.codeCellHeight,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              width: FirstRunTokens.codeCellRule,
+                              color: i == controller.text.length
+                                  ? digit.color!
+                                  : digit.color!.withValues(
+                                      alpha: FirstRunTokens.silkLine,
+                                    ),
+                            ),
+                          ),
+                        ),
+                        child: i < controller.text.length
+                            ? FittedBox(
+                                child: Text(controller.text[i], style: digit),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: MergeSemantics(
+              child: Semantics(
+                label: label,
+                child: TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  maxLength: otpDigits,
+                  onChanged: onChanged,
+                  showCursor: false,
+                  expands: true,
+                  maxLines: null,
+                  style: digit.copyWith(color: clear),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    counterText: '',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

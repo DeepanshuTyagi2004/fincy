@@ -3,16 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/fincy_type.dart';
+import 'sample_toast.dart';
+import 'step_top.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/notification_ingest.dart';
-import '../../app/providers.dart';
-import '../../app/theme/first_run_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/rings.dart';
 import 'notification_access_copy.dart';
 import 'onboarding_flow.dart';
 
@@ -63,44 +62,35 @@ class _NotifAccessPageState extends ConsumerState<NotifAccessPage> {
       if (on == true) unawaited(_next());
     });
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
+    const ink = FirstRunSilkCard.ink;
     return FirstRunScaffold(
-      hero: FirstRunHero(
-        title: l10n.notifAccessTitle,
-        titleStyle: text.headlineMedium,
-        rings: Rings(
-          animate: ref.watch(ambientMotionProvider),
-          size: FirstRunTokens.smsRings,
-          ringCount: RingTokens.minCount,
-          center: const FirstRunDisc(
-            icon: Icons.notifications_active_outlined,
-            diameter: FirstRunTokens.discSms,
+      top: StepTop(widget.step),
+      hero: FirstRunSilkCard(
+        children: [
+          ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.emailSampleLabel,
+                  style: FincyType.s.copyWith(color: FirstRunSilkCard.soft),
+                ),
+                SampleToast(
+                  onSilk: ink,
+                  title: l10n.notifSampleApp1,
+                  body: l10n.notifSample1,
+                ),
+                SampleToast(
+                  onSilk: ink,
+                  title: l10n.notifSampleApp2,
+                  body: l10n.notifSample2,
+                ),
+              ],
+            ),
           ),
-          satellites: [
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[0],
-              l10n.notifAccessChipPay,
-              teal: true,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[1],
-              l10n.notifAccessChipBank,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[2],
-              l10n.disclosureChipOtp,
-              ring: 2,
-            ),
-            firstRunSatellite(
-              FirstRunTokens.chipAngles[3],
-              l10n.disclosureChipChats,
-              teal: true,
-              ring: 2,
-            ),
-          ],
-        ),
+          const SizedBox(height: Space.s16),
+          FirstRunHero(title: l10n.notifAccessTitle, color: ink),
+        ],
       ),
       body: [
         const NotificationAccessCopy(),

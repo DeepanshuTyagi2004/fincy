@@ -61,9 +61,10 @@ void main() {
       expect(find.byType(SplitDetailSheet), findsOneWidget);
       expect(find.text('Added by you · 5 Dec 2026'), findsOneWidget);
       expect(find.text('Edited by Rohan Mehta'), findsOneWidget);
-      expect(find.text('Paid by you'), findsOneWidget);
-      expect(find.text('5 Dec 2026'), findsOneWidget);
-      await tester.tap(find.text('Edit'));
+      expect(find.textContaining('Paid by you'), findsOneWidget);
+      // On the sheet and, behind it, as the group's day heading.
+      expect(find.text('Flat 302 · 5 Dec 2026'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('detail-edit')));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
       expect(find.text('Edit split'), findsOneWidget);
@@ -112,7 +113,7 @@ void main() {
       await _open(tester, api);
       final reads = api.count('GET', _one);
       final lists = api.count('GET', '/v1/people');
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.byKey(const ValueKey('detail-edit')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save split'));
       await tester.pumpAndSettle();
@@ -213,7 +214,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.byType(ErrorState), findsNothing);
-      expect(find.text('Paid by you'), findsOneWidget);
+      expect(find.textContaining('Paid by you'), findsOneWidget);
     });
 
     shellTest('an unknown adder shows as Someone', (tester) async {
@@ -224,8 +225,8 @@ void main() {
     shellTest('deleted split shows Deleted by and no actions', (tester) async {
       await _open(tester, _api(_split(deleted: true)));
       expect(find.text('Deleted by Rohan Mehta'), findsOneWidget);
-      expect(find.text('Edit'), findsNothing);
-      expect(find.text('Share'), findsNothing);
+      expect(find.byKey(const ValueKey('detail-edit')), findsNothing);
+      expect(find.byKey(const ValueKey('detail-share')), findsNothing);
       expect(find.text('Delete'), findsNothing);
     });
 
@@ -243,7 +244,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('BESCOM electricity'));
         await tester.pumpAndSettle();
-        expect(find.byType(SplitReceipt), findsOneWidget);
+        expect(find.byType(SplitShares), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -254,18 +255,24 @@ void main() {
       await _open(tester, _api(_split()));
       expect(find.text('BESCOM electricity'), findsWidgets);
       Finder inReceipt(String text) => find.descendant(
-        of: find.byType(SplitReceipt),
+        of: find.byType(SplitShares),
         matching: find.text(text),
       );
-      expect(inReceipt('₹3,240'), findsNWidgets(2));
-      expect(find.text('Paid by you'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SplitHead),
+          matching: find.text('₹3,240'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Paid by you'), findsOneWidget);
       expect(inReceipt('You'), findsOneWidget);
       expect(inReceipt('Rohan Mehta'), findsOneWidget);
       expect(inReceipt('₹1,620'), findsNWidgets(2));
-      expect(find.text('Total'), findsOneWidget);
-      expect(find.byKey(const ValueKey('receipt-perforation')), findsOneWidget);
-      expect(find.text('Edit'), findsOneWidget);
-      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('Owes you'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+      expect(find.byKey(const ValueKey('detail-edit')), findsOneWidget);
+      expect(find.byKey(const ValueKey('detail-share')), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
     });
 
@@ -299,7 +306,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('BESCOM electricity'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Share'));
+      await tester.tap(find.byKey(const ValueKey('detail-share')));
       await tester.pumpAndSettle();
       expect(shared, [
         'BESCOM electricity, ₹3,240. Paid by me on 5 Dec 2026.\n'
@@ -322,7 +329,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('BESCOM electricity'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Share'));
+      await tester.tap(find.byKey(const ValueKey('detail-share')));
       await tester.pumpAndSettle();
       expect(shared, [
         'BESCOM electricity, ₹3,240. Paid by Asha on 5 Dec 2026.\n'
@@ -345,7 +352,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('BESCOM electricity'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Share'));
+      await tester.tap(find.byKey(const ValueKey('detail-share')));
       await tester.pumpAndSettle();
       expect(find.text('Could not open that app.'), findsOneWidget);
     });

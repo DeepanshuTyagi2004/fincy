@@ -2,146 +2,100 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/providers.dart';
 import '../../app/routes.dart';
-import '../../app/user_name.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/orb_tokens.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/user_name.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/orb.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../inbox/inbox_store.dart';
-import 'ripple_pulse.dart';
-import '../../widgets/fincy_card.dart';
 
-/// The top of Home (prototype): the profile orb, the greeting and the user's
-/// name on the left, search and the inbox bell on the right. The orb pulses
-/// first when the money ripple starts.
+/// The top of Home: the profile face and the user's name, then search and the
+/// notifications bell with its count.
 class HomeHeader extends ConsumerWidget {
-  const HomeHeader({super.key, required this.greeting});
-
-  final String greeting;
+  const HomeHeader({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final name = ref.watch(userNameProvider);
     final unread = ref.watch(inboxUnreadProvider);
-    final ambient = ref.watch(ambientMotionProvider);
-    return Row(
-      children: [
-        Semantics(
-          button: true,
-          label: l10n.homeAvatarLabel,
-          excludeSemantics: true,
-          child: InkResponse(
-            key: const ValueKey('home-avatar'),
-            onTap: () => context.push(Routes.profile),
-            radius: Space.minTarget / 2,
-            child: SizedBox.square(
-              dimension: Space.minTarget,
-              child: Center(
-                child: RipplePulse(
-                  step: RippleStep.orb,
-                  builder: (context, lit) => MediaQuery(
-                    // A still orb unless ambient motion runs.
-                    data: MediaQuery.of(context).copyWith(
-                      disableAnimations:
-                          MediaQuery.disableAnimationsOf(context) || !ambient,
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: Space.screen,
+        end: Space.s8,
+        top: Space.s8,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                button: true,
+                label: l10n.homeAvatarLabel,
+                excludeSemantics: true,
+                onTap: () => context.push(Routes.profile),
+                child: ControlTap(
+                  key: const ValueKey('home-avatar'),
+                  radius: Radii.pill,
+                  onTap: () => context.push(Routes.profile),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                      minWidth: Space.minTarget,
                     ),
-                    child: Orb(
-                      id: 'me',
-                      size: Sizes.avatar,
-                      hue: OrbTokens.meHue,
-                      state: lit ? OrbState.pay : OrbState.calm,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (name.isEmpty)
+                          FincyAppTile.icon(
+                            Icons.person_outline_rounded,
+                            color: colors.text,
+                          )
+                        else
+                          FincyAppTile.face(
+                            name,
+                            background: colors.text,
+                            color: colors.page,
+                          ),
+                        const SizedBox(width: Space.s12),
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: FincyType.body.copyWith(color: colors.text),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: Space.s12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                style: text.bodySmall!.copyWith(color: colors.text2),
-              ),
-              if (name.isNotEmpty) Text(name, style: text.titleLarge),
-            ],
+          FincyIconButton(
+            key: const ValueKey('home-search'),
+            icon: Icons.search_rounded,
+            label: l10n.homeSearchLabel,
+            // The search box opens focused.
+            onPressed: () => context.push(Routes.transactions, extra: true),
           ),
-        ),
-        _HeaderButton(
-          key: const ValueKey('home-search'),
-          label: l10n.homeSearchLabel,
-          icon: Icons.search_rounded,
-          // The search box opens focused.
-          onPressed: () => context.push(Routes.transactions, extra: true),
-        ),
-        const SizedBox(width: Space.s8),
-        _HeaderButton(
-          key: const ValueKey('home-bell'),
-          label: unread == 0 ? l10n.homeBellLabel : l10n.homeBellUnread(unread),
-          icon: Icons.notifications_none_rounded,
-          badge: unread > 0,
-          onPressed: () => context.push(Routes.inbox),
-        ),
-      ],
-    );
-  }
-}
-
-/// A round glass icon button with an optional unread dot.
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.badge = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onPressed;
-  final bool badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: FincyCard(
-        radius: Radii.pill,
-        onTap: onPressed,
-        child: SizedBox.square(
-          dimension: Space.minTarget,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, color: colors.text),
-              if (badge)
-                Positioned(
-                  top: Space.s12,
-                  right: Space.s12,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const SizedBox.square(dimension: Sizes.badgeDot),
-                  ),
-                ),
-            ],
+          FincyIconButton(
+            key: const ValueKey('home-bell'),
+            icon: Icons.notifications_none_rounded,
+            label: unread == 0
+                ? l10n.homeBellLabel
+                : l10n.homeBellUnread(unread),
+            badge: unread,
+            onPressed: () => context.push(Routes.inbox),
           ),
-        ),
+        ],
       ),
     );
   }

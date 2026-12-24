@@ -1,26 +1,31 @@
-import 'dart:math' as math;
-
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/insights_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/dot_arc.dart';
+import '../../widgets/fincy_badge.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/share_arc.dart';
 import '../../widgets/states.dart';
+import '../premium/premium_gate.dart';
+import '../premium/trends_data.dart';
 import 'habits_page.dart' show heatLevel, heatLevelColors;
 import 'insights_providers.dart';
+import 'tip_copy.dart';
 
-/// The three ways into the money coach (#98): the Save more card, then the
-/// Compare and Your habits tiles side by side. Every figure waits for
-/// the settled snapshot; during the first read they show the reading state
+/// "Look closer" (mono insights): Save more, Compare, Your habits and Trends,
+/// each a small picture of its own page. Every figure waits for the settled
+/// snapshot; during the first read they show the reading state
 /// ([firstReadProvider], #95).
 class EntryTiles extends ConsumerWidget {
   const EntryTiles({super.key});
@@ -63,35 +68,141 @@ class EntryTiles extends ConsumerWidget {
     final toConfirm = patterns.value
         ?.where((p) => p.status == PatternStatus.suggested)
         .length;
+    final cards = [
+      _SaveCard(report: report),
+      _CompareCard(comparison: result.comparison, now: ref.watch(nowProvider)),
+      _HabitsCard(cells: cells, toConfirm: toConfirm ?? 0),
+      const _TrendsCard(),
+    ];
+    const gap = SizedBox.square(dimension: Space.s8);
+    // Two to a row, one when large text would squeeze them.
+    if (MediaQuery.textScalerOf(context).scale(1) >
+        InsightsTokens.glimpseStackScale) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final card in cards) ...[card, if (card != cards.last) gap],
+        ],
+      );
+    }
+    Widget pair(Widget a, Widget b) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: a),
+          gap,
+          Expanded(child: b),
+        ],
+      ),
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SaveMoreCard(report: report),
-        const SizedBox(height: Space.s12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _CompareTile(
-                  comparison: result.comparison,
-                  now: ref.watch(nowProvider),
-                ),
-              ),
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: _HabitsTile(cells: cells, toConfirm: toConfirm),
-              ),
-            ],
-          ),
-        ),
-      ],
+      children: [pair(cards[0], cards[1]), gap, pair(cards[2], cards[3])],
     );
   }
 }
 
-class _SaveMoreCard extends StatelessWidget {
-  const _SaveMoreCard({required this.report});
+/// One card: its page's name, one figure and what it is, and a picture.
+class _Glimpse extends StatelessWidget {
+  const _Glimpse({
+    super.key,
+    required this.title,
+    required this.line,
+    required this.onTap,
+    this.figure,
+    this.picture,
+    this.badge = 0,
+    this.badgeLabel,
+  });
+
+  final String title;
+  final String? figure;
+  final String line;
+  final Widget? picture;
+  final VoidCallback onTap;
+  final int badge;
+  final String? badgeLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final picture = this.picture;
+    final figure = this.figure;
+    return Semantics(
+      container: true,
+      button: true,
+      child: FincyCard(
+        padding: const EdgeInsets.all(Space.s16),
+        onTap: onTap,
+        // The picture sits at the foot when its neighbour is the taller card.
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: FincyType.body.copyWith(
+                          color: colors.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (badge > 0)
+                      Semantics(
+                        label: badgeLabel,
+                        excludeSemantics: true,
+                        child: FincyBadge(
+                          badge,
+                          key: const ValueKey('entry-badge'),
+                        ),
+                      ),
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: colors.soft,
+                      ),
+                    ),
+                  ],
+                ),
+                if (figure != null) ...[
+                  const SizedBox(height: Space.s8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      figure,
+                      style: FincyType.sized(
+                        FincyType.n32,
+                        InsightsTokens.glimpseNumber,
+                      ).copyWith(color: colors.text),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Space.s4),
+                Text(line, style: FincyType.s.copyWith(color: colors.soft)),
+              ],
+            ),
+            if (picture != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s12),
+                child: SizedBox(
+                  height: InsightsTokens.glimpseChart,
+                  child: picture,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SaveCard extends StatelessWidget {
+  const _SaveCard({required this.report});
 
   final SavingsReport report;
 
@@ -99,85 +210,43 @@ class _SaveMoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final empty = report.tips.isEmpty;
     final rate = report.savingsRate;
-    final reach = report.couldReach;
-    int dots(int percent) =>
-        percent.clamp(0, InsightsTokens.percentMax) *
-        InsightsTokens.saveRingDots ~/
-        InsightsTokens.percentMax;
-    return FincyCard(
+    final changes = l10n.insightsSaveChanges(report.tips.length);
+    return _Glimpse(
       key: const ValueKey('entry-save'),
-      selected: true,
-      padding: FincyCard.inset,
+      title: l10n.insightsSaveEyebrow,
+      figure: empty ? null : formatRupees(report.totalMonthly),
+      line: empty ? l10n.insightsSaveEmptyTitle : l10n.insightsSaveToKeep,
       onTap: () => context.push(Routes.saveMore),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.insightsSaveEyebrow.toUpperCase(),
-                  style: text.labelMedium!.copyWith(color: colors.accent),
-                ),
-                const SizedBox(height: Space.s4),
-                Text(
-                  empty
-                      ? l10n.insightsSaveEmptyTitle
-                      : l10n.insightsSaveAmount(
-                          formatRupees(report.totalMonthly),
-                        ),
-                  style: text.headlineSmall,
-                ),
-                const SizedBox(height: Space.s4),
-                Text(
-                  empty
-                      ? l10n.insightsSaveEmptyMessage
-                      : l10n.insightsSaveFrom(report.tips.length),
-                  style: text.bodySmall!.copyWith(color: colors.text2),
-                ),
-              ],
-            ),
-          ),
-          // The ring shows a rate Fincy could work out; none without income.
-          if (!empty && rate != null) ...[
-            const SizedBox(width: Space.s16),
-            Semantics(
-              container: true,
-              label: _rateLabel(l10n, rate, reach),
-              excludeSemantics: true,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  DotArc(
-                    total: InsightsTokens.saveRingDots,
-                    lit: dots(reach ?? rate),
-                    teal: dots(rate),
-                    radius: InsightsTokens.saveRingRadius,
-                  ),
-                  if (rate >= 0)
-                    Text('$rate%', style: text.titleSmall)
-                  else
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('${-rate}%', style: text.titleSmall),
-                        Text(l10n.insightsSaveOver, style: text.labelSmall),
-                      ],
+      picture: empty
+          ? null
+          : Center(
+              child: ShareArc(
+                shares: [
+                  for (final tip in report.tips)
+                    ArcShare(
+                      value: tip.monthlySaving.value,
+                      color: switch (tipPick(tip)) {
+                        final pick? => colors.category(pick).dye,
+                        null =>
+                          Pigments.plain
+                              .tones(colors.brightness, colors.bg)
+                              .dye,
+                      },
                     ),
                 ],
+                caption: changes,
+                semanticsLabel: rate == null
+                    ? changes
+                    : '$changes. ${_rateLabel(l10n, rate, report.couldReach)}',
               ),
             ),
-          ],
-        ],
-      ),
     );
   }
 }
 
-/// The savings ring in words. A loss is money spent over what came in.
+/// The savings rate in words. A loss is money spent over what came in.
 String _rateLabel(AppLocalizations l10n, int rate, int? reach) {
   if (rate >= 0) {
     return reach == null
@@ -190,78 +259,8 @@ String _rateLabel(AppLocalizations l10n, int rate, int? reach) {
       : l10n.insightsSaveOverKeep(-rate, reach);
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({
-    super.key,
-    required this.picture,
-    required this.columns,
-    required this.rows,
-    required this.title,
-    required this.subtitle,
-    required this.route,
-    this.badge,
-  });
-
-  final Widget picture;
-
-  /// The dot grid of [picture], which fixes its shape.
-  final int columns;
-  final int rows;
-  final String title;
-  final String subtitle;
-  final String route;
-
-  /// Screen reader text for the accent dot; no dot without it.
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    return FincyCard(
-      padding: FincyCard.inset,
-      onTap: () => context.push(route),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The picture is exactly its grid: width / columns is the pitch,
-          // so it has no spare height and sits at the top of the card.
-          AspectRatio(
-            aspectRatio: columns / rows,
-            child: ExcludeSemantics(child: picture),
-          ),
-          const SizedBox(height: Space.s12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Flexible(child: Text(title, style: text.titleMedium)),
-              if (badge != null) ...[
-                const SizedBox(width: Space.s8),
-                Semantics(
-                  label: badge,
-                  excludeSemantics: true,
-                  child: DecoratedBox(
-                    key: const ValueKey('entry-badge'),
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const SizedBox.square(dimension: Sizes.badgeDot),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: Space.s4),
-          Text(subtitle, style: text.bodySmall!.copyWith(color: colors.text2)),
-        ],
-      ),
-    );
-  }
-}
-
-class _CompareTile extends StatelessWidget {
-  const _CompareTile({required this.comparison, required this.now});
+class _CompareCard extends StatelessWidget {
+  const _CompareCard({required this.comparison, required this.now});
 
   final Comparison comparison;
   final DateTime now;
@@ -269,139 +268,173 @@ class _CompareTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
     final ist = istNow(now);
-    final lastMonth = DateTime.utc(ist.year, ist.month - 1);
-    final month = monthShort(lastMonth.month, locale);
+    final last = monthShort(
+      DateTime.utc(ist.year, ist.month - 1).month,
+      locale,
+    );
+    final spend = comparison.a.spend.value;
     final before = comparison.b.spend.value;
-    final days = comparison.a.byDay;
-    final recent = days.length > InsightsTokens.miniColumns
-        ? days.sublist(days.length - InsightsTokens.miniColumns)
-        : days;
-    final String subtitle;
-    if (before == 0) {
-      subtitle = l10n.insightsCompareNone(month);
-    } else {
-      final percent =
-          ((comparison.a.spend.value - before) *
-                  InsightsTokens.percentMax /
-                  before)
-              .round();
-      final sign = percent > 0 ? '+' : (percent < 0 ? '−' : '');
-      subtitle = l10n.insightsCompareChange('$sign${percent.abs()}%', month);
-    }
-    return _Tile(
+    final diff = spend - before;
+    final (figure, line) = before == 0
+        ? (formatRupees(comparison.a.spend), l10n.insightsCompareNone(last))
+        : (
+            formatRupees(Paise(diff.abs())),
+            diff < 0
+                ? l10n.insightsCompareLess(last)
+                : diff > 0
+                ? l10n.insightsCompareMore(last)
+                : l10n.insightsCompareSameAs(last),
+          );
+    return _Glimpse(
       key: const ValueKey('entry-compare'),
-      columns: InsightsTokens.miniColumns,
-      rows: InsightsTokens.miniRows,
-      picture: CustomPaint(
-        size: Size.infinite,
-        painter: BarsPainter(
-          values: [for (final d in recent) d.value],
-          on: context.fincyColors.accent,
-          off: context.fincyColors.dmOff,
-        ),
-      ),
       title: l10n.insightsCompareTile,
-      subtitle: subtitle,
-      route: Routes.insightsCompare,
-    );
-  }
-}
-
-class _HabitsTile extends StatelessWidget {
-  const _HabitsTile({required this.cells, required this.toConfirm});
-
-  final List<List<Paise>> cells;
-  final int? toConfirm;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final values = [
-      for (final row in cells) [for (final c in row) c.value],
-    ];
-    final peak = values.fold(
-      0,
-      (m, row) => row.fold(m, (a, v) => v > a ? v : a),
-    );
-    final count = toConfirm ?? 0;
-    final String subtitle;
-    if (peak == 0) {
-      subtitle = l10n.insightsHabitsEmpty;
-    } else if (count > 0) {
-      subtitle = l10n.insightsHabitsSubConfirm(count);
-    } else {
-      subtitle = l10n.insightsHabitsSub;
-    }
-    return _Tile(
-      key: const ValueKey('entry-habits'),
-      columns: math.max(1, values.isEmpty ? 0 : values.first.length),
-      rows: math.max(1, values.length),
-      picture: CustomPaint(
-        size: Size.infinite,
-        painter: HeatPainter(
-          values: values,
-          peak: peak,
-          levels: heatLevelColors(colors),
+      figure: figure,
+      line: line,
+      onTap: () => context.push(Routes.insightsCompare),
+      picture: ExcludeSemantics(
+        child: CustomPaint(
+          painter: RunningPainter(
+            now: _running(comparison.a.byDay),
+            before: _running(comparison.b.byDay),
+            ink: colors.text,
+            past: colors.soft,
+          ),
         ),
       ),
-      title: l10n.insightsHabitsTile,
-      subtitle: subtitle,
-      route: Routes.insightsHabits,
-      badge: count > 0 ? l10n.insightsHabitsSubConfirm(count) : null,
     );
+  }
+
+  static List<int> _running(List<Paise> days) {
+    var sum = 0;
+    return [for (final d in days) sum += d.value];
   }
 }
 
-/// A grid of [cols] x [rows] dots in [size]: the pitch that fits both ways,
-/// starting at the top left. The tile sizes the picture to the grid, so
-/// the pitch is the width over [cols].
-({double step, double radius}) _grid(Size size, int cols, int rows) {
-  final step = math.min(size.width / cols, size.height / rows);
-  return (step: step, radius: step * InsightsTokens.dotRadiusRatio);
-}
-
-/// Day columns, tallest day full height; a day with no spend is one dim dot.
+/// This period's running total over the earlier one's, dashed: the Compare
+/// card's picture.
 @visibleForTesting
-class BarsPainter extends CustomPainter {
-  const BarsPainter({
-    required this.values,
-    required this.on,
-    required this.off,
+class RunningPainter extends CustomPainter {
+  const RunningPainter({
+    required this.now,
+    required this.before,
+    required this.ink,
+    required this.past,
   });
 
-  final List<int> values;
-  final Color on;
-  final Color off;
+  final List<int> now;
+  final List<int> before;
+  final Color ink;
+  final Color past;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final peak = values.fold(0, (m, v) => v > m ? v : m);
-    final g = _grid(size, InsightsTokens.miniColumns, InsightsTokens.miniRows);
-    final paint = Paint();
-    for (var i = 0; i < values.length; i++) {
-      final lit = peak == 0
-          ? 0
-          : (values[i] * InsightsTokens.miniRows / peak).ceil();
-      for (var r = 0; r < InsightsTokens.miniRows; r++) {
-        paint.color = r < lit ? on : off;
-        canvas.drawCircle(
-          Offset(
-            (i + .5) * g.step,
-            (InsightsTokens.miniRows - r - .5) * g.step,
-          ),
-          g.radius,
+    final top = [...now, ...before].fold(0, (m, v) => v > m ? v : m);
+    if (top == 0) return;
+    final slots = now.length > before.length ? now.length : before.length;
+    Path line(List<int> values) {
+      final path = Path();
+      for (var i = 0; i < values.length; i++) {
+        final x = slots <= 1 ? size.width : size.width * i / (slots - 1);
+        final y =
+            size.height -
+            InsightsTokens.glimpseLine -
+            (size.height - InsightsTokens.glimpseLine * 2) * values[i] / top;
+        i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      }
+      return path;
+    }
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = InsightsTokens.glimpsePastLine
+      ..color = past;
+    for (final metric in line(before).computeMetrics()) {
+      for (
+        var d = 0.0;
+        d < metric.length;
+        d += InsightsTokens.glimpseDash * 2
+      ) {
+        canvas.drawPath(
+          metric.extractPath(d, d + InsightsTokens.glimpseDash),
           paint,
         );
       }
     }
+    canvas.drawPath(
+      line(now),
+      paint
+        ..strokeWidth = InsightsTokens.glimpseLine
+        ..color = ink,
+    );
   }
 
   @override
-  bool shouldRepaint(BarsPainter old) =>
-      old.values != values || old.on != on || old.off != off;
+  bool shouldRepaint(RunningPainter old) =>
+      old.now != now ||
+      old.before != before ||
+      old.ink != ink ||
+      old.past != past;
+}
+
+class _HabitsCard extends StatelessWidget {
+  const _HabitsCard({required this.cells, required this.toConfirm});
+
+  final List<List<Paise>> cells;
+  final int toConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final values = [
+      for (final row in cells) [for (final c in row) c.value],
+    ];
+    var peak = 0;
+    var topSum = 0;
+    var topDay = 0;
+    for (var day = 0; day < values.length; day++) {
+      var sum = 0;
+      for (final v in values[day]) {
+        sum += v;
+        if (v > peak) peak = v;
+      }
+      if (sum > topSum) {
+        topSum = sum;
+        topDay = day;
+      }
+    }
+    final empty = peak == 0;
+    return _Glimpse(
+      key: const ValueKey('entry-habits'),
+      title: l10n.insightsHabitsTile,
+      figure: empty
+          ? null
+          : l10n.insightsWeekdayPlural(
+              // Rows run Monday to Sunday.
+              weekdayName(topDay + 1, locale, full: true),
+            ),
+      line: empty ? l10n.insightsHabitsEmpty : l10n.insightsHabitsTopDay,
+      badge: toConfirm,
+      badgeLabel: l10n.insightsHabitsSubConfirm(toConfirm),
+      onTap: () => context.push(Routes.insightsHabits),
+      picture: empty
+          ? null
+          : ExcludeSemantics(
+              child: CustomPaint(
+                painter: HeatPainter(
+                  values: values,
+                  peak: peak,
+                  levels: heatLevelColors(context.fincyColors),
+                ),
+              ),
+            ),
+    );
+  }
 }
 
 /// The weekday-by-time-of-day spend as dots, stronger where more was spent.
@@ -425,14 +458,21 @@ class HeatPainter extends CustomPainter {
     final rows = values.length;
     final cols = values.isEmpty ? 0 : values.first.length;
     if (rows == 0 || cols == 0) return;
-    final g = _grid(size, cols, rows);
+    final cell = Size(size.width / cols, size.height / rows);
     final paint = Paint();
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < values[r].length; c++) {
         paint.color = levels[heatLevel(Paise(values[r][c]), Paise(peak))];
-        canvas.drawCircle(
-          Offset((c + .5) * g.step, (r + .5) * g.step),
-          g.radius,
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(
+              c * cell.width,
+              r * cell.height,
+              cell.width,
+              cell.height,
+            ).deflate(1),
+            const Radius.circular(InsightsTokens.glimpseCell),
+          ),
           paint,
         );
       }
@@ -442,4 +482,61 @@ class HeatPainter extends CustomPainter {
   @override
   bool shouldRepaint(HeatPainter old) =>
       old.values != values || old.peak != peak || old.levels != levels;
+}
+
+/// Spending month by month. Premium (#70): Free sees no figure here and taps
+/// through to the paywall.
+class _TrendsCard extends ConsumerWidget {
+  const _TrendsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final premium = ref.watch(entitlementProvider).premium;
+    final months = premium ? ref.watch(trendsProvider).value : null;
+    final spends = [
+      for (final m in months ?? const <MonthTotals>[]) m.spend.value,
+    ];
+    // A usual month is the average of the finished ones Fincy has seen.
+    final past = [
+      for (var i = 0; i < spends.length - 1; i++)
+        if (spends[i] > 0) spends[i],
+    ];
+    return _Glimpse(
+      key: const ValueKey('entry-trends'),
+      title: l10n.trendsTitle,
+      figure: past.isEmpty
+          ? null
+          : formatRupees(
+              Paise(past.fold(0, (a, b) => a + b) ~/ past.length),
+              paise: false,
+            ),
+      line: !premium
+          ? l10n.insightsTrendsPremium
+          : past.isEmpty
+          ? l10n.insightsTrendsSoon
+          : l10n.insightsTrendsUsual,
+      onTap: () =>
+          PremiumGate.run(context, ref, () => context.push(Routes.trends)),
+      picture: !premium
+          ? Center(
+              child: ExcludeSemantics(
+                child: Icon(Icons.lock_outline_rounded, color: colors.soft),
+              ),
+            )
+          : past.isEmpty
+          ? null
+          : ExcludeSemantics(
+              child: CustomPaint(
+                painter: RunningPainter(
+                  now: spends,
+                  before: const [],
+                  ink: colors.text,
+                  past: colors.soft,
+                ),
+              ),
+            ),
+    );
+  }
 }

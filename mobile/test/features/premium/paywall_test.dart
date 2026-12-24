@@ -5,8 +5,6 @@ import 'package:fincy/app/premium/store_service.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/orb.dart';
-import 'package:fincy/widgets/satellite.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -54,18 +52,8 @@ Future<PremiumRig> _open(
 
 void main() {
   group('paywall', () {
-    shellTest('the splits chip clears the orb; the back button scrolls away', (
-      tester,
-    ) async {
+    shellTest('the close button scrolls away with the cover', (tester) async {
       await _open(tester);
-      final orb = tester.getRect(find.byType(Orb));
-      final chip = tester.getRect(
-        find.ancestor(
-          of: find.text('Unlimited splits').first,
-          matching: find.byType(Satellite),
-        ),
-      );
-      expect(chip.overlaps(orb), isFalse);
       final back = find.byKey(const ValueKey('premium-back'));
       final top = tester.getTopLeft(back).dy;
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
@@ -93,8 +81,8 @@ void main() {
       await _open(tester);
       expect(find.byType(PaywallPage), findsOneWidget);
       expect(find.text('Fincy Premium'), findsOneWidget);
-      expect(find.text('Yearly ₹749.00 · Save 33%'), findsOneWidget);
-      expect(find.text('Monthly ₹95.00'), findsOneWidget);
+      expect(find.text('₹749.00'), findsOneWidget);
+      expect(find.text('₹95.00'), findsOneWidget);
       expect(find.text('History beyond 3 months'), findsOneWidget);
       expect(find.text('Start 7-day free trial'), findsOneWidget);
       expect(find.text('Restore purchases'), findsOneWidget);
@@ -191,8 +179,8 @@ void main() {
 
     shellTest('falls back to 799 and 99 without the store', (tester) async {
       await _open(tester, storeUp: false);
-      expect(find.text('Yearly ₹799 · Save 33%'), findsOneWidget);
-      expect(find.text('Monthly ₹99'), findsOneWidget);
+      expect(find.text('₹799'), findsOneWidget);
+      expect(find.text('₹99'), findsOneWidget);
       expect(
         find.textContaining('Standard prices. Your store shows'),
         findsOneWidget,
@@ -208,6 +196,8 @@ void main() {
       expect(rig.store.bought, ['premium_monthly']);
       expect(find.text('Waiting for the store.'), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const ValueKey('plan-yearly')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('plan-yearly')));
       await tester.pumpAndSettle();
     });

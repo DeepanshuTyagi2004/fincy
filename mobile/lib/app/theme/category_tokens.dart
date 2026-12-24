@@ -1,30 +1,29 @@
 import 'package:flutter/material.dart';
 
 /// The colours a user can give a category of their own (#111). A category
-/// stores the slot, never the colour, so both themes stay readable. Each
-/// colour is an icon colour and meets 3:1 on the card surface in its theme
-/// (`test/app/category_colours_test.dart`).
+/// stores the slot, never the colour, so both themes stay readable. Slot by
+/// slot these are the bright and deep tones of `Pigments.custom`.
 abstract final class CategoryPalette {
   static const List<Color> dark = [
-    Color(0xFF5CC8B2),
-    Color(0xFFF2B866),
-    Color(0xFF9AA8FF),
-    Color(0xFFFF9F6B),
-    Color(0xFFFF6FB5),
-    Color(0xFF7CC4F5),
-    Color(0xFFB4E06A),
-    Color(0xFFC79BFF),
+    Color(0xFFFF9A5C),
+    Color(0xFFFFD45E),
+    Color(0xFF8FB4FF),
+    Color(0xFFFFB02E),
+    Color(0xFFFF8FB0),
+    Color(0xFF74C0FF),
+    Color(0xFFB5D95A),
+    Color(0xFFF29BFF),
   ];
 
   static const List<Color> light = [
-    Color(0xFF096557),
-    Color(0xFF7F5200),
-    Color(0xFF4350BC),
-    Color(0xFFA8420C),
-    Color(0xFFB92A72),
-    Color(0xFF0B6BA8),
-    Color(0xFF4F6B0A),
-    Color(0xFF7C3FC4),
+    Color(0xFFC92A06),
+    Color(0xFF8A5A00),
+    Color(0xFF1F3DFF),
+    Color(0xFFB84300),
+    Color(0xFFC70F49),
+    Color(0xFF0B5FB0),
+    Color(0xFF3F6B00),
+    Color(0xFF8E14BB),
   ];
 
   /// Number of slots.

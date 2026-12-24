@@ -1,3 +1,5 @@
+import 'package:fincy/features/profile/profile_frame.dart';
+import 'package:fincy/widgets/fincy_toggle.dart';
 import 'dart:convert';
 
 import 'package:fincy/app/import_controller.dart' show platformProvider;
@@ -398,13 +400,13 @@ void main() {
     }) async {
       await _open(
         tester,
-        location: '/settings',
+        location: '/settings/alerts',
         access: access,
         alerts: alerts,
         receiveSms: !sms,
         textScale: textScale,
       );
-      await see(tester, find.text('Payment alerts'));
+      await see(tester, find.widgetWithText(SwitchRow, 'Payment alerts'));
       expect(
         find.text(_needsAccess),
         alerts && !access ? findsOneWidget : findsNothing,
@@ -455,8 +457,12 @@ void main() {
     });
 
     shellTest('iPhone shows no access need', (tester) async {
-      await _open(tester, location: '/settings', platform: TargetPlatform.iOS);
-      await see(tester, find.text('Payment alerts'));
+      await _open(
+        tester,
+        location: '/settings/alerts',
+        platform: TargetPlatform.iOS,
+      );
+      await see(tester, find.widgetWithText(SwitchRow, 'Payment alerts'));
       expect(find.text(_needsAccess), findsNothing);
       expect(_openAccess, findsNothing);
     });
@@ -468,7 +474,7 @@ void main() {
     shellTest('Allow on the access line goes through the disclosure', (
       tester,
     ) async {
-      final rig = await _open(tester, location: '/settings');
+      final rig = await _open(tester, location: '/settings/alerts');
       await see(tester, find.text(_needsAccess));
       await tester.tap(_rowAction);
       await settleReal(tester);
@@ -484,9 +490,9 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await _open(tester, location: '/settings', receiveSms: false);
+      await _open(tester, location: '/settings/alerts', receiveSms: false);
       await see(tester, _extraAction);
-      final switchNode = tester.getSemantics(find.byType(Switch).first);
+      final switchNode = tester.getSemantics(find.byType(FincyToggle).first);
       expect(switchNode.label, contains('Payment alerts'));
       expect(switchNode.label, isNot(contains('Allow')));
       for (final action in [_rowAction, _extraAction]) {
@@ -501,7 +507,11 @@ void main() {
     shellTest('Allow on the second line opens the disclosure too', (
       tester,
     ) async {
-      final rig = await _open(tester, location: '/settings', receiveSms: false);
+      final rig = await _open(
+        tester,
+        location: '/settings/alerts',
+        receiveSms: false,
+      );
       await see(tester, _extraAction);
       await tester.tap(_extraAction);
       await settleReal(tester);
@@ -515,7 +525,7 @@ void main() {
     shellTest('Allow on the SMS line still asks for SMS', (tester) async {
       final rig = await _open(
         tester,
-        location: '/settings',
+        location: '/settings/alerts',
         access: true,
         receiveSms: false,
       );
@@ -527,7 +537,7 @@ void main() {
     });
 
     shellTest('the row button, access off: disclosure first', (tester) async {
-      final rig = await _open(tester, location: '/settings');
+      final rig = await _open(tester, location: '/settings/alerts');
       await see(tester, _openAccess);
       expect(find.text('Open Notification access'), findsOneWidget);
       expect(
@@ -555,7 +565,11 @@ void main() {
     shellTest('the row button, access on: opens the system screen at once', (
       tester,
     ) async {
-      final rig = await _open(tester, location: '/settings', access: true);
+      final rig = await _open(
+        tester,
+        location: '/settings/alerts',
+        access: true,
+      );
       await see(tester, _openAccess);
       expect(
         find.descendant(
@@ -571,7 +585,7 @@ void main() {
     });
 
     shellTest('the row still opens the explaining page', (tester) async {
-      await _open(tester, location: '/settings');
+      await _open(tester, location: '/settings/alerts');
       final row = find.widgetWithText(ListRow, 'Read payment notifications');
       await see(tester, row);
       await tester.tap(row);
@@ -589,7 +603,7 @@ void main() {
       await pumpApp(
         tester,
         engine,
-        initialLocation: '/settings',
+        initialLocation: '/settings/alerts',
         importOnOpen: true,
         reducedMotion: true,
         keys: keys,
@@ -599,7 +613,7 @@ void main() {
           platformProvider.overrideWithValue(TargetPlatform.android),
         ],
       );
-      await see(tester, find.text('Payment alerts'));
+      await see(tester, find.widgetWithText(SwitchRow, 'Payment alerts'));
       expect(find.text(_needsAccess), findsOneWidget);
       host.notificationAccess = true;
       await _resume(tester);

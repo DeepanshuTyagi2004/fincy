@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/pigments.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/splits/countdown_page.dart';
 import 'package:fincy/features/splits/group_page.dart';
@@ -10,7 +11,6 @@ import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
-import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,22 +22,36 @@ import '../../support/splits_harness.dart';
 
 void main() {
   group('Splits tab', () {
+    shellTest('in paper a group tile keeps its light ink', (tester) async {
+      await openSplits(tester, splitsApi(), dark: false);
+      final name = tester.widget<RichText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('group-card-$flatId')),
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == 'Flat 302',
+          ),
+        ),
+      );
+      expect(name.text.style!.color, Pigments.onDeep);
+    });
+
     shellTest('shows the summary, groups and people from the server', (
       tester,
     ) async {
       await openSplits(tester, splitsApi());
       expect(find.byType(SplitsPage), findsOneWidget);
-      expect(find.text('Owed to you'), findsOneWidget);
-      expect(find.text('You owe'), findsOneWidget);
-      expect(find.text('+₹1,240', findRichText: true), findsWidgets);
+      // The biggest owed to you leads; everyone else follows.
+      expect(balanceRow('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(balanceRow('You owe Priya Nair ₹350'), findsOneWidget);
       expect(find.text('Flat 302'), findsOneWidget);
       expect(find.text('3 people'), findsOneWidget);
-      // People are on the Overview tab, not under the groups.
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsNothing);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Rohan Mehta owes you ₹1,240'), findsOneWidget);
-      expect(find.text('You owe Priya Nair ₹350'), findsOneWidget);
+      // The totals are on the overview.
+      await openOverview(tester);
+      expect(find.text('Overall you get back'), findsOneWidget);
+      expect(find.text('₹890'), findsOneWidget);
+      expect(find.textContaining('₹1,240 coming in'), findsOneWidget);
+      expect(balanceRow('Rohan Mehta owes you ₹1,240'), findsOneWidget);
+      expect(balanceRow('You owe Priya Nair ₹350'), findsOneWidget);
     });
 
     shellTest('group rows show what you get back in the group', (tester) async {
@@ -120,11 +134,10 @@ void main() {
     ) async {
       final api = splitsApi();
       await openSplits(tester, api, keys: await keysWithKabir());
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
-      expect(find.text('Only on your phone · +₹810'), findsOneWidget);
-      expect(find.text('+₹2,050', findRichText: true), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
+      expect(find.textContaining('Only on your phone · +₹810'), findsOneWidget);
+      expect(find.textContaining('₹2,050 coming in'), findsOneWidget);
       // Nothing about them was sent to the server.
       expect(api.requests.where((r) => r.method != 'GET'), isEmpty);
       expect(
@@ -139,8 +152,7 @@ void main() {
       tester,
     ) async {
       await openSplits(tester, splitsApi(), keys: await keysWithKabir(owes: 0));
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
+      await openOverview(tester);
       expect(find.textContaining('Kabir Shah'), findsNothing);
     });
 
@@ -152,17 +164,14 @@ void main() {
         splitsApi(),
         keys: await keysWithKabir(owes: 81050),
       );
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah owes you ₹810.50'), findsOneWidget);
+      await openOverview(tester);
+      expect(balanceRow('Kabir Shah owes you ₹810.50'), findsOneWidget);
     });
 
     shellTest('opens a pending person', (tester) async {
       await openSplits(tester, splitsApi(), keys: await keysWithKabir());
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Kabir Shah owes you ₹810'));
-      await tester.pumpAndSettle();
+      await openOverview(tester);
+      await tapRow(tester, 'Kabir Shah owes you ₹810');
       expect(find.byType(PersonPage), findsOneWidget);
     });
 
@@ -175,17 +184,14 @@ void main() {
       expect(find.byType(SplitsPage), findsOneWidget);
     });
 
-    shellTest('New group is a small action at the end, below the summary and '
-        'the tabs, with no second Groups heading', (tester) async {
+    shellTest('New group is offered in the header and beside Groups', (
+      tester,
+    ) async {
       await openSplits(tester, splitsApi());
-      // Only the control says Groups.
       expect(find.text('Groups'), findsOneWidget);
+      expect(find.byTooltip('New group'), findsOneWidget);
       final action = tester.getRect(find.text('New group'));
-      final summary = tester.getRect(find.text('Owed to you').first);
       expect(action.right, lessThanOrEqualTo(390 - Space.screen));
-      final tabs = tester.getRect(find.byKey(const ValueKey('splits-tab-0')));
-      expect(summary.top, lessThan(tabs.top));
-      expect(tabs.bottom, lessThan(action.top));
       await tester.tap(find.text('New group'));
       await tester.pumpAndSettle();
       expect(find.byType(NewGroupPage), findsOneWidget);
@@ -207,22 +213,12 @@ void main() {
     shellTest('shows the empty state with a way to start', (tester) async {
       await openSplits(tester, splitsApi(groups: [], balances: []));
       expect(find.text('No open splits'), findsOneWidget);
-      // Nothing to get back or owe: plain ₹0, no + or − sign.
-      expect(find.text('₹0', findRichText: true), findsNWidgets(3));
-      expect(find.text('+₹0', findRichText: true), findsNothing);
-      expect(find.text('−₹0', findRichText: true), findsNothing);
-      // No groups: a line and one outline New group button, and no header
-      // action beside the title (#183).
-      expect(
-        find.text('Make a group for trips, flats or anything you share.'),
-        findsOneWidget,
-      );
+      // Three ways in and no figures.
+      expect(find.text('Split a bill'), findsOneWidget);
       expect(find.text('New group'), findsOneWidget);
-      expect(find.text('Groups'), findsOneWidget);
-      final newGroup = tester.widget<FincyButton>(
-        find.byKey(const ValueKey('groups-empty-new')),
-      );
-      expect(newGroup.kind, FincyButtonKind.outline);
+      expect(find.text('Invite friends'), findsOneWidget);
+      expect(find.textContaining('₹', findRichText: true), findsNothing);
+      expect(find.text('Groups'), findsNothing);
       expect(find.text('Join a group'), findsNothing);
       await tester.ensureVisible(find.text('New group'));
       await tester.tap(find.text('New group'));
@@ -270,13 +266,14 @@ void main() {
       expect(find.byType(GroupPage), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('splits-back')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Rohan Mehta owes you ₹1,240'));
-      await tester.pumpAndSettle();
+      await openOverview(tester);
+      await tapRow(tester, 'Rohan Mehta owes you ₹1,240');
       expect(find.byType(PersonPage), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('splits-back')));
-      await tester.pumpAndSettle();
+      // Back to the overview, then to the tab.
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byKey(const ValueKey('splits-back')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byTooltip('New split'));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
@@ -306,23 +303,24 @@ void main() {
         },
       ];
 
-      Future<void> overview(WidgetTester tester) async {
-        await tester.ensureVisible(find.text('Overview'));
-        await tester.tap(find.text('Overview'));
-        await tester.pumpAndSettle();
-      }
+      Future<void> overview(WidgetTester tester) => openOverview(tester);
 
-      shellTest('Groups is the default and the tabs switch', (tester) async {
+      shellTest('People is the default and the parts switch', (tester) async {
         await openSplits(tester, splitsApi(breakdown: parts));
-        expect(find.text('3 people'), findsOneWidget);
-        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
         await overview(tester);
-        expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsOneWidget);
         expect(find.text('3 people'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('splits-tab-1')));
+        await tester.pumpAndSettle();
+        expect(find.text('3 people'), findsOneWidget);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('overview-part-$flatId-$rohanId')),
+          findsOneWidget,
+        );
         await tester.tap(find.byKey(const ValueKey('splits-tab-0')));
         await tester.pumpAndSettle();
-        expect(find.text('3 people'), findsOneWidget);
-        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsOneWidget);
       });
 
       shellTest('rows show the net and the breakdown, largest first', (
@@ -330,13 +328,13 @@ void main() {
       ) async {
         await openSplits(tester, splitsApi(breakdown: parts));
         await overview(tester);
-        expect(find.text('You owe Priya Nair ₹420'), findsOneWidget);
-        expect(find.text('Flat 302 · +₹560'), findsOneWidget);
-        expect(find.text('Just you two · +₹260.50'), findsOneWidget);
-        expect(find.text('Just you two · −₹420'), findsOneWidget);
+        expect(balanceRow('You owe Priya Nair ₹420'), findsOneWidget);
+        expect(find.textContaining('Flat 302 · +₹560'), findsOneWidget);
+        expect(find.textContaining('Just you two · +₹260.50'), findsOneWidget);
+        expect(find.textContaining('Just you two · −₹420'), findsOneWidget);
         expect(
-          tester.getTopLeft(find.text('Rohan Mehta owes you ₹820')).dy,
-          lessThan(tester.getTopLeft(find.text('You owe Priya Nair ₹420')).dy),
+          tester.getTopLeft(balanceRow('Rohan Mehta owes you ₹820')).dy,
+          lessThan(tester.getTopLeft(balanceRow('You owe Priya Nair ₹420')).dy),
         );
       });
 
@@ -362,10 +360,10 @@ void main() {
         );
         await overview(tester);
         expect(
-          find.text('Balances with Rohan Mehta cancel out.'),
+          balanceRow('Balances with Rohan Mehta cancel out.'),
           findsOneWidget,
         );
-        expect(find.text('Deleted group · +₹1'), findsOneWidget);
+        expect(find.textContaining('Deleted group · +₹1'), findsOneWidget);
       });
 
       shellTest('a phone-only person is one row, "Only on your phone"', (
@@ -377,19 +375,20 @@ void main() {
           keys: await keysWithKabir(),
         );
         await overview(tester);
-        expect(find.text('Kabir Shah owes you ₹810'), findsOneWidget);
-        expect(find.text('Only on your phone · +₹810'), findsOneWidget);
+        expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
+        expect(
+          find.textContaining('Only on your phone · +₹810'),
+          findsOneWidget,
+        );
         expect(find.text('Not on Fincy yet'), findsNothing);
-        await tester.tap(find.text('Kabir Shah owes you ₹810'));
-        await tester.pumpAndSettle();
+        await tapRow(tester, 'Kabir Shah owes you ₹810');
         expect(find.byType(PersonPage), findsOneWidget);
       });
 
       shellTest('tapping a row opens that person', (tester) async {
         await openSplits(tester, splitsApi(breakdown: parts));
         await overview(tester);
-        await tester.tap(find.text('Rohan Mehta owes you ₹820'));
-        await tester.pumpAndSettle();
+        await tapRow(tester, 'Rohan Mehta owes you ₹820');
         expect(find.byType(PersonPage), findsOneWidget);
       });
 
@@ -397,8 +396,8 @@ void main() {
         await openSplits(
           tester,
           splitsApi(groups: [], balances: [], breakdown: []),
+          location: '/splits/overview',
         );
-        await overview(tester);
         expect(
           find.text(
             'No one owes anything yet. Split a bill and it shows here.',
@@ -419,12 +418,12 @@ void main() {
         await openSplits(tester, api);
         await overview(tester);
         expect(find.byType(UnreachableState), findsOneWidget);
-        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsNothing);
         await tester.ensureVisible(find.text('Try again'));
         await tester.tap(find.text('Try again'));
         await tester.pumpAndSettle();
         expect(find.byType(UnreachableState), findsNothing);
-        expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsOneWidget);
       });
 
       shellTest('while it loads: a line, not a figure', (tester) async {
@@ -438,7 +437,7 @@ void main() {
         );
         await overview(tester);
         expect(find.text('Loading your splits'), findsOneWidget);
-        expect(find.text('Rohan Mehta owes you ₹820'), findsNothing);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsNothing);
         release.complete([
           const BalanceBreakdown(
             userId: rohanId,
@@ -449,7 +448,7 @@ void main() {
           ),
         ]);
         await tester.pumpAndSettle();
-        expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+        expect(balanceRow('Rohan Mehta owes you ₹820'), findsOneWidget);
       });
 
       for (final (dark, scale, size) in [
@@ -467,7 +466,7 @@ void main() {
           );
           await overview(tester);
           expect(tester.takeException(), isNull);
-          expect(find.text('Rohan Mehta owes you ₹820'), findsOneWidget);
+          expect(balanceRow('Rohan Mehta owes you ₹820'), findsOneWidget);
         });
       }
     });

@@ -6,6 +6,8 @@ import '../../app/format.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart' show engineProvider, ledgerProvider;
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -87,19 +89,26 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
         if (sms == null) {
           return Text(l10n.smsGone, style: text.bodyMedium);
         }
+        final quiet = text.bodySmall!.copyWith(color: colors.soft);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.smsSender,
-              style: text.bodySmall!.copyWith(color: colors.text2),
+            SelectableText(
+              // ignore: invalid_use_of_internal_member
+              sms.body.reveal(),
+              style: FincyType.say26,
+              // Already large: it grows only as far as the other big words.
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: FrameTokens.posterMaxScale),
             ),
+            const SizedBox(height: Space.s16),
+            Divider(height: 1, color: colors.line),
+            const SizedBox(height: Space.s12),
+            Text(l10n.smsSender, style: quiet),
             SelectableText(sms.sender, style: text.titleSmall),
             const SizedBox(height: Space.s12),
-            Text(
-              l10n.smsReceived,
-              style: text.bodySmall!.copyWith(color: colors.text2),
-            ),
+            Text(l10n.smsReceived, style: quiet),
             Text(
               l10n.txnWhenValue(
                 formatIstDate(widget.source.receivedAt),
@@ -107,9 +116,6 @@ class _OriginalSmsState extends ConsumerState<_OriginalSms> {
               ),
               style: text.titleSmall,
             ),
-            const SizedBox(height: Space.s16),
-            // ignore: invalid_use_of_internal_member
-            SelectableText(sms.body.reveal(), style: text.bodyMedium),
             const SizedBox(height: Space.s16),
             note,
           ],

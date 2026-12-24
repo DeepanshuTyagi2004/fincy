@@ -7,28 +7,36 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/categories.dart';
+import '../../app/mask_amounts.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
-import '../../widgets/swipe_deck.dart';
+import '../balance/balance_gaps.dart';
+import '../linked/linked_providers.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
 import 'answer_question.dart';
-import 'deck_top_bar.dart';
-import 'full_question_card.dart';
+import 'ask_row.dart';
+import 'asks.dart';
 import 'period_label.dart';
+import 'question_when.dart';
 import 'sorting_providers.dart';
+import '../../widgets/poster_text.dart';
 
-/// The Just paid questions one at a time, full size (`/just-paid`).
+/// Every open question as a list (`/just-paid`), the same ones Home stacks.
 ///
-/// The deck is the list as it was when the page opened, so an answer never
-/// reshuffles it; a question that arrives meanwhile waits for the next visit.
-/// "Later" moves the card to the end of that list.
+/// The order is as it was when the page opened, so an answer never reshuffles
+/// it; a payment question that arrives meanwhile waits for the next visit.
+/// "Later" moves a question to the end.
 class JustPaidPage extends ConsumerStatefulWidget {
   const JustPaidPage({super.key, this.questionKey, this.period});
 
@@ -36,418 +44,370 @@ class JustPaidPage extends ConsumerStatefulWidget {
   /// their usual order. A key that is not in the list changes nothing.
   final String? questionKey;
 
-  /// Only this period's payments (`?from=&to=`, the month warning): the deck
-  /// and the title follow it. Null is the normal Home window.
+  /// Only this period's payments (`?from=&to=`, the month warning). Null is
+  /// everything Home asks.
   final QuestionPeriod? period;
 
   @override
   ConsumerState<JustPaidPage> createState() => _JustPaidPageState();
 }
 
-/// A question in the deck. [round] grows each time Later sends it to the back,
-/// so the deck sees it as a new card.
-class _Slot {
-  const _Slot(this.question, this.round);
-
-  final CategoryQuestion question;
-  final int round;
-
-  String get key => '${question.key}#$round';
-}
-
-typedef _Choice = ({String category, bool always});
-
-/// A pick on the back, with the question the user saw when they made it.
-typedef _Pick = ({CategoryQuestion q, String category, bool always});
+/// A question keeps its place while its newest payment changes.
+String _placeOf(Ask ask) => switch (ask) {
+  PaymentAsk(:final question) => question.key,
+  _ => ask.key,
+};
 
 class _JustPaidPageState extends ConsumerState<JustPaidPage> {
-  final _controller = SwipeDeckController();
-  final _flipped = <String>{};
-  final _scope = <String, bool>{};
-  final _chosen = <String, _Pick>{};
-  final _answered = <String>{};
-  // Answers taken back with Undo, by key, with what each added to [_sorted]:
-  // the card returns once the list has the question again.
-  final _undone = <String, int>{};
-  // Keys answered for one payment only: no rule, so the done screen must not
-  // promise anything about new payments.
+  /// The places shown, in order; null until the questions first load.
+  List<String>? _order;
+
+  /// Payment questions answered here, with what was chosen. They do not come
+  /// back (a just-once answer leaves older payments of the payee behind)
+  /// unless undone.
+  final _answered = <String, ({CategoryQuestion q, String category})>{};
+
+  /// Payments sorted so far (a whole payee for "Always", else one), and the
+  /// answers that wrote no rule: after one the done screen promises nothing.
+  final _sorts = <String, int>{};
   final _once = <String>{};
-  // Keys whose answer is being written: the list may drop them meanwhile.
-  final _answering = <String>{};
-  List<_Slot> _deck = const [];
-  int _total = 0;
-  // Payments sorted so far: a whole payee for "Always", else one.
-  int _sorted = 0;
-  bool _seeded = false;
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  List<Ask> _asks(List<CategoryQuestion> questions) => widget.period == null
+      ? watchAsks(ref)
+      : [for (final q in questions) PaymentAsk(q)];
 
-  void _seed(List<CategoryQuestion> current) {
-    if (_seeded) return;
-    _seeded = true;
-    final only = widget.questionKey;
-    final first = current.where((q) => q.key == only);
-    final shown = [...first, ...current.where((q) => q.key != only)];
-    _deck = [for (final q in shown) _Slot(q, 0)];
-    _total = shown.length;
-  }
-
-  /// Drops cards whose payee got sorted meanwhile (a rule can sort another
-  /// payee's payments too): they are not questions any more. Answered cards
-  /// stay, for the counts.
-  void _reconcile(List<CategoryQuestion> current) {
-    final live = {for (final q in current) q.key: q};
-    final keys = live.keys.toSet();
-    for (final key in _undone.keys.toList()) {
-      if (!keys.contains(key)) continue;
-      _sorted -= _undone.remove(key)!;
-      _answered.remove(key);
-      _once.remove(key);
-      _deck = [
-        for (final s in _deck)
-          if (s.question.key == key) _Slot(live[key]!, s.round + 1) else s,
+  List<Ask> _ordered(List<Ask> asks) {
+    var order = _order;
+    if (order == null) {
+      final first = widget.questionKey;
+      order = _order = [
+        for (final a in asks)
+          if (_placeOf(a) == first) _placeOf(a),
+        for (final a in asks)
+          if (_placeOf(a) != first) _placeOf(a),
       ];
+    } else {
+      // Linked and balance reads may land after the payments.
+      for (final a in asks) {
+        if (a is! PaymentAsk && !order.contains(a.key)) order.add(a.key);
+      }
     }
-    final gone = {
-      for (final s in _deck)
-        if (!keys.contains(s.question.key) &&
-            !_answered.contains(s.question.key) &&
-            !_answering.contains(s.question.key))
-          s.question.key,
-    };
-    // Survivors keep their place but show the live question: a rule may have
-    // sorted the payment a card showed, and another is its newest now. A card
-    // being answered keeps the question the user saw.
-    _deck = [
-      for (final s in _deck)
-        if (!gone.contains(s.question.key))
-          _answered.contains(s.question.key) ||
-                  _answering.contains(s.question.key)
-              ? s
-              : _Slot(live[s.question.key]!, s.round),
+    final byPlace = {for (final a in asks) _placeOf(a): a};
+    return [
+      for (final place in order)
+        if (!_answered.containsKey(place)) ?byPlace[place],
     ];
-    _total -= gone.length;
-    for (final k in gone) {
-      _flipped.remove(k);
-      _scope.remove(k);
-      _chosen.remove(k);
-    }
   }
 
-  bool _always(CategoryQuestion q) => _scope[q.key] ?? q.rulePattern != null;
+  void _toBack(String place) => setState(() {
+    _order!
+      ..remove(place)
+      ..add(place);
+  });
 
-  _Choice? _choiceOf(CategoryQuestion q) {
-    final chosen = _chosen[q.key];
-    if (chosen != null) {
-      return (category: chosen.category, always: chosen.always);
+  Future<void> _later(Ask ask) async {
+    if (ask case PaymentAsk(:final question)) {
+      await snoozeQuestion(ref, question);
     }
-    final guess = q.guess;
-    return guess == null ? null : (category: guess, always: _always(q));
+    if (mounted) _toBack(_placeOf(ask));
   }
 
-  /// Not while the card is turned over, and no yes without a guess, unless a
-  /// pick on the back already chose the category.
-  bool _canSwipe(_Slot slot, SwipeDirection dir) {
-    final q = slot.question;
-    if (dir == SwipeDirection.right && _chosen.isNotEmpty) {
-      return _chosen.containsKey(q.key);
-    }
-    return !_flipped.contains(q.key) &&
-        (dir == SwipeDirection.left || q.guess != null);
-  }
-
-  /// Another card's pick is waiting for its card to fly off.
-  bool _waitsForOther(_Slot slot) =>
-      _chosen.isNotEmpty && !_chosen.containsKey(slot.question.key);
-
-  /// "Pick a category first", for a yes with nothing to say yes to. None for
-  /// a Later, a card with a guess (it is only turned over), or while another
-  /// card's pick waits (picking is not the fix).
-  String? _blockedHint(_Slot slot, SwipeDirection dir, AppLocalizations l10n) =>
-      dir == SwipeDirection.right &&
-          slot.question.guess == null &&
-          !_waitsForOther(slot)
-      ? l10n.justPaidPickFirst
-      : null;
-
-  /// A screen-reader Later or Yes the deck refused. The front turns over to
-  /// the choices (it has no guess). The back acts like the front: Later sends
-  /// the card back, Yes takes the guess, and with no guess the deck says to
-  /// pick first.
-  void _readerBlocked(_Slot slot, SwipeDirection dir) {
-    final key = slot.question.key;
-    // A pick is on its way (this card's or another's): the deck is busy.
-    if (_chosen.isNotEmpty) return;
-    if (!_flipped.contains(key)) {
-      setState(() => _flipped.add(key));
-      return;
-    }
-    if (dir == SwipeDirection.left || slot.question.guess != null) {
-      setState(() => _flipped.remove(key));
-    }
-    unawaited(_controller.swipe(dir));
-  }
-
-  /// A pick on the card: remember it with the question the user saw and send
-  /// the card off to the right. It answers its own card only: while a pick
-  /// waits, no other card swipes right (see [_canSwipe]).
-  Future<void> _answer(CategoryQuestion q, String category, bool always) async {
-    // A pick is already flying: a second tap neither replaces it nor removes
-    // it when its own flight ends.
-    if (_chosen.isNotEmpty) return;
-    setState(() => _chosen[q.key] = (q: q, category: category, always: always));
-    await _controller.swipe(SwipeDirection.right);
-    // Blocked (another card is on top): the pick is dropped, so it does not
-    // block the card that is.
-    if (mounted && !_answering.contains(q.key) && !_answered.contains(q.key)) {
-      setState(() => _chosen.remove(q.key));
-    }
-  }
-
-  CategoryQuestion? _live(String key) => ref
-      .read(questionsFor(widget.period))
-      .value
-      ?.where((c) => c.key == key)
-      .firstOrNull;
-
-  /// The card flew off but nothing was answered: it comes back (same place)
-  /// showing the live question, for the user to answer again.
-  void _returnCard(_Slot slot) {
-    final live = _live(slot.question.key);
-    setState(() {
-      _chosen.remove(slot.question.key);
-      _flipped.remove(slot.question.key);
-      _deck = [
-        for (final s in _deck)
-          if (s.key == slot.key) _Slot(live ?? s.question, s.round + 1) else s,
-      ];
-    });
-  }
-
-  Future<void> _onSwiped(_Slot slot, SwipeDirection dir) async {
-    final q = slot.question;
-    if (dir == SwipeDirection.left) {
-      await snoozeQuestion(ref, q);
+  Future<void> _answer(
+    CategoryQuestion q,
+    String category, {
+    required bool always,
+  }) async {
+    final rule = always && q.rulePattern != null;
+    void forget() {
       if (!mounted) return;
       setState(() {
-        _flipped.remove(q.key);
-        _deck = [
-          for (final s in _deck)
-            if (s.key != slot.key) s,
-          _Slot(q, slot.round + 1),
-        ];
+        _answered.remove(q.key);
+        _sorts.remove(q.key);
+        _once.remove(q.key);
       });
-      return;
     }
-    final picked = _chosen[q.key];
-    // What the user saw at the gesture, not the live question.
-    final asked = picked?.q ?? q;
-    final choice = _choiceOf(q)!;
-    // A guess that changed while the card flew is not what the user said yes
-    // to: the card comes back to be answered again.
-    if (picked == null && _live(q.key)?.guess != q.guess) {
-      _returnCard(slot);
-      return;
-    }
-    _answering.add(q.key);
-    final rule = choice.always && asked.rulePattern != null;
-    final sorts = rule ? asked.count : 1;
-    bool applied;
+
+    // Taken off the list at once, so a second tap cannot answer it twice.
+    setState(() {
+      _answered[q.key] = (q: q, category: category);
+      _sorts[q.key] = rule ? q.count : 1;
+      if (!rule) _once.add(q.key);
+    });
+    var applied = false;
     try {
       applied = await answerQuestion(
         ref,
-        ScaffoldMessenger.of(context),
-        asked,
-        choice.category,
-        always: choice.always,
+        Overlay.of(context, rootOverlay: true),
+        q,
+        category,
+        always: always,
         period: widget.period,
-        onUndo: () {
-          if (mounted) setState(() => _undone[q.key] = sorts);
-        },
+        onUndo: forget,
       );
-    } catch (_) {
-      // The deck springs the card back; a pick on the back is forgotten, so
-      // the next swipe uses the guess or the pills again.
-      _chosen.remove(q.key);
-      rethrow;
     } finally {
-      _answering.remove(q.key);
+      if (!applied) forget();
     }
-    if (!mounted) return;
-    if (!applied) {
-      _returnCard(slot);
-      return;
+  }
+
+  /// [below] is under the row's mask, so the sheet hides what the row hides.
+  Future<void> _change(BuildContext below, CategoryQuestion q) async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await pickCategory(
+      below,
+      q,
+      why: q.guess == null ? l10n.justPaidNoGuess : guessWhy(l10n, q),
+      onSplit: () => splitFromQuestion(context, q),
+    );
+    if (choice == null || !mounted) return;
+    await _answer(q, choice.category, always: choice.always);
+  }
+
+  Future<void> _link(LinkSuggestion s, {required bool club}) async {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final l10n = AppLocalizations.of(context);
+    final ok = await answerLink(
+      context,
+      ref,
+      (engine) => club
+          ? engine.clubGroup(
+              s.id,
+              memberTxnIds: {for (final m in s.members) m.id},
+            )
+          : engine.keepSeparate(s.id),
+    );
+    if (ok) {
+      showFincyIsland(
+        overlay,
+        club ? l10n.linkedCountedAsOne : l10n.linkedKeptApart,
+      );
     }
-    setState(() {
-      _chosen.remove(q.key);
-      _answered.add(q.key);
-      _sorted += sorts;
-      if (!rule) _once.add(q.key);
-    });
+  }
+
+  Widget _row(BuildContext context, Ask ask) {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.watch(nowProvider);
+    final place = _placeOf(ask);
+    final later = laterAction(l10n, place, () => unawaited(_later(ask)));
+    switch (ask) {
+      case PaymentAsk(:final question):
+        final guess = question.guess;
+        return AskRow(
+          key: ValueKey('ask-row-$place'),
+          leading: TxnTile(entry: question.shown),
+          who: question.shown.payeeLabelText(l10n),
+          when: [
+            questionWhen(l10n, question.shown.occurredAt, now),
+            if (question.count > 1) l10n.askPayments(question.count),
+          ].join(' · '),
+          amount: askMoney(context, question.shown.amount),
+          question: guess == null
+              ? l10n.justPaidWhatWasIt
+              : l10n.justPaidCategoryQuestion(categoryLabel(l10n, guess)),
+          why: guess == null ? l10n.justPaidNoGuess : guessWhy(l10n, question),
+          onOpen: () => context.push(Routes.txn(question.shown.id)),
+          actions: [
+            if (guess != null) ...[
+              (
+                key: ValueKey('yes-$place'),
+                label: l10n.justPaidYes,
+                onPressed: () => unawaited(
+                  _answer(
+                    question,
+                    guess,
+                    always: question.rulePattern != null,
+                  ),
+                ),
+              ),
+              (
+                key: ValueKey('change-$place'),
+                label: l10n.justPaidChange,
+                onPressed: () => unawaited(_change(context, question)),
+              ),
+            ] else
+              (
+                key: ValueKey('pick-$place'),
+                label: l10n.justPaidPick,
+                onPressed: () => unawaited(_change(context, question)),
+              ),
+            (
+              key: ValueKey('split-$place'),
+              label: l10n.justPaidSplit,
+              onPressed: () => splitFromQuestion(context, question),
+            ),
+            later,
+          ],
+        );
+      case LinkAsk(:final suggestion):
+        return AskRow(
+          key: ValueKey('ask-row-$place'),
+          who: suggestion.counterparty,
+          when: l10n.askPayments(suggestion.members.length),
+          question: l10n.askLinkTitle(
+            suggestion.members.length,
+            suggestion.counterparty,
+          ),
+          why: askLinkBody(context, suggestion),
+          actions: [
+            (
+              key: ValueKey('club-$place'),
+              label: l10n.askCountAsOne,
+              onPressed: () => unawaited(_link(suggestion, club: true)),
+            ),
+            (
+              key: ValueKey('keep-$place'),
+              label: l10n.askKeepApart,
+              onPressed: () => unawaited(_link(suggestion, club: false)),
+            ),
+            (
+              key: ValueKey('see-$place'),
+              label: l10n.askSeeLinked,
+              onPressed: () =>
+                  context.push(Routes.linkedGroupOf(suggestion.id)),
+            ),
+            later,
+          ],
+        );
+      case GapAsk(:final gap):
+        return AskRow(
+          key: ValueKey('ask-row-$place'),
+          who: l10n.askGapAccount(gap.bank, gap.accountLast4),
+          when: balanceGapWindow(context, gap, now),
+          question: gap.direction == Direction.credit
+              ? l10n.askGapReceived(askMoney(context, gap.amount))
+              : l10n.askGapSpent(askMoney(context, gap.amount)),
+          why: l10n.balanceGapMessageWhy,
+          onOpen: () => context.push(Routes.balanceChecks),
+          actions: [
+            (
+              key: ValueKey('add-$place'),
+              label: l10n.balanceGapAdd,
+              onPressed: () => addBalanceGap(context, gap),
+            ),
+            (
+              key: ValueKey('not-now-$place'),
+              label: l10n.balanceGapNotNow,
+              onPressed: () => unawaited(dismissBalanceGap(ref, gap)),
+            ),
+            later,
+          ],
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(questionsFor(widget.period));
-    return FincyScaffold(
-      body: all.whenKept(
-        loading: () => LoadingState(message: l10n.homeLoading),
-        error: (_, _) => ErrorState(
-          title: l10n.homeErrorTitle,
-          message: l10n.homeErrorMessage,
-          actionLabel: l10n.homeErrorRetry,
-          onAction: () => widget.period == null
-              ? ref.invalidate(categoryQuestionsProvider)
-              : ref.invalidate(periodQuestionsProvider(widget.period!)),
-          pinAction: true,
+    // "Hide amounts on Home" covers these rows: they are Home's questions.
+    return AmountMaskScope(
+      child: FincyScaffold(
+        body: all.whenKept(
+          loading: () => LoadingState(message: l10n.homeLoading),
+          error: (_, _) => ErrorState(
+            title: l10n.homeErrorTitle,
+            message: l10n.homeErrorMessage,
+            actionLabel: l10n.homeErrorRetry,
+            onAction: () => widget.period == null
+                ? ref.invalidate(categoryQuestionsProvider)
+                : ref.invalidate(periodQuestionsProvider(widget.period!)),
+            pinAction: true,
+          ),
+          data: (questions) => _body(context, l10n, _ordered(_asks(questions))),
         ),
-        data: (current) {
-          _seed(current);
-          _reconcile(current);
-          return _body(context, l10n);
-        },
       ),
     );
   }
 
-  Widget _body(BuildContext context, AppLocalizations l10n) {
-    final open = [
-      for (final s in _deck)
-        if (!_answered.contains(s.question.key)) s,
-    ];
-    final shown = open.isEmpty ? null : _controller.shownOf(open, (s) => s.key);
+  Widget _body(BuildContext context, AppLocalizations l10n, List<Ask> open) {
     final colors = context.fincyColors;
     final inset = FincyContentInset.of(context);
-    // The deck and hint end above the home indicator and, while a snack shows
-    // (Undo), above the snack: it never covers the Change / Yes pills.
-    return ValueListenableBuilder<double>(
-      valueListenable: fincySnackClearance,
-      builder: (context, clearance, column) => AnimatedPadding(
-        // Eased, so the deck does not jump when a snack comes or goes.
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : FincyDurations.m,
-        curve: FincyCurves.standard,
-        padding: EdgeInsets.only(bottom: inset + clearance),
-        child: column,
-      ),
-      child: Column(
-        children: [
-          DeckTopBar(
-            keyPrefix: 'just-paid',
-            closeLabel: l10n.justPaidCloseLabel,
-            answered: _answered.length,
-            total: _total,
-          ),
-          if (widget.period case final period?)
-            Padding(
-              padding: const EdgeInsets.only(
-                top: Space.s12,
-                left: Space.screen,
-                right: Space.screen,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.justPaidPeriodTitle(periodLabel(l10n, period)),
-                  key: const ValueKey('just-paid-period-title'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
+    final period = widget.period;
+    return Column(
+      children: [
+        FincyScreenHeader(title: l10n.justPaidTitle),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.only(
+              left: Space.screen,
+              right: Space.screen,
+              bottom: inset + Space.s16,
+            ),
+            children: [
+              if (period != null)
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.justPaidPeriodTitle(periodLabel(l10n, period)),
+                    key: const ValueKey('just-paid-period-title'),
+                    style: FincyType.body.copyWith(color: colors.text),
+                  ),
                 ),
-              ),
-            ),
-          Expanded(
-            key: const ValueKey('just-paid-deck'),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s12,
-                Space.screen,
-                Space.s12,
-              ),
-              child: SwipeDeck<_Slot>(
-                controller: _controller,
-                items: _deck,
-                itemKey: (s) => s.key,
-                rightTone: SwipeTone.accent,
-                leftLabel: l10n.justPaidLater,
-                rightLabel: l10n.justPaidYes,
-                leftSubLabel: (_) => l10n.justPaidBackOfStack,
-                leftIcon: Icons.schedule_rounded,
-                rightLabelOf: (s) {
-                  final category = _choiceOf(s.question)?.category;
-                  return category == null
-                      ? l10n.justPaidPick
-                      : categoryLabel(l10n, category);
-                },
-                rightIconOf: (s) {
-                  final category = _choiceOf(s.question)?.category;
-                  return category == null
-                      ? Icons.help_outline_rounded
-                      : categoryIcon(category);
-                },
-                rightSubLabel: (s) => _choiceOf(s.question)?.always ?? false
-                    ? l10n.justPaidEveryPayee(
-                        s.question.shown.payeeLabelText(l10n),
-                      )
-                    : l10n.txnCategoryJustThis,
-                canSwipe: _canSwipe,
-                blockedHint: (s, dir) => _blockedHint(s, dir, l10n),
-                onBlockedAction: _readerBlocked,
-                onSwiped: _onSwiped,
-                // Rebuilt when a flight starts, so the card that comes up is
-                // built in full before the answer is written.
-                onShownChanged: () => setState(() {}),
-                // The leaving card and the one on show are built in full; the
-                // card behind them is an empty surface until it moves up.
-                cardBuilder: (context, s) =>
-                    s.key == open.first.key || s.key == shown?.key
-                    ? _card(s.question)
-                    : const FincyCard(child: SizedBox.expand()),
-                onEmpty: (context) => EmptyState(
-                  icon: Icons.check_circle_outline,
-                  title: l10n.justPaidAllCaughtUp,
-                  message: _sorted > 0 && _once.isEmpty
-                      ? l10n.justPaidAllCaughtUpRules(_sorted)
-                      : l10n.justPaidAllCaughtUpBody(_sorted),
-                  actionLabel: l10n.justPaidBackHome,
-                  onAction: () => context.canPop()
-                      ? context.pop()
-                      : context.go(Routes.home),
+              if (open.isEmpty)
+                PeekMask(
+                  child: Builder(
+                    builder: (context) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _done(context, l10n),
+                    ),
+                  ),
+                )
+              else ...[
+                Text(
+                  l10n.justPaidOpenCount(open.length),
+                  style: FincyType.p.copyWith(color: colors.soft),
                 ),
-              ),
-            ),
+                for (final ask in open)
+                  PeekMask(
+                    key: ValueKey('peek-${_placeOf(ask)}'),
+                    child: Builder(builder: (context) => _row(context, ask)),
+                  ),
+              ],
+            ],
           ),
-          if (open.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s12),
-              child: Text(
-                l10n.justPaidSwipeHint,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall!.copyWith(color: colors.text3),
-              ),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _card(CategoryQuestion q) => FullQuestionCard(
-    key: ValueKey('card-${q.key}'),
-    question: q,
-    flipped: _flipped.contains(q.key),
-    onFlip: (flip) =>
-        setState(() => flip ? _flipped.add(q.key) : _flipped.remove(q.key)),
-    always: _always(q),
-    onScope: (always) => setState(() => _scope[q.key] = always),
-    onAnswer: (category, always) => _answer(q, category, always),
-    onSplit: () => splitFromQuestion(context, q),
-  );
+  /// All answered: how many were sorted and what changed.
+  List<Widget> _done(BuildContext context, AppLocalizations l10n) {
+    final colors = context.fincyColors;
+    final sorted = _sorts.values.fold(0, (a, b) => a + b);
+    return [
+      const SizedBox(height: Space.s32),
+      Semantics(
+        header: true,
+        liveRegion: true,
+        child: PosterText(
+          l10n.justPaidAllCaughtUp,
+          style: FincyType.say48.copyWith(color: colors.text),
+        ),
+      ),
+      const SizedBox(height: Space.s12),
+      Text(
+        sorted > 0 && _once.isEmpty
+            ? l10n.justPaidAllCaughtUpRules(sorted)
+            : l10n.justPaidAllCaughtUpBody(sorted),
+        style: FincyType.body.copyWith(color: colors.soft),
+      ),
+      const SizedBox(height: Space.s24),
+      for (final MapEntry(value: (:q, :category)) in _answered.entries)
+        ListRow(
+          leading: TxnTile(entry: q.shown),
+          title: q.shown.payeeLabelText(l10n),
+          subtitle: categoryLabel(l10n, category),
+          trailing: Text(
+            askMoney(context, q.shown.amount),
+            style: FincyType.amount.copyWith(color: colors.text),
+          ),
+          onTap: () => context.push(Routes.txn(q.shown.id)),
+        ),
+      const SizedBox(height: Space.s24),
+      FincyButton(
+        label: l10n.justPaidBackHome,
+        onPressed: () =>
+            context.canPop() ? context.pop() : context.go(Routes.home),
+      ),
+    ];
+  }
 }

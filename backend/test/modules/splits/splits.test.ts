@@ -375,6 +375,47 @@ describe('ticket purge', () => {
   });
 });
 
+describe('GET /v1/splits/allowance', () => {
+  it('open for splits 1-3, wait for 4-5, limit from the 6th; premium is always open; a new IST day resets', async () => {
+    clock = new Date('2026-12-06T06:00:00Z');
+    const a = await user();
+    const b = await user();
+    await connect(a, b);
+    const allowance = async () => (await get('/v1/splits/allowance', a.id)).body;
+    const seen: unknown[] = [];
+    for (let i = 0; i < 5; i++) {
+      seen.push(await allowance());
+      let extra = {};
+      if (i >= 3) {
+        const { ticket } = (await post('/v1/splits/ticket', a.id, {})).body;
+        clock = new Date(clock.getTime() + 10_000);
+        extra = { ticket, waited: true };
+      }
+      expect((await post('/v1/splits', a.id, split(a.id, b.id, extra))).status).toBe(201);
+    }
+    seen.push(await allowance());
+    expect(seen).toEqual(['open', 'open', 'open', 'wait', 'wait', 'limit'].map((step, splitsToday) => ({ step, splitsToday })));
+
+    premium = new Set([a.id]);
+    expect(await allowance()).toEqual({ step: 'open', splitsToday: 5 });
+    premium = new Set();
+
+    // 18:30 UTC is midnight in IST.
+    clock = new Date('2026-12-06T18:29:59Z');
+    expect(await allowance()).toEqual({ step: 'limit', splitsToday: 5 });
+    clock = new Date('2026-12-06T18:30:00Z');
+    expect(await allowance()).toEqual({ step: 'open', splitsToday: 0 });
+    clock = new Date('2026-12-06T06:00:00Z');
+  });
+
+  it('needs sign-in and is rate limited', async () => {
+    expect((await request(app).get('/v1/splits/allowance')).status).toBe(401);
+    const a = await user();
+    for (let i = 0; i < 30; i++) expect((await get('/v1/splits/allowance', a.id)).status).toBe(200);
+    expect((await get('/v1/splits/allowance', a.id)).status).toBe(429);
+  });
+});
+
 describe('daily split limit (#65)', () => {
   it('splits 1-3 save; 4 needs waited + old ticket; 6 is 402; ticket is one-shot', async () => {
     clock = new Date('2026-12-06T06:00:00Z');

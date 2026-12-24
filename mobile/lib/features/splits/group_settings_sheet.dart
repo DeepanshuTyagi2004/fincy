@@ -12,15 +12,18 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/confirm_dialog.dart';
-import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'add_person_sheet.dart';
 import 'group_avatar.dart';
 import 'files_repository.dart';
 import 'people_repository.dart';
+import 'person_grid.dart';
 import 'photo_picker.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -29,15 +32,16 @@ import 'splits_widgets.dart';
 /// How the settings sheet ended for a group that is gone for the user.
 enum GroupSettingsResult { left, deleted }
 
-/// Opens the group's settings as a bottom sheet. When the user leaves or
-/// deletes the group it goes to the Splits tab.
+/// Opens the group's settings. When the user leaves or deletes the group it
+/// goes to the Splits tab.
 Future<void> showGroupSettings(BuildContext context, String groupId) async {
-  final l10n = AppLocalizations.of(context);
-  final result = await showFincyBottomSheet<GroupSettingsResult>(
-    context,
-    title: l10n.splitsGroupSettings,
-    builder: (_) => GroupSettingsSheet(groupId: groupId),
-  );
+  final name = GroupNameSave();
+  final result = await Navigator.of(context, rootNavigator: true)
+      .push<GroupSettingsResult>(
+        MaterialPageRoute(
+          builder: (_) => _SettingsPage(groupId: groupId, name: name),
+        ),
+      );
   if (result != null && context.mounted) context.go(Routes.splits);
 }
 
@@ -63,11 +67,75 @@ Widget groupErrorState(
   );
 }
 
-/// Rename, photo, members, pending invites, leave and delete for one group.
-class GroupSettingsSheet extends ConsumerWidget {
-  const GroupSettingsSheet({super.key, required this.groupId});
+/// How the page's Save reaches the name field below it.
+class GroupNameSave {
+  /// Saves the name, then leaves the page; only once, however often asked.
+  Future<void> Function()? leave;
+
+  /// True while a leave waits for the name to be saved.
+  final sending = ValueNotifier(false);
+}
+
+class _SettingsPage extends StatelessWidget {
+  const _SettingsPage({required this.groupId, required this.name});
 
   final String groupId;
+  final GroupNameSave name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void leave() => Navigator.of(context).maybePop();
+    return FincyScaffold(
+      body: Column(
+        children: [
+          FincyScreenHeader(
+            title: l10n.splitsGroupSettings,
+            oneLine: true,
+            onBack: leave,
+            // Save leaves only once the name is saved. Back saves too, and
+            // says so when that fails; back again drops the change.
+            action: ValueListenableBuilder(
+              valueListenable: name.sending,
+              builder: (context, sending, _) => TextButton(
+                key: const ValueKey('group-settings-save'),
+                onPressed: sending
+                    ? null
+                    : () => name.leave == null
+                          ? Navigator.of(context).pop()
+                          : name.leave!(),
+                child: sending
+                    ? const SizedBox.square(
+                        dimension: Space.s16,
+                        child: CircularProgressIndicator(),
+                      )
+                    : Text(l10n.groupSettingsSave),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                PinnedBody.cardSide,
+                Space.s8,
+                PinnedBody.cardSide,
+                Space.s32,
+              ),
+              child: GroupSettingsSheet(groupId: groupId, name: name),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rename, photo, members, pending invites, leave and delete for one group.
+class GroupSettingsSheet extends ConsumerWidget {
+  const GroupSettingsSheet({super.key, required this.groupId, this.name});
+
+  final String groupId;
+  final GroupNameSave? name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,12 +156,18 @@ class GroupSettingsSheet extends ConsumerWidget {
     if (!detail.hasValue || !me.hasValue) {
       return LoadingState(message: l10n.splitsLoading);
     }
-    return _SettingsBody(group: detail.requireValue, me: me.requireValue);
+    return _SettingsBody(
+      group: detail.requireValue,
+      me: me.requireValue,
+      name: name,
+    );
   }
 }
 
 class _SettingsBody extends ConsumerStatefulWidget {
-  const _SettingsBody({required this.group, required this.me});
+  const _SettingsBody({required this.group, required this.me, this.name});
+
+  final GroupNameSave? name;
 
   final GroupDetail group;
   final String me;
@@ -109,8 +183,15 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   bool _busy = false;
   String? _error;
 
-  /// The name last sent, so a submit followed by a focus loss saves once.
-  String? _sent;
+  /// The name being sent, so a submit followed by a focus loss saves once.
+  (String, Future<bool>)? _sending;
+
+  /// The last name the server took, and the last it refused.
+  String? _saved;
+  String? _refused;
+
+  /// The page was left: losing the focus on the way out sends nothing.
+  bool _left = false;
 
   GroupDetail get _group => widget.group;
 
@@ -150,42 +231,70 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
 
   void _refresh() => refreshSplits(ref);
 
-  Future<void> _rename(String value) async {
-    final name = value.trim();
-    if (name.isEmpty) {
-      _name.text = _group.name;
-      return;
+  bool _leaving = false;
+
+  /// Back and Save: waits for the name, then leaves once. Stays when the name
+  /// cannot be saved.
+  Future<void> _leavePage() async {
+    if (_leaving) return;
+    _leaving = true;
+    final sending = widget.name?.sending;
+    final navigator = Navigator.of(context);
+    sending?.value = true;
+    final saved = await _saveName();
+    if (!mounted) return;
+    if (saved) {
+      navigator.pop();
+    } else {
+      _leaving = false;
+      sending?.value = false;
     }
-    if (name == _group.name) return;
-    _sent = name;
-    await _run(() async {
-      await ref.read(splitsRepositoryProvider).renameGroup(_group.id, name);
-      _refresh();
-    });
   }
 
-  /// Saves a changed name when the field loses focus or the sheet closes, not
-  /// only on the keyboard's Done. Runs on its own: the sheet may be gone by the
-  /// time it answers, so it reads what it needs first and reports only while
-  /// the sheet is still there.
-  void _saveName() {
+  /// Sends a changed name; true once nothing is left to save. An empty name
+  /// is put back.
+  Future<bool> _saveName() {
     final name = _name.text.trim();
-    if (name.isEmpty || name == _group.name || name == _sent) return;
-    _sent = name;
-    final container = ProviderScope.containerOf(context);
+    if (name.isEmpty) {
+      _name.text = _group.name;
+      return Future.value(true);
+    }
+    if (name == (_saved ?? _group.name)) return Future.value(true);
+    if (_sending case (final sent, final answer) when sent == name) {
+      return answer;
+    }
+    final answer = _rename(name);
+    _sending = (name, answer);
+    return answer;
+  }
+
+  /// Read before sending: the page may be gone by the time it answers.
+  Future<bool> _rename(String name) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repo = ref.read(splitsRepositoryProvider);
     final failed = AppLocalizations.of(context).splitsErrorMessage;
-    unawaited(
-      container
-          .read(splitsRepositoryProvider)
-          .renameGroup(_group.id, name)
-          .then(
-            (_) => invalidateSplitsData(container.invalidate),
-            onError: (_) {
-              _sent = null;
-              if (mounted) setState(() => _error = failed);
-            },
-          ),
-    );
+    try {
+      await repo.renameGroup(_group.id, name);
+    } on Object {
+      _sending = null;
+      if (mounted) {
+        setState(() {
+          _refused = name;
+          _error = failed;
+        });
+      }
+      return false;
+    }
+    _sending = null;
+    invalidateSplitsData(container.invalidate);
+    if (mounted) {
+      setState(() {
+        _saved = name;
+        _refused = null;
+        _error = null;
+      });
+    }
+    return true;
   }
 
   /// Picks a photo, uploads it and sets it as the group's picture.
@@ -291,87 +400,106 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final others = _group.members.where((m) => m.userId != widget.me).toList();
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _saveName();
+    widget.name?.leave = _leavePage;
+    return ValueListenableBuilder(
+      valueListenable: _name,
+      // A changed name holds a back until it is saved; one already refused
+      // does not, and is dropped.
+      builder: (context, value, child) {
+        final typed = value.text.trim();
+        return PopScope(
+          canPop:
+              typed.isEmpty ||
+              typed == (_saved ?? _group.name) ||
+              typed == _refused,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              _left = true;
+              if (typed != _refused) unawaited(_saveName());
+              return;
+            }
+            unawaited(_leavePage());
+          },
+          child: child!,
+        );
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FincyCard(
-            padding: FincyCard.inset,
-            child: Focus(
-              onFocusChange: (focused) {
-                if (!focused) _saveName();
-              },
-              child: TextField(
-                controller: _name,
-                enabled: !_busy,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                onSubmitted: _rename,
-                decoration: InputDecoration(labelText: l10n.splitsGroupName),
+      child: CardLed(
+        card: GroupCover(
+          art: GroupArt(groupId: _group.id, photoFileId: _group.photoFileId),
+          height: SplitsTokens.settingsCover,
+          child: Semantics(
+            label: l10n.splitsGroupPhotoLabel,
+            container: true,
+            explicitChildNodes: true,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: SplitsTokens.settingsCover / 2),
+                  Wrap(
+                    spacing: Space.s8,
+                    runSpacing: Space.s8,
+                    children: [
+                      GroupCoverButton(
+                        label: _group.photoFileId == null
+                            ? l10n.splitsGroupPhotoAdd
+                            : l10n.splitsGroupPhotoChange,
+                        icon: Icons.photo_camera_outlined,
+                        onPressed: _busy ? null : _changePhoto,
+                      ),
+                      if (_group.photoFileId != null)
+                        GroupCoverButton(
+                          label: l10n.splitsRemovePhoto,
+                          icon: Icons.delete_outline_rounded,
+                          onPressed: _busy ? null : _removePhoto,
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
+        ),
+        children: [
           const SizedBox(height: Space.s16),
-          Row(
+          Focus(
+            onFocusChange: (focused) {
+              if (!focused && !_left) _saveName();
+            },
+            child: TextField(
+              controller: _name,
+              enabled: !_busy,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _saveName(),
+              decoration: InputDecoration(labelText: l10n.splitsGroupName),
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          SectionHeader(
+            title: l10n.splitsMembers,
+            total: '${_group.members.length}',
+          ),
+          const SizedBox(height: Space.s12),
+          Wrap(
+            spacing: Space.s8,
+            runSpacing: Space.s8,
             children: [
-              Semantics(
-                label: l10n.splitsGroupPhotoLabel,
-                child: GroupAvatar(
-                  groupId: _group.id,
-                  photoFileId: _group.photoFileId,
-                  size: SplitsTokens.personOrb,
+              for (final m in others)
+                _MemberFace(
+                  name: m.name,
+                  removeLabel: l10n.splitsRemoveMember(m.name),
+                  onRemove: _busy ? null : () => _removeMember(m),
                 ),
+              AddTile(
+                icon: Icons.add_rounded,
+                label: l10n.splitsAddPeople,
+                onTap: _busy ? () {} : _addPeople,
               ),
-              const SizedBox(width: Space.s16),
-              Expanded(
-                child: FincyButton(
-                  label: _group.photoFileId == null
-                      ? l10n.splitsGroupPhotoAdd
-                      : l10n.splitsGroupPhotoChange,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: _busy ? null : _changePhoto,
-                ),
-              ),
-              if (_group.photoFileId != null) ...[
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: FincyButton(
-                    label: l10n.splitsRemovePhoto,
-                    kind: FincyButtonKind.secondary,
-                    onPressed: _busy ? null : _removePhoto,
-                  ),
-                ),
-              ],
             ],
           ),
-          if (others.isNotEmpty) ...[
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsMembers),
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              child: Column(
-                children: separated([
-                  for (final m in others)
-                    OrbRow(
-                      leading: PersonOrb(
-                        id: m.userId,
-                        hue: m.orbHue,
-                        size: SplitsTokens.rowOrb,
-                      ),
-                      title: m.name,
-                      trailing: IconButton(
-                        tooltip: l10n.splitsRemoveMember(m.name),
-                        icon: const Icon(Icons.person_remove_outlined),
-                        onPressed: _busy ? null : () => _removeMember(m),
-                      ),
-                    ),
-                ]),
-              ),
-            ),
-          ],
           if (_group.pendingInvites.isNotEmpty) ...[
             const SizedBox(height: Space.s24),
             SectionHeader(title: l10n.splitsPendingInvites),
@@ -383,7 +511,7 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                     OrbRow(
                       leading: PersonOrb(
                         id: p.userId,
-                        hue: p.orbHue,
+                        name: p.name,
                         size: SplitsTokens.rowOrb,
                       ),
                       title: p.name,
@@ -396,13 +524,6 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               ),
             ),
           ],
-          const SizedBox(height: Space.s16),
-          FincyButton(
-            label: l10n.splitsAddPeople,
-            icon: Icons.person_add_alt_1_rounded,
-            kind: FincyButtonKind.secondary,
-            onPressed: _busy ? null : _addPeople,
-          ),
           if (_error != null) ...[
             const SizedBox(height: Space.s16),
             Semantics(
@@ -429,4 +550,59 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
       ),
     );
   }
+}
+
+/// A member's face with a remove button on its corner.
+class _MemberFace extends StatelessWidget {
+  const _MemberFace({
+    required this.name,
+    required this.removeLabel,
+    required this.onRemove,
+  });
+
+  final String name;
+  final String removeLabel;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: SplitsTokens.gridTileWidth,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: SplitsTokens.gridTileWidth,
+          height: SplitsTokens.gridOrb + Space.s16,
+          child: Stack(
+            children: [
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: PersonOrb(
+                  id: name,
+                  name: name,
+                  size: SplitsTokens.gridOrb,
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.topEnd,
+                child: FincyIconButton(
+                  icon: Icons.cancel_rounded,
+                  label: removeLabel,
+                  onPressed: onRemove,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s4),
+        Text(
+          name,
+          maxLines: SplitsTokens.nameLines,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
+      ],
+    ),
+  );
 }

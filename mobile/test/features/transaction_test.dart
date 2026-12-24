@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:fincy/widgets/amount_text.dart';
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/home/home_page.dart';
@@ -9,7 +11,6 @@ import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,10 +77,10 @@ void main() {
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      expect(find.text('Transaction'), findsOneWidget);
+      expect(find.text('Payment'), findsOneWidget);
       expect(find.text('AMAZON PAY'), findsOneWidget);
-      expect(_rich('−₹1,499.00'), findsOneWidget);
-      expect(find.text('Spent'), findsOneWidget);
+      expect(_rich('−₹1,499'), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-category')), findsOneWidget);
       expect(find.text('Paid from'), findsOneWidget);
       expect(find.text('ICICI ••9012'), findsOneWidget);
       expect(find.text('UPI'), findsOneWidget);
@@ -94,8 +95,8 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/4');
       expect(find.text('rahul.k@okicici'), findsOneWidget);
-      expect(_rich('+₹1,00,000.00'), findsOneWidget);
-      expect(find.text('Received'), findsOneWidget);
+      expect(_rich('+₹1,00,000'), findsOneWidget);
+      expect(find.text('Money received'), findsOneWidget);
       expect(find.text('Received in'), findsOneWidget);
     });
 
@@ -124,7 +125,6 @@ void main() {
       expect(find.text('HDFC'), findsOneWidget);
       expect(find.text('Other'), findsOneWidget);
       expect(find.textContaining('this month'), findsNothing);
-      expect(find.byType(DotMatrix), findsNothing);
     });
 
     shellTest('a card payment says Card', (tester) async {
@@ -174,7 +174,7 @@ void main() {
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
       // The payment line shows the amount in rupees.
@@ -204,7 +204,7 @@ void main() {
             .first,
       );
       expect(
-        tester.getRect(find.text('Change category')).bottom,
+        tester.getRect(find.byKey(const ValueKey('txn-category'))).bottom,
         lessThanOrEqualTo(snack.top),
       );
       expect(
@@ -218,10 +218,12 @@ void main() {
         final engine = await openEngine(tester, messages: sampleMessages);
         await pumpApp(tester, engine, initialLocation: '/txn/3');
         final before = await _decisions(tester, engine);
-        await tester.tap(find.text('Change category'));
+        await tester.tap(find.byKey(const ValueKey('txn-category')));
         await tester.pumpAndSettle();
         if (!always) {
-          await tester.tap(find.text('Just this payment'));
+          await tester.ensureVisible(find.byKey(const ValueKey('cat-scope')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('cat-scope')));
           await tester.pumpAndSettle();
         }
         await pickJust(tester, 'groceries');
@@ -248,11 +250,11 @@ void main() {
           ledgerOf([entry(counterparty: null)]),
         ],
       );
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
       // Nothing to remember: no scope choice, only a note.
-      expect(find.textContaining('Always for'), findsNothing);
+      expect(find.textContaining('Remember for'), findsNothing);
       expect(
         find.text('This payment has no payee, so only this payment changes.'),
         findsOneWidget,
@@ -269,7 +271,7 @@ void main() {
     ) async {
       final engine = await openEngine(tester, messages: unbrandedMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       expect(
         find.text('For LOCAL SHOP · −₹1,499 · 8 Dec 2026'),
@@ -277,13 +279,13 @@ void main() {
       );
       expect(find.textContaining('Every payment to'), findsOneWidget);
       // Only the current category (Other) is marked.
-      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      expect(find.byKey(const ValueKey('cat-selected')), findsOneWidget);
       final other = find.byKey(const ValueKey('cat-other'));
       await tester.ensureVisible(other);
       expect(
         find.descendant(
           of: other,
-          matching: find.byIcon(Icons.radio_button_checked),
+          matching: find.byKey(const ValueKey('cat-selected')),
         ),
         findsOneWidget,
       );
@@ -295,7 +297,7 @@ void main() {
       await tester.runAsync(
         () => engine.database.customStatement('DROP TABLE category_rules'),
       );
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       await pickJust(tester, 'groceries');
       await tester.runAsync(
@@ -362,7 +364,7 @@ void main() {
     shellTest('dismissing the category picker stores nothing', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -390,6 +392,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('txn-more')));
       await tester.pumpAndSettle();
       expect(find.text('More'), findsOneWidget);
+      // The payment heads the sheet, over the main actions as tiles.
+      final sheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(of: sheet, matching: find.byType(TxnTile)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.byType(AmountText)),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Change category').last);
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
@@ -437,7 +449,7 @@ void main() {
       await pumpApp(tester, engine, initialLocation: '/txn/999');
       expect(find.byKey(const ValueKey('txn-more')), findsNothing);
       // The title stays centred: a same-size gap holds the menu's place.
-      final title = tester.getCenter(find.text('Transaction'));
+      final title = tester.getCenter(find.text('Payment'));
       expect(title.dx, moreOrLessEquals(390 / 2, epsilon: 0.5));
     });
 
@@ -445,7 +457,7 @@ void main() {
       final handle = tester.ensureSemantics();
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      expect(find.bySemanticsLabel('minus 1,499.00 rupees'), findsOneWidget);
+      expect(find.bySemanticsLabel('minus 1,499 rupees'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Paid from')), findsOneWidget);
       handle.dispose();
     });
@@ -650,7 +662,7 @@ void main() {
           ),
         ]);
         expect(
-          find.text('Fincy read this as money $words: ₹486.00.'),
+          find.text('Fincy read this as money $words: ₹486.'),
           findsOneWidget,
         );
       });
@@ -665,7 +677,7 @@ void main() {
 
     shellTest('a hand-added entry says why only it changes', (tester) async {
       await _open(tester, [entry(bank: manualBank, channels: const {})]);
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       expect(
         find.text('You added this yourself, so only this entry changes.'),
@@ -705,7 +717,7 @@ void main() {
               ],
             );
             await tester.drag(
-              find.byType(SingleChildScrollView),
+              find.byType(SingleChildScrollView).first,
               const Offset(0, -2000),
             );
             await tester.pumpAndSettle();
@@ -743,7 +755,7 @@ void main() {
         expect(find.byIcon(Icons.swap_horiz_rounded), findsWidgets);
         expect(find.text('Needs review'), findsNothing);
         expect(find.text('Other'), findsNothing);
-        expect(_rich('₹486.00'), findsOneWidget);
+        expect(_rich('₹486'), findsOneWidget);
         // Unsure shows for spend and income only.
         expect(find.text("Fincy isn't sure it read this right"), findsNothing);
       });
@@ -835,7 +847,7 @@ void main() {
           entry(ledgerClass: LedgerClass.needsReview, unsure: true),
         ]);
         expect(
-          find.text('Fincy read this as money spent: ₹486.00 to Swiggy.'),
+          find.text('Fincy read this as money spent: ₹486 to Swiggy.'),
           findsOneWidget,
         );
         expect(find.text('Yes, I spent this'), findsOneWidget);
@@ -857,9 +869,7 @@ void main() {
           ),
         ]);
         expect(
-          find.text(
-            'Fincy read this as money received: ₹486.00 from Asha Rao.',
-          ),
+          find.text('Fincy read this as money received: ₹486 from Asha Rao.'),
           findsOneWidget,
         );
         expect(find.text('Yes, I received this'), findsOneWidget);
@@ -1150,10 +1160,12 @@ void main() {
         tester,
       ) async {
         final engine = await _open(tester, [entry()]);
-        await tester.tap(find.text('Change category'));
+        await tester.tap(find.byKey(const ValueKey('txn-category')));
         await tester.pumpAndSettle();
-        expect(find.text('Always for Swiggy'), findsOneWidget);
-        await tester.tap(find.text('Just this payment'));
+        expect(find.text('Remember for Swiggy'), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const ValueKey('cat-scope')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('cat-scope')));
         await tester.pumpAndSettle();
         expect(
           find.textContaining('Only this payment changes'),
@@ -1177,11 +1189,15 @@ void main() {
   ) async {
     final engine = await openEngine(tester, messages: sampleMessages);
     await pumpApp(tester, engine, initialLocation: '/txn/3');
-    Future<void> pick(String scope, String category) async {
-      await tester.tap(find.text('Change category'));
+    Future<void> pick(bool remember, String category) async {
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining(scope));
-      await tester.pumpAndSettle();
+      if (!remember) {
+        await tester.ensureVisible(find.byKey(const ValueKey('cat-scope')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('cat-scope')));
+        await tester.pumpAndSettle();
+      }
       await pickJust(tester, category.toLowerCase());
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -1189,8 +1205,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await pick('Just this payment', 'Groceries');
-    await pick('Always for', 'Shopping');
+    await pick(false, 'Groceries');
+    await pick(true, 'Shopping');
     expect(await _decisions(tester, engine), isEmpty);
     final rows = (await tester.runAsync(() => engine.watchLedger().first))!;
     expect(rows.firstWhere((e) => e.id == 3).category, 'shopping');
@@ -1356,9 +1372,9 @@ void main() {
       tester,
     ) async {
       final (engine, id) = await openManual(tester);
-      await tester.tap(find.text('Change category'));
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Always for'), findsNothing);
+      expect(find.textContaining('Remember for'), findsNothing);
       await pickJust(tester, 'groceries');
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),

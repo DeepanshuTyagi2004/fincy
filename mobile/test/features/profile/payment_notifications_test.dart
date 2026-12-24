@@ -65,7 +65,7 @@ final _row = find.widgetWithText(ListRow, 'Read payment notifications');
 
 void main() {
   shellTest('the Your data row reflects an access that is on', (tester) async {
-    await _open(tester, _Access(true));
+    await _open(tester, _Access(true), location: '/settings/alerts');
     await see(tester, _row);
     expect(
       find.descendant(of: _row, matching: find.text('On')),
@@ -74,7 +74,7 @@ void main() {
   });
 
   shellTest('the Your data row reflects an access that is off', (tester) async {
-    await _open(tester, _Access(false));
+    await _open(tester, _Access(false), location: '/settings/alerts');
     await see(tester, _row);
     expect(
       find.descendant(of: _row, matching: find.text('Off')),
@@ -83,14 +83,19 @@ void main() {
   });
 
   shellTest('the row has no state until the first check ends', (tester) async {
-    await _open(tester, _Access(null));
+    await _open(tester, _Access(null), location: '/settings/alerts');
     await see(tester, _row);
     expect(find.descendant(of: _row, matching: find.text('On')), findsNothing);
     expect(find.descendant(of: _row, matching: find.text('Off')), findsNothing);
   });
 
   shellTest('iPhone has no row', (tester) async {
-    await _open(tester, _Access(false), platform: TargetPlatform.iOS);
+    await _open(
+      tester,
+      _Access(false),
+      location: '/settings/alerts',
+      platform: TargetPlatform.iOS,
+    );
     expect(_row, findsNothing);
   });
 
@@ -98,7 +103,7 @@ void main() {
     tester,
   ) async {
     final access = _Access(false);
-    await _open(tester, access);
+    await _open(tester, access, location: '/settings/alerts');
     await see(tester, _row);
     await tester.tap(_row);
     await settleReal(tester);

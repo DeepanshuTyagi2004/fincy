@@ -8,24 +8,29 @@ import '../../app/format.dart';
 import '../../app/providers.dart' show engineProvider;
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/poster_text.dart';
+import '../../widgets/section_header.dart';
 import '../shell/fincy_snack.dart';
-import '../profile/profile_providers.dart';
 import '../transaction/entry_display.dart';
+import '../transaction/txn_tile.dart';
 import 'people_repository.dart' show peopleProvider;
-import 'round_action.dart';
+import 'settle_parts.dart';
+import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
 import 'split_receipt.dart' show splitDay;
 import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
-String _money(int paise) => formatRupees(Paise(paise), paise: paise % 100 != 0);
+String _money(int paise) => formatRupees(Paise(paise));
 
 /// Who paid whom, from the user's view when the user is a party ("You paid
 /// Rohan", "Rohan paid you"), else by name.
@@ -87,9 +92,10 @@ class SettlementRow extends ConsumerWidget {
 Future<void> openLinkedSettlement(
   BuildContext context,
   WidgetRef ref,
-  LedgerEntry entry,
-) async {
-  final id = entry.settlementId;
+  LedgerEntry entry, [
+  String? settlementId,
+]) async {
+  final id = settlementId ?? entry.settlementId;
   if (id == null) return;
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -172,20 +178,65 @@ class SettlementDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
-  /// The payer's colour: the user's own, or that person's.
-  String? _hueOf(String userId) => userId == ref.watch(meIdProvider).value
-      ? ref.watch(profileProvider).value?.orbHue.name
-      : ref
-            .watch(peopleProvider)
-            .value
-            ?.where((m) => m.userId == userId)
-            .firstOrNull
-            ?.orbHue;
-
   bool _busy = false;
 
   /// Why the delete did not happen; null while there is nothing to say.
   String? _error;
+
+  /// Picks the payments behind this settle-up again: a link lost on the way is
+  /// repaired here. Only this phone changes.
+  Future<void> _pickPayments(
+    List<({LedgerEntry payment, Paise part})> linked,
+  ) async {
+    var s = widget.settlement;
+    final engine = ref.read(engineProvider);
+    // A row of a divided settle-up: the payments are behind the whole of it.
+    if (s.settleUpId case final whole?) {
+      try {
+        s = await ref.read(splitsRepositoryProvider).settlement(whole);
+      } on Object {
+        if (mounted) {
+          setState(
+            () => _error = AppLocalizations.of(context).settleOpenFailed,
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
+    final held = {for (final p in linked) p.payment.id: p.part.value};
+    final picked = await showSettlePaymentPicker(
+      context,
+      receiving: s.paid == false,
+      personName: widget.nameOf(s.paid == false ? s.fromUserId : s.toUserId),
+      target: s.paise,
+      otherParts: 0,
+      picked: {for (final p in linked) p.payment.id},
+      held: held,
+      amounts: held,
+      recorded: true,
+    );
+    if (picked == null) return;
+    if (picked.chosen.isEmpty) return unlinkSettlement(engine, s.linkId);
+    final parts = trimParts(
+      takePayments(
+        [
+          for (final p in linked)
+            if (picked.kept.contains(p.payment.id))
+              SettlePart(PartKind.payment, p.part.value, p.payment),
+        ],
+        picked.chosen,
+        target: s.paise,
+        held: held,
+      ),
+      s.paise,
+    );
+    await linkSettlement(
+      engine,
+      settlementId: s.linkId,
+      parts: paymentParts(parts),
+    );
+  }
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
@@ -233,111 +284,79 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
+    final soft = FincyType.p.copyWith(color: colors.soft);
+    final small = FincyType.s.copyWith(color: colors.soft);
     final s = widget.settlement;
-    final payment = ref.watch(settlementPaymentsProvider)[s.linkId];
+    final parts =
+        ref.watch(settlementPartsProvider(s.linkId)).value ??
+        const <({LedgerEntry payment, Paise part})>[];
+    Widget fact(String label, String value) => Container(
+      constraints: const BoxConstraints(minHeight: Space.minTarget),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.line)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: Space.s12),
+      child: Row(
+        children: [
+          Text(label, style: soft),
+          const SizedBox(width: Space.s16),
+          Expanded(
+            child: Text(value, textAlign: TextAlign.end, style: FincyType.body),
+          ),
+        ],
+      ),
+    );
+    final note = s.note;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FincyCard(
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.settleDetailTitle,
-                  style: text.titleLarge,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: Space.s4),
-                Text(
-                  splitDay(s.occurredOn),
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: Space.s12),
-                AmountText(
-                  Paise(s.paise),
-                  size: AmountSize.large,
-                  paise: s.paise % 100 != 0,
-                  alignment: Alignment.center,
-                ),
-                const SizedBox(height: Space.s16),
-                Divider(height: 1, color: colors.surface3),
-                const SizedBox(height: Space.s16),
-                Row(
-                  children: [
-                    PersonOrb(
-                      id: s.fromUserId,
-                      hue: _hueOf(s.fromUserId),
-                      size: Space.s24,
-                    ),
-                    const SizedBox(width: Space.s8),
-                    Expanded(
-                      child: Text(
-                        settlementWho(l10n, s, widget.nameOf),
-                        key: const ValueKey('settle-detail-who'),
-                        style: text.bodyLarge,
-                      ),
-                    ),
-                  ],
-                ),
-                if (s.note != null && s.note!.isNotEmpty) ...[
-                  const SizedBox(height: Space.s12),
-                  Text(
-                    l10n.settleNote,
-                    style: text.bodySmall!.copyWith(color: colors.text3),
-                  ),
-                  Text(s.note!, style: text.bodyMedium),
-                ],
-              ],
-            ),
-          ),
+        Semantics(
+          header: true,
+          // PosterText: it never breaks at the hyphen.
+          child: PosterText(l10n.settleDetailTitle, style: FincyType.say34),
         ),
-        if (payment != null) ...[
-          const SizedBox(height: Space.s16),
-          Text(
-            l10n.settleLinkedPayment,
-            style: text.bodySmall!.copyWith(color: colors.text2),
-          ),
-          const SizedBox(height: Space.s8),
-          FincyCard(
-            key: const ValueKey('settle-linked-payment'),
-            padding: FincyCard.inset,
-            onTap: () => _openPayment(payment),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(Icons.link_rounded, color: colors.accent),
-                ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.settleLinkedLine(
-                          payment.payeeLabelText(l10n),
-                          formatRupees(payment.paidAmount, paise: true),
-                          formatIstDate(payment.occurredAt),
-                        ),
-                        style: text.titleSmall,
-                      ),
-                      Text(
-                        l10n.settleUsed(
-                          formatRupees(
-                            payment.settledPaise ?? payment.paidAmount,
-                            paise: true,
-                          ),
-                        ),
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+        const SizedBox(height: Space.s24),
+        Text(
+          settlementWho(l10n, s, widget.nameOf),
+          key: const ValueKey('settle-detail-who'),
+          style: soft,
+        ),
+        const SizedBox(height: Space.s8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AmountText(Paise(s.paise), size: AmountSize.large),
+        ),
+        const SizedBox(height: Space.s24),
+        fact(l10n.splitDateLabel, splitDay(s.occurredOn)),
+        fact(l10n.settleRecordedBy, widget.nameOf(s.createdBy)),
+        if (note != null && note.isNotEmpty) fact(l10n.settleNote, note),
+        if (parts.isNotEmpty) ...[
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.settleLinkedPayment),
+          for (final (:payment, :part) in parts)
+            ListRow(
+              key: ValueKey('settle-linked-payment-${payment.id}'),
+              leading: TxnTile(entry: payment),
+              title: payment.payeeLabelText(l10n),
+              subtitle:
+                  '${formatIstDate(payment.occurredAt)} · '
+                  '${l10n.settleUsed(formatRupees(part))}',
+              trailing: AmountText(payment.paidAmount),
+              chevron: true,
+              onTap: () => _openPayment(payment),
             ),
+          const SizedBox(height: Space.s8),
+          Text(l10n.settleLinkedNote, style: small),
+        ],
+        if (s.isParty && !s.deleted && s.paise > 0) ...[
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            key: const ValueKey('settle-detail-link'),
+            kind: FincyButtonKind.secondary,
+            label: parts.isEmpty
+                ? l10n.settleLinkPayments
+                : l10n.settleChangePayments,
+            onPressed: _busy ? null : () => _pickPayments(parts),
           ),
         ],
         if (_error != null) ...[
@@ -346,20 +365,17 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
             liveRegion: true,
             child: Text(
               _error!,
-              style: text.bodyMedium!.copyWith(color: colors.error),
+              style: FincyType.p.copyWith(color: colors.danger),
             ),
           ),
         ],
         if (s.isParty && !s.deleted) ...[
           const SizedBox(height: Space.s24),
-          Center(
-            child: RoundAction(
-              key: const ValueKey('settle-detail-delete'),
-              icon: Icons.delete_outline_rounded,
-              label: l10n.splitsDetailDelete,
-              color: colors.error,
-              onTap: _busy ? null : _delete,
-            ),
+          FincyButton(
+            key: const ValueKey('settle-detail-delete'),
+            kind: FincyButtonKind.destructive,
+            label: l10n.settleDelete,
+            onPressed: _busy ? null : _delete,
           ),
         ],
       ],

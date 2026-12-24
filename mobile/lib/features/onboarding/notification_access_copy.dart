@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_card.dart';
-import 'sms_disclosure_page.dart' show DisclosurePoint;
 
 /// What notification access reads, what it never reads and where the text
 /// stays. Onboarding and Settings both show exactly this, so the consent
@@ -16,37 +15,40 @@ class NotificationAccessCopy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    return DisclosureCopy(
+      main: [
+        l10n.notifAccessReads(l10n.notifAccessApps),
+        l10n.notifAccessIgnores,
+      ],
+      fine: [l10n.notifAccessStays, l10n.notifAccessGmail],
+    );
+  }
+}
+
+/// A disclosure's words: what is read and not read in full ink, where it goes
+/// quieter under it.
+class DisclosureCopy extends StatelessWidget {
+  const DisclosureCopy({super.key, required this.main, required this.fine});
+
+  final List<String> main;
+  final List<String> fine;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final style = Theme.of(
-      context,
-    ).textTheme.bodySmall!.copyWith(color: colors.text2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DisclosurePoint(
-          Icons.check_circle_outline,
-          l10n.notifAccessReadsHead,
-          l10n.notifAccessReads(l10n.notifAccessApps),
-          colors.accent,
-        ),
-        DisclosurePoint(
-          Icons.block,
-          l10n.notifAccessNeverHead,
-          l10n.notifAccessIgnores,
-          colors.text2,
-        ),
-        FincyCard(
-          radius: Radii.tile,
-          padding: FincyCard.inset,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.notifAccessStays, style: style),
-              const SizedBox(height: Space.s8),
-              Text(l10n.notifAccessGmail, style: style),
-            ],
+        for (final line in main)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s8),
+            child: Text(line, style: FincyType.p.copyWith(color: colors.text)),
           ),
-        ),
+        for (final line in fine)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s4),
+            child: Text(line, style: FincyType.s.copyWith(color: colors.soft)),
+          ),
       ],
     );
   }

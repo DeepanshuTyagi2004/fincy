@@ -1,31 +1,35 @@
 import 'dart:async';
 
-import 'package:fincy_engine/fincy_engine.dart' show ImportProgress;
+import 'package:fincy_engine/fincy_engine.dart'
+    show LedgerClass, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../app/auth/auth_state.dart';
 import '../../app/gmail/gmail_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/format.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/first_run_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/dot_arc.dart';
-import '../../widgets/dot_digits.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/rings.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/fincy_wave.dart';
+import '../../widgets/month_wave.dart';
+import '../../widgets/section_header.dart';
 import '../auth/auth_widgets.dart';
 import '../banks/supported_banks_page.dart';
-import '../profile/profile_frame.dart' show RowGroup;
 import '../profile/settings_pages.dart' show SettingsSections;
 import 'onboarding_flow.dart';
 
@@ -96,32 +100,56 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         (stored?.isEmpty ?? false);
     final unread = done ? ref.watch(unreadSenderCountProvider).value ?? 0 : 0;
 
-    final (title, subtitle, rings) = failed
-        ? (l10n.importFailedTitle, l10n.importFailedMessage, _failedRings(l10n))
-        : denied
-        ? (
-            l10n.importPermissionTitle,
-            l10n.importPermissionMessage,
-            _deniedRings(l10n),
-          )
-        : (
-            switch (status) {
-              ImportDone() when nothing => l10n.importNoneTitle,
-              ImportDone() => l10n.importTitleDone,
-              ImportRescanning() => l10n.importRescanTitle,
-              _ => l10n.importTitleRunning,
-            },
-            status is ImportRescanning
-                ? l10n.importRescanBody
-                : nothing
-                ? l10n.importNoneBody
-                : null,
-            _progressRings(l10n, progress, done),
-          );
-
     final failedAt = _failedAt;
+    final running = !failed && !denied && !done;
+    // The sign-up's own end; a later read from Settings says it finished first.
+    final welcome = done && !nothing && step != null;
+    final (title, subtitle) = failed
+        ? (l10n.importFailedTitle, l10n.importFailedMessage)
+        : denied
+        ? (l10n.importPermissionTitle, l10n.importPermissionMessage)
+        : nothing
+        ? (l10n.importNoneTitle, l10n.importNoneBody)
+        : welcome
+        ? (l10n.importDoneHead, l10n.importDoneBody)
+        : done
+        ? (l10n.importTitleDone, l10n.importDoneHead)
+        : status is ImportRescanning
+        ? (l10n.importRescanTitle, l10n.importRescanBody)
+        : (l10n.importTitleRunning, null);
+    final hero = FirstRunHero(
+      title: title,
+      subtitle: subtitle,
+      centered: failed,
+    );
+
+    final gmail = ref.watch(gmailStateProvider);
+    void finish() => step == null
+        ? context.go('/home')
+        : unawaited(ref.read(onboardingFlowProvider).advance(step));
+
     return FirstRunScaffold(
-      hero: FirstRunHero(title: title, subtitle: subtitle, rings: rings),
+      top: welcome ? const SizedBox(height: Space.s48) : null,
+      hero: failed
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height:
+                      MediaQuery.sizeOf(context).height *
+                      FirstRunTokens.brokenDrop,
+                ),
+                const _BrokenLine(),
+                const SizedBox(height: Space.s32),
+                hero,
+              ],
+            )
+          : nothing
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [const _BigZero(), hero],
+            )
+          : hero,
       body: [
         if (failed && failedAt != null)
           KeyedSubtree(
@@ -136,37 +164,65 @@ class _ImportPageState extends ConsumerState<ImportPage> {
             ),
           ),
         if (!failed && denied) ...[
-          FirstRunLabel(l10n.importStillWorks),
-          FirstRunRow(
-            icon: Icons.add,
-            title: l10n.importWorksAdd,
-            body: l10n.importWorksAddBody,
-          ),
-          FirstRunRow(
-            icon: Icons.group_outlined,
-            title: l10n.importWorksSplit,
-            body: l10n.importWorksSplitBody,
-          ),
-          FirstRunRow(
-            icon: Icons.track_changes,
-            title: l10n.importWorksBudgets,
-            body: l10n.importWorksBudgetsBody,
-          ),
+          SectionHeader(title: l10n.importStillWorks),
+          for (final (icon, title, body) in [
+            (Icons.add, l10n.importWorksAdd, l10n.importWorksAddBody),
+            (
+              Icons.group_outlined,
+              l10n.importWorksSplit,
+              l10n.importWorksSplitBody,
+            ),
+            (
+              Icons.track_changes,
+              l10n.importWorksBudgets,
+              l10n.importWorksBudgetsBody,
+            ),
+          ])
+            ListRow(
+              icon: icon,
+              title: title,
+              subtitle: body,
+              titleMaxLines: null,
+            ),
         ],
-        // The tiles show from the first frame (at 0), so the screen does not
-        // jump when the first count arrives.
-        if (!failed && !denied && nothing) ..._nextSteps(l10n, unread),
-        if (!failed && !denied && !nothing) ...[
-          _Tiles(progress?.parsed ?? 0, progress?.duplicates ?? 0),
-          if (status is ImportDone)
-            FirstRunRow(
-              icon: Icons.check,
-              title: l10n.importDoneHead,
-              body: l10n.importDoneBody,
-            )
-          else
-            FirstRunText(l10n.importHint, centered: true),
-          if (status is ImportDone) ..._foundBanks(l10n),
+        // The counts show from the first frame (at 0), so the screen does not
+        // jump when the first one arrives.
+        if (running) ...[
+          FincyWave(
+            height: FirstRunTokens.readingWaveHeight,
+            bars: FirstRunTokens.readingWaveBars,
+            animate: ref.watch(ambientMotionProvider),
+          ),
+          const SizedBox(height: Space.s24),
+          _Count(
+            progress?.scanned ?? 0,
+            l10n.importMessagesRead(progress?.scanned ?? 0),
+            style: FincyType.n74,
+            stacked: true,
+          ),
+          const SizedBox(height: Space.s16),
+          _Count(
+            progress?.parsed ?? 0,
+            l10n.importPaymentsFound(progress?.parsed ?? 0),
+          ),
+          _Count(progress?.duplicates ?? 0, l10n.importAlreadySaved),
+          const SizedBox(height: Space.s16),
+          FirstRunText(l10n.importHint),
+        ],
+        if (done && !nothing) ...[
+          const _MonthSoFar(),
+          _Count(
+            progress!.parsed,
+            l10n.importPaymentsFound(progress.parsed),
+            row: true,
+          ),
+          _Count(
+            progress.scanned,
+            l10n.importMessagesRead(progress.scanned),
+            row: true,
+          ),
+          _Count(progress.duplicates, l10n.importAlreadySaved, row: true),
+          ..._foundBanks(l10n),
           if (unread > 0)
             FincyButton(
               label: l10n.importUnreadLine(unread),
@@ -179,10 +235,29 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         if (failed)
           FincyButton(
             label: _retrying ? l10n.importRetrying : l10n.importRetry,
-            kind: FincyButtonKind.secondary,
             busy: _retrying,
             onPressed: () => unawaited(_retry()),
           ),
+        // What to do when the import found nothing.
+        if (!failed && nothing) ...[
+          if (gmail is NotLinked)
+            FincyButton(
+              label: l10n.importNoneGmail,
+              onPressed: () =>
+                  unawaited(_open(Routes.settingsOf(SettingsSections.email))),
+            ),
+          if (unread > 0)
+            FincyButton(
+              label: l10n.importNoneBank,
+              kind: FincyButtonKind.outline,
+              onPressed: () => unawaited(showBankRequest(context)),
+            ),
+          FincyButton(
+            label: l10n.importWorksAdd,
+            kind: FincyButtonKind.outline,
+            onPressed: () => unawaited(_open(Routes.add)),
+          ),
+        ],
         // In the sign-up flow the SMS step is behind us; the redirect would
         // send this button straight back.
         if (!failed && denied && step == null)
@@ -193,48 +268,13 @@ class _ImportPageState extends ConsumerState<ImportPage> {
           ),
         FincyButton(
           label: l10n.importContinue,
-          onPressed: () => step == null
-              ? context.go('/home')
-              : unawaited(ref.read(onboardingFlowProvider).advance(step)),
+          kind: failed || nothing
+              ? FincyButtonKind.text
+              : FincyButtonKind.primary,
+          onPressed: finish,
         ),
       ],
     );
-  }
-
-  /// What to do when the import found nothing.
-  List<Widget> _nextSteps(AppLocalizations l10n, int unread) {
-    final gmail = ref.watch(gmailStateProvider);
-    return [
-      RowGroup(
-        title: l10n.importNoneNext,
-        rows: [
-          if (gmail is NotLinked)
-            ListRow(
-              icon: Icons.mail_outline,
-              title: l10n.importNoneGmail,
-              subtitle: l10n.importNoneGmailBody,
-              titleMaxLines: null,
-              onTap: () =>
-                  unawaited(_open(Routes.settingsOf(SettingsSections.email))),
-            ),
-          ListRow(
-            icon: Icons.add,
-            title: l10n.importWorksAdd,
-            subtitle: l10n.importWorksAddBody,
-            titleMaxLines: null,
-            onTap: () => unawaited(_open(Routes.add)),
-          ),
-          if (unread > 0)
-            ListRow(
-              icon: Icons.account_balance_outlined,
-              title: l10n.importNoneBank,
-              subtitle: l10n.importNoneBankBody(unread),
-              titleMaxLines: null,
-              onTap: () => unawaited(showBankRequest(context)),
-            ),
-        ],
-      ),
-    ];
   }
 
   /// Opens [location]. The sign-up redirect allows only the current step, so
@@ -260,81 +300,162 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         if (seen.contains(b.id)) b.name,
     ];
     return [
-      if (found.isNotEmpty) FirstRunLabel(l10n.banksFoundOnPhone),
-      for (final name in found) FirstRunRow(icon: Icons.check, title: name),
+      if (found.isNotEmpty) ...[
+        const SizedBox(height: Space.s16),
+        SectionHeader(title: l10n.banksFoundOnPhone),
+      ],
+      for (final name in found)
+        ListRow(
+          leading: FincyAppTile.initial(name),
+          title: name,
+          titleMaxLines: null,
+        ),
     ];
   }
+}
 
-  Rings _failedRings(AppLocalizations l10n) => Rings(
-    animate: ref.watch(ambientMotionProvider),
-    size: FirstRunTokens.failedRings,
-    center: const FirstRunDisc(
-      icon: Icons.error_outline,
-      diameter: FirstRunTokens.discAlert,
-      tone: FirstRunTone.warn,
-    ),
-    satellites: [
-      firstRunSatellite(
-        FirstRunTokens.failedAngles[0],
-        l10n.importFailedChipSaved,
-        teal: true,
+/// A number and its words, read as one. [row] puts the words first and the
+/// number at the end of a ruled line; [stacked] puts the words under it.
+class _Count extends StatelessWidget {
+  const _Count(
+    this.value,
+    this.label, {
+    this.style,
+    this.row = false,
+    this.stacked = false,
+  });
+
+  final int value;
+  final String label;
+  final TextStyle? style;
+  final bool row;
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final big = (style ?? FincyType.say26).copyWith(color: colors.text);
+    // Grouped the Indian way, like every other count.
+    final shown = NumberFormat.decimalPattern('en_IN').format(value);
+    // As a line of the list the words lead it.
+    final said = row
+        ? '${label.characters.first.toUpperCase()}'
+              '${label.characters.skip(1)}'
+        : label;
+    final number = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        shown,
+        style: row ? FincyType.amount.copyWith(color: colors.text) : big,
       ),
-      firstRunSatellite(
-        FirstRunTokens.failedAngles[1],
-        l10n.importFailedChipRetry,
-      ),
-    ],
-  );
-
-  Rings _deniedRings(AppLocalizations l10n) => Rings(
-    animate: ref.watch(ambientMotionProvider),
-    size: FirstRunTokens.deniedRings,
-    ringCount: RingTokens.minCount,
-    center: const FirstRunDisc(
-      icon: Icons.sms_outlined,
-      diameter: FirstRunTokens.discSms,
-      tone: FirstRunTone.muted,
-    ),
-    satellites: [
-      firstRunSatellite(FirstRunTokens.pairAngles[0], l10n.importChipOff),
-      firstRunSatellite(FirstRunTokens.pairAngles[1], l10n.importChipAndroid),
-    ],
-  );
-
-  Rings _progressRings(
-    AppLocalizations l10n,
-    ImportProgress? progress,
-    bool done,
-  ) {
-    final lit = done
-        ? FirstRunTokens.importArcDots
-        : (progress?.parsed ?? 0) % FirstRunTokens.importArcDots;
-    return Rings(
-      animate: ref.watch(ambientMotionProvider),
-      size: FirstRunTokens.importRings,
-      ringCount: RingTokens.minCount,
-      center: Stack(
-        alignment: Alignment.center,
-        children: [
-          DotArc(
-            total: FirstRunTokens.importArcDots,
-            lit: lit,
-            teal: lit,
-            radius: FirstRunTokens.importArcRadius,
-          ),
-          SizedBox(
-            width: FirstRunTokens.importCenterWidth,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+    );
+    final words = Text(
+      said,
+      style: stacked || row ? FincyType.p.copyWith(color: colors.soft) : big,
+    );
+    return Semantics(
+      container: true,
+      label: '$value $label',
+      excludeSemantics: true,
+      child: row
+          ? Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: colors.line)),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: Space.s16),
+              child: Row(
                 children: [
-                  DotDigits('${progress?.scanned ?? 0}'),
+                  Expanded(child: words),
+                  const SizedBox(width: Space.s12),
                   Text(
-                    l10n.importMessagesRead(progress?.scanned ?? 0),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    shown,
+                    style: FincyType.amount.copyWith(color: colors.text),
                   ),
                 ],
+              ),
+            )
+          : stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [number, words],
+            )
+          : Wrap(spacing: Space.s8, children: [number, words]),
+    );
+  }
+}
+
+/// This month's spend and its wave, from the ledger the import just filled.
+/// Nothing until the totals are settled, so a half-counted figure never shows.
+class _MonthSoFar extends ConsumerStatefulWidget {
+  const _MonthSoFar();
+
+  @override
+  ConsumerState<_MonthSoFar> createState() => _MonthSoFarState();
+}
+
+class _MonthSoFarState extends ConsumerState<_MonthSoFar> {
+  int? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final today = istNow(ref.watch(nowProvider));
+    final month = istYearMonth(ref.watch(nowProvider));
+    final summary = ref.watch(monthSummaryProvider(month)).value;
+    if (summary == null || !summary.settled || summary.spend.value == 0) {
+      return const SizedBox.shrink();
+    }
+    final spends = [
+      for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[])
+        if (e.ledgerClass == LedgerClass.spend &&
+            istYearMonth(e.occurredAt) == month)
+          e,
+    ];
+    final name = monthName(
+      month.month,
+      Localizations.localeOf(context).toString(),
+    );
+    String date(int day) => '$day $name';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.importSpentIn(name),
+            style: FincyType.s.copyWith(color: context.fincyColors.soft),
+          ),
+          AmountText(
+            summary.spend,
+            size: AmountSize.hero,
+            paise: true,
+            alignment: AlignmentDirectional.centerStart,
+          ),
+          const SizedBox(height: Space.s8),
+          MonthWave(
+            days: DateUtils.getDaysInMonth(month.year, month.month),
+            today: today.day,
+            inset: 0,
+            picked: _picked,
+            onPicked: (day) => setState(() => _picked = day),
+            payments: [
+              for (final e in spends)
+                WavePayment(
+                  day: istNow(e.occurredAt).day,
+                  paise: e.amount.value,
+                  pigment: Pigments.of(e.category),
+                ),
+            ],
+            semanticsLabel: l10n.homeWaveSpent(name),
+            dayLabel: (day) => l10n.homeDayValue(
+              date(day),
+              formatRupees(
+                Paise(
+                  spends
+                      .where((e) => istNow(e.occurredAt).day == day)
+                      .fold(0, (sum, e) => sum + e.amount.value),
+                ),
               ),
             ),
           ),
@@ -344,24 +465,31 @@ class _ImportPageState extends ConsumerState<ImportPage> {
   }
 }
 
-class _Tiles extends StatelessWidget {
-  const _Tiles(this.parsed, this.duplicates);
-
-  final int parsed;
-  final int duplicates;
+/// Bars that stop and trail off into dots: the read that did not finish.
+class _BrokenLine extends StatelessWidget {
+  const _BrokenLine();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s12),
-      child: IntrinsicHeight(
+    final faint = context.fincyColors.faint;
+    return ExcludeSemantics(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _Tile('$parsed', l10n.importPaymentsFound(parsed))),
-            const SizedBox(width: Space.s12),
-            Expanded(child: _Tile('$duplicates', l10n.importAlreadySaved)),
+            const FincyWave(
+              height: FirstRunTokens.readingWaveHeight,
+              bars: FirstRunTokens.brokenBars,
+              animate: false,
+            ),
+            for (var i = 0; i < FirstRunTokens.brokenDots; i++)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.s4),
+                child: SizedBox.square(
+                  dimension: FirstRunTokens.brokenDot,
+                  child: ColoredBox(color: faint),
+                ),
+              ),
           ],
         ),
       ),
@@ -369,40 +497,22 @@ class _Tiles extends StatelessWidget {
   }
 }
 
-/// A count and its label, both from the tile's leading edge (prototype
-/// `.tile`).
-class _Tile extends StatelessWidget {
-  const _Tile(this.value, this.label);
-
-  final String value;
-  final String label;
+/// The huge quiet zero of a read that found nothing.
+class _BigZero extends StatelessWidget {
+  const _BigZero();
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return FincyCard(
-      radius: Radii.tile,
-      padding: FincyCard.inset,
-      child: Semantics(
-        container: true,
-        label: '$value $label',
-        excludeSemantics: true,
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(value, style: text.headlineMedium),
-              Text(
-                label,
-                style: text.bodySmall!.copyWith(
-                  color: context.fincyColors.text2,
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        '0',
+        style: FincyType.sized(FincyType.n74, FirstRunTokens.zero).copyWith(
+          color: context.fincyColors.text.withValues(
+            alpha: FirstRunTokens.zeroInk,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

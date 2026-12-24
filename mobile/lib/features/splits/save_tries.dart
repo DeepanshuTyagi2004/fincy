@@ -37,7 +37,7 @@ class SaveTries {
   Future<void> forget(String id) async {
     final tries = await _read();
     final before = tries.length;
-    tries.removeWhere((_, kept) => kept == id);
+    tries.removeWhere((key, kept) => kept == id);
     if (tries.length != before) await _write(tries);
   }
 

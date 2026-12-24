@@ -3,6 +3,7 @@ import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/balance/balance_checks_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,7 +164,9 @@ void main() {
         '100',
       );
       await tester.pumpAndSettle();
-      final rohan = find.widgetWithText(FilterChip, 'Rohan Mehta');
+      await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
+      await tester.pumpAndSettle();
+      final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');
       await tester.ensureVisible(rohan);
       await tester.pumpAndSettle();
       await tester.tap(rohan);
@@ -174,7 +177,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Go unlimited'));
+      await tester.tap(find.text('See Premium'));
       await tester.pumpAndSettle();
       expect(find.byType(PaymentPopup), findsNothing);
       expect(find.byType(PaywallPage), findsOneWidget);

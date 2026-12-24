@@ -1,12 +1,11 @@
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
-import 'package:fincy/features/profile/list_pages.dart';
 import 'package:fincy/features/profile/profile_strips.dart';
+import 'package:fincy/features/profile/list_pages.dart';
 import 'package:fincy/features/splits/share_text.dart';
 import 'package:fincy/l10n/gen/app_localizations_en.dart';
-import 'package:fincy/widgets/line_chart.dart';
-import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/entries.dart';
 import '../../support/fake_api.dart';
 import '../../support/profile_harness.dart';
-import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
-import '../../support/pick_just.dart';
 
 final _l10n = AppLocalizationsEn();
 final _december = DateTime.utc(2026, 12, 8);
@@ -24,6 +21,19 @@ final _december = DateTime.utc(2026, 12, 8);
 final _premium = entitlementProvider.overrideWithValue(
   const Entitlement(premium: true),
 );
+
+/// Picks [category] in the open rule sheet and saves.
+Future<void> _moveRule(WidgetTester tester, String category) async {
+  Future<void> tap(Finder f) async {
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    await tester.tap(f);
+    await tester.pumpAndSettle();
+  }
+
+  await tap(find.byKey(ValueKey('rule-tile-$category')));
+  await tap(find.widgetWithText(FincyButton, 'Save rule').last);
+}
 
 void main() {
   group('mood line', () {
@@ -75,32 +85,6 @@ void main() {
       expect(monthSpend(credit, _december), 0);
     });
 
-    test('monthly spend: the last months, oldest first, null before the '
-        'first payment', () {
-      final months = monthlySpend([
-        entry(id: 1, paise: 100000, at: DateTime.utc(2026, 12, 2)),
-        entry(id: 2, paise: 25000, at: DateTime.utc(2026, 12, 5)),
-        entry(id: 3, paise: 40000, at: DateTime.utc(2026, 10, 9)),
-        entry(
-          id: 4,
-          paise: 900000,
-          direction: Direction.credit,
-          at: DateTime.utc(2026, 9, 1),
-        ),
-      ], _december);
-      expect(months, hasLength(yearMonths));
-      expect((months.first.year, months.first.month), (2026, 6));
-      expect((months.last.year, months.last.month), (2026, 12));
-      expect(
-        [for (final m in months) m.spend],
-        [null, null, null, 0, 40000, 0, 125000],
-      );
-      // The window crosses a year end; an empty ledger has no point at all.
-      final january = monthlySpend(const [], DateTime.utc(2027, 1, 20));
-      expect((january.first.year, january.first.month), (2026, 7));
-      expect(january.every((m) => m.spend == null), isTrue);
-    });
-
     test('no budget: one sentence per personality', () {
       final lines = {
         for (final p in MoneyPersonality.values) line(0, p, spent),
@@ -109,8 +93,8 @@ void main() {
     });
   });
 
-  group('profile strips', () {
-    shellTest('mood, the spend line and milestones show on the profile', (
+  group('profile card and doors', () {
+    shellTest('the card says the mood; the doors say what is behind them', (
       tester,
     ) async {
       final rig = ProfileRig(FakeApi());
@@ -125,86 +109,29 @@ void main() {
         ],
       );
       expect(find.byKey(const ValueKey('profile-mood')), findsOneWidget);
-      await see(tester, find.byType(MilestoneStrip));
-      expect(find.text('Month by month', skipOffstage: false), findsOneWidget);
-      expect(find.text('Milestones'), findsWidgets);
-      expect(find.byType(YearStrip), findsOneWidget);
-      expect(find.byIcon(Icons.lock_outline), findsWidgets);
-      // One point per month, ending with this month's spend; the budget is
-      // the dashed line and both figures are printed above the chart.
-      final chart = tester.widget<FincyLineChart>(find.byType(FincyLineChart));
-      expect(chart.values, hasLength(yearMonths));
-      expect(chart.values.last, 10000);
-      expect(chart.values.first, isNull);
-      expect(chart.limit, 5000000);
-      expect(find.text('₹100 this month'), findsOneWidget);
-      expect(find.text('Budget ₹50,000'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(
-          'Your spending month by month against your budget. '
-          '₹100 this month of ₹50,000.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.textContaining('1 payment'), findsOneWidget);
+      await see(tester, find.text('Invite friends'));
+      expect(find.text('1 account'), findsOneWidget);
+      expect(find.textContaining('done'), findsOneWidget);
+      expect(find.text('Money that cancels'), findsOneWidget);
     });
 
-    shellTest('the year strip opens the year page', (tester) async {
-      final rig = ProfileRig(FakeApi());
-      final engine = await openEngine(tester);
-      await tester.runAsync(() => engine.setBudget(monthlyPaise: 5000000));
-      await rig.pump(tester, engine, overrides: [_premium]);
-      await see(tester, find.byType(YearStrip));
-      await tester.tap(find.byType(YearStrip));
-      await settleReal(tester);
-      expect(find.text('Your year'), findsWidgets);
-      expect(find.byType(YearStrip), findsNothing);
-    });
-
-    shellTest('Free sees a lock card instead of the year strip', (
+    shellTest('Your year opens from its row, Milestones from its tile', (
       tester,
     ) async {
       final rig = ProfileRig(FakeApi());
       final engine = await openEngine(tester);
       await tester.runAsync(() => engine.setBudget(monthlyPaise: 5000000));
       await rig.pump(tester, engine);
-      await see(tester, find.text('Your year is on Premium'));
-      expect(find.byType(YearStrip), findsNothing);
-      expect(find.byType(LockedCard), findsOneWidget);
+      await tapText(tester, 'Milestones');
+      expect(find.textContaining('done'), findsWidgets);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Your year');
+      expect(find.text('Your year is on Premium'), findsOneWidget);
       await tester.tap(find.text('Unlock with Premium'));
       await settleReal(tester);
       expect(find.byType(PaywallPage), findsOneWidget);
-    });
-
-    shellTest('year strip is hidden without a budget; tiles open pages', (
-      tester,
-    ) async {
-      final rig = ProfileRig(FakeApi());
-      final engine = await openEngine(tester);
-      await rig.pump(tester, engine);
-      expect(find.byType(YearStrip), findsNothing);
-      await see(tester, find.byType(MilestoneStrip));
-      await tester.tap(find.byIcon(Icons.lock_outline).first);
-      await tester.pumpAndSettle();
-      expect(find.text('Milestones'), findsWidgets);
-      expect(find.textContaining('done'), findsWidgets);
-    });
-
-    testWidgets('milestone strip lists done tiles first', (tester) async {
-      await pumpFincy(
-        tester,
-        Scaffold(
-          body: MilestoneStrip(
-            onTap: () {},
-            states: const [
-              (milestone: Milestone.invite, value: 0, target: 1),
-              (milestone: Milestone.firstRule, value: 1, target: 1),
-            ],
-          ),
-        ),
-        disableAnimations: true,
-      );
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
     });
   });
 
@@ -222,7 +149,7 @@ void main() {
       await tester.tap(find.byTooltip('Change category for swiggy'));
       await tester.pumpAndSettle();
       expect(find.text('Move swiggy to'), findsOneWidget);
-      await pickJust(tester, 'groceries');
+      await _moveRule(tester, 'groceries');
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.single.category, 'groceries');
@@ -249,7 +176,7 @@ void main() {
       await tester.tap(find.byTooltip('Change category for swiggy'));
       await tester.pumpAndSettle();
       await tester.runAsync(engine.close);
-      await pickJust(tester, 'groceries');
+      await _moveRule(tester, 'groceries');
       await tester.pumpAndSettle();
       expect(find.text('That did not work. Try again.'), findsOneWidget);
     });
@@ -299,7 +226,7 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/language');
       await tester.scrollUntilVisible(
-        find.text('PREVIEW'),
+        find.text('Preview'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
@@ -312,7 +239,7 @@ void main() {
       rig.user = userJson(language: 'xx');
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/language');
-      await see(tester, find.text('PREVIEW'));
+      await see(tester, find.text('Preview'));
       expect(find.text('Know where your money goes.'), findsOneWidget);
     });
 

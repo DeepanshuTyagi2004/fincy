@@ -35,22 +35,16 @@ Future<void> _pump(
   dark: dark,
 );
 
-Color? _fill(WidgetTester tester) =>
-    ((tester
-                .widget<DecoratedBox>(
-                  find
-                      .descendant(
-                        of: find.byType(TxnTile),
-                        matching: find.byType(DecoratedBox),
-                      )
-                      .first,
-                )
-                .decoration)
-            as BoxDecoration)
-        .color;
-
-/// The initial a fallback glyph shows (a fitted [Text]).
-String? _initial(Widget glyph) => ((glyph as FittedBox).child! as Text).data;
+Color _fill(WidgetTester tester) => tester
+    .widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byType(TxnTile),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    )
+    .color;
 
 void main() {
   testWidgets('an SVG full logo is drawn untinted on its tile colour', (
@@ -62,10 +56,10 @@ void main() {
     expect(_fill(tester), const Color(0xFFF8CB46));
   });
 
-  testWidgets('a PNG app icon fills the circle', (tester) async {
+  testWidgets('a PNG app icon fills the tile', (tester) async {
     await _pump(tester, 'district');
     expect(find.byType(Image), findsOneWidget);
-    expect(find.byType(ClipOval), findsOneWidget);
+    expect(tester.getSize(find.byType(Image)), const Size(44, 44));
     expect(_fill(tester), const Color(0xFF6A2DD0));
   });
 
@@ -94,11 +88,14 @@ void main() {
       Exception(),
       StackTrace.empty,
     );
-    expect(_initial(svgFallback), 'B');
-
     await _pump(tester, 'district');
     final png = tester.widget<Image>(find.byType(Image));
     final pngFallback = png.errorBuilder!(context, Exception(), null);
-    expect(_initial(pngFallback), 'B');
+    for (final fallback in [svgFallback, pngFallback]) {
+      await tester.pumpWidget(
+        MaterialApp(home: SizedBox.square(dimension: 44, child: fallback)),
+      );
+      expect(find.text('B'), findsOneWidget);
+    }
   });
 }

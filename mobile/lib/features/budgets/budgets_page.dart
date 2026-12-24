@@ -1,106 +1,61 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/async_keep.dart';
-import '../../app/catch_up.dart';
-import '../../app/refresh_actions.dart';
 import '../../app/auth/entitlement.dart';
+import '../../app/catch_up.dart';
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
+import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
+import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
-import '../../app/theme/budgets_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/fincy_motion.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/asking_card.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_refresh.dart';
-import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
-import '../../widgets/pill.dart';
+import '../../widgets/screen_header.dart';
+import '../../widgets/silk.dart';
+import '../../widgets/silk_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../../widgets/thread_meter.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../shell/fincy_snack.dart';
+import '../profile/profile_frame.dart' show EdgeCard, besideCards;
+import 'budget_data.dart';
 import 'budget_providers.dart';
 
-/// The Budgets tab: the overall budget as a dot gauge with what is left and
-/// a daily allowance, then one row per category budget with spent, limit,
-/// what is left (or how far over) and a dot bar. Free shows a locked card in
-/// place of the category rows.
+/// The most categories offered under the suggestion on the empty page.
+const _startRows = 4;
+
+/// The Budgets tab: what may be spent a day on a silk card, then one card per
+/// budget, category and custom ones alike. Free shows a locked card where the
+/// category budgets would be; budgets already made stay.
 class BudgetsPage extends ConsumerWidget {
   const BudgetsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
-    final usage = ref.watch(budgetUsageProvider);
+    final views = ref.watch(budgetViewsProvider);
     // Spent and left are totals: none shows during the first read (#95).
     final settled = !ref.watch(firstReadProvider);
-    final ist = istNow(ref.watch(nowProvider));
-    final daysInMonth = DateUtils.getDaysInMonth(ist.year, ist.month);
     void add() => context.push(Routes.budgetNew);
 
-    final header = Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: Space.screen,
-        top: Space.s16,
-        end: Space.screen,
-      ),
-      child: Entrance(
-        index: 0,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(l10n.tabBudgets, style: text.headlineLarge),
-                  ),
-                  Text(
-                    l10n.budgetsMonthProgress(
-                      DateFormat.MMMM().format(ist),
-                      ist.day,
-                      daysInMonth,
-                    ),
-                    style: text.bodySmall!.copyWith(color: colors.text2),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.s12),
-            FincyCard(
-              radius: Radii.pill,
-              child: IconButton(
-                tooltip: l10n.budgetsAdd,
-                constraints: const BoxConstraints(
-                  minWidth: Space.minTarget,
-                  minHeight: Space.minTarget,
-                ),
-                onPressed: add,
-                icon: const Icon(Icons.add_rounded),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    // The header scrolls with the content (prototype), so the gauge card
-    // never slides under a fixed title and gets cut off. It stays the first
-    // sliver in every state, so it does not replay its entrance on load.
     Widget fill(Widget state) =>
         SliverFillRemaining(hasScrollBody: true, child: state);
 
@@ -110,37 +65,49 @@ class BudgetsPage extends ConsumerWidget {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(child: header),
+          // The header scrolls with the content, and stays the first sliver
+          // in every state.
+          SliverToBoxAdapter(
+            child: FincyScreenHeader(
+              root: true,
+              title: l10n.tabBudgets,
+              action: FincyIconButton(
+                icon: Icons.add_rounded,
+                label: l10n.budgetsAdd,
+                onPressed: add,
+              ),
+            ),
+          ),
           if (!settled)
             fill(const ReadingState())
           else
-            usage.whenKept(
+            views.whenKept(
               loading: () => fill(LoadingState(message: l10n.budgetsLoading)),
               error: (_, _) => fill(
                 ErrorState(
                   title: l10n.budgetsErrorTitle,
                   message: l10n.budgetsErrorMessage,
                   actionLabel: l10n.budgetsErrorRetry,
-                  onAction: () => ref.invalidate(budgetUsageProvider),
+                  onAction: () => ref
+                    ..invalidate(budgetUsageProvider)
+                    ..invalidate(customBudgetUsageProvider),
                 ),
               ),
               data: (list) => list.isEmpty
-                  ? fill(_NoBudgets(onChoose: add))
-                  : SliverToBoxAdapter(
-                      child: _BudgetList(
-                        list,
-                        // Today included: it is still to be spent.
-                        daysLeft: daysInMonth - ist.day + 1,
-                        month: ist,
-                        premium: ref.watch(entitlementProvider).premium,
-                      ),
-                    ),
+                  ? SliverToBoxAdapter(child: _NoBudgets(onChoose: add))
+                  : SliverToBoxAdapter(child: _BudgetList(list)),
             ),
         ],
       ),
     );
   }
 }
+
+EdgeInsets _pagePadding(BuildContext context) => EdgeInsets.only(
+  left: Space.s12,
+  right: Space.s12,
+  bottom: FincyContentInset.of(context) + Space.s16,
+);
 
 /// The empty state. With enough past months it offers a suggested overall
 /// budget; nothing is set without the tap.
@@ -177,7 +144,12 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     final suggestion = ref.watch(budgetSuggestionProvider).value;
+    final premium = ref.watch(entitlementProvider).premium;
+    final categories = customFirst(
+      ref.watch(categoryOrderProvider),
+    ).take(_startRows);
     if (suggestion == null) {
       return EmptyState(
         icon: Icons.track_changes_rounded,
@@ -187,457 +159,332 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
         onAction: widget.onChoose,
       );
     }
-    return EmptyState(
-      icon: Icons.track_changes_rounded,
-      title: l10n.budgetSuggestTitle(formatRupees(suggestion.amount)),
-      message: l10n.budgetSuggestBasis(suggestion.months),
-      actionLabel: l10n.budgetSuggestSet,
-      onAction: () => unawaited(_set(suggestion.amount)),
-      secondaryLabel: l10n.budgetSuggestOther,
-      onSecondary: widget.onChoose,
-      busy: _saving,
-    );
-  }
-}
-
-class _BudgetList extends StatelessWidget {
-  const _BudgetList(
-    this.usage, {
-    required this.daysLeft,
-    required this.month,
-    required this.premium,
-  });
-
-  final List<BudgetUsage> usage;
-
-  /// An IST day of the month the budgets cover.
-  final DateTime month;
-  final int daysLeft;
-  final bool premium;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final overall = usage.where((u) => u.category == null).firstOrNull;
-    final categories = usage.where((u) => u.category != null).toList();
-    final colors = context.fincyColors;
-    // A budget's gauge or dot bar opens what was spent this month under it
-    // (#106); the overall budget has no category.
-    void open([String? category]) => context.push(
-      Routes.transactionsFiltered(
-        from: DateTime.utc(month.year, month.month),
-        to: DateTime.utc(month.year, month.month + 1, 0),
-        category: category,
-        spentOnly: true,
-      ),
-    );
+    final amount = formatRupees(suggestion.amount);
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        Space.screen,
-        Space.s16,
-        Space.screen,
-        FincyContentInset.of(context) + Space.s16,
-      ),
+      padding: _pagePadding(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (overall != null)
-            Entrance(
-              index: 1,
-              child: _OverallGauge(overall, daysLeft: daysLeft, onOpen: open),
-            ),
-          if (categories.isNotEmpty) ...[
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.budgetsCategoriesTitle),
-            const SizedBox(height: Space.s8),
-            Entrance(
-              index: 2,
-              child: FincyCard(
-                padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
-                child: Column(
+        children: besideCards([
+          SilkPanel(
+            pigment: ref.dealt('budget:suggestion').pigment,
+            flow: SilkFlow.strands,
+            child: Builder(
+              builder: (context) {
+                final ink = context.fincyColors.text;
+                final soft = context.fincyColors.soft;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < categories.length; i++) ...[
-                      if (i > 0) Divider(height: 1, color: colors.line),
-                      _CategoryRow(
-                        categories[i],
-                        onOpen: () => open(categories[i].category),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ] else if (!premium) ...[
-            const SizedBox(height: Space.s16),
-            Entrance(
-              index: 2,
-              child: LockedCard(
-                title: l10n.budgetsLockedTitle,
-                benefit: l10n.budgetsLockedBenefit,
-                onUnlock: () => context.push(Routes.paywall),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-String _remaining(AppLocalizations l10n, BudgetUsage u) => u.isOver
-    ? l10n.budgetsOver(formatRupees(Paise(-u.remaining.value)))
-    : l10n.budgetsLeft(formatRupees(u.remaining));
-
-String _spentOfLimit(AppLocalizations l10n, BudgetUsage u) =>
-    l10n.budgetsOfLimit(formatRupees(u.spent), formatRupees(u.limit));
-
-/// How much of [u]'s limit is used, 0 to 1.
-double _fraction(BudgetUsage u) => u.isOver ? 1 : u.spent.value / u.limit.value;
-
-class _OverallGauge extends StatelessWidget {
-  const _OverallGauge(
-    this.usage, {
-    required this.daysLeft,
-    required this.onOpen,
-  });
-
-  final BudgetUsage usage;
-  final int daysLeft;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
-    final over = usage.isOver;
-    final remaining = _remaining(l10n, usage);
-    final limit = formatRupees(usage.limit);
-    final big = formatRupees(
-      over ? Paise(-usage.remaining.value) : usage.remaining,
-    );
-    // Under a rupee a day is no allowance worth showing.
-    final perDay = daysLeft > 0 && usage.remaining.value ~/ daysLeft >= 100
-        ? l10n.budgetsPerDay(
-            formatRupees(Paise(usage.remaining.value ~/ daysLeft)),
-            daysLeft,
-          )
-        : null;
-    final pill = over ? l10n.budgetsOverPill : perDay;
-    return Semantics(
-      container: true,
-      label:
-          '${l10n.budgetsOverallTitle}, ${_spentOfLimit(l10n, usage)}, '
-          '$remaining',
-      excludeSemantics: true,
-      button: true,
-      hint: l10n.chartOpensPayments,
-      onTap: onOpen,
-      child: FincyCard(
-        onTap: onOpen,
-        padding: FincyCard.inset,
-        child: Column(
-          children: [
-            _Gauge(
-              fraction: _fraction(usage),
-              over: over,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    big,
-                    maxLines: 1,
-                    style: text.displaySmall!.copyWith(
-                      color: over ? colors.error : colors.text,
+                    const SizedBox(height: Space.s48),
+                    Text(
+                      l10n.budgetsSuggestedAll,
+                      style: FincyType.body.copyWith(color: ink),
                     ),
-                  ),
-                  Text(
-                    over
-                        ? l10n.budgetsOverLimit(limit)
-                        : l10n.budgetsLeftOf(limit),
-                    maxLines: 1,
-                    style: text.bodyMedium!.copyWith(color: colors.text2),
-                  ),
-                ],
-              ),
-            ),
-            if (pill != null) ...[
-              const SizedBox(height: Space.s16),
-              FincyPill(label: pill),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The half-ring of dots (prototype `dmArc()`) with [child] in its hollow.
-/// The lit dots fill in on first show, at once under reduced motion.
-class _Gauge extends StatelessWidget {
-  const _Gauge({
-    required this.fraction,
-    required this.over,
-    required this.child,
-  });
-
-  final double fraction;
-  final bool over;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final scale = math.min(1.0, box.maxWidth / BudgetGaugeTokens.width);
-        final width = BudgetGaugeTokens.width * scale;
-        final height = BudgetGaugeTokens.height * scale;
-        return Center(
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                ExcludeSemantics(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: fraction),
-                    duration: reduced ? Duration.zero : FincyDurations.l,
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => CustomPaint(
-                      size: Size(width, height),
-                      painter: _GaugePainter(
-                        fraction: value,
-                        scale: scale,
-                        off: colors.dmOff,
-                        on: over ? colors.text : colors.accent,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: BudgetGaugeTokens.innerWidth * scale,
-                  child: FittedBox(fit: BoxFit.scaleDown, child: child),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _GaugePainter extends CustomPainter {
-  const _GaugePainter({
-    required this.fraction,
-    required this.scale,
-    required this.off,
-    required this.on,
-  });
-
-  final double fraction;
-  final double scale;
-  final Color off;
-  final Color on;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    for (final radius in BudgetGaugeTokens.radii) {
-      final n = (math.pi * radius / BudgetGaugeTokens.pitch).round();
-      for (var i = 0; i <= n; i++) {
-        final along = i / n;
-        final angle = math.pi * (1 - along);
-        paint.color = fraction > 0 && along <= fraction ? on : off;
-        canvas.drawCircle(
-          Offset(
-            (BudgetGaugeTokens.width / 2 + radius * math.cos(angle)) * scale,
-            (BudgetGaugeTokens.baseline - radius * math.sin(angle)) * scale,
-          ),
-          BudgetGaugeTokens.dotRadius * scale,
-          paint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GaugePainter old) => true;
-}
-
-/// One row of [BudgetGaugeTokens.rowDots] dots (prototype `dmRow()`).
-class _DotBar extends StatelessWidget {
-  const _DotBar({required this.fraction, required this.over});
-
-  final double fraction;
-  final bool over;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return ExcludeSemantics(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: fraction),
-        duration: reduced ? Duration.zero : FincyDurations.l,
-        curve: Curves.easeOutCubic,
-        builder: (context, value, _) => SizedBox(
-          width: double.infinity,
-          height: BudgetGaugeTokens.rowDotRadius * 2,
-          child: CustomPaint(
-            painter: _BarPainter(
-              lit: (value * BudgetGaugeTokens.rowDots).round(),
-              off: colors.dmOff,
-              on: over ? colors.text : colors.dmOn,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BarPainter extends CustomPainter {
-  const _BarPainter({required this.lit, required this.off, required this.on});
-
-  final int lit;
-  final Color off;
-  final Color on;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    final span = size.width - 2 * BudgetGaugeTokens.rowDotRadius;
-    final midY = size.height / 2;
-    for (var i = 0; i < BudgetGaugeTokens.rowDots; i++) {
-      paint.color = i < lit ? on : off;
-      canvas.drawCircle(
-        Offset(
-          BudgetGaugeTokens.rowDotRadius +
-              span * i / (BudgetGaugeTokens.rowDots - 1),
-          midY,
-        ),
-        BudgetGaugeTokens.rowDotRadius,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BarPainter old) => true;
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow(this.usage, {required this.onOpen});
-
-  final BudgetUsage usage;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final name = categoryLabel(l10n, usage.category!);
-    final remaining = _remaining(l10n, usage);
-    final over = usage.isOver;
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      button: true,
-      hint: l10n.chartOpensPayments,
-      onTap: onOpen,
-      label: '$name, ${_spentOfLimit(l10n, usage)}, $remaining',
-      child: InkWell(
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.s16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, box) => Row(
-                  children: [
-                    FincyCard(
-                      radius: Radii.pill,
-                      child: SizedBox.square(
-                        dimension: Sizes.tile,
-                        child: Icon(
-                          categoryIcon(usage.category!),
-                          color:
-                              categoryColor(context, usage.category!) ??
-                              colors.text,
-                          size: Sizes.tileIcon,
+                    Semantics(
+                      header: true,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          amount,
+                          style: FincyType.n74.copyWith(color: ink),
                         ),
                       ),
                     ),
-                    const SizedBox(width: Space.s12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: Sizes.payeeMaxLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium,
-                          ),
-                          Text(
-                            _spentOfLimit(l10n, usage),
-                            style: text.bodySmall!.copyWith(
-                              color: colors.text2,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
+                    Text(
+                      l10n.budgetsSuggestMonthly(
+                        l10n.budgetSuggestBasis(suggestion.months),
                       ),
+                      style: FincyType.p.copyWith(color: soft),
                     ),
-                    const SizedBox(width: Space.s12),
-                    // Sized to the amount and flush right, capped like a list
-                    // row's trailing value; a loose Flexible split the row in
-                    // half, so the amount floated mid-row and the name wrapped.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
-                      ),
-                      child: Row(
-                        key: const ValueKey('budget-remaining'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (over) ...[
-                            Icon(
-                              Icons.error_outline_rounded,
-                              size: Sizes.pillIcon,
-                              color: colors.error,
-                            ),
-                            const SizedBox(width: Space.s4),
-                          ],
-                          Flexible(
-                            child: Text(
-                              remaining,
-                              textAlign: TextAlign.end,
-                              style: text.titleSmall!.copyWith(
-                                color: over ? colors.error : colors.text,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: Space.s16),
+                    FincyButton(
+                      label: l10n.budgetSuggestSet,
+                      loading: _saving,
+                      onPressed: () => unawaited(_set(suggestion.amount)),
+                    ),
+                    const SizedBox(height: Space.s8),
+                    FincyButton(
+                      label: l10n.budgetSuggestOther,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: widget.onChoose,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: Space.s24),
+          SectionHeader(title: l10n.budgetsStartOne),
+          for (final c in categories)
+            ListRow(
+              title: categoryLabel(l10n, c),
+              leading: FincyAppTile.icon(categoryIcon(c), category: c),
+              chevron: premium,
+              trailing: premium
+                  ? null
+                  : Icon(
+                      Icons.lock_outline,
+                      size: Sizes.pillIcon,
+                      color: colors.soft,
+                      semanticLabel: l10n.budgetNewLockedHint,
+                    ),
+              onTap: () => context.push(
+                premium ? Routes.budgetNewFor(c) : Routes.paywall,
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _BudgetList extends ConsumerWidget {
+  const _BudgetList(this.views);
+
+  final List<BudgetView> views;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final premium = ref.watch(entitlementProvider).premium;
+    final overall = views
+        .where((v) => v.category == null && v.custom == null)
+        .firstOrNull;
+    final categories = views.where((v) => v.category != null).toList();
+    final cards = [...categories, ...views.where((v) => v.custom != null)];
+    final hasCustom = cards.length > categories.length;
+    final left = categories.fold(0, (sum, v) => sum + v.remaining.value);
+    void open(BudgetView v) => context.push(Routes.budgetDetail(v.ref));
+
+    return Padding(
+      padding: _pagePadding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: besideCards([
+          if (overall != null)
+            EdgeCard(child: _Today(overall, onOpen: () => open(overall)))
+          else if (categories.isNotEmpty)
+            EdgeCard(child: _Today(_sum(categories))),
+          if (cards.isNotEmpty) ...[
+            const SizedBox(height: Space.s24),
+            SectionHeader(
+              title: l10n.budgetsCount(cards.length),
+              // Custom budgets overlap the category ones, so there is no
+              // sum then: the month's own figure, or nothing.
+              total: !hasCustom && left >= 0
+                  ? l10n.budgetsLeft(formatRupees(Paise(left)))
+                  : overall != null && !overall.remaining.value.isNegative
+                  ? l10n.budgetsMonthLeft(formatRupees(overall.remaining))
+                  : null,
+            ),
+            const SizedBox(height: Space.s8),
+            _Grid(cards, onOpen: open),
+          ],
+          if (categories.isEmpty && !premium) ...[
+            const SizedBox(height: Space.s16),
+            LockedCard(
+              title: l10n.budgetsLockedTitle,
+              benefit: l10n.budgetsLockedBenefit,
+              onUnlock: () => context.push(Routes.paywall),
+            ),
+          ],
+          const SizedBox(height: Space.s16),
+          FincyButton(
+            label: l10n.budgetsAdd,
+            kind: FincyButtonKind.secondary,
+            onPressed: () => context.push(Routes.budgetNew),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// The category budgets taken together.
+  BudgetView _sum(List<BudgetView> categories) => BudgetView(
+    category: null,
+    custom: null,
+    limit: Paise(categories.fold(0, (sum, v) => sum + v.limit.value)),
+    spent: Paise(categories.fold(0, (sum, v) => sum + v.spent.value)),
+    firstDay: categories.first.firstDay,
+    lastDay: categories.first.lastDay,
+    today: categories.first.today,
+  );
+}
+
+/// The silk card at the top: what may be spent a day for the rest of the
+/// month, else what is left or how far over.
+class _Today extends ConsumerWidget {
+  const _Today(this.view, {this.onOpen});
+
+  final BudgetView view;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final limit = formatRupees(view.limit);
+    final daily = view.perDay;
+    final (head, figure, body) = view.isOver
+        ? (
+            l10n.budgetsOverBy,
+            formatRupees(Paise(-view.remaining.value)),
+            l10n.budgetsOverLimit(limit),
+          )
+        : daily != null
+        ? (
+            l10n.budgetsCanSpend,
+            formatRupees(daily),
+            l10n.budgetsPerDayUntil(shortDay(view.lastDay), limit),
+          )
+        : (
+            l10n.budgetsOverallTitle,
+            formatRupees(view.remaining),
+            l10n.budgetsLeftOf(limit),
+          );
+    final card = AskingCard(
+      dealt: ref.dealt('budget:month'),
+      header: Text(head),
+      title: figure,
+      figure: Semantics(
+        header: true,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            figure,
+            style: FincyType.n74.copyWith(color: colors.askInk),
+          ),
+        ),
+      ),
+      body: body,
+      minHeight: 0,
+    );
+    final open = onOpen;
+    if (open == null) return card;
+    return Semantics(
+      container: true,
+      button: true,
+      // Spent and limit too: the card draws only what is left or a day's share.
+      label:
+          '${l10n.budgetsOverallTitle}, '
+          '${l10n.budgetsOfLimit(formatRupees(view.spent), limit)}. '
+          '$head $figure $body',
+      hint: l10n.budgetOpenHint,
+      excludeSemantics: true,
+      onTap: open,
+      child: GestureDetector(onTap: open, child: card),
+    );
+  }
+}
+
+/// The budgets as cards, two to a row, one at large text.
+class _Grid extends StatelessWidget {
+  const _Grid(this.views, {required this.onOpen});
+
+  final List<BudgetView> views;
+  final ValueChanged<BudgetView> onOpen;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide =
+          MediaQuery.textScalerOf(context).scale(1) < TextScaling.stackButtons;
+      final width = wide ? (box.maxWidth - Space.s8) / 2 : box.maxWidth;
+      return Wrap(
+        spacing: Space.s8,
+        runSpacing: Space.s8,
+        children: [
+          for (final v in views)
+            SizedBox(
+              width: width,
+              child: _Card(v, onOpen: () => onOpen(v)),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _Card extends StatelessWidget {
+  const _Card(this.view, {required this.onOpen});
+
+  final BudgetView view;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final category = view.category ?? view.custom!.categories.firstOrNull;
+    final tones = category == null ? null : colors.category(category);
+    final dye = tones?.dye ?? colors.text;
+    final name = view.name(l10n);
+    final amount = formatRupees(Paise(view.remaining.value.abs()));
+    final limit = formatRupees(view.limit);
+    final of = [
+      view.isOver ? l10n.budgetsOverOf(limit) : l10n.budgetsLeftOf(limit),
+      if (view.custom != null) view.period(l10n),
+    ].join(' · ');
+    return Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: '$name, $amount $of',
+      hint: l10n.budgetOpenHint,
+      onTap: onOpen,
+      child: Material(
+        key: ValueKey('budget-card-${view.custom?.id ?? view.category}'),
+        color: view.isOver && tones != null ? tones.tint : colors.raised,
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.card),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      category == null
+                          ? Icons.person_outline_rounded
+                          : categoryIcon(category),
+                      size: Sizes.tileIcon,
+                      color: dye,
+                    ),
+                    const SizedBox(width: Space.s8),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: Sizes.payeeMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: FincyType.p.copyWith(
+                          color: colors.text,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: BudgetGaugeTokens.rowGap),
-              _DotBar(fraction: _fraction(usage), over: over),
-            ],
+                const SizedBox(height: Space.s24),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    amount,
+                    style: FincyType.n32.copyWith(
+                      color: view.isOver ? colors.danger : colors.text,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.s4),
+                Text(of, style: FincyType.s.copyWith(color: colors.soft)),
+                const SizedBox(height: Space.s12),
+                ThreadMeter(value: view.fraction, color: dye),
+              ],
+            ),
           ),
         ),
       ),

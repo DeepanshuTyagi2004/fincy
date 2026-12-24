@@ -13,11 +13,14 @@ import '../features/add/add_expense_page.dart';
 import '../features/auth/otp_page.dart';
 import '../features/auth/sign_in_page.dart';
 import '../features/banks/supported_banks_page.dart';
+import '../features/budgets/budget_detail_page.dart';
+import '../features/budgets/budget_edit_page.dart';
 import '../features/budgets/budget_new_page.dart';
 import '../features/budgets/budgets_page.dart';
 import '../features/calendar/calendar_page.dart';
 import '../features/home/home_page.dart';
 import '../features/inbox/inbox_page.dart';
+import '../features/insights/category_page.dart';
 import '../features/insights/compare_page.dart';
 import '../features/insights/habits_page.dart';
 import '../features/insights/insights_page.dart';
@@ -50,12 +53,15 @@ import '../features/profile/data_pages.dart';
 import '../features/profile/edit_profile_page.dart';
 import '../features/profile/list_pages.dart';
 import '../features/profile/profile_page.dart';
+import '../features/profile/account_deleted_page.dart';
 import '../features/profile/settings_pages.dart';
 import '../features/shell/fade_through_branches.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/shell/shell_page.dart';
 import '../features/splits/countdown_page.dart';
 import '../features/splits/group_page.dart';
+import '../features/splits/invites_card.dart';
+import '../features/splits/splits_overview.dart';
 import '../features/splits/limit_page.dart';
 import '../features/splits/new_group_page.dart';
 import '../features/splits/new_split_page.dart';
@@ -153,6 +159,16 @@ GoRouter createRouter({
     GoRoute(path: Routes.language, builder: (_, _) => const LanguagePage()),
     GoRoute(path: Routes.help, builder: (_, _) => const HelpPage()),
     GoRoute(
+      path: Routes.helpTopic,
+      builder: (_, state) => HelpTopicPage(
+        topic: int.tryParse(state.pathParameters['topic']!) ?? -1,
+      ),
+    ),
+    GoRoute(
+      path: Routes.accountDeleted,
+      builder: (_, _) => const AccountDeletedPage(),
+    ),
+    GoRoute(
       path: Routes.transactions,
       builder: (_, state) => TransactionsPage(
         focusSearch: state.extra == true,
@@ -184,6 +200,11 @@ GoRouter createRouter({
       builder: (_, _) => const ComparePage(),
     ),
     GoRoute(path: Routes.insightsHabits, builder: (_, _) => const HabitsPage()),
+    GoRoute(
+      path: Routes.insightsCategory,
+      builder: (_, state) =>
+          CategoryPage(sliceKey: state.uri.queryParameters['key'] ?? ''),
+    ),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
@@ -237,7 +258,25 @@ GoRouter createRouter({
         prefill: AddPrefill.fromQuery(state.uri.queryParameters),
       ),
     ),
-    GoRoute(path: Routes.budgetNew, builder: (_, _) => const BudgetNewPage()),
+    GoRoute(
+      path: Routes.budgetNew,
+      builder: (_, state) => BudgetNewPage(
+        category: state.uri.queryParameters['category'],
+        customId: int.tryParse(state.uri.queryParameters['custom'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: Routes.budgetDetailPath,
+      builder: (_, state) => BudgetDetailPage(
+        category: state.uri.queryParameters['category'],
+        customId: int.tryParse(state.uri.queryParameters['custom'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: Routes.budgetEditPath,
+      builder: (_, state) =>
+          BudgetEditPage(category: state.uri.queryParameters['category']),
+    ),
     GoRoute(
       path: Routes.balanceChecks,
       builder: (_, _) => const BalanceChecksPage(),
@@ -281,6 +320,11 @@ GoRouter createRouter({
       ),
     ),
     GoRoute(path: Routes.groupNew, builder: (_, _) => const NewGroupPage()),
+    GoRoute(
+      path: Routes.splitsOverview,
+      builder: (_, _) => const SplitsOverviewPage(),
+    ),
+    GoRoute(path: Routes.invites, builder: (_, _) => const InvitesPage()),
     GoRoute(
       path: Routes.justPaid,
       builder: (_, state) => JustPaidPage(

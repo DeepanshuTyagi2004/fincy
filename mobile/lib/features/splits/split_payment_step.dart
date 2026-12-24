@@ -1,5 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart'
-    show Direction, LedgerClass, LedgerEntry;
+    show Direction, LedgerClass, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
@@ -7,6 +7,9 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/day_heading.dart';
+import '../../widgets/fincy_card.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../transaction/entry_display.dart';
@@ -122,14 +125,10 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
         const SizedBox(height: Space.s16),
         Padding(
           padding: const EdgeInsets.only(bottom: Space.s12),
-          child: TextField(
-            key: const ValueKey('split-pay-search'),
+          child: FincySearchField(
+            fieldKey: const ValueKey('split-pay-search'),
             controller: _query,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: l10n.splitPaySearch,
-              prefixIcon: const Icon(Icons.search_rounded),
-            ),
+            hint: l10n.splitPaySearch,
             onChanged: (_) => setState(() {}),
           ),
         ),
@@ -141,16 +140,56 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
               style: text.bodyMedium!.copyWith(color: colors.text2),
             ),
           ),
-        for (final e in shown)
-          _PaymentRow(
-            entry: e,
-            today: widget.today,
-            selected: e.id == widget.selectedTxnId,
-            onTap: () => widget.onPick(e),
+        for (final entries in _byDay(shown)) ...[
+          FincyCard(
+            padding: FincyCard.inset,
+            // A shade up from the sheet it lies on.
+            style: LitStyle(
+              top: colors.surface2,
+              bottom: colors.surface2,
+              ring: colors.litCard.ring,
+              edge: colors.litCard.edge,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DayHeading(
+                  day: istDay(entries.first.occurredAt),
+                  now: DateTime.utc(
+                    widget.today.year,
+                    widget.today.month,
+                    widget.today.day,
+                  ),
+                  total: formatRupees(
+                    Paise(
+                      entries.fold(0, (sum, e) => sum + e.paidAmount.value),
+                    ),
+                  ),
+                ),
+                for (final e in entries)
+                  _PaymentRow(
+                    entry: e,
+                    today: widget.today,
+                    selected: e.id == widget.selectedTxnId,
+                    onTap: () => widget.onPick(e),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(height: Space.s8),
+        ],
       ],
     );
   }
+}
+
+/// [shown] split into runs of the same IST day, in order.
+List<List<LedgerEntry>> _byDay(List<LedgerEntry> shown) {
+  final days = <DateTime, List<LedgerEntry>>{};
+  for (final e in shown) {
+    (days[istDay(e.occurredAt)] ??= []).add(e);
+  }
+  return days.values.toList();
 }
 
 class _PaymentRow extends StatelessWidget {
@@ -194,6 +233,7 @@ class _PaymentRow extends StatelessWidget {
                 ),
                 const SizedBox(width: TxnTokens.tileGap),
                 Expanded(
+                  flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -211,10 +251,15 @@ class _PaymentRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.s8),
-                AmountText(paid, paise: paid.value % 100 != 0),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: AmountText(paid),
+                  ),
+                ),
                 if (selected) ...[
                   const SizedBox(width: Space.s8),
-                  Icon(Icons.check_rounded, color: colors.accent),
+                  Icon(Icons.check_rounded, color: colors.text),
                 ],
               ],
             ),

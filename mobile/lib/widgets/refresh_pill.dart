@@ -7,13 +7,15 @@ import '../app/catch_up.dart';
 import '../app/providers.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/refresh_tokens.dart';
 import '../app/theme/tokens.dart';
+import 'fincy_wave.dart';
 
-/// The compact pill under the status bar (#126): a dot and one line of text.
-/// [pulsing] makes the dot pulse (reads running); off it is still (nothing
-/// to wait for). [shown] fades and slides it in and out. Reduced motion
-/// (or [animate] off) shows and hides it at once and keeps the dot still.
+/// The compact pill under the status bar (#126): a small wave and one line of
+/// text. [pulsing] moves the wave (reads running); off it is still (nothing to
+/// wait for). [shown] fades and slides it in and out. Reduced motion (or
+/// [animate] off) shows and hides it at once and keeps the wave still.
 class RefreshPill extends StatefulWidget {
   const RefreshPill({
     super.key,
@@ -32,29 +34,11 @@ class RefreshPill extends StatefulWidget {
   State<RefreshPill> createState() => _RefreshPillState();
 }
 
-class _RefreshPillState extends State<RefreshPill>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: RefreshTokens.pillPulseHalf,
-  );
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
+class _RefreshPillState extends State<RefreshPill> {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final moving = widget.animate && !MediaQuery.disableAnimationsOf(context);
-    final pulsing = moving && widget.pulsing;
-    if (pulsing && !_pulse.isAnimating) {
-      unawaited(_pulse.repeat(reverse: true));
-    } else if (!pulsing && _pulse.isAnimating) {
-      _pulse.stop();
-    }
     final duration = moving ? FincyDurations.s : Duration.zero;
     return IgnorePointer(
       child: AnimatedSlide(
@@ -72,66 +56,24 @@ class _RefreshPillState extends State<RefreshPill>
             child: DecoratedBox(
               key: const ValueKey('refresh-pill'),
               decoration: BoxDecoration(
-                color: colors.surface.withValues(
-                  alpha: RefreshTokens.pillSurfaceAlpha,
-                ),
+                color: colors.raised,
                 borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(
-                  color: colors.accent.withValues(
-                    alpha: RefreshTokens.pillRimAlpha,
-                  ),
-                  width: RefreshTokens.pillRim,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.accent.withValues(
-                      alpha: RefreshTokens.pillGlowAlpha,
-                    ),
-                    blurRadius: RefreshTokens.pillGlowBlur,
-                  ),
-                ],
+                border: Border.all(color: colors.line),
               ),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  RefreshTokens.pillPadDot,
-                  RefreshTokens.pillPadV,
-                  RefreshTokens.pillPadEnd,
-                  RefreshTokens.pillPadV,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.s16,
+                  vertical: Space.s8,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FadeTransition(
-                      opacity:
-                          Tween<double>(
-                            begin: 1,
-                            end: RefreshTokens.pillDotDim,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: _pulse,
-                              curve: Curves.easeInOut,
-                            ),
-                          ),
-                      child: DecoratedBox(
-                        key: const ValueKey('refresh-pill-dot'),
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.accent.withValues(
-                                alpha: RefreshTokens.pillDotGlowAlpha,
-                              ),
-                              blurRadius: RefreshTokens.pillDotGlowBlur,
-                            ),
-                          ],
-                        ),
-                        child: const SizedBox.square(
-                          dimension: RefreshTokens.pillDot,
-                        ),
-                      ),
+                    FincyWave(
+                      height: FrameTokens.pillWaveHeight,
+                      bars: FrameTokens.pillWaveBars,
+                      animate: widget.animate && widget.pulsing,
                     ),
-                    const SizedBox(width: RefreshTokens.pillDotGap),
+                    const SizedBox(width: Space.s12),
                     Flexible(
                       child: Text(
                         widget.text,

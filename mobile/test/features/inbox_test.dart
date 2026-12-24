@@ -228,16 +228,13 @@ void main() {
         initialLocation: '/inbox',
       );
       expect(find.text('All caught up'), findsOneWidget);
-      expect(find.byKey(const ValueKey('inbox-menu')), findsNothing);
-      // One bell (the hero), no "0 new" chip, and the message sits right
-      // under the hero instead of far below it.
-      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      expect(find.byKey(const ValueKey('inbox-read-all')), findsNothing);
+      expect(find.byKey(const ValueKey('inbox-clear')), findsNothing);
       expect(find.text('0 new'), findsNothing);
-      final bell = tester.getRect(
-        find.byIcon(Icons.notifications_none_rounded),
-      );
-      final title = tester.getRect(find.text('All caught up'));
-      expect(title.top - bell.bottom, lessThan(150));
+      // What will arrive, only what has a sender, and the way back.
+      expect(find.text('Payments'), findsOneWidget);
+      expect(find.text('Patterns'), findsOneWidget);
+      expect(find.text('Back to Home'), findsOneWidget);
     });
 
     shellTest('the header scrolls with the list', (tester) async {
@@ -290,25 +287,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Food is at 90%'), findsOneWidget);
-      expect(find.text('Nearly there'), findsOneWidget);
+      expect(find.textContaining('Nearly there'), findsOneWidget);
       expect(find.text('3 new'), findsOneWidget);
-      expect(find.text('3 total'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Unread')), findsNWidgets(3));
 
       await tester.tap(find.text('Food is at 90%'));
       await tester.pumpAndSettle();
       expect(container.read(inboxUnreadProvider), 2);
 
-      await tester.tap(find.byKey(const ValueKey('inbox-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark all read'));
+      await tester.tap(find.byKey(const ValueKey('inbox-read-all')));
       await tester.pumpAndSettle();
       expect(container.read(inboxUnreadProvider), 0);
 
-      // Nothing unread: only Clear all is offered.
-      await tester.tap(find.byKey(const ValueKey('inbox-menu')));
+      // Nothing unread: only clear is offered, and it asks first.
+      expect(find.byKey(const ValueKey('inbox-read-all')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('inbox-clear')));
       await tester.pumpAndSettle();
-      expect(find.text('Mark all read'), findsNothing);
+      await tester.tap(find.text('Keep them'));
+      await tester.pumpAndSettle();
+      expect(find.text('Food is at 90%'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('inbox-clear')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Clear all'));
       await tester.pumpAndSettle();
       expect(find.text('All caught up'), findsOneWidget);

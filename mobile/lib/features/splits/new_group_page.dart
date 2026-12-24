@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/dealt.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'files_repository.dart';
@@ -25,7 +27,10 @@ import 'splits_models.dart';
 import 'splits_repository.dart';
 import 'splits_widgets.dart';
 
-/// New group, a full screen: a photo orb, a name and the people to start with
+/// The cover's least height.
+const double _coverHeight = 220;
+
+/// New group, a full screen: the group's cover (its photo or colour), a name and the people to start with
 /// (searchable, used most first). Fincy users are picked from the people the
 /// user already splits with and go to
 /// `POST /v1/groups`; a person not on Fincy yet is added here and stays on
@@ -56,6 +61,9 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   /// The group's picture, uploaded as soon as it is picked.
   String? _photoId;
   bool _photoUploading = false;
+
+  /// The colour the group will get: shown here and kept when it is made.
+  Dealt? _colour;
 
   @override
   void dispose() {
@@ -138,6 +146,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
         ],
         photoFileId: _photoId,
       )).id;
+      // The colour on screen is the colour the group keeps.
+      final colour = _colour;
+      if (colour != null) {
+        final deck = await ref.read(dealDeckProvider.future);
+        deck.keepAs('group:$_createdId', colour);
+      }
       await ref.read(pendingPeopleProvider.notifier).addToGroup(_createdId!, [
         for (final id in _picked)
           if (id.startsWith(pendingIdPrefix)) id,
@@ -175,43 +189,78 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   bool _matches(String name) =>
       name.toLowerCase().contains(_search.text.trim().toLowerCase());
 
-  Widget _photoOrb(BuildContext context) {
+  /// The group as it will look: its photo or colour, its name and who is in.
+  Widget _cover(BuildContext context, List<String> names) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final Widget orb = _photoUploading
-        ? const SizedBox.square(
-            dimension: SplitsTokens.newGroupOrb,
-            child: Center(child: CircularProgressIndicator()),
-          )
-        : _photoId == null
-        // A new group has no id yet, so no orb: its orb would differ from the
-        // one the created group gets.
-        ? FincyCard(
-            radius: Radii.pill,
-            child: SizedBox.square(
-              dimension: SplitsTokens.newGroupOrb,
-              child: Icon(
-                Icons.photo_camera_outlined,
-                size: Sizes.tileIcon * 1.5,
-                color: colors.text2,
+    final enabled = !_busy && !_photoUploading;
+    final deck = ref.watch(dealDeckProvider).value;
+    if (_colour == null && deck != null) _colour = deck.draw();
+    final colour = _colour ?? Dealt.derived('group:new');
+    return GroupCover(
+      art: GroupArt(groupId: 'new', photoFileId: _photoId, dealt: colour),
+      height: _coverHeight,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              label: l10n.splitsGroupPhotoLabel,
+              container: true,
+              explicitChildNodes: true,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  if (_photoUploading)
+                    const SizedBox.square(
+                      dimension: Space.minTarget,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else
+                    GroupCoverButton(
+                      label: _photoId == null
+                          ? l10n.splitsGroupPhotoAdd
+                          : l10n.splitsGroupPhotoChange,
+                      icon: Icons.photo_camera_outlined,
+                      onPressed: enabled ? _pickPhoto : null,
+                    ),
+                  if (_photoId == null)
+                    GroupCoverButton(
+                      key: const ValueKey('new-group-colour'),
+                      label: l10n.splitsAnotherColour,
+                      icon: Icons.refresh_rounded,
+                      onPressed: enabled && deck != null
+                          ? () => setState(
+                              () => _colour = deck.draw(avoid: _colour),
+                            )
+                          : null,
+                    )
+                  else
+                    GroupCoverButton(
+                      label: l10n.splitsRemovePhoto,
+                      icon: Icons.delete_outline_rounded,
+                      onPressed: enabled
+                          ? () => setState(() => _photoId = null)
+                          : null,
+                    ),
+                ],
               ),
             ),
-          )
-        : GroupAvatar(
-            groupId: _photoId!,
-            photoFileId: _photoId,
-            size: SplitsTokens.newGroupOrb,
-          );
-    final enabled = !_busy && !_photoUploading;
-    return Semantics(
-      button: true,
-      label: l10n.splitsGroupPhotoLabel,
-      onTap: enabled ? _pickPhoto : null,
-      child: ExcludeSemantics(
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: enabled ? _pickPhoto : null,
-          child: orb,
+            const SizedBox(height: Space.s48),
+            Text(
+              _group.text.trim().isEmpty
+                  ? l10n.splitsNewGroup
+                  : _group.text.trim(),
+              maxLines: SplitsTokens.nameLines,
+              overflow: TextOverflow.ellipsis,
+              style: FincyType.say34,
+            ),
+            const SizedBox(height: Space.s8),
+            CoverFaces(names: names),
+          ],
         ),
       ),
     );
@@ -281,25 +330,18 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
             ),
       ];
       body = PinnedBody(
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        bodySide: PinnedBody.cardSide,
+        body: CardLed(
+          card: _cover(context, [
+            for (final e in everyone)
+              if (_picked.contains(e.id)) e.name,
+            for (final m in _invitees) m.name,
+          ]),
           children: [
-            const SizedBox(height: Space.s8),
-            Center(child: _photoOrb(context)),
-            Center(
-              child: TextButton(
-                onPressed: _busy || _photoUploading ? null : _pickPhoto,
-                child: Text(
-                  _photoId == null
-                      ? l10n.splitsGroupPhotoAdd
-                      : l10n.splitsGroupPhotoChange,
-                ),
-              ),
-            ),
-            const SizedBox(height: Space.s8),
+            const SizedBox(height: Space.s16),
             TextField(
               controller: _group,
-              textAlign: TextAlign.center,
+              onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: l10n.splitsGroupName),
             ),
@@ -314,14 +356,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               ],
             ),
             const SizedBox(height: Space.s12),
-            TextField(
-              key: const ValueKey('new-group-search'),
+            FincySearchField(
+              fieldKey: const ValueKey('new-group-search'),
               controller: _search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l10n.splitSearchPeople,
-                prefixIcon: const Icon(Icons.search_rounded),
-              ),
+              hint: l10n.splitSearchPeople,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: Space.s12),
@@ -365,7 +403,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               const SizedBox(height: Space.s12),
             ],
             FincyButton(
-              kind: FincyButtonKind.outline,
               label: invited == 0
                   ? l10n.splitsGroupCreate
                   : l10n.splitsGroupCreateInvite(invited),

@@ -64,7 +64,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('cat-icon-gym')));
       await tester.tap(find.byKey(const ValueKey('cat-colour-3')));
       await tester.pump();
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Save category');
 
       expect(find.textContaining('None yet'), findsNothing);
       await settleReal(tester);
@@ -83,19 +83,19 @@ void main() {
       await _openSettings(tester, engine);
 
       await tapText(tester, 'New category');
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Save category');
       expect(find.text('Give it a name.'), findsOneWidget);
 
       await _type(tester, 'hOBby');
       expect(find.text('Give it a name.'), findsNothing);
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Save category');
       expect(
         find.text('You already have a category with that name.'),
         findsOneWidget,
       );
 
       await _type(tester, 'FOOD');
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Save category');
       expect(
         find.text('You already have a category with that name.'),
         findsOneWidget,
@@ -123,7 +123,7 @@ void main() {
       await _type(tester, 'Hobby and vets');
       await tester.tap(find.byKey(const ValueKey('cat-colour-5')));
       await tester.pump();
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Save category');
       expect(find.text('Hobby and vets'), findsOneWidget);
       final stored = (await tester.runAsync(engine.customCategories))!.single;
       expect(stored.id, made.id);
@@ -140,7 +140,7 @@ void main() {
       await settleReal(tester);
       await tester.tap(find.byKey(const ValueKey('cat-colour-5')));
       await tester.pump();
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Save category');
       final stored = (await tester.runAsync(engine.customCategories))!.single;
       expect(stored.name, 'pets');
       expect(stored.colorIndex, 5);
@@ -158,7 +158,9 @@ void main() {
       final context = tester.element(find.byType(Scaffold).first);
       unawaited(showCategoryEditor(context, existing: ghost));
       await settleReal(tester);
-      await tester.tap(find.text('Save'));
+      await tester.ensureVisible(find.text('Save category'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save category'));
       await settleReal(tester);
       expect(find.text('That did not work. Try again.'), findsOneWidget);
     });
@@ -169,10 +171,12 @@ void main() {
       await tapText(tester, 'New category');
       await _type(tester, 'Hobby');
       await tester.runAsync(engine.close);
-      await tester.tap(find.text('Save'));
+      await tester.ensureVisible(find.text('Save category'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save category'));
       await settleReal(tester);
       expect(find.text('That did not work. Try again.'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Save category'), findsOneWidget);
     });
 
     shellTest('tapping a row edits it too', (tester) async {
@@ -269,13 +273,15 @@ void main() {
       await tapText(tester, 'New category');
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.byKey(const ValueKey('cat-colour-7')));
-      await tester.ensureVisible(find.text('Save'));
+      await tester.ensureVisible(find.text('Save category'));
       expect(tester.takeException(), isNull);
       await _type(tester, 'a very long category nam');
       // The button sits at the foot of a scrolling sheet; layout is what this
       // test checks, so press it directly.
       tester
-          .widget<FincyButton>(find.widgetWithText(FincyButton, 'Save'))
+          .widget<FincyButton>(
+            find.widgetWithText(FincyButton, 'Save category'),
+          )
           .onPressed!();
       await settleReal(tester);
       expect(tester.takeException(), isNull);

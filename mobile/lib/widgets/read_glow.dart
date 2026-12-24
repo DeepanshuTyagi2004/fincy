@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/read_glow_tokens.dart';
+import 'fincy_wave.dart';
 
-/// The progress glow (#115): a thin accent line with a soft glow along the top
-/// edge of the app while messages are read. A [progress] from 0 to 1 draws a
-/// determinate line; null sweeps a shimmer across. With reduced motion, or
-/// [animate] off, the shimmer is one static line.
+/// The read progress (#115): a small wave along the top edge of the app while
+/// messages are read. A [progress] from 0 to 1 fills the bars up to that
+/// point; null moves them all. With reduced motion, or [animate] off, the wave
+/// holds still.
 ///
 /// It appears only when a read lasts [ReadGlowTokens.showDelay], and then
 /// says [label] once, politely, to a screen reader.
@@ -100,11 +102,11 @@ class _ReadGlowState extends State<ReadGlow>
           label: _shown ? widget.label : null,
           child: SizedBox(
             key: const ValueKey('read-glow'),
-            height: ReadGlowTokens.height,
+            height: FrameTokens.readWaveHeight,
             width: double.infinity,
             child: CustomPaint(
-              painter: _GlowPainter(
-                accent: context.fincyColors.accent,
+              painter: _ReadWavePainter(
+                color: context.fincyColors.text,
                 progress: widget.progress,
                 sweep: sweeping ? _sweep : null,
               ),
@@ -116,72 +118,39 @@ class _ReadGlowState extends State<ReadGlow>
   }
 }
 
-/// The line, each part with a blurred glow under it: the determinate part
-/// over a faint track, the moving shimmer over that track, or (no progress
-/// and no sweep) one static line.
-class _GlowPainter extends CustomPainter {
-  _GlowPainter({required this.accent, required this.progress, this.sweep})
+/// A row of small bars across the top: moving while the read goes, still under
+/// reduced motion, and filled up to [progress] when it is known.
+class _ReadWavePainter extends CustomPainter {
+  _ReadWavePainter({required this.color, required this.progress, this.sweep})
     : super(repaint: sweep);
 
-  final Color accent;
+  final Color color;
   final double? progress;
   final Animation<double>? sweep;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final whole = Offset.zero & size;
+    const step = FrameTokens.waveBarWidth + FrameTokens.waveGap;
+    final done = (progress ?? 1).clamp(0.0, 1.0) * size.width;
+    final full = Paint()..color = color;
+    final faint = Paint()
+      ..color = color.withValues(alpha: FrameTokens.readTrackAlpha);
     final sweep = this.sweep;
-    final progress = this.progress;
-    if (progress == null && sweep == null) {
-      _line(canvas, whole, null);
-      return;
-    }
-    canvas.drawRect(
-      whole,
-      Paint()..color = accent.withValues(alpha: ReadGlowTokens.trackAlpha),
-    );
-    if (progress != null) {
-      _line(
-        canvas,
-        Offset.zero & Size(size.width * progress.clamp(0, 1), size.height),
-        null,
+    var i = 0;
+    for (var x = 0.0; x < size.width; x += step, i++) {
+      final h =
+          size.height *
+          (sweep == null
+              ? FrameTokens.waveStill
+              : WavePainter.share(i, sweep.value));
+      canvas.drawRect(
+        Rect.fromLTWH(x, (size.height - h) / 2, FrameTokens.waveBarWidth, h),
+        x < done ? full : faint,
       );
-      return;
     }
-    final share = size.width * ReadGlowTokens.shimmerShare;
-    final lit = Rect.fromLTWH(
-      (size.width + share) * sweep!.value - share,
-      0,
-      share,
-      size.height,
-    );
-    final fade = accent.withValues(alpha: 0);
-    _line(
-      canvas,
-      lit,
-      LinearGradient(colors: [fade, accent, fade]).createShader(lit),
-    );
   }
 
-  void _line(Canvas canvas, Rect rect, Shader? shader) => canvas
-    ..drawRect(
-      rect,
-      Paint()
-        ..color = accent.withValues(alpha: ReadGlowTokens.glowAlpha)
-        ..shader = shader
-        ..maskFilter = const MaskFilter.blur(
-          BlurStyle.normal,
-          ReadGlowTokens.glowSigma,
-        ),
-    )
-    ..drawRect(
-      rect,
-      Paint()
-        ..color = accent
-        ..shader = shader,
-    );
-
   @override
-  bool shouldRepaint(_GlowPainter old) =>
-      old.accent != accent || old.progress != progress || old.sweep != sweep;
+  bool shouldRepaint(_ReadWavePainter old) =>
+      old.color != color || old.progress != progress || old.sweep != sweep;
 }

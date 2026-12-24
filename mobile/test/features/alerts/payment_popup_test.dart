@@ -13,6 +13,7 @@ import 'package:fincy/features/transaction/entry_display.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/fake_host_api.dart';
+import '../../support/profile_harness.dart' show settleReal;
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
@@ -188,8 +190,11 @@ Future<_Rig> _open(
 }
 
 Future<void> _saveWithRohan(WidgetTester tester) async {
+  // The popup's first screen has a tab for groups and one for people.
+  await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
+  await tester.pumpAndSettle();
   for (final f in [
-    find.widgetWithText(FilterChip, 'Rohan Mehta'),
+    find.widgetWithText(FincyChip, 'Rohan Mehta'),
     find.text('Next'),
     find.byKey(const ValueKey('split-how-done')),
     find.text('Save split'),
@@ -261,6 +266,37 @@ void main() {
       expect(find.byKey(const ValueKey('popup-failed')), findsOneWidget);
       expect(rig.closed, isEmpty);
       expect(rig.log, isEmpty);
+    });
+
+    shellTest('a failed write can be tried again or closed', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.runAsync(rig.engine.close);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pumpAndSettle();
+      expect(find.text('That did not save'), findsOneWidget);
+      expect(
+        find.textContaining('Your answer, Groceries for '),
+        findsOneWidget,
+      );
+      // The write fails again: the card stays and nothing closes.
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('popup-failed')), findsOneWidget);
+      expect(rig.closed, isEmpty);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+    });
+
+    shellTest('says what was saved', (tester) async {
+      final rig = await _open(tester, PopupAction.change, reduced: false);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Saved as Groceries'), findsOneWidget);
+      expect(find.textContaining('RAJU KIRANA'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(rig.closed, [rig.id]);
     });
 
     shellTest('shows a check mark, then closes, with motion on', (
@@ -348,6 +384,74 @@ void main() {
     });
   });
 
+  group('PaymentPopup categories beyond the four', () {
+    Future<void> tap(WidgetTester tester, Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+      await settleReal(tester);
+    }
+
+    Future<String?> pickOf(WidgetTester tester, _Rig rig) async =>
+        (await tester.runAsync(rig.engine.rules))!.single.pick;
+
+    shellTest('a searched category is offered and saved', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.enterText(
+        find.byKey(const ValueKey('back-search')),
+        'Travel',
+      );
+      await tester.pumpAndSettle();
+      // Only matches show: the doors to a new or another one are put away.
+      expect(find.byKey(const ValueKey('back-more')), findsNothing);
+      await tap(tester, find.byKey(const ValueKey('back-chip-travel')));
+      expect(await pickOf(tester, rig), 'travel');
+      expect(rig.closed, [rig.id]);
+    });
+
+    for (final (name, start) in [
+      ('a name nothing matches', 'back-create'),
+      ('New category', 'back-new'),
+    ]) {
+      shellTest('$name makes a category and answers with it', (tester) async {
+        final rig = await _open(tester, PopupAction.change);
+        if (start == 'back-create') {
+          await tester.enterText(
+            find.byKey(const ValueKey('back-search')),
+            'Aquarium',
+          );
+          await tester.pumpAndSettle();
+        }
+        await tap(tester, find.byKey(ValueKey(start)));
+        if (start == 'back-new') {
+          await tester.enterText(
+            find.byKey(const ValueKey('category-name')),
+            'Aquarium',
+          );
+        }
+        await tap(tester, find.widgetWithText(FincyButton, 'Save category'));
+        final made = (await tester.runAsync(
+          rig.engine.customCategories,
+        ))!.single;
+        expect(made.name, 'Aquarium');
+        expect(await pickOf(tester, rig), made.id);
+        expect(rig.closed, [rig.id]);
+      });
+    }
+
+    shellTest('More opens every category and saves the one picked', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tap(tester, find.byKey(const ValueKey('back-more')));
+      await tap(tester, find.byKey(const ValueKey('cat-travel')));
+      await tap(tester, find.byKey(const ValueKey('sub-just-travel')));
+      expect(await pickOf(tester, rig), 'travel');
+      expect(rig.closed, [rig.id]);
+    });
+  });
+
   group('PaymentPopup split', () {
     shellTest('saves through the form, then syncs and closes', (tester) async {
       final api = _api();
@@ -360,6 +464,16 @@ void main() {
       expect(rig.closed, [rig.id]);
     });
 
+    shellTest('says it is done, naming no category, then closes', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.split, reduced: false);
+      await _saveWithRohan(tester);
+      expect(find.text('Done'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(rig.closed, [rig.id]);
+    });
+
     shellTest('the sheet names the payee and shows the card meta line', (
       tester,
     ) async {
@@ -367,7 +481,7 @@ void main() {
       final entry = (await _today(tester, rig)).first.entry;
       final l10n = AppLocalizations.of(tester.element(find.byType(SplitForm)));
       expect(find.textContaining(entry.payeeLabelText(l10n)), findsWidgets);
-      expect(find.textContaining('Split ₹'), findsOneWidget);
+      expect(find.text('Who is in?'), findsOneWidget);
       expect(
         find.text(
           l10n.justPaidSubLine(
@@ -388,7 +502,7 @@ void main() {
         ]);
       final rig = await _open(tester, PopupAction.split, api: api);
       await _saveWithRohan(tester);
-      await tester.tap(find.text('Go unlimited'));
+      await tester.tap(find.text('See Premium'));
       await tester.pumpAndSettle();
       expect(rig.opened, [Routes.paywall]);
       expect(rig.closed, [rig.id]);
@@ -402,6 +516,7 @@ void main() {
         auth: const SignedOut(),
       );
       expect(find.text('Sign in to split'), findsOneWidget);
+      expect(find.text('Your number is how friends find you.'), findsOneWidget);
       await tester.tap(find.text('Open Fincy'));
       await tester.pumpAndSettle();
       expect(rig.opened, [Routes.home]);
@@ -409,8 +524,16 @@ void main() {
     });
 
     shellTest('signed out change says so too', (tester) async {
-      await _open(tester, PopupAction.change, auth: const SignedOut());
+      final rig = await _open(
+        tester,
+        PopupAction.change,
+        auth: const SignedOut(),
+      );
       expect(find.text('Sign in to change the category'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+      expect(rig.opened, isEmpty);
     });
 
     shellTest('fits 320 dp at 200% text in the light theme', (tester) async {

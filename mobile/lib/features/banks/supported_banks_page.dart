@@ -2,24 +2,29 @@ import 'dart:async';
 
 import 'package:fincy_engine/fincy_engine.dart' show BankInfo, BankKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
 import '../../app/providers.dart';
+import '../../app/theme/bank_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/fincy_check.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../auth/auth_widgets.dart';
 import '../onboarding/onboarding_flow.dart';
+import '../onboarding/step_top.dart';
 import 'bank_request.dart';
 
 /// Ids of the banks that have messages in the inbox.
@@ -88,10 +93,9 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
         if (seen == null || !seen.contains(b.id)) b,
     ];
     return [
-      AuthField(
+      FincySearchField(
         controller: _search,
         hint: l10n.banksSearchHint,
-        label: l10n.banksSearchHint,
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: Space.s16),
@@ -126,6 +130,7 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
     final children = _children(l10n);
     if (step != null) {
       return FirstRunScaffold(
+        top: StepTop(step),
         hero: FirstRunHero(
           title: l10n.banksSupportedTitle,
           subtitle: l10n.banksSupportedBody,
@@ -162,7 +167,7 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
                 const SizedBox(height: Space.s8),
                 FincyButton(
                   label: l10n.banksRequest,
-                  kind: FincyButtonKind.secondary,
+                  kind: FincyButtonKind.outline,
                   onPressed: _request,
                 ),
               ],
@@ -191,19 +196,23 @@ class _UnreadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return FincyCard(
-      padding: FincyCard.inset,
+    final colors = context.fincyColors;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.symmetric(horizontal: BorderSide(color: colors.line)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: Space.s12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l10n.banksUnread(count),
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          const SizedBox(height: Space.s12),
           FincyButton(
             label: l10n.banksRequestUnread,
-            kind: FincyButtonKind.secondary,
+            kind: FincyButtonKind.text,
+            expand: false,
             onPressed: onRequest,
           ),
         ],
@@ -212,8 +221,8 @@ class _UnreadCard extends StatelessWidget {
   }
 }
 
-/// One group of banks: a heading and a box of rows. A [ticked] row says the
-/// bank's messages are on this phone.
+/// One group of banks: a heading with its count and open rows. A [ticked] row
+/// says the bank's messages are on this phone.
 class _Section extends StatelessWidget {
   const _Section({
     required this.title,
@@ -228,43 +237,28 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
+      padding: const EdgeInsets.only(bottom: Space.s24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(title: title),
+          SectionHeader(title: title, total: ticked ? null : '${banks.length}'),
           const SizedBox(height: Space.s8),
-          FincyCard(
-            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
-            child: Column(
-              children: [
-                for (final (i, b) in banks.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: colors.line),
-                  ListRow(
-                    icon: _icon(b.kind),
-                    title: b.name,
-                    semanticsLabel: ticked ? l10n.banksFoundTick(b.name) : null,
-                    trailing: ticked
-                        ? Icon(Icons.check_circle, color: colors.accent)
-                        : null,
-                  ),
-                ],
-              ],
+          for (final b in banks)
+            ListRow(
+              leading: FincyAppTile.initial(b.name),
+              title: b.name,
+              titleMaxLines: null,
+              semanticsLabel: ticked ? l10n.banksFoundTick(b.name) : null,
+              trailing: ticked
+                  ? Icon(Icons.check_circle, color: context.fincyColors.text)
+                  : null,
             ),
-          ),
         ],
       ),
     );
   }
 }
-
-IconData _icon(BankKind kind) => switch (kind) {
-  BankKind.wallet => Icons.account_balance_wallet_outlined,
-  BankKind.card => Icons.credit_card_outlined,
-  _ => Icons.account_balance_outlined,
-};
 
 enum _Sending { idle, busy, sent, failed }
 
@@ -279,21 +273,49 @@ class _RequestSheet extends ConsumerStatefulWidget {
 
 class _RequestSheetState extends ConsumerState<_RequestSheet> {
   final _name = TextEditingController();
+  final _message = TextEditingController();
   var _status = _Sending.idle;
   var _sentName = '';
+  var _include = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _message.dispose();
     super.dispose();
+  }
+
+  /// The masked text of what is pasted, or null when there is nothing that may
+  /// be sent. Always null in a build without samples.
+  String? get _masked => ref.read(bankSampleProvider)
+      ? ref.read(engineProvider).maskSample(_message.text)
+      : null;
+
+  void _edited() => setState(() {
+    if (_status == _Sending.failed) _status = _Sending.idle;
+  });
+
+  /// A new message must be read and ticked again.
+  void _newMessage() {
+    _include = false;
+    _edited();
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || !mounted) return;
+    _message.text = text;
+    _newMessage();
   }
 
   Future<void> _send() async {
     final name = _name.text.trim();
+    final sample = _include ? _masked : null;
     setState(() => _status = _Sending.busy);
     var sent = true;
     try {
-      await ref.read(bankRequestProvider).send(name);
+      await ref.read(bankRequestProvider).send(name, sample: sample);
     } on Object {
       sent = false;
     }
@@ -302,6 +324,72 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
       _status = sent ? _Sending.sent : _Sending.failed;
       _sentName = name;
     });
+  }
+
+  List<Widget> _sample(AppLocalizations l10n) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final soft = text.bodySmall!.copyWith(color: colors.soft);
+    final masked = _masked;
+    return [
+      Text(
+        l10n.bankSampleIntro,
+        style: text.bodyMedium!.copyWith(color: colors.soft),
+      ),
+      const SizedBox(height: Space.s16),
+      TextField(
+        key: const ValueKey('bank-sample-field'),
+        controller: _message,
+        minLines: 2,
+        maxLines: BankRequestTokens.messageLines,
+        autocorrect: false,
+        enableSuggestions: false,
+        enableIMEPersonalizedLearning: false,
+        onChanged: (_) => _newMessage(),
+        decoration: InputDecoration(labelText: l10n.bankSampleField),
+      ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FincyButton(
+          key: const ValueKey('bank-sample-paste'),
+          label: l10n.bankSamplePaste,
+          icon: Icons.content_paste,
+          kind: FincyButtonKind.text,
+          expand: false,
+          onPressed: () => unawaited(_paste()),
+        ),
+      ),
+      const SizedBox(height: Space.s8),
+      SectionHeader(title: l10n.bankSamplePreview),
+      const SizedBox(height: Space.s8),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          masked ??
+              (_message.text.trim().isEmpty
+                  ? l10n.bankSampleEmpty
+                  : l10n.bankSampleRefused),
+          key: const ValueKey('bank-sample-preview'),
+          style: masked == null ? soft : text.bodyMedium,
+        ),
+      ),
+      if (masked != null) ...[
+        const SizedBox(height: Space.s8),
+        ListRow(
+          title: l10n.bankSampleInclude,
+          titleMaxLines: null,
+          trailing: FincyCheck(
+            key: const ValueKey('bank-sample-include'),
+            value: _include,
+            onChanged: (v) => setState(() => _include = v),
+            label: l10n.bankSampleInclude,
+          ),
+          onTap: () => setState(() => _include = !_include),
+        ),
+      ],
+      Text(l10n.bankSampleNote, style: soft),
+      const SizedBox(height: Space.s16),
+    ];
   }
 
   @override
@@ -330,14 +418,13 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (ref.watch(bankSampleProvider)) ..._sample(l10n),
         AuthField(
           controller: _name,
           hint: l10n.banksRequestField,
           label: l10n.banksRequestField,
           maxLength: bankNameMaxLength,
-          onChanged: (_) => setState(() {
-            if (_status == _Sending.failed) _status = _Sending.idle;
-          }),
+          onChanged: (_) => _edited(),
         ),
         if (_status == _Sending.failed) AuthError(l10n.banksRequestFailed),
         const SizedBox(height: Space.s16),

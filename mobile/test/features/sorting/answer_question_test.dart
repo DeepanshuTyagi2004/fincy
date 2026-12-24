@@ -15,7 +15,7 @@ import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
 
 late WidgetRef _ref;
-late ScaffoldMessengerState _messenger;
+late OverlayState _overlay;
 late AppLocalizations _l10n;
 
 Future<void> _settle(WidgetTester tester) async {
@@ -25,7 +25,7 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Mounts a probe that exposes the ref, the messenger and the questions.
+/// Mounts a probe that exposes the ref, the overlay and the questions.
 Future<List<CategoryQuestion> Function()> _mount(
   WidgetTester tester,
   FincyEngine engine, {
@@ -52,7 +52,7 @@ Future<List<CategoryQuestion> Function()> _mount(
         body: Consumer(
           builder: (context, ref, _) {
             _ref = ref;
-            _messenger = ScaffoldMessenger.of(context);
+            _overlay = Overlay.of(context, rootOverlay: true);
             _l10n = AppLocalizations.of(context);
             questions = ref.watch(categoryQuestionsProvider).value ?? const [];
             return Text('${questions.length} questions');
@@ -76,7 +76,7 @@ Future<void> _run(WidgetTester tester, Future<void> Function() f) async {
 Finder _text(String t) => find.text(t, findRichText: true);
 
 void main() {
-  shellTest('always writes a rule and the snack says every payment', (
+  shellTest('always writes a rule and the island says every payment', (
     tester,
   ) async {
     final engine = await openEngine(tester, messages: unbrandedMessages);
@@ -87,7 +87,7 @@ void main() {
     final others = questions().length - 1;
     await _run(
       tester,
-      () => answerQuestion(_ref, _messenger, q, 'groceries', always: true),
+      () => answerQuestion(_ref, _overlay, q, 'groceries', always: true),
     );
     expect(
       _text('$payee is Groceries. Every $payee payment from now on.'),
@@ -105,7 +105,7 @@ void main() {
     final others = questions().length - 1;
     await _run(
       tester,
-      () => answerQuestion(_ref, _messenger, q, 'food', always: false),
+      () => answerQuestion(_ref, _overlay, q, 'food', always: false),
     );
     expect(_text('This $payee payment is Food.'), findsOneWidget);
     expect(questions(), hasLength(others));
@@ -132,7 +132,7 @@ void main() {
     final payee = q.shown.payeeLabelText(_l10n);
     await _run(
       tester,
-      () => answerQuestion(_ref, _messenger, noPattern, 'food', always: true),
+      () => answerQuestion(_ref, _overlay, noPattern, 'food', always: true),
     );
     expect(_text('This $payee payment is Food.'), findsOneWidget);
     expect(await tester.runAsync(engine.rules), isEmpty);
@@ -149,7 +149,7 @@ void main() {
     final q = questions()[1];
     await _run(
       tester,
-      () => answerQuestion(_ref, _messenger, q, 'groceries', always: true),
+      () => answerQuestion(_ref, _overlay, q, 'groceries', always: true),
     );
     expect([for (final q in questions()) q.key], isNot(contains(q.key)));
     await tester.tap(_text('Undo'));
@@ -164,7 +164,7 @@ void main() {
     final q = questions().first;
     await _run(
       tester,
-      () => answerQuestion(_ref, _messenger, q, 'food', always: false),
+      () => answerQuestion(_ref, _overlay, q, 'food', always: false),
     );
     expect(questions(), hasLength(before.length - 1));
     await tester.tap(_text('Undo'));

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app/format.dart';
 import '../app/mask_amounts.dart';
+import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -10,7 +11,8 @@ import '../l10n/gen/app_localizations.dart';
 /// Text roles for money. Each maps to a theme role, never a raw size.
 enum AmountSize { small, medium, large, hero }
 
-/// Money in Geist with tabular figures. The sign is printed (U+2212 for
+/// Money in Geist with tabular figures: medium 500 in a row, Light 300 and
+/// tight when large, with the paise small. The sign is printed (U+2212 for
 /// spend, plus for income) so meaning never rests on colour alone, and the
 /// screen reader gets a spoken label such as "minus 486 rupees".
 class AmountText extends StatelessWidget {
@@ -18,7 +20,7 @@ class AmountText extends StatelessWidget {
     this.amount, {
     super.key,
     this.sign = AmountSign.none,
-    this.paise = false,
+    this.paise,
     this.size = AmountSize.medium,
     this.alignment = AlignmentDirectional.centerEnd,
     this.peekable = false,
@@ -29,8 +31,8 @@ class AmountText extends StatelessWidget {
   final Paise amount;
   final AmountSign sign;
 
-  /// Show the paise, dimmed, as the design does on the Home hero.
-  final bool paise;
+  /// Paise show dimmed. Null follows [formatRupees]: only when not zero.
+  final bool? paise;
   final AmountSize size;
 
   /// Where the text sits when it is scaled down to fit a narrow slot.
@@ -47,10 +49,12 @@ class AmountText extends StatelessWidget {
   /// Printed before the amount, such as the transfer arrow.
   final String prefix;
 
+  static const double _paiseShare = ControlTokens.paiseShare;
+
   TextStyle _style(TextTheme t) => switch (size) {
     AmountSize.small => t.titleSmall!,
     AmountSize.medium => FincyType.amount,
-    AmountSize.large => t.headlineMedium!,
+    AmountSize.large => FincyType.n32,
     AmountSize.hero => t.displayLarge!,
   };
 
@@ -78,7 +82,7 @@ class AmountText extends StatelessWidget {
         ? l10n.amountReceivedLabel(spoken)
         : l10n.amountLabel(spoken);
 
-    final showPaise = paise && !masked;
+    final showPaise = !masked && text.contains('.');
     final fraction = showPaise ? text.substring(text.lastIndexOf('.')) : '';
     final whole = showPaise
         ? text.substring(0, text.length - fraction.length)
@@ -108,7 +112,14 @@ class AmountText extends StatelessWidget {
                 if (showPaise)
                   TextSpan(
                     text: fraction,
-                    style: TextStyle(color: colors.text3),
+                    // The large figures carry their paise small.
+                    style: switch (size) {
+                      AmountSize.large || AmountSize.hero => FincyType.sized(
+                        FincyType.body,
+                        style.fontSize! * _paiseShare,
+                      ).copyWith(color: colors.soft, letterSpacing: 0),
+                      _ => TextStyle(color: colors.soft),
+                    },
                   ),
               ],
             ),

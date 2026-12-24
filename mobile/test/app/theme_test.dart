@@ -4,6 +4,7 @@ import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/fincy_motion.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/app/theme/fincy_type.dart';
+import 'package:fincy/app/theme/pigments.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'dart:io';
 
@@ -27,28 +28,29 @@ double contrast(Color fg, Color bg) {
 
 void main() {
   group('values', () {
-    test('dark tokens match the README', () {
+    test('ink tokens match the design', () {
       final c = FincyTheme.dark().extension<FincyColors>()!;
-      expect(c.bg, const Color(0xFF08080A));
-      expect(c.surface, const Color(0xFF151517));
-      expect(c.surface3, const Color(0xFF2A2A2E));
-      expect(c.text, const Color(0xFFF4F4F5));
-      expect(c.text3, const Color(0xFF86868F));
-      expect(c.accent, const Color(0xFF5CC8B2));
-      expect(c.onAccent, const Color(0xFF04211C));
-      expect(c.error, const Color(0xFFFF8A80));
+      expect(c.page, const Color(0xFF000000));
+      expect(c.text, const Color(0xFFFFFFFF));
+      // The kit.css formulas: soft, faint, line, raised, press, ask.
+      expect(c.soft, const Color(0xFFA8A8A8));
+      expect(c.faint, const Color(0xFF4D4D4D));
+      expect(c.line, const Color(0xFF262626));
+      expect(c.raised, const Color(0xFF121212));
+      expect(c.press, const Color(0xFF1C1C1C));
+      expect(c.ask, const Color(0xFFF7F7F7));
+      expect(c.askInk, c.page);
+      expect(c.danger, const Color(0xFFFF6A5C));
     });
 
-    test('light tokens match the README', () {
+    test('paper tokens match the design', () {
       final c = FincyTheme.light().extension<FincyColors>()!;
-      expect(c.bg, const Color(0xFFEFEFEC));
-      expect(c.surface, const Color(0xFFFFFFFF));
-      expect(c.surface2, const Color(0xFFEDEDEA));
-      expect(c.text2, const Color(0xFF5C5C64));
-      expect(c.accent, const Color(0xFF0A7363));
-      expect(c.accentSoft, const Color(0xFFDDF0EB));
-      expect(c.ink, const Color(0xFF121214));
-      expect(c.error, const Color(0xFFB3261E));
+      expect(c.page, const Color(0xFFF5EEDF));
+      expect(c.text, const Color(0xFF1D1812));
+      expect(c.danger, const Color(0xFFB3261E));
+      expect(c.askInk, c.page);
+      // Raised is 45% white over the page.
+      expect(c.raised, const Color(0xFFFAF6ED));
     });
 
     test('colour scheme and brightness follow the tokens', () {
@@ -73,9 +75,32 @@ void main() {
     }.entries) {
       final c = entry.value;
       test('${entry.key}: text on page and card surfaces', () {
-        for (final fg in [c.text, c.text2, c.text3]) {
+        for (final fg in [c.text, c.soft, c.text3, c.danger]) {
           for (final bg in [c.bg, c.surface, c.surface2]) {
             expect(contrast(fg, bg), greaterThanOrEqualTo(4.5));
+          }
+        }
+        expect(contrast(c.askInk, c.ask), greaterThanOrEqualTo(4.5));
+        expect(contrast(c.askSoft, c.ask), greaterThanOrEqualTo(4.5));
+      });
+      test('${entry.key}: every pigment reads, also as silk on a card', () {
+        final all = [
+          ...Pigments.builtIn.values,
+          ...Pigments.custom,
+          Pigments.plain,
+        ];
+        for (final pigment in all) {
+          final t = pigment.tones(c.brightness, c.page);
+          expect(contrast(t.dye, c.page), greaterThanOrEqualTo(4.5));
+          expect(contrast(t.onDye, t.dye), greaterThanOrEqualTo(4.5));
+          expect(contrast(t.dye, t.tint), greaterThanOrEqualTo(3));
+          // The asking card's silk is at most 36% colour (silk.frag).
+          for (final silk in [pigment.deep, pigment.bright]) {
+            expect(
+              contrast(c.askInk, Color.lerp(c.ask, silk, .36)!),
+              greaterThanOrEqualTo(4.5),
+              reason: '$silk',
+            );
           }
         }
       });
@@ -108,10 +133,7 @@ void main() {
         accentSoft: const Color(0xFF00000B),
         ink: const Color(0xFF00000C),
         glassLine: const Color(0xFF00000E),
-        dmOn: const Color(0xFF000012),
         dmOff: const Color(0xFF000013),
-        catA: const Color(0xFF000014),
-        catB: const Color(0xFF000015),
         error: const Color(0xFF000016),
         spend: const Color(0xFF000017),
         income: const Color(0xFF000018),
@@ -170,7 +192,7 @@ void main() {
       );
       expect(
         [Radii.hero, Radii.card, Radii.tile, Radii.small, Radii.button],
-        [30, 18, 14, 12, 14],
+        [28, 28, 12, 12, 24],
       );
       expect(Radii.pill, greaterThan(100));
       expect(FincyDurations.xs.inMilliseconds, 120);
@@ -178,7 +200,6 @@ void main() {
       expect(FincyDurations.m.inMilliseconds, 320);
       expect(FincyDurations.l.inMilliseconds, 480);
       expect(FincyStagger.item.inMilliseconds, 45);
-      expect(FincyStagger.dot.inMilliseconds, 7);
       expect(FincyCurves.standard, const Cubic(.2, 0, 0, 1));
       expect(FincyCurves.emphasized, const Cubic(.05, .7, .1, 1));
       expect(FincyCurves.accelerate, const Cubic(.3, 0, .8, .15));
@@ -220,14 +241,14 @@ void main() {
       expect(t.displayLarge!.color, FincyColors.dark.text);
     });
 
-    testWidgets('pubspec declares Geist at 400-700 and the weights differ', (
+    testWidgets('pubspec declares Geist at 300-700 and the weights differ', (
       tester,
     ) async {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final declared = RegExp(
         r'asset: (assets/fonts/Geist-\w+\.ttf)\s+weight: (\d+)',
       ).allMatches(pubspec).map((m) => (m[1]!, int.parse(m[2]!))).toList();
-      expect(declared.map((d) => d.$2), [400, 500, 600, 700]);
+      expect(declared.map((d) => d.$2), [300, 400, 500, 600, 700]);
       expect(pubspec, contains('family: Geist'));
 
       // flutter_test does not load pubspec fonts; load each file by hand.
@@ -252,6 +273,7 @@ void main() {
       expect(widths[0], lessThan(widths[1]));
       expect(widths[1], lessThan(widths[2]));
       expect(widths[2], lessThan(widths[3]));
+      expect(widths[3], lessThan(widths[4]));
     });
   });
 }

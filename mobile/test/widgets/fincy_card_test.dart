@@ -1,4 +1,5 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
+import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,25 +56,22 @@ void main() {
       expect(edge.color, colors.litCard.edge);
     });
 
-    testWidgets('selected card glows teal in $theme', (tester) async {
+    testWidgets('selected card has an ink ring and no glow in $theme', (
+      tester,
+    ) async {
       await pumpFincy(tester, _card(selected: true), dark: dark);
       final box = _outer(tester);
-      expect((box.border! as Border).top.color, colors.litSelected.ring);
-      expect(box.boxShadow, [colors.litSelected.glow]);
-      final tint = tester
-          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
-          .map((d) => d.decoration)
-          .whereType<BoxDecoration>()
-          .map((d) => d.gradient)
-          .whereType<RadialGradient>()
-          .single;
-      expect(tint.colors.first, colors.litSelected.tint);
-      // The tint is an ellipse over the card's width, centred on its top.
-      final matrix = tint.transform!.transform(
-        const Rect.fromLTWH(0, 0, 200, 100),
+      expect((box.border! as Border).top.color, colors.text);
+      expect(box.boxShadow, isEmpty);
+      expect(
+        tester
+            .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+            .map((d) => d.decoration)
+            .whereType<BoxDecoration>()
+            .map((d) => d.gradient)
+            .whereType<RadialGradient>(),
+        isEmpty,
       );
-      expect(matrix!.getRow(0)[0], closeTo(2.4, 1e-9));
-      expect(matrix.getRow(1)[1], closeTo(1.4, 1e-9));
     });
   }
 
@@ -88,7 +86,7 @@ void main() {
     );
     final shape = _outer(tester).borderRadius! as BorderRadius;
     expect(shape.bottomLeft, Radius.zero);
-    expect(shape.topLeft, const Radius.circular(18));
+    expect(shape.topLeft, const Radius.circular(Radii.card));
   });
 
   testWidgets('a tappable card reports taps', (tester) async {
@@ -100,18 +98,23 @@ void main() {
   });
 
   testWidgets('a custom style replaces the card colours', (tester) async {
-    final button = FincyColors.dark.litButton;
+    const custom = LitStyle(
+      top: Color(0xFF010101),
+      bottom: Color(0xFF020202),
+      ring: Color(0xFF030303),
+      edge: Color(0xFF040404),
+    );
     await pumpFincy(
       tester,
       Scaffold(
         body: Center(
-          child: FincyCard(style: button, child: const Text('Lit')),
+          child: FincyCard(style: custom, child: const Text('Lit')),
         ),
       ),
     );
     expect((_outer(tester).gradient! as LinearGradient).colors, [
-      button.top,
-      button.bottom,
+      custom.top,
+      custom.bottom,
     ]);
   });
 
@@ -150,7 +153,6 @@ void main() {
         .5,
       ),
     );
-    expect(mid.glow, isNotNull);
   });
 
   testWidgets('fits 320 x 568 at text scale 2.0 with a notch', (tester) async {

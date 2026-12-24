@@ -8,21 +8,18 @@ import '../../app/auth/entitlement.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/providers.dart';
-import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/entrance.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/screen_header.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/rings.dart';
-import '../../widgets/satellite.dart';
 import '../../widgets/states.dart';
 import '../transaction/txn_tile.dart';
-import 'premium_header.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
 
@@ -36,32 +33,26 @@ class RecurringPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
-    // The header scrolls with the content (prototype), so the rings and
-    // their chips never slide under a fixed bar and get cut off.
     return FincyScaffold(
       body: SingleChildScrollView(
         padding: EdgeInsets.only(
-          left: Space.screen,
-          right: Space.screen,
           bottom: FincyContentInset.of(context) + Space.s16,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PremiumHeader(
-              title: l10n.recurringTitle,
-              padding: PremiumHeader.scrollPadding,
+            FincyScreenHeader(title: l10n.recurringTitle),
+            Padding(
+              padding: const EdgeInsets.all(Space.screen),
+              child: premium
+                  ? const _RecurringBody()
+                  : LockedCard(
+                      title: l10n.recurringLockedTitle,
+                      benefit: l10n.recurringLockedBenefit,
+                      onUnlock: () => context.push(Routes.paywall),
+                      preview: const RecurringLockPreview(),
+                    ),
             ),
-            const SizedBox(height: Space.s16),
-            if (premium)
-              const _RecurringBody()
-            else
-              LockedCard(
-                title: l10n.recurringLockedTitle,
-                benefit: l10n.recurringLockedBenefit,
-                onUnlock: () => context.push(Routes.paywall),
-                preview: const RecurringLockPreview(),
-              ),
           ],
         ),
       ),
@@ -90,7 +81,7 @@ class _RecurringBody extends ConsumerWidget {
             child: LoadingState(message: l10n.recurringLoading),
           ),
           error: (_, _) => SizedBox(
-            height: Sizes.emptyCardHeight + Space.s48,
+            height: FrameTokens.posterRoom,
             child: ErrorState(
               title: l10n.recurringErrorTitle,
               message: l10n.recurringErrorMessage,
@@ -105,49 +96,19 @@ class _RecurringBody extends ConsumerWidget {
   }
 }
 
-/// Nothing found yet: the same rings hero as the list, with the lone icon and
-/// the explanation under it, so the screen keeps its shape.
+/// Nothing found yet.
 class _RecurringEmpty extends StatelessWidget {
   const _RecurringEmpty();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
-    return Entrance(
-      index: 0,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Rings(
-              size: PremiumTokens.recurringRings,
-              center: ExcludeSemantics(
-                child: Icon(
-                  Icons.autorenew_rounded,
-                  size: Sizes.heroTileIcon,
-                  color: colors.accent,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: Space.s24),
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.recurringEmptyTitle,
-              textAlign: TextAlign.center,
-              style: text.titleLarge,
-            ),
-          ),
-          const SizedBox(height: Space.s8),
-          Text(
-            l10n.recurringEmptyMessage,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
-          ),
-        ],
+    return SizedBox(
+      height: FrameTokens.posterRoom,
+      child: EmptyState(
+        icon: Icons.autorenew_rounded,
+        title: l10n.recurringEmptyTitle,
+        message: l10n.recurringEmptyMessage,
       ),
     );
   }
@@ -182,7 +143,6 @@ class _RecurringData extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
     final total = items.fold(const Paise(0), (sum, r) => sum + r.amount);
     final now = istNow(ref.watch(nowProvider));
@@ -190,80 +150,56 @@ class _RecurringData extends ConsumerWidget {
     String due(DateTime next) {
       final at = istNow(next);
       final date = formatIstDate(next);
+      final days = DateTime.utc(
+        at.year,
+        at.month,
+        at.day,
+      ).difference(today).inDays;
       // "Next" only while the day is still to come.
-      return DateTime.utc(at.year, at.month, at.day).isBefore(today)
+      return days < 0
           ? l10n.recurringExpected(date)
-          : l10n.recurringNext(date);
+          : '${l10n.recurringNext(date)} · ${l10n.recurringInDays(days)}';
     }
 
+    final soft = FincyType.body.copyWith(color: colors.soft);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Entrance(
-          index: 0,
-          child: Center(
-            child: Rings(
-              size: PremiumTokens.recurringRings,
-              satellites: [
-                for (final (i, r)
-                    in items.take(PremiumTokens.maxSatellites).indexed)
-                  RingSatellite(
-                    angle: i * 360 / PremiumTokens.maxSatellites,
-                    ring: PremiumTokens.satelliteRing,
-                    child: Satellite(
-                      leading: const Icon(
-                        Icons.autorenew_rounded,
-                        size: Sizes.pillIcon,
-                      ),
-                      label: _nameOf(r).split(' ').first,
-                    ),
-                  ),
-              ],
-              center: Padding(
-                padding: const EdgeInsets.all(Space.s16),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.recurringEveryMonth,
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                      AmountText(
-                        total,
-                        sign: AmountSign.spend,
-                        size: AmountSize.large,
-                        alignment: Alignment.center,
-                      ),
-                      Text(
-                        l10n.recurringFound(items.length),
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+        Text(l10n.recurringEveryMonth, style: soft),
+        const SizedBox(height: Space.s8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: AmountText(
+            total,
+            sign: AmountSign.spend,
+            size: AmountSize.hero,
           ),
         ),
+        const SizedBox(height: Space.s8),
+        Text(l10n.recurringFound(items.length), style: soft),
         const SizedBox(height: Space.s16),
-        Entrance(
-          index: 1,
-          child: FincyCard(
-            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
-            child: Column(
-              children: [
-                for (final r in items)
+        // Soonest first: each date over its payment.
+        for (final r in items)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: colors.line)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(top: Space.s12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    due(r.nextExpected),
+                    style: FincyType.s.copyWith(color: colors.soft),
+                  ),
                   ListRow(
                     key: ValueKey('recurring-${r.key}'),
                     leading: ExcludeSemantics(
                       child: TxnTile(entry: _tileEntry(r)),
                     ),
                     title: _nameOf(r),
-                    subtitle: due(r.nextExpected),
                     trailing: AmountText(r.amount, sign: AmountSign.spend),
                     // Opens exactly this payee's payments, the group Top
                     // spends opens.
@@ -275,10 +211,10 @@ class _RecurringData extends ConsumerWidget {
                       ),
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

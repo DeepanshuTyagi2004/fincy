@@ -68,7 +68,12 @@ bool _sendBusy(WidgetTester tester) => tester
 
 /// Opens the re-verify screen: it asks for the number and sends nothing yet.
 Future<void> _openReverify(WidgetTester tester) async {
-  await tester.tap(find.text('Verify and delete'));
+  await tester.tap(find.byKey(const ValueKey('delete-account')));
+  await tester.pumpAndSettle();
+  final confirm = find.text('Verify and delete');
+  await tester.ensureVisible(confirm);
+  await tester.pumpAndSettle();
+  await tester.tap(confirm);
   await tester.pumpAndSettle();
   await settleReal(tester);
   await tester.pumpAndSettle();

@@ -7,65 +7,41 @@ import '../../app/category_order.dart';
 import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/sorting_tokens.dart';
+import '../../app/theme/control_tokens.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/theme/txinbox_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/search_field.dart';
 import 'category_editor.dart';
 import 'category_search.dart';
 import 'subcategory_chips.dart';
 import 'subcategory_editor.dart';
 
-/// The search box of a category picker: a lit box like the Transactions
-/// search, with its own text controller (key `cat-search`).
-class CategorySearchField extends StatefulWidget {
-  const CategorySearchField({super.key, required this.onChanged});
+/// The search box of a category picker (key `cat-search`).
+class CategorySearchField extends StatelessWidget {
+  const CategorySearchField({
+    super.key,
+    required this.onChanged,
+    this.canCreate = true,
+  });
 
   final ValueChanged<String> onChanged;
 
-  @override
-  State<CategorySearchField> createState() => CategorySearchFieldState();
-}
-
-class CategorySearchFieldState extends State<CategorySearchField> {
-  final _controller = TextEditingController();
+  /// False where only the listed categories can be picked.
+  final bool canCreate;
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final field = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(TxInboxTokens.searchRadius),
-      borderSide: BorderSide(color: colors.bg.withValues(alpha: 0)),
-    );
-    return FincyCard(
-      radius: TxInboxTokens.searchRadius,
-      child: TextField(
-        key: const ValueKey('cat-search'),
-        controller: _controller,
-        textInputAction: TextInputAction.search,
-        onChanged: widget.onChanged,
-        decoration: InputDecoration(
-          hintText: l10n.categorySearchHint,
-          prefixIcon: Icon(Icons.search_rounded, color: colors.text3),
-          border: field,
-          enabledBorder: field,
-          focusedBorder: field.copyWith(
-            borderSide: BorderSide(color: colors.accent),
-          ),
-          contentPadding: const EdgeInsets.symmetric(vertical: Space.s12),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FincySearchField(
+    fieldKey: const ValueKey('cat-search'),
+    hint: canCreate
+        ? AppLocalizations.of(context).categorySearchHint
+        : AppLocalizations.of(context).categorySearchOnly,
+    onChanged: onChanged,
+  );
 }
 
 /// The one category of a picker whose subcategories are open, shared by its
@@ -255,17 +231,17 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// One row per category matching [query] in the order of the user's own use,
-/// [current] (a category or a pick) selected and [guess] marked. With no query
-/// the user's own categories are left out: [CustomCategoryPills] shows them
-/// above. A query with no exact match offers to create it; with no query the
-/// last row is "New category". With [choices] only those categories are listed
-/// (a received payment's income categories, [guess] first): the user's own are
-/// spend-only, so nothing is created.
+/// A grid with one tile per category matching [query] in the order of the
+/// user's own use, [current] (a category or a pick) ringed and [guess] first
+/// among [choices]. With no query the user's own categories are left out:
+/// [CustomCategoryPills] shows them above. A query with no exact match offers
+/// to create it; with no query the last tile is "New category". With [choices]
+/// only those categories are listed (a received payment's income categories):
+/// the user's own are spend-only, so nothing is created.
 ///
 /// With [subcategories], a category that has some opens its chips under its
-/// row instead of being picked (one at a time, the current one to start with),
-/// and a query also lists the matching subcategories.
+/// line of tiles instead of being picked (one at a time, the current one to
+/// start with), and a query also lists the matching subcategories.
 class CategoryRows extends ConsumerStatefulWidget {
   const CategoryRows({
     super.key,
@@ -275,7 +251,16 @@ class CategoryRows extends ConsumerStatefulWidget {
     this.query = '',
     this.choices,
     this.subcategories = true,
+    this.markGuess = true,
+    this.chips = false,
   });
+
+  /// Chips in place of the grid, for the search-first sheet: the [guess] is
+  /// left to the card above, and "New category" to the foot below.
+  final bool chips;
+
+  /// Whether the [guess] tile says so; off where a card above offers it.
+  final bool markGuess;
 
   final String? current;
   final String? guess;
@@ -288,26 +273,35 @@ class CategoryRows extends ConsumerStatefulWidget {
   ConsumerState<CategoryRows> createState() => _CategoryRowsState();
 }
 
+/// Makes a category and picks it.
+Future<void> createAndPick(
+  BuildContext context,
+  ValueChanged<String> onPick, {
+  String? initialName,
+}) async {
+  final reduced = MediaQuery.disableAnimationsOf(context);
+  final made = await showCategoryEditor(context, initialName: initialName);
+  if (made == null || !context.mounted) return;
+  // The pick may start a card flying: not behind a sheet still closing.
+  await sheetClosed(reduced: reduced);
+  if (context.mounted) onPick(made.id);
+}
+
 class _CategoryRowsState extends ConsumerState<CategoryRows> {
-  Future<void> _create(String? initialName) async {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final made = await showCategoryEditor(context, initialName: initialName);
-    if (made == null || !mounted) return;
-    // The pick may start a card flying: not behind a sheet still closing.
-    await sheetClosed(reduced: reduced);
-    if (mounted) widget.onPick(made.id);
-  }
+  Future<void> _create(String? initialName) =>
+      createAndPick(context, widget.onPick, initialName: initialName);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final name = widget.query.trim();
     final guess = widget.guess;
     final open = _OpenScope.of(context);
     final current = _categoryOf(widget.current);
     final order = ref.watch(categoryOrderProvider);
     final fixed = widget.choices;
+    String? note(String category) =>
+        widget.markGuess && category == guess ? l10n.categoryFincysGuess : null;
     final expands = widget.subcategories && fixed == null;
     final shown = fixed != null
         ? matchCategories(l10n, name, order: fixed)
@@ -315,75 +309,133 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
         ? splitCustom(order).builtIn
         : matchCategories(l10n, name, order: order, subcategories: expands);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final category in shown) ...[
-          if (expands && _hasSubcategories(category)) ...[
-            ListRow(
+    final tiles = <(String?, Widget)>[
+      for (final category in shown)
+        if (expands && _hasSubcategories(category))
+          (
+            category,
+            _Tile(
               key: ValueKey('cat-$category'),
-              icon: categoryIcon(category),
-              iconColor: categoryColor(context, category),
-              title: categoryLabel(l10n, category),
-              subtitle: category == guess ? l10n.categoryFincysGuess : null,
-              expanded: category == open.value,
+              category: category,
+              label: categoryLabel(l10n, category),
+              note: note(category),
               selected: category == current,
-              // The mark stays when the row is closed over the current pick.
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (category == current) ...[
-                    Icon(Icons.radio_button_checked, color: colors.accent),
-                    const SizedBox(width: Space.s8),
-                  ],
-                  Icon(
-                    category == open.value
-                        ? Icons.expand_less
-                        : Icons.expand_more,
-                    color: colors.text3,
-                  ),
-                ],
-              ),
+              expanded: category == open.value,
               onTap: () =>
                   open.value = category == open.value ? null : category,
             ),
-            if (category == open.value)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.s8),
-                child: SubcategoryChips(
-                  category: category,
-                  current: widget.current,
-                  onPick: widget.onPick,
-                  onAdd: () => addSubcategory(context, category, widget.onPick),
-                ),
-              ),
-          ] else
-            ListRow(
+          )
+        else
+          (
+            null,
+            _Tile(
               key: ValueKey('cat-$category'),
-              icon: categoryIcon(category),
-              iconColor: categoryColor(context, category),
-              title: categoryLabel(l10n, category),
-              subtitle: category == guess ? l10n.categoryFincysGuess : null,
-              trailing: category == widget.current
-                  ? Icon(Icons.radio_button_checked, color: colors.accent)
-                  : Icon(Icons.radio_button_unchecked, color: colors.text3),
+              category: category,
+              label: categoryLabel(l10n, category),
+              note: note(category),
+              selected: category == widget.current,
               onTap: () => widget.onPick(category),
             ),
-        ],
-        if (fixed == null && name.isEmpty)
-          ListRow(
+          ),
+      if (fixed == null && name.isEmpty)
+        (
+          null,
+          _Tile(
             key: const ValueKey('cat-new'),
-            icon: Icons.add_rounded,
-            title: l10n.categoryNew,
+            label: l10n.categoryNew,
             onTap: () => _create(null),
-          )
-        else if (fixed == null && !hasExactCategory(l10n, name))
-          ListRow(
+          ),
+        ),
+    ];
+
+    final createRow =
+        fixed == null && name.isNotEmpty && !hasExactCategory(l10n, name)
+        ? ListRow(
             key: const ValueKey('cat-create'),
             icon: Icons.add_rounded,
             title: l10n.categoryCreateFromSearch(name),
             onTap: () => _create(name),
           )
+        : null;
+    if (widget.chips) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: Space.s8,
+            children: [
+              for (final category in shown)
+                if (name.isNotEmpty || category != guess)
+                  FincyChip(
+                    key: ValueKey('cat-$category'),
+                    category: category,
+                    label: categoryLabel(l10n, category),
+                    single: true,
+                    selected: category == current || category == open.value,
+                    onTap: () => expands && _hasSubcategories(category)
+                        ? open.value = category == open.value ? null : category
+                        : widget.onPick(category),
+                  ),
+            ],
+          ),
+          if (expands && shown.contains(open.value))
+            SubcategoryChips(
+              category: open.value!,
+              current: widget.current,
+              onPick: widget.onPick,
+              onAdd: () => addSubcategory(context, open.value!, widget.onPick),
+            ),
+          ?createRow,
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            // Fewer, wider tiles as the text grows, so a word stays whole.
+            final cell = MediaQuery.textScalerOf(context).scale(1) * _cell;
+            final columns = (box.maxWidth / cell).floor().clamp(
+              1,
+              fixed == null ? 3 : 2,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s8,
+              children: [
+                for (var i = 0; i < tiles.length; i += columns) ...[
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Space.s8,
+                      children: [
+                        for (var j = i; j < i + columns; j++)
+                          Expanded(
+                            child: j < tiles.length
+                                ? tiles[j].$2
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
+                  for (final (category, _) in tiles.skip(i).take(columns))
+                    if (category != null && category == open.value)
+                      SubcategoryChips(
+                        category: category,
+                        current: widget.current,
+                        onPick: widget.onPick,
+                        onAdd: () =>
+                            addSubcategory(context, category, widget.onPick),
+                      ),
+                ],
+              ],
+            );
+          },
+        ),
+        if (createRow != null)
+          createRow
         else if (fixed != null && shown.isEmpty)
           Padding(
             padding: const EdgeInsets.all(Space.s16),
@@ -393,6 +445,109 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The least width of a tile at text scale 1: three across a 360 dp sheet.
+const _cell = 96.0;
+
+/// One category of the grid, in a wash of its colour; no [category] is the
+/// plain "New category" tile.
+class _Tile extends StatelessWidget {
+  const _Tile({
+    super.key,
+    this.category,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+    this.expanded,
+    this.note,
+  });
+
+  /// A second, quieter line under the name.
+  final String? note;
+
+  final String? category;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  /// Whether its subcategory chips are open; null when it has none.
+  final bool? expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final dye = category == null ? null : colors.category(category!).dye;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      expanded: expanded,
+      label: note == null ? label : '$label, $note',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: ControlTap(
+        onTap: onTap,
+        radius: Radii.tile,
+        child: DecoratedBox(
+          key: selected ? const ValueKey('cat-selected') : null,
+          decoration: BoxDecoration(
+            color: dye?.withValues(alpha: ControlTokens.chipTint),
+            borderRadius: BorderRadius.circular(Radii.tile),
+            border: selected
+                ? Border.all(color: colors.text, width: ControlTokens.stroke)
+                : null,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (expanded != null)
+                PositionedDirectional(
+                  top: Space.s4,
+                  end: Space.s4,
+                  child: Icon(
+                    expanded! ? Icons.expand_less : Icons.expand_more,
+                    size: SortingTokens.chipIcon,
+                    color: colors.soft,
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.s4,
+                  vertical: Space.s16,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: Space.s8,
+                  children: [
+                    Icon(
+                      category == null
+                          ? Icons.add_rounded
+                          : categoryIcon(category!),
+                      color: dye ?? colors.text,
+                    ),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    if (note != null)
+                      Text(
+                        note!,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.labelSmall!.copyWith(color: colors.soft),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

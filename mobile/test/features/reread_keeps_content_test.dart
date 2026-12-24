@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:fincy/app/async_keep.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/features/calendar/month_calendar_card.dart';
+import 'package:fincy/features/home/home_wave.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
@@ -80,7 +80,7 @@ void main() {
     await _reread(
       tester,
       settled,
-      () => expect(find.byType(MonthCalendarCard), findsOneWidget),
+      () => expect(find.byType(HomeWave), findsOneWidget),
     );
   });
 

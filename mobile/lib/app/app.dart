@@ -25,6 +25,7 @@ import 'bootstrap.dart' show KeyStoreUnavailable;
 import 'engine_container.dart';
 import 'catch_up.dart';
 import 'auth/auth_state.dart';
+import 'dealt.dart';
 import 'import_controller.dart' show smsPermissionGrantedProvider;
 import 'import_lifecycle.dart';
 import 'key_store.dart';
@@ -37,6 +38,7 @@ import 'router.dart';
 import 'tab_order.dart';
 import 'startup_error_app.dart';
 import 'theme/fincy_theme.dart';
+import '../widgets/paper_grain.dart';
 import '../widgets/read_glow.dart';
 
 /// Opens the encrypted ledger and returns the running app, ready for
@@ -263,6 +265,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    // The popup over other apps deals colours in its own engine: read them
+    // again, so a payment has the same one here.
+    ref.invalidate(dealDeckProvider);
     _releaseHeld();
     unawaited(_openLaunched());
     if (ref.read(authStateProvider) is Ready) {
@@ -366,7 +371,9 @@ class _FincyAppState extends ConsumerState<FincyApp>
     builder: (context, child) => PrivacyCover(
       child: _FreshStartNotice(
         show: widget.startedFresh,
-        child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+        child: PaperGrain(
+          child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+        ),
       ),
     ),
   );

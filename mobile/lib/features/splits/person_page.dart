@@ -5,17 +5,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/fincy_button.dart';
+import '../../widgets/asking_card.dart';
+import '../../widgets/control_tap.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import 'balance_rows.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'people_repository.dart';
 import 'pending_people.dart';
@@ -23,6 +30,8 @@ import 'remove_pending_person.dart';
 import 'history_merge.dart';
 import 'person_view.dart';
 import 'settlement_detail_sheet.dart';
+import 'split_drawer.dart';
+import 'split_form.dart' show SplitNewArgs;
 import 'split_detail_sheet.dart';
 import 'split_row_actions.dart';
 import 'splits_models.dart';
@@ -42,8 +51,6 @@ class PersonPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final key = (id: id, groupId: groupId);
     final person = ref.watch(personViewProvider(key));
-    final name = person.value?.named(l10n.splitsSomeone).name;
-
     // A refresh shows loading, not the old net: a stale amount must not be
     // shown or prefilled into the settle form.
     final Widget body = person.when(
@@ -74,11 +81,67 @@ class PersonPage extends ConsumerWidget {
           : _Content(person: view.named(l10n.splitsSomeone), groupId: groupId),
     );
 
+    final shown = person.value?.named(l10n.splitsSomeone);
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(title: name ?? l10n.splitsBalanceTitle),
+          SplitsHeader(
+            // The card carries the name once the person is there.
+            title: shown == null || person.isLoading
+                ? l10n.splitsBalanceTitle
+                : '',
+            trailing: shown == null || person.isLoading
+                ? null
+                : FincyIconButton(
+                    key: const ValueKey('person-more'),
+                    icon: Icons.more_horiz_rounded,
+                    label: l10n.splitsMoreLabel,
+                    onPressed: () => _more(context, ref, shown),
+                  ),
+          ),
           Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
+  /// A new bill, and for someone kept only on this phone, removing them.
+  Future<void> _more(BuildContext context, WidgetRef ref, PersonView person) {
+    final l10n = AppLocalizations.of(context);
+    return showFincyBottomSheet<void>(
+      context,
+      title: l10n.splitsMoreTitle,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListRow(
+            key: const ValueKey('person-split'),
+            icon: Icons.call_split_rounded,
+            title: l10n.splitsEmptyAction,
+            onTap: () {
+              Navigator.of(sheet).pop();
+              showSplitDrawer(context, SplitNewArgs(groupId: groupId));
+            },
+          ),
+          // Someone kept only on this phone can be removed with their
+          // entries (#191).
+          if (person.pending)
+            ListRow(
+              key: const ValueKey('person-remove'),
+              icon: Icons.delete_outline_rounded,
+              iconColor: context.fincyColors.error,
+              title: l10n.splitsRemovePerson(person.name),
+              onTap: () async {
+                Navigator.of(sheet).pop();
+                final removed = await removePendingPerson(
+                  context,
+                  ref,
+                  id: person.id,
+                  name: person.name,
+                );
+                if (removed && context.mounted) leave(context);
+              },
+            ),
         ],
       ),
     );
@@ -226,23 +289,17 @@ class _ContentState extends ConsumerState<_Content> {
       });
     }
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final net = person.net;
-    // The name is in the header; the caption says what the big figure means.
-    final lines = [
-      if (person.pending) l10n.splitsPendingPhone(person.phone!),
-      if (net > 0)
-        l10n.splitsPersonOwesYou(person.name)
-      else if (net < 0)
-        l10n.splitsPersonYouOwe(person.name)
-      else if (person.cancelsOut)
-        l10n.splitsCancelOut(person.name)
-      else if (groupId != null && !person.pending)
-        l10n.splitsSettledInGroup(person.name)
-      else
-        l10n.splitsSettledWith(person.name),
-    ];
+    // What the big figure means.
+    final line = net > 0
+        ? l10n.splitsPersonOwesYou(person.name)
+        : net < 0
+        ? l10n.splitsPersonYouOwe(person.name)
+        : person.cancelsOut
+        ? l10n.splitsCancelOut(person.name)
+        : groupId != null && !person.pending
+        ? l10n.splitsSettledInGroup(person.name)
+        : l10n.splitsSettledWith(person.name);
 
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
@@ -251,119 +308,119 @@ class _ContentState extends ConsumerState<_Content> {
         }
         return false;
       },
-      child: PinnedBody(
-        actions: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Someone not on Fincy yet can be invited from here.
-            if (person.pending) ...[
-              FincyButton(
-                key: const ValueKey('person-invite'),
-                label: l10n.inviteToFincyTitle,
-                kind: FincyButtonKind.secondary,
-                onPressed: () => showInviteToFincy(
-                  context,
-                  name: person.name,
-                  phone: person.phone!,
-                  id: person.id,
-                ),
-              ),
-            ],
-            // Nothing to settle when nothing is owed in any group.
-            if (net != 0 || person.cancelsOut) ...[
-              if (person.pending) const SizedBox(height: Space.s12),
-              FincyButton(
-                kind: FincyButtonKind.outline,
-                label: l10n.splitsSettleUp,
-                onPressed: () =>
-                    context.push(Routes.settleOf(person.id, groupId: groupId)),
-              ),
-            ],
-            // Someone kept only on this phone can be removed with their
-            // entries (#191).
-            if (person.pending) ...[
-              const SizedBox(height: Space.s12),
-              FincyButton(
-                key: const ValueKey('person-remove'),
-                kind: FincyButtonKind.destructive,
-                label: l10n.splitsRemovePerson(person.name),
-                onPressed: () async {
-                  final removed = await removePendingPerson(
-                    context,
-                    ref,
-                    id: person.id,
-                    name: person.name,
-                  );
-                  if (removed && context.mounted) leave(context);
-                },
-              ),
-            ],
-          ],
-        ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Space.s24),
-            for (final line in lines)
-              Text(
-                line,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium!.copyWith(color: colors.text2),
-              ),
-            const SizedBox(height: Space.s4),
-            Center(
-              child: BalanceAmount(
-                net,
-                size: AmountSize.hero,
-                alignment: Alignment.center,
-              ),
-            ),
-            if (person.history.isNotEmpty) ...[
-              const SizedBox(height: Space.s24),
-              SectionHeader(title: l10n.splitsHistory),
-              const SizedBox(height: Space.s12),
-              FincyCard(
-                child: Column(
-                  children: separated([
-                    for (final (e, title) in [
-                      for (final e in person.history)
-                        (
-                          e,
-                          e.settlement
-                              ? l10n.settleDetailTitle
-                              : e.note ?? l10n.splitsExpenseFallback,
-                        ),
-                    ])
-                      SplitRowActions(
-                        key: ValueKey(
-                          'local-entry-${e.at.microsecondsSinceEpoch}',
-                        ),
-                        local: true,
-                        title: title,
-                        paise: e.paise,
-                        onDelete: () => deleteLocalEntry(ref, e),
-                        builder: (actions) => OrbRow(
-                          actions: actions,
-                          leading: Icon(
-                            e.paise > 0 && !e.settlement
-                                ? Icons.call_made_rounded
-                                : Icons.check_rounded,
-                            color: colors.text2,
-                          ),
-                          title: title,
-                          subtitle: formatIstDate(e.at),
-                          trailing: BalanceAmount(e.paise),
-                        ),
+      child: ScrollEdgeFade(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s8,
+            Space.screen,
+            FincyContentInset.of(context) + Space.s24,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _card(context, line),
+              if (person.history.isNotEmpty) ...[
+                const SizedBox(height: Space.s24),
+                SectionHeader(title: l10n.splitsHistory),
+                const SizedBox(height: Space.s12),
+                for (final (e, title) in [
+                  for (final e in person.history)
+                    (
+                      e,
+                      e.settlement
+                          ? l10n.settleDetailTitle
+                          : e.note ?? l10n.splitsExpenseFallback,
+                    ),
+                ])
+                  _Moment(
+                    paidBack: e.settlement,
+                    child: SplitRowActions(
+                      key: ValueKey(
+                        'local-entry-${e.at.microsecondsSinceEpoch}',
                       ),
-                  ]),
-                ),
-              ),
+                      local: true,
+                      title: title,
+                      paise: e.paise,
+                      onDelete: () => deleteLocalEntry(ref, e),
+                      builder: (actions) => OrbRow(
+                        actions: actions,
+                        flush: true,
+                        title: title,
+                        subtitle: formatIstDate(e.at),
+                        trailing: BalanceAmount(e.paise),
+                      ),
+                    ),
+                  ),
+              ],
+              if (!person.pending) ..._splitsSection(context, first),
             ],
-            if (!person.pending) ..._splitsSection(context, first),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// Who, where you stand with them, and what to do about it.
+  Widget _card(BuildContext context, String line) {
+    final l10n = AppLocalizations.of(context);
+    final net = person.net;
+    final amount = net == 0 ? l10n.splitsSettledUp : plainRupees(net);
+    return AskingCard(
+      dealt: ref.dealt('person:${person.id}'),
+      minHeight: 0,
+      header: Row(
+        children: [
+          OnAskCard(
+            child: PersonOrb(
+              id: person.id,
+              name: person.name,
+              size: SplitsTokens.gridOrb,
+            ),
+          ),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(person.name, style: FincyType.heading),
+                ),
+                if (person.pending)
+                  Text(
+                    l10n.splitsPendingPhone(person.phone!),
+                    style: FincyType.s,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      title: line,
+      figure: AskFigure(line: line, amount: amount),
+      actions: [
+        // Nothing to settle when nothing is owed in any group.
+        if (net != 0 || person.cancelsOut)
+          AskingButton(
+            label: l10n.splitsSettleUp,
+            filled: true,
+            onPressed: () =>
+                context.push(Routes.settleOf(person.id, groupId: groupId)),
+          ),
+        // Someone not on Fincy yet can be invited from here.
+        if (person.pending)
+          AskingButton(
+            key: const ValueKey('person-invite'),
+            label: l10n.inviteToFincyTitle,
+            onPressed: () => showInviteToFincy(
+              context,
+              name: person.name,
+              phone: person.phone!,
+              id: person.id,
+            ),
+          ),
+      ],
     );
   }
 
@@ -434,16 +491,19 @@ class _ContentState extends ConsumerState<_Content> {
             (
               on: e.occurredOn,
               at: e.createdAt,
-              row: _splitRow(e, netOf, tagOf),
+              row: _Moment(paidBack: false, child: _splitRow(e, netOf, tagOf)),
             ),
           for (final x in settles)
             (
               on: x.occurredOn,
               at: x.createdAt,
-              row: SettlementRow(
-                key: ValueKey('settle-row-${x.id}'),
-                settlement: x,
-                nameOf: settleName,
+              row: _Moment(
+                paidBack: true,
+                child: SettlementRow(
+                  key: ValueKey('settle-row-${x.id}'),
+                  settlement: x,
+                  nameOf: settleName,
+                ),
               ),
             ),
         ]..sort((a, b) {
@@ -454,16 +514,9 @@ class _ContentState extends ConsumerState<_Content> {
       const SizedBox(height: Space.s24),
       SectionHeader(title: l10n.splitsWithName(person.name)),
       const SizedBox(height: Space.s12),
-      FincyCard(
-        child: Column(
-          children: separated([
-            for (final h in history)
-              if (cutoff == null ||
-                  compareStamps((on: h.on, at: h.at), cutoff) <= 0)
-                h.row,
-          ]),
-        ),
-      ),
+      for (final h in history)
+        if (cutoff == null || compareStamps((on: h.on, at: h.at), cutoff) <= 0)
+          h.row,
       if (_loading)
         const Padding(
           padding: EdgeInsets.only(top: Space.s16),
@@ -487,7 +540,6 @@ class _ContentState extends ConsumerState<_Content> {
     String Function(Expense e) tagOf,
   ) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     return SplitRowActions(
       key: ValueKey('split-row-${e.id}'),
       title: e.note ?? l10n.splitsExpenseFallback,
@@ -500,11 +552,7 @@ class _ContentState extends ConsumerState<_Content> {
       },
       builder: (actions) => OrbRow(
         actions: actions,
-        leading: Icon(
-          Icons.receipt_long_outlined,
-          size: Sizes.tileIcon,
-          color: colors.text,
-        ),
+        flush: true,
         title: e.note ?? l10n.splitsExpenseFallback,
         subtitle: () {
           final date = formatIstDate(
@@ -518,7 +566,7 @@ class _ContentState extends ConsumerState<_Content> {
           return tag.isEmpty ? date : l10n.splitsTagDate(tag, date);
         }(),
         trailing: switch (netOf(e)) {
-          null || 0 => AmountText(Paise(e.paise), paise: e.paise % 100 != 0),
+          null || 0 => AmountText(Paise(e.paise)),
           final n => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -526,15 +574,69 @@ class _ContentState extends ConsumerState<_Content> {
               BalanceAmount(n),
               Text(
                 n > 0 ? l10n.splitsRowLent : l10n.splitsRowBorrowed,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall!.copyWith(color: colors.text2),
+                style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                  color: context.fincyColors.text2,
+                ),
               ),
             ],
           ),
         },
         onTap: () => showSplitDetail(context, e.id),
       ),
+    );
+  }
+}
+
+/// A row on the line of moments: a square marks it, filled for money paid back.
+class _Moment extends StatelessWidget {
+  const _Moment({required this.paidBack, required this.child});
+
+  final bool paidBack;
+  final Widget child;
+
+  static const double _mark = 13;
+  static const double _gutter = 26;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Stack(
+      children: [
+        PositionedDirectional(
+          start: _mark / 2,
+          top: 0,
+          bottom: 0,
+          child: ColoredBox(
+            color: colors.faint,
+            child: const SizedBox(width: 1),
+          ),
+        ),
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: Container(
+              width: _mark,
+              height: _mark,
+              decoration: BoxDecoration(
+                color: paidBack ? colors.ink : colors.page,
+                borderRadius: BorderRadius.circular(
+                  SplitsTokens.historyMarkRadius,
+                ),
+                border: Border.all(
+                  color: colors.ink,
+                  width: SplitsTokens.historyMarkStroke,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: _gutter),
+          child: child,
+        ),
+      ],
     );
   }
 }

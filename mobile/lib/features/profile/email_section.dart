@@ -3,16 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/format.dart';
 import '../../app/gmail/gmail_link.dart';
 import '../../app/gmail/gmail_state.dart';
 import '../../app/gmail/gmail_sync.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/cover_card.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_check.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
@@ -60,10 +65,9 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
 
   Future<void> _unlink() async {
     final l10n = AppLocalizations.of(context);
-    final choice = await showFincyBottomSheet<bool?>(
+    final choice = await showFincyDialog<bool>(
       context,
-      title: l10n.emailUnlinkTitle,
-      builder: (sheet) => const _UnlinkSheet(),
+      builder: (dialog) => const _UnlinkDialog(),
     );
     if (choice == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -121,40 +125,73 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
     final senders = ref.watch(userEmailSendersProvider).value ?? const [];
     return ProfileFrame(
       title: l10n.settingsEmail,
-      bottom: reconnect
-          ? FincyButton(label: l10n.emailReconnect, onPressed: _link)
-          : FincyButton(
-              label: l10n.emailSyncNow,
-              icon: Icons.refresh_rounded,
-              onPressed: syncing
-                  ? null
-                  : () => unawaited(ref.read(gmailSyncProvider).catchUp()),
-            ),
       children: [
-        Semantics(
-          liveRegion: true,
-          container: true,
-          child: RowGroup(
-            rows: [
-              ListRow(
-                icon: switch (state) {
-                  NeedsReconnect() => Icons.sync_problem_outlined,
-                  Offline() => Icons.wifi_off_rounded,
-                  Unreachable() => Icons.cloud_off_outlined,
-                  _ => Icons.mail_outline,
-                },
-                title: l10n.emailLinkedAs(state.email),
-                subtitle: status,
-                trailing: syncing
-                    ? const SizedBox.square(
-                        dimension: Space.s24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: Sizes.spinnerStroke,
+        CoverCard(
+          pigment: Pigments.plain,
+          child: Builder(
+            builder: (context) {
+              final ink = context.fincyColors.text;
+              return Semantics(
+                liveRegion: true,
+                container: true,
+                explicitChildNodes: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(switch (state) {
+                          NeedsReconnect() => Icons.sync_problem_outlined,
+                          Offline() => Icons.wifi_off_rounded,
+                          Unreachable() => Icons.cloud_off_outlined,
+                          _ => Icons.mail_outline,
+                        }, color: ink),
+                        const SizedBox(width: Space.s8),
+                        Expanded(
+                          child: Text(
+                            l10n.gmailLinked,
+                            style: FincyType.body.copyWith(color: ink),
+                          ),
                         ),
-                      )
-                    : null,
-              ),
-            ],
+                        if (syncing)
+                          const SizedBox.square(
+                            dimension: Space.s24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: Sizes.spinnerStroke,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.s48),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        status,
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
+                    ),
+                    const SizedBox(height: Space.s8),
+                    Text(
+                      l10n.emailLinkedAs(state.email),
+                      style: FincyType.p.copyWith(color: ink),
+                    ),
+                    const SizedBox(height: Space.s24),
+                    if (reconnect)
+                      FincyButton(label: l10n.emailReconnect, onPressed: _link)
+                    else
+                      FincyButton(
+                        label: l10n.emailSyncNow,
+                        icon: Icons.refresh_rounded,
+                        onPressed: syncing
+                            ? null
+                            : () => unawaited(
+                                ref.read(gmailSyncProvider).catchUp(),
+                              ),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
         if (reconnect || state is Offline || state is Unreachable) ...[
@@ -165,6 +202,20 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
             _ => l10n.emailOfflineNote,
           }, style: muted),
         ],
+        RowGroup(
+          rows: [
+            ListRow(
+              title: l10n.emailFactReads,
+              subtitle: l10n.emailReads,
+              titleMaxLines: null,
+            ),
+            ListRow(
+              title: l10n.emailFactStays,
+              subtitle: l10n.emailStays,
+              titleMaxLines: null,
+            ),
+          ],
+        ),
         RowGroup(
           title: l10n.emailSendersTitle,
           rows: [
@@ -220,43 +271,38 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
 }
 
 /// The unlink confirmation: the option to remove email-only transactions and
-/// the two ways out. Pops true or false (remove or keep), null on cancel.
-class _UnlinkSheet extends StatefulWidget {
-  const _UnlinkSheet();
+/// the two ways out. Pops true or false (remove or keep), null to stay linked.
+class _UnlinkDialog extends StatefulWidget {
+  const _UnlinkDialog();
 
   @override
-  State<_UnlinkSheet> createState() => _UnlinkSheetState();
+  State<_UnlinkDialog> createState() => _UnlinkDialogState();
 }
 
-class _UnlinkSheetState extends State<_UnlinkSheet> {
+class _UnlinkDialogState extends State<_UnlinkDialog> {
   bool _remove = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.emailUnlinkMessage,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
-        ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
+    return SilkDialog(
+      title: l10n.emailUnlinkTitle,
+      message: l10n.emailUnlinkMessage,
+      confirmLabel: l10n.emailUnlinkConfirm,
+      destructive: true,
+      onConfirm: () => Navigator.pop(context, _remove),
+      secondaryLabel: l10n.emailKeepLinked,
+      onSecondary: () => Navigator.pop(context),
+      child: ListRow(
+        title: l10n.emailUnlinkRemove,
+        titleMaxLines: null,
+        trailing: FincyCheck(
           value: _remove,
-          onChanged: (v) => setState(() => _remove = v ?? false),
-          title: Text(l10n.emailUnlinkRemove),
+          onChanged: (v) => setState(() => _remove = v),
+          label: l10n.emailUnlinkRemove,
         ),
-        const SizedBox(height: Space.s12),
-        FincyButton(
-          label: l10n.emailUnlinkConfirm,
-          kind: FincyButtonKind.destructive,
-          onPressed: () => Navigator.of(context).pop(_remove),
-        ),
-      ],
+        onTap: () => setState(() => _remove = !_remove),
+      ),
     );
   }
 }

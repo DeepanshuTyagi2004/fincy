@@ -39,6 +39,24 @@ final trendsProvider = FutureProvider<List<MonthTotals>>((ref) async {
   ];
 });
 
+/// Spend by category for each of [trendsProvider]'s months, in its order.
+final trendsCategoriesProvider = FutureProvider<List<Map<String, Paise>>>((
+  ref,
+) async {
+  final ist = istNow(ref.watch(nowProvider));
+  ref.watch(ledgerProvider);
+  final engine = ref.watch(engineProvider);
+  await untilSettled(ref);
+  final summaries = await Future.wait([
+    for (var back = PremiumTokens.months - 1; back >= 0; back--)
+      engine.periodSummary(
+        istDayStartUtc(ist.year, ist.month - back, 1),
+        istDayStartUtc(ist.year, ist.month - back + 1, 1),
+      ),
+  ]);
+  return [for (final s in summaries) s.byCategory];
+});
+
 /// The twelve IST months [trendsProvider] covers: the first day of the
 /// eleventh month back to the first day after the current one.
 QuestionPeriod trendsRange(DateTime now) {
@@ -63,8 +81,3 @@ final recurringProvider = FutureProvider<List<RecurringPayment>>((ref) async {
   await untilSettled(ref);
   return engine.recurring(nowUtc: now);
 });
-
-/// Dots lit of [dots] for [amount] against the larger flow [max] (prototype
-/// `dmRow`): any amount lights at least one, none lights none.
-int flowLitDots(int amount, int max, int dots) =>
-    max <= 0 || amount <= 0 ? 0 : (amount * dots / max).ceil().clamp(1, dots);

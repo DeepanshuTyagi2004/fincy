@@ -64,10 +64,6 @@ String patternFacts(AppLocalizations l10n, PatternCandidate c) {
   };
 }
 
-/// The kind in plain words for the card's tag: "Rides", "Regular payee".
-String patternKindLabel(AppLocalizations l10n, PatternKind kind) =>
-    l10n.patternKind(kind.name);
-
 /// The readouts of a question card as (label, value): "Count" 75, "Typical"
 /// ₹80-150 ("Amount" ₹250 when every payment was the same) and "Window"
 /// 8-10am. A recurring payment has no window; kinds that are not about

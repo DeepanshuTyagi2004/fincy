@@ -40,38 +40,30 @@ Future<void> _pump(
   size: size,
 );
 
-TextSpan _inner(RichText rich) =>
-    (rich.text as TextSpan).children!.single as TextSpan;
-
-/// The row's one-line subtitle: the coloured type word, then the time.
+/// The row's one-line subtitle: what it is, then the time or date.
 Finder _type(String text) => find.byWidgetPredicate(
-  (w) =>
-      w is RichText &&
-      w.text.toPlainText().startsWith(text) &&
-      w.text is TextSpan &&
-      (w.text as TextSpan).children?.length == 1 &&
-      _inner(w).children?.length == 2,
+  (w) => w is Text && (w.data?.startsWith('$text · ') ?? false),
 );
 
-Color _typeColour(WidgetTester tester, String text) =>
-    _inner(tester.widget<RichText>(_type(text))).children!.first.style!.color!;
+Color _amountColour(WidgetTester tester, String text) =>
+    (tester.widget<RichText>(find.text(text, findRichText: true)).text
+            as TextSpan)
+        .children!
+        .single
+        .style!
+        .color!;
 
-Color _amountColour(WidgetTester tester, String text) => _inner(
-  tester.widget<RichText>(find.text(text, findRichText: true)),
-).style!.color!;
-
-BoxDecoration _tile(WidgetTester tester) =>
-    tester
-            .widget<DecoratedBox>(
-              find
-                  .descendant(
-                    of: find.byType(TxnTile),
-                    matching: find.byType(DecoratedBox),
-                  )
-                  .first,
-            )
-            .decoration
-        as BoxDecoration;
+/// The fill of the row's app tile.
+Color _tileColour(WidgetTester tester) => tester
+    .widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byType(TxnTile),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    )
+    .color;
 
 LedgerEntry _kind(String name) => switch (name) {
   'spend' => entry(counterparty: 'Swiggy', paise: 18900, category: 'food'),
@@ -224,7 +216,7 @@ void main() {
         _Router(),
       );
       expect(button, findsNothing);
-      expect(_typeColour(tester, 'Salary'), FincyColors.dark.txn.received);
+      expect(_type('Salary'), findsOneWidget);
     });
 
     shellTest('fits 320 dp at 1.5 text scale', (tester) async {
@@ -295,67 +287,48 @@ void main() {
         }
       });
 
-      test('the amount and type word differ between spend and received', () {
-        expect(c.txn.spend, isNot(c.txn.received));
-      });
-
-      testWidgets('spend: type word, minus amount, type colours', (
+      testWidgets('spend: what it is and a minus amount in ink', (
         tester,
       ) async {
         await _pump(tester, _kind('spend'), dark: dark);
         expect(find.text('Swiggy'), findsOneWidget);
         expect(_type('Food'), findsOneWidget);
-        expect(_typeColour(tester, 'Food'), c.txn.spend);
         expect(_amountColour(tester, '−₹189'), c.txn.spend);
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('received: teal type word and a plus amount', (tester) async {
+      testWidgets('received: a guess and a plus amount', (tester) async {
         await _pump(tester, _kind('received'), dark: dark);
         expect(_type('From friends & family?'), findsOneWidget);
-        expect(_typeColour(tester, 'From friends & family?'), c.text2);
         expect(_amountColour(tester, '+₹600'), c.txn.received);
-        // Tile: the sender's initials on a tinted tile.
-        expect(find.text('AS'), findsOneWidget);
+        // Tile: the sender's initial.
+        expect(find.text('A'), findsOneWidget);
         expect(
-          contrastRatio(
-            c.txn.received,
-            Color.alphaBlend(_tile(tester).color!, c.bg),
-          ),
+          contrastRatio(c.text, Color.alphaBlend(_tileColour(tester), c.bg)),
           greaterThanOrEqualTo(4.5),
         );
       });
 
-      testWidgets('self-transfer: arrow amount, icon tile', (tester) async {
+      testWidgets('self-transfer: soft amount, icon tile', (tester) async {
         await _pump(tester, _kind('transfer'), dark: dark);
         expect(_type('Self-transfer'), findsOneWidget);
-        expect(_typeColour(tester, 'Self-transfer'), c.txn.transfer);
-        expect(_amountColour(tester, '↔ ₹6,000'), c.txn.transfer);
+        expect(_amountColour(tester, '₹6,000'), c.text2);
         expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
       });
 
-      testWidgets('card bill: amber type word and amount', (tester) async {
+      testWidgets('card bill: soft amount, card icon', (tester) async {
         await _pump(tester, _kind('bill'), dark: dark);
         expect(_type('Card bill'), findsOneWidget);
-        expect(_typeColour(tester, 'Card bill'), c.txn.cardBill);
-        expect(_amountColour(tester, '₹6,177'), c.txn.cardBill);
+        expect(_amountColour(tester, '₹6,177'), c.text2);
         expect(find.byIcon(Icons.credit_card_outlined), findsOneWidget);
       });
 
-      testWidgets('check this: orange word, dashed ring, never "Unknown"', (
+      testWidgets('check this: its words, a help tile, never "Unknown"', (
         tester,
       ) async {
         await _pump(tester, _kind('check'), dark: dark);
         expect(_type('Check this'), findsOneWidget);
-        expect(_typeColour(tester, 'Check this'), c.txn.check);
         expect(find.byIcon(Icons.help_outline_rounded), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(TxnTile),
-            matching: find.byType(CustomPaint),
-          ),
-          findsWidgets,
-        );
         expect(find.textContaining('Unknown payee'), findsNothing);
         expect(find.text('UPI payment · HDFC'), findsOneWidget);
       });
@@ -374,7 +347,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SvgPicture), findsOneWidget);
       expect(find.text('S'), findsNothing);
-      expect(_tile(tester).color, const Color(0xFFFC8019));
+      expect(_tileColour(tester), const Color(0xFFFC8019));
       final svg = tester.widget<SvgPicture>(find.byType(SvgPicture));
       expect(
         svg.colorFilter,
@@ -406,7 +379,7 @@ void main() {
         logos: {},
       );
       expect(find.byType(SvgPicture), findsNothing);
-      expect(_tile(tester).color, const Color(0xFFFC8019));
+      expect(_tileColour(tester), const Color(0xFFFC8019));
       final initial = tester.widget<Text>(find.text('S'));
       expect(
         initial.style!.color,
@@ -433,17 +406,17 @@ void main() {
       await _pump(tester, entry(counterparty: 'R. Kumar'));
       final cycle = FincyColors.dark.txn.neutralTiles;
       expect(
-        _tile(tester).color,
+        _tileColour(tester),
         cycle[neutralTileIndex('R. Kumar', cycle.length)],
       );
-      expect(find.text('RK'), findsOneWidget);
+      expect(find.text('R'), findsOneWidget);
     });
 
     testWidgets('the cycled colour is the same on every build', (tester) async {
       await _pump(tester, entry(counterparty: 'R. Kumar'));
-      final first = _tile(tester).color;
+      final first = _tileColour(tester);
       await _pump(tester, entry(id: 9, counterparty: 'R. Kumar'));
-      expect(_tile(tester).color, first);
+      expect(_tileColour(tester), first);
     });
 
     testWidgets('a name with no letter shows the type icon', (tester) async {
@@ -459,7 +432,10 @@ void main() {
         entry(counterparty: 'R. Kumar', category: 'food', patternId: 'p1'),
       );
       expect(_type('Food · your pattern'), findsOneWidget);
-      await _pump(tester, entry(bank: manualBank, category: 'food', channels: const {}));
+      await _pump(
+        tester,
+        entry(bank: manualBank, category: 'food', channels: const {}),
+      );
       expect(_type('Food · Added by you'), findsOneWidget);
     });
   });
@@ -543,7 +519,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, entry(unsure: true));
-    expect(find.textContaining('Unsure', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Unsure'), findsOneWidget);
     await _pump(tester, entry(unsure: true, looksRight: true));
     expect(find.textContaining('Unsure', findRichText: true), findsNothing);
     await _pump(tester, entry(unsure: true, excluded: true));

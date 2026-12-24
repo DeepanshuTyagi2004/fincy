@@ -1,15 +1,20 @@
 import 'package:fincy_engine/fincy_engine.dart' show CustomCategory;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/providers.dart';
+import '../../app/format.dart';
+import '../insights/compare_periods.dart';
+import '../transactions/transaction_filter.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/control_tokens.dart';
 import '../../app/theme/tokens.dart';
+import '../../widgets/app_tile.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/list_row.dart';
 import '../categories/category_editor.dart';
 import '../categories/subcategory_editor.dart';
 import 'profile_frame.dart';
@@ -45,6 +50,30 @@ class CategoriesSection extends ConsumerWidget {
     // Keeps the label lookup current while this screen is open.
     final mine =
         ref.watch(customCategoriesProvider).value ?? CustomCategories.all;
+    final entries = ref.watch(ledgerProvider).value;
+    final month = monthSoFarRange(ref.watch(nowProvider));
+    // The same filter as the list the count opens, so the two agree.
+    (String, VoidCallback)? counted(String key) {
+      if (entries == null) return null;
+      final now = ref.read(nowProvider);
+      final route = periodListRoute(month, category: key);
+      final count = filterEntries(
+        entries,
+        TransactionFilter.fromQuery(Uri.parse(route).queryParameters),
+        now,
+      ).length;
+      return (
+        l10n.categoryPayments(
+          count,
+          monthName(
+            istNow(now).month,
+            Localizations.localeOf(context).toString(),
+          ),
+        ),
+        () => context.push(route),
+      );
+    }
+
     return ProfileFrame(
       title: l10n.settingsCategories,
       children: [
@@ -62,17 +91,13 @@ class CategoriesSection extends ConsumerWidget {
             for (final c in mine)
               // Three buttons are more than a row's trailing share: they sit
               // beside the row.
-              Row(
+              _CategoryRow(
                 key: ValueKey('mine-${c.id}'),
-                children: [
-                  Expanded(
-                    child: ListRow(
-                      icon: categoryIcon(c.id),
-                      iconColor: categoryColor(context, c.id),
-                      title: c.name,
-                      onTap: () => showCategoryEditor(context, existing: c),
-                    ),
-                  ),
+                category: c.id,
+                name: c.name,
+                count: counted(c.id),
+                onTap: () => showCategoryEditor(context, existing: c),
+                actions: [
                   IconButton(
                     tooltip: l10n.subcategoryListTooltip(c.name),
                     icon: const Icon(Icons.account_tree_outlined),
@@ -104,12 +129,21 @@ class CategoriesSection extends ConsumerWidget {
           title: l10n.categoryBuiltInTitle,
           rows: [
             for (final key in kCategories)
-              ListRow(
+              _CategoryRow(
                 key: ValueKey('builtin-$key'),
-                title: categoryLabel(l10n, key),
-                icon: categoryIcon(key),
-                trailing: Icon(Icons.chevron_right, color: colors.text3),
+                category: key,
+                name: categoryLabel(l10n, key),
+                count: counted(key),
                 onTap: () => showSubcategories(context, key),
+                actions: [
+                  IconButton(
+                    tooltip: l10n.subcategoryListTooltip(
+                      categoryLabel(l10n, key),
+                    ),
+                    icon: Icon(Icons.chevron_right, color: colors.text3),
+                    onPressed: () => showSubcategories(context, key),
+                  ),
+                ],
               ),
           ],
         ),
@@ -123,6 +157,101 @@ class CategoriesSection extends ConsumerWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// A category: its tile, name and, under the name, how many payments it has
+/// this month. The count is its own target, opening that list; the rest of
+/// the row does what the row did.
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    super.key,
+    required this.category,
+    required this.name,
+    required this.count,
+    required this.onTap,
+    required this.actions,
+  });
+
+  final String category;
+  final String name;
+
+  /// What the line says and opens; null while the payments are unread.
+  final (String, VoidCallback)? count;
+  final VoidCallback onTap;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Semantics(
+            container: true,
+            button: true,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.only(top: Space.s8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FincyAppTile.icon(
+                      categoryIcon(category),
+                      category: category,
+                    ),
+                    const SizedBox(width: ControlTokens.rowGap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: Sizes.payeeMaxLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium,
+                          ),
+                          if (count case (final label, final open))
+                            Semantics(
+                              container: true,
+                              button: true,
+                              child: InkWell(
+                                key: ValueKey('count-$category'),
+                                onTap: open,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: Space.minTarget,
+                                    minWidth: Space.minTarget,
+                                  ),
+                                  child: Text(
+                                    label,
+                                    style: text.bodySmall!.copyWith(
+                                      color: context.fincyColors.soft,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            const SizedBox(height: Space.minTarget),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        for (final action in actions)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s8),
+            child: action,
+          ),
       ],
     );
   }

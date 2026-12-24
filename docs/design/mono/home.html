@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="black">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fincy Home</title>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.documentElement.dataset.theme = q.get('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'white' : 'black');
+  if (q.get('frame')) document.documentElement.classList.add('framed');
+</script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="status" aria-hidden="true"><span>9:41</span><svg width="66" height="13" viewBox="0 0 66 13" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M31 2.4c2.3 0 4.4.9 6 2.4l1.1-1.2A10.3 10.3 0 0 0 31 .8c-2.7 0-5.2 1-7.1 2.8L25 4.8a8.7 8.7 0 0 1 6-2.4Zm0 3.7c1.3 0 2.5.5 3.4 1.3l1.2-1.2A6.7 6.7 0 0 0 31 4.4c-1.8 0-3.4.7-4.6 1.8l1.2 1.2c.9-.8 2.1-1.3 3.4-1.3Zm0 3.5c-.8 0-1.5.3-2 .8l2 2.1 2-2.1c-.5-.5-1.2-.8-2-.8Z"/><rect x="43.5" y=".5" width="19" height="11.5" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="45" y="2" width="16" height="8.5" rx="2"/><rect x="63.5" y="4.2" width="1.5" height="4" rx=".7" opacity=".5"/></svg></div>
+
+  <main id="scroll">
+    <header class="top">
+      <button class="me" data-open="profile" aria-label="Your profile"><span class="mono">A</span><span>Aarav</span></button>
+      <button class="icon" data-open="search" aria-label="Search payments"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+      <button class="icon" data-open="inbox" aria-label="Inbox, 2 new"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg><sup id="unread">2</sup></button>
+    </header>
+
+    <section class="hero" aria-label="This month">
+      <div class="modes" role="group" aria-label="What to show">
+        <button data-mode="spent" aria-pressed="true">Spent</button>
+        <button data-mode="received" aria-pressed="false">Received</button>
+        <button class="icon cal" data-open="calendar" aria-label="Open the month calendar"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></button>
+      </div>
+      <p class="total" id="total" aria-live="polite"></p>
+      <div class="says"><button id="says"></button><button id="whole" hidden>Whole month</button></div>
+      <canvas id="wave" role="slider" tabindex="0" aria-label="Day of the month" aria-valuemin="1" aria-valuemax="23"></canvas>
+      <div class="axis" id="axis" aria-hidden="true"></div>
+    </section>
+
+    <section id="asks" aria-label="Needs your answer">
+      <div class="behind"><b>Yes</b><i>Later</i></div>
+      <div class="peek"></div>
+      <article class="ask" id="ask"><canvas id="silk" aria-hidden="true"></canvas><div id="askBody"></div></article>
+    </section>
+
+    <button class="owed" data-open="owed"><span>Owed to you</span><span class="faces" aria-hidden="true"><i>R</i><i>K</i><i>N</i></span><strong data-money="215000"></strong></button>
+
+    <div id="days"></div>
+    <button class="pill wide" data-open="search">All payments</button>
+  </main>
+
+  <nav aria-label="Main">
+    <button aria-current="page" data-tab="Home">Home</button><button data-tab="Insights">Insights</button><button data-tab="Budgets">Budgets</button><button data-tab="Splits">Splits</button>
+    <button class="plus" data-open="add" aria-label="Add or split a payment"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </nav>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden><div class="grab"><span></span><h2 id="sheetTitle"></h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="inside" id="inside"></div></div>
+  <div class="note" id="note" role="status"></div>
+</div>
+<script src="data.js"></script>
+<script src="silk.js"></script>
+<script src="wave.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

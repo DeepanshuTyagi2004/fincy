@@ -10,14 +10,15 @@ import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
-import '../../app/theme/rings_tokens.dart';
+import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_segmented.dart';
-import '../../widgets/locked_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../sorting/uncategorised_line.dart';
@@ -26,8 +27,7 @@ import 'compare_widgets.dart';
 import 'insights_providers.dart';
 
 /// Compare (#98): this month so far against the same days of last month, or
-/// against other periods (Premium), narrowed by filters. Two dot rings around
-/// the change, daily dot columns and a meter per category. Every figure is
+/// against other periods (most Premium), narrowed by filters. Every figure is
 /// computed on the phone and waits for the ledger to be fully read (#95).
 class ComparePage extends ConsumerStatefulWidget {
   const ComparePage({super.key});
@@ -36,11 +36,8 @@ class ComparePage extends ConsumerStatefulWidget {
   ConsumerState<ComparePage> createState() => _ComparePageState();
 }
 
-const _moreTab = 2;
-
 class _ComparePageState extends ConsumerState<ComparePage> {
-  int _tab = 0;
-  ComparePeriod _more = ComparePeriod.average3;
+  ComparePeriod _period = ComparePeriod.monthSoFar;
   PeriodRange? _custom;
   String? _category;
   PayeeKind? _payee;
@@ -65,12 +62,6 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     return f == noCompareFilters ? null : engineFilters(f);
   }
 
-  ComparePeriod get _period => switch (_tab) {
-    0 => ComparePeriod.monthSoFar,
-    1 => ComparePeriod.fullMonth,
-    _ => _more,
-  };
-
   /// Opens a sheet of [options] (value, label) and applies the choice. A null
   /// value is the "all" choice.
   Future<void> _pick<T>({
@@ -86,8 +77,9 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (value, label) in options)
-            ListTile(
-              title: Text(label),
+            ListRow(
+              title: label,
+              titleMaxLines: InsightsTokens.titleLines,
               selected: value == current,
               trailing: value == current
                   ? const Icon(Icons.check_rounded)
@@ -103,17 +95,22 @@ class _ComparePageState extends ConsumerState<ComparePage> {
 
   Future<void> _pickCustom() async {
     final l10n = AppLocalizations.of(context);
-    final today = istNow(ref.read(nowProvider));
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(today.year - CompareTokens.pickerYears),
-      lastDate: DateTime(today.year, today.month, today.day),
-      currentDate: DateTime(today.year, today.month, today.day),
-      helpText: l10n.compareCustomHelp,
+    final today = istDay(ref.read(nowProvider));
+    final custom = _custom;
+    DateTime end(PeriodRange r) =>
+        istDay(r.toUtc.subtract(const Duration(microseconds: 1)));
+    final range = await showFincyDateRangePicker(
+      context,
+      today: today,
+      initial: custom == null
+          ? null
+          : DateTimeRange(start: istDay(custom.fromUtc), end: end(custom)),
+      first: DateTime.utc(today.year - InsightsTokens.comparePickerYears),
+      title: l10n.compareCustomHelp,
     );
     if (range == null || !mounted) return;
     setState(() {
-      _more = ComparePeriod.custom;
+      _period = ComparePeriod.custom;
       _custom = (
         fromUtc: istDayStartUtc(
           range.start.year,
@@ -127,6 +124,76 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         ),
       );
     });
+  }
+
+  String _periodName(AppLocalizations l10n, ComparePeriod p) => switch (p) {
+    ComparePeriod.monthSoFar => l10n.compareTabMonthSoFar,
+    ComparePeriod.fullMonth => l10n.compareTabFullMonth,
+    ComparePeriod.average3 => l10n.comparePeriodAverage3,
+    ComparePeriod.average6 => l10n.comparePeriodAverage6,
+    ComparePeriod.lastYear => l10n.comparePeriodLastYear,
+    ComparePeriod.custom => l10n.comparePeriodCustom,
+  };
+
+  /// What a choice sets against what.
+  String _periodSays(AppLocalizations l10n, ComparePeriod p) {
+    final locale = Localizations.localeOf(context).toString();
+    final now = ref.read(nowProvider);
+    String month(PeriodRange r) => monthName(istNow(r.fromUtc).month, locale);
+    if (p == ComparePeriod.custom) return l10n.comparePeriodCustomSub;
+    final ranges = compareRanges(p, now);
+    return switch (p) {
+      ComparePeriod.monthSoFar => l10n.comparePeriodMonthSub(
+        _range(ranges.a),
+        _range(ranges.b.first),
+      ),
+      ComparePeriod.fullMonth => l10n.comparePeriodFullSub(
+        month(ranges.b.first),
+      ),
+      ComparePeriod.lastYear => _range(ranges.b.first, year: true),
+      _ => l10n.comparePeriodAverageSub(
+        month(ranges.b.last),
+        month(ranges.b.first),
+      ),
+    };
+  }
+
+  /// The "Compare with" sheet. A Premium choice opens the paywall on Free.
+  Future<void> _pickPeriod(bool premium) async {
+    final l10n = AppLocalizations.of(context);
+    bool free(ComparePeriod p) =>
+        p == ComparePeriod.monthSoFar || p == ComparePeriod.fullMonth;
+    final choice = await showFincyBottomSheet<ComparePeriod>(
+      context,
+      title: l10n.comparePeriodTitle,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final p in ComparePeriod.values)
+            ListRow(
+              key: ValueKey('compare-period-${p.name}'),
+              title: _periodName(l10n, p),
+              titleMaxLines: InsightsTokens.titleLines,
+              subtitle: _periodSays(l10n, p),
+              selected: _period == p,
+              trailing: _period == p
+                  ? const Icon(Icons.check_rounded)
+                  : !premium && !free(p)
+                  ? Text(l10n.comparePremium)
+                  : null,
+              onTap: () => Navigator.of(sheet).pop(p),
+            ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (!premium && !free(choice)) {
+      context.push(Routes.paywall);
+    } else if (choice == ComparePeriod.custom) {
+      await _pickCustom();
+    } else {
+      setState(() => _period = choice);
+    }
   }
 
   String _dayName(DateTime ist, String locale, {required bool year}) =>
@@ -184,27 +251,26 @@ class _ComparePageState extends ConsumerState<ComparePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
-    final locked = _tab == _moreTab && !premium;
+    // A lapsed Premium falls back to the free period.
+    if (!premium && _period.index > ComparePeriod.fullMonth.index) {
+      _period = ComparePeriod.monthSoFar;
+    }
     final now = ref.watch(nowProvider);
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.compareTitle),
-          // The past side of the tab; nothing while the locked card shows.
-          if (!locked)
-            UncategorisedLine(
-              period: pastSide(
-                compareRanges(_period, now, custom: _custom),
-                now,
-              ),
-            ),
-          Expanded(child: _scroll(l10n, locked)),
+          // The past side of the comparison.
+          UncategorisedLine(
+            period: pastSide(compareRanges(_period, now, custom: _custom), now),
+          ),
+          Expanded(child: _scroll(l10n, premium)),
         ],
       ),
     );
   }
 
-  Widget _scroll(AppLocalizations l10n, bool locked) {
+  Widget _scroll(AppLocalizations l10n, bool premium) {
     return SingleChildScrollView(
       padding: EdgeInsets.only(
         bottom: FincyContentInset.of(context) + Space.s16,
@@ -215,83 +281,38 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           const SizedBox(height: Space.s8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-            child: FincySegmented(
-              keyPrefix: 'compare-tab',
-              labels: [
-                l10n.compareTabMonthSoFar,
-                l10n.compareTabFullMonth,
-                l10n.compareTabMore,
-              ],
-              selected: _tab,
-              onChanged: (i) => setState(() => _tab = i),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FincyChip(
+                key: const ValueKey('compare-period'),
+                label: _periodName(l10n, _period),
+                icon: Icons.keyboard_arrow_down_rounded,
+                selected: true,
+                onTap: () => _pickPeriod(premium),
+              ),
             ),
           ),
+          const SizedBox(height: Space.s8),
+          _ChipRow(children: _filterChips(l10n)),
           const SizedBox(height: Space.s16),
-          if (locked)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: LockedCard(
-                title: l10n.compareLockedTitle,
-                benefit: l10n.compareLockedBenefit,
-                onUnlock: () => context.push(Routes.paywall),
-                compare: (l10n.compareChipFree, l10n.compareChipPremium),
-              ),
-            )
-          else ...[
-            if (_tab == _moreTab) ...[
-              _ChipRow(children: _periodChips(l10n)),
-              const SizedBox(height: Space.s8),
-            ],
-            _ChipRow(children: _filterChips(l10n)),
-            const SizedBox(height: Space.s16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: _result(l10n),
-            ),
-          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            child: _result(l10n),
+          ),
         ],
       ),
     );
   }
 
-  List<Widget> _periodChips(AppLocalizations l10n) {
-    Widget chip(ComparePeriod p, String label, VoidCallback onTap) => _Chip(
-      key: ValueKey('compare-period-${p.name}'),
-      label: label,
-      selected: _more == p,
-      onTap: onTap,
-    );
-    void choose(ComparePeriod p) => setState(() => _more = p);
-    return [
-      chip(
-        ComparePeriod.average3,
-        l10n.comparePeriodAverage3,
-        () => choose(ComparePeriod.average3),
-      ),
-      chip(
-        ComparePeriod.average6,
-        l10n.comparePeriodAverage6,
-        () => choose(ComparePeriod.average6),
-      ),
-      chip(
-        ComparePeriod.lastYear,
-        l10n.comparePeriodLastYear,
-        () => choose(ComparePeriod.lastYear),
-      ),
-      chip(ComparePeriod.custom, l10n.comparePeriodCustom, _pickCustom),
-    ];
-  }
-
   List<Widget> _filterChips(AppLocalizations l10n) {
     final banks = ref.watch(compareBanksProvider);
     return [
-      _Chip(
+      FincyChip(
         key: const ValueKey('compare-filter-category'),
         label: _category == null
             ? l10n.compareFilterCategories
             : categoryLabel(l10n, _category!),
         selected: _category != null,
-        chevron: true,
         onTap: () => _pick<String>(
           title: l10n.compareSheetCategory,
           current: _category,
@@ -302,7 +323,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           apply: (v) => _category = v,
         ),
       ),
-      _Chip(
+      FincyChip(
         key: const ValueKey('compare-filter-payee'),
         label: switch (_payee) {
           null => l10n.compareFilterPayee,
@@ -310,7 +331,6 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           PayeeKind.shop => l10n.comparePayeeShops,
         },
         selected: _payee != null,
-        chevron: true,
         onTap: () => _pick<PayeeKind>(
           title: l10n.compareSheetPayee,
           current: _payee,
@@ -322,11 +342,10 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           apply: (v) => _payee = v,
         ),
       ),
-      _Chip(
+      FincyChip(
         key: const ValueKey('compare-filter-bank'),
         label: _bank ?? l10n.compareFilterBank,
         selected: _bank != null,
-        chevron: true,
         onTap: () => _pick<String>(
           title: l10n.compareSheetBank,
           current: _bank,
@@ -337,7 +356,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           apply: (v) => _bank = v,
         ),
       ),
-      _Chip(
+      FincyChip(
         key: const ValueKey('compare-filter-method'),
         label: switch (_method) {
           null => l10n.compareFilterMethod,
@@ -346,7 +365,6 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           PaymentMethod.other => l10n.compareMethodOther,
         },
         selected: _method != null,
-        chevron: true,
         onTap: () => _pick<PaymentMethod>(
           title: l10n.compareSheetMethod,
           current: _method,
@@ -359,7 +377,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           apply: (v) => _method = v,
         ),
       ),
-      _Chip(
+      FincyChip(
         key: const ValueKey('compare-filter-day'),
         label: switch (_day) {
           null => l10n.compareFilterDay,
@@ -367,7 +385,6 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           DayKind.weekend => l10n.compareDayWeekends,
         },
         selected: _day != null,
-        chevron: true,
         onTap: () => _pick<DayKind>(
           title: l10n.compareSheetDay,
           current: _day,
@@ -379,7 +396,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           apply: (v) => _day = v,
         ),
       ),
-      _Chip(
+      FincyChip(
         key: const ValueKey('compare-filter-time'),
         label: switch (_part) {
           null => l10n.compareFilterTime,
@@ -389,7 +406,6 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           DayPart.night => l10n.compareTimeNight,
         },
         selected: _part != null,
-        chevron: true,
         onTap: () => _pick<DayPart>(
           title: l10n.compareSheetTime,
           current: _part,
@@ -469,52 +485,4 @@ class _ChipRow extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.chevron = false,
-  });
-
-  final String label;
-  final bool selected;
-  final bool chevron;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      excludeSemantics: true,
-      label: label,
-      child: FincyCard(
-        radius: Radii.pill,
-        selected: selected,
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: Space.s16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: text.labelLarge),
-              if (chevron) ...[
-                const SizedBox(width: Space.s4),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: Sizes.pillIcon,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

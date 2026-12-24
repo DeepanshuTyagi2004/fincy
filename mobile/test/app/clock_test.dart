@@ -13,25 +13,6 @@ DateTime ist(int hour, [int minute = 0]) => DateTime.utc(
 ).subtract(const Duration(hours: 5, minutes: 30));
 
 void main() {
-  group('greetingFor', () {
-    test('morning is 05:00 to 11:59 IST', () {
-      expect(greetingFor(ist(5)), Greeting.morning);
-      expect(greetingFor(ist(11, 59)), Greeting.morning);
-    });
-
-    test('afternoon is 12:00 to 16:59 IST', () {
-      expect(greetingFor(ist(12)), Greeting.afternoon);
-      expect(greetingFor(ist(16, 59)), Greeting.afternoon);
-    });
-
-    test('evening is 17:00 to 04:59 IST', () {
-      expect(greetingFor(ist(17)), Greeting.evening);
-      expect(greetingFor(ist(23, 59)), Greeting.evening);
-      expect(greetingFor(ist(0)), Greeting.evening);
-      expect(greetingFor(ist(4, 59)), Greeting.evening);
-    });
-  });
-
   group('autoThemeModeFor', () {
     test('light from 06:00 to 17:59 IST', () {
       expect(autoThemeModeFor(ist(6)), ThemeMode.light);

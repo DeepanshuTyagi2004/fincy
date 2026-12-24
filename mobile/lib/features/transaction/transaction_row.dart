@@ -3,24 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/merchant_logo.dart' show FullLogo;
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/list_row.dart';
 import '../linked/link_suggestion_card.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
 import 'swipe_to_split.dart';
 import 'txn_tile.dart';
 
-/// One transaction as a list row, colour coded by type (#101): a tile (logo,
-/// initial on a brand or neutral colour, or a type icon), the payee, the type
-/// label in the type's colour with the time or date, and the amount in the
-/// type's colour. Home Recent, the transactions list and its search results
+/// One transaction as a list row (#101): an app tile (logo, initial or a type
+/// icon), the payee, what it is with the time or date, and the amount.
+/// Home Recent, the transactions list and its search results
 /// all use it. A tap opens the detail, growing it out of the tapped row.
 /// [now] (UTC) decides whether the row shows a time (today) or a date.
 ///
@@ -35,6 +35,7 @@ class TransactionRow extends StatelessWidget {
     this.fullLogos,
     this.linkedCount,
     this.swipeToSplit = true,
+    this.underDay = false,
   });
 
   final LedgerEntry entry;
@@ -53,6 +54,9 @@ class TransactionRow extends StatelessWidget {
   /// pager (the Calendar months), where the swipe belongs to the pager.
   final bool swipeToSplit;
 
+  /// The row sits under a heading that names its day, so it shows the time.
+  final bool underDay;
+
   /// The spoken label. A received payment keeps its direction: its row word is
   /// an income category ("Salary" alone would not say it was money in). A
   /// split payment adds "of ₹Y", the whole payment its share is part of.
@@ -60,186 +64,126 @@ class TransactionRow extends StatelessWidget {
     AppLocalizations l10n,
     String payee,
     String type,
-    String when,
-  ) {
+    String when, {
+    required bool masked,
+  }) {
     final base = entry.txnKind == TxnKind.received
         ? l10n.txnRowSemanticsReceived(payee, type, when)
         : l10n.txnRowSemantics(payee, type, when);
     return entry.myShare == null && entry.settledPaise == null
         ? base
-        : '$base, ${l10n.txnRowOfPaid(formatRupees(entry.paidAmount))}';
+        : '$base, ${l10n.txnRowOfPaid(_money(entry.paidAmount, masked))}';
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final kind = entry.txnKind;
-    final tone = txnKindColor(colors.txn, kind);
-    final today = formatIstDate(entry.occurredAt) == formatIstDate(now);
+    final masked = AmountMask.of(context);
+    final today =
+        underDay || formatIstDate(entry.occurredAt) == formatIstDate(now);
     final when = today
         ? formatIstTime(entry.occurredAt)
         : formatIstDate(entry.occurredAt);
     final payee = entry.payeeLabelText(l10n);
     final guess = entry.incomeGuess;
     final type = entry.typeLabel(l10n, linkedCount: linkedCount);
+    // Money that only moved is soft: it is in no total.
+    final moved = kind == TxnKind.selfTransfer || kind == TxnKind.cardBill;
     final amount = kind == TxnKind.linked
         ? LinkedNetAmount(net: entry.amount, direction: entry.direction)
         : AmountText(
             entry.amount,
-            size: AmountSize.medium,
-            color: tone,
+            color: moved ? colors.soft : null,
             sign: kind == TxnKind.spend
                 ? AmountSign.spend
                 : kind == TxnKind.received
                 ? AmountSign.income
                 : AmountSign.none,
-            prefix: kind == TxnKind.selfTransfer ? transferArrow : '',
           );
-
     // A split or a settle-up leaves less than was paid: say what was paid.
     final partOfPayment = entry.myShare != null || entry.settledPaise != null;
+    final subtitle = [
+      '$type ${l10n.txnRowWhen(when)}',
+      if (entry.settledPaise != null)
+        l10n.txnSettleUp(_money(entry.settledPaise!, masked)),
+      // The same rows the Home "unsure" count opens (#121).
+      if (entry.showsUnsure) l10n.txnRowUnsure,
+    ].join(' · ');
+
     return SwipeToSplit(
       enabled: swipeToSplit && canSwipeToSplit(entry),
       onSplit: () => startSplit(context, entry),
       verticalInset: Space.s4,
-      child: Semantics(
-        container: true,
-        button: true,
-        customSemanticsActions: swipeToSplit
-            ? splitSemanticsActions(context, entry)
-            : null,
-        label: _spoken(
+      child: ListRow(
+        title: payee,
+        subtitle: subtitle,
+        leading: TxnTile(
+          entry: entry,
+          bundledLogos: bundledLogos,
+          fullLogos: fullLogos,
+        ),
+        keepChildSemantics: true,
+        semanticsLabel: _spoken(
           l10n,
           payee,
           entry.showsUnsure ? '$type, ${l10n.txnRowUnsure}' : type,
           when,
+          masked: masked,
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: () {
-              if (kind == TxnKind.linked) {
-                context.push(Routes.linkedGroupOf(entry.groupId!));
-                return;
-              }
-              final box = context.findRenderObject()! as RenderBox;
-              context.push(
-                Routes.txn(entry.id),
-                extra: box.localToGlobal(Offset.zero) & box.size,
-              );
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: TxnTokens.rowMinHeight,
-              ),
-              child: LayoutBuilder(
-                builder: (context, box) => Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: TxnTile(
-                        entry: entry,
-                        bundledLogos: bundledLogos,
-                        fullLogos: fullLogos,
-                      ),
-                    ),
-                    const SizedBox(width: TxnTokens.tileGap),
-                    Expanded(
-                      child: ExcludeSemantics(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              payee,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium,
-                            ),
-                            const SizedBox(height: Space.s4),
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: type,
-                                    style: TextStyle(
-                                      // A guess is not confirmed: muted.
-                                      color: guess == null
-                                          ? tone
-                                          : colors.text2,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  TextSpan(text: ' ${l10n.txnRowWhen(when)}'),
-                                  // The same rows the Home "unsure" count
-                                  // opens (#121).
-                                  if (entry.settledPaise != null)
-                                    TextSpan(
-                                      text:
-                                          ' · ${l10n.txnSettleUp(formatRupees(entry.settledPaise!))}',
-                                      style: TextStyle(
-                                        color: colors.accent,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  if (entry.showsUnsure)
-                                    TextSpan(
-                                      text: ' · ${l10n.txnRowUnsure}',
-                                      style: TextStyle(
-                                        color: colors.needsReview,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall!.copyWith(
-                                color: colors.text2,
-                              ),
-                            ),
-                            if (entry.groupStatus == GroupStatus.suggested) ...[
-                              const SizedBox(height: Space.s4),
-                              _LinkedChip(groupId: entry.groupId!),
-                            ],
-                          ],
+        customSemanticsActions: swipeToSplit
+            ? splitSemanticsActions(context, entry)
+            : null,
+        footer: entry.groupStatus == GroupStatus.suggested
+            ? Padding(
+                padding: const EdgeInsets.only(top: Space.s4),
+                child: _LinkedChip(groupId: entry.groupId!),
+              )
+            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (guess != null) GuessConfirmButton(entry: entry),
+            Flexible(
+              child: !partOfPayment
+                  ? amount
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        amount,
+                        ExcludeSemantics(
+                          child: _OfPaid(
+                            paid: entry.paidAmount,
+                            icon: entry.myShare != null
+                                ? Icons.call_split_rounded
+                                : Icons.link_rounded,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    if (guess != null) GuessConfirmButton(entry: entry),
-                    const SizedBox(width: Space.s12),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: box.maxWidth * Sizes.rowTrailingShare,
-                      ),
-                      child: !partOfPayment
-                          ? amount
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                amount,
-                                ExcludeSemantics(
-                                  child: _OfPaid(
-                                    paid: entry.paidAmount,
-                                    icon: entry.myShare != null
-                                        ? Icons.call_split_rounded
-                                        : Icons.link_rounded,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ],
-                ),
-              ),
             ),
-          ),
+          ],
         ),
+        onTap: () {
+          if (kind == TxnKind.linked) {
+            context.push(Routes.linkedGroupOf(entry.groupId!));
+            return;
+          }
+          final box = context.findRenderObject()! as RenderBox;
+          context.push(
+            Routes.txn(entry.id),
+            extra: box.localToGlobal(Offset.zero) & box.size,
+          );
+        },
       ),
     );
   }
 }
+
+String _money(Paise amount, bool masked) =>
+    masked ? maskedAmount : formatRupees(amount);
 
 /// "of ₹5,000" under the share on a split payment (the split glyph) or the
 /// kept part of a settled one (the link glyph).
@@ -264,7 +208,9 @@ class _OfPaid extends StatelessWidget {
         const SizedBox(width: Space.s4),
         Flexible(
           child: Text(
-            AppLocalizations.of(context).txnRowOfPaid(formatRupees(paid)),
+            AppLocalizations.of(
+              context,
+            ).txnRowOfPaid(_money(paid, AmountMask.of(context))),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: style,
@@ -283,42 +229,10 @@ class _LinkedChip extends StatelessWidget {
   final int groupId;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: FincyCard(
-        key: const ValueKey('linked-chip'),
-        radius: Radii.pill,
-        onTap: () => context.push(Routes.linkedGroupOf(groupId)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    Icons.link_rounded,
-                    size: Sizes.pillIcon,
-                    color: colors.txn.linked,
-                  ),
-                ),
-                const SizedBox(width: Space.s4),
-                Flexible(
-                  child: Text(
-                    AppLocalizations.of(context).linkedChip,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelMedium!.copyWith(color: colors.txn.linked),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FincyChip(
+    key: const ValueKey('linked-chip'),
+    label: AppLocalizations.of(context).linkedChip,
+    icon: Icons.link_rounded,
+    onTap: () => context.push(Routes.linkedGroupOf(groupId)),
+  );
 }

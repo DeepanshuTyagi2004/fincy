@@ -7,6 +7,8 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/search_field.dart';
 import '../shell/fincy_snack.dart';
 import 'contact_picker.dart';
 import 'invite_to_fincy_sheet.dart';
@@ -167,7 +169,12 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final n in contact!.numbers)
-              ListTile(title: Text(n), onTap: () => Navigator.of(sheet).pop(n)),
+              ListRow(
+                icon: Icons.phone_outlined,
+                title: n,
+                titleMaxLines: null,
+                onTap: () => Navigator.of(sheet).pop(n),
+              ),
           ],
         ),
       );
@@ -358,12 +365,9 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextField(
+        FincySearchField(
           controller: _search,
-          decoration: InputDecoration(
-            labelText: l10n.addPersonSearch,
-            prefixIcon: const Icon(Icons.search_rounded),
-          ),
+          hint: l10n.addPersonSearch,
           onChanged: (_) => setState(() {}),
         ),
         if (people.isNotEmpty || pending.isNotEmpty || waiting.isNotEmpty) ...[
@@ -377,49 +381,61 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
               ),
             ),
           for (final m in known)
-            ListTile(
+            ListRow(
               leading: PersonOrb(
                 id: m.userId,
-                hue: m.orbHue,
+                name: m.name,
                 size: SplitsTokens.rowOrb,
               ),
-              title: Text(m.name),
-              enabled: !_busy,
-              onTap: () => _pickKnown(m),
+              title: m.name,
+              titleMaxLines: null,
+              subtitle: l10n.splitsOnFincy,
+              trailing: Text(l10n.addPersonAdd, style: text.labelLarge),
+              onTap: _busy ? null : () => _pickKnown(m),
             ),
           for (final m in waiting)
-            ListTile(
+            ListRow(
               leading: PersonOrb(
                 id: m.userId,
-                hue: m.orbHue,
+                name: m.name,
                 size: SplitsTokens.rowOrb,
               ),
-              title: Text(m.name),
-              subtitle: Text(l10n.addPersonInvitedWaiting),
-              enabled: false,
+              title: m.name,
+              titleMaxLines: null,
+              subtitle: l10n.addPersonInvitedWaiting,
             ),
           for (final m in local)
-            ListTile(
-              leading: PersonOrb(id: m.id, size: SplitsTokens.rowOrb),
-              title: Text(m.name),
-              subtitle: Text(l10n.splitsNotOnFincy),
-              enabled: !_busy,
-              onTap: () => _pickLocal(m),
+            ListRow(
+              leading: PersonOrb(
+                id: m.id,
+                name: m.name,
+                size: SplitsTokens.rowOrb,
+              ),
+              title: m.name,
+              titleMaxLines: null,
+              subtitle: l10n.splitsNotOnFincy,
+              trailing: Text(l10n.addPersonAdd, style: text.labelLarge),
+              onTap: _busy ? null : () => _pickLocal(m),
             ),
         ],
-        const SizedBox(height: Space.s12),
-        FincyButton(
-          label: l10n.addPersonContacts,
-          icon: Icons.contacts_outlined,
-          kind: FincyButtonKind.secondary,
-          onPressed: _busy ? null : _pickContact,
-        ),
         const SizedBox(height: Space.s8),
-        FincyButton(
-          label: l10n.addPersonType,
+        Divider(height: 1, color: colors.line),
+        const SizedBox(height: Space.s8),
+        ListRow(
+          key: const ValueKey('add-person-contacts'),
+          icon: Icons.contacts_outlined,
+          title: l10n.addPersonContacts,
+          titleMaxLines: null,
+          chevron: true,
+          onTap: _busy ? null : _pickContact,
+        ),
+        ListRow(
+          key: const ValueKey('add-person-number'),
           icon: Icons.dialpad_rounded,
-          kind: FincyButtonKind.secondary,
-          onPressed: _busy ? null : () => setState(() => _typing = !_typing),
+          title: l10n.addPersonType,
+          titleMaxLines: null,
+          chevron: true,
+          onTap: _busy ? null : () => setState(() => _typing = !_typing),
         ),
         if (_typing) ...[
           const SizedBox(height: Space.s12),

@@ -1,5 +1,6 @@
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/features/splits/person_page.dart';
+import 'package:fincy/features/splits/splits_overview.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +20,7 @@ const _message =
 Future<MemoryKeyStore> _overview(WidgetTester tester) async {
   final keys = await keysWithKabir();
   await openSplits(tester, splitsApi(), keys: keys);
-  await tester.tap(find.text('Overview'));
-  await tester.pumpAndSettle();
+  await openOverview(tester);
   return keys;
 }
 
@@ -35,15 +35,15 @@ void main() {
       tester,
     ) async {
       final keys = await _overview(tester);
-      expect(find.text('+₹2,050', findRichText: true), findsOneWidget);
-      await tester.drag(find.text(_row), const Offset(-300, 0));
+      expect(find.textContaining('₹2,050 coming in'), findsOneWidget);
+      await tester.drag(balanceRow(_row), const Offset(-300, 0));
       await tester.pumpAndSettle();
       expect(find.text(_title), findsOneWidget);
       expect(find.text(_message), findsOneWidget);
       await _tapText(tester, 'Remove');
-      expect(find.text(_row), findsNothing);
+      expect(balanceRow(_row), findsNothing);
       // The owed total no longer counts them.
-      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
+      expect(find.textContaining('₹1,240 coming in'), findsOneWidget);
       final saved = await PendingStore(keys, meId).read();
       expect(saved.members, isEmpty);
       expect(saved.entries, isEmpty);
@@ -51,10 +51,10 @@ void main() {
 
     shellTest('cancel keeps everything', (tester) async {
       final keys = await _overview(tester);
-      await tester.drag(find.text(_row), const Offset(-300, 0));
+      await tester.drag(balanceRow(_row), const Offset(-300, 0));
       await tester.pumpAndSettle();
       await _tapText(tester, 'Cancel');
-      expect(find.text(_row), findsOneWidget);
+      expect(balanceRow(_row), findsOneWidget);
       final saved = await PendingStore(keys, meId).read();
       expect(saved.members, hasLength(1));
       expect(saved.entries, hasLength(1));
@@ -62,21 +62,22 @@ void main() {
 
     shellTest('long-press opens a menu with Invite and Remove', (tester) async {
       final keys = await _overview(tester);
-      await tester.longPress(find.text(_row));
+      await tester.longPress(balanceRow(_row));
       await tester.pumpAndSettle();
-      expect(find.text('Kabir Shah'), findsOneWidget);
+      // The menu is titled with their name, over their row.
+      expect(find.text('Kabir Shah'), findsNWidgets(2));
       expect(find.byKey(const ValueKey('overview-row-invite')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('overview-row-remove')));
       await tester.pumpAndSettle();
       expect(find.text(_title), findsOneWidget);
       await _tapText(tester, 'Remove');
-      expect(find.text(_row), findsNothing);
+      expect(balanceRow(_row), findsNothing);
       expect((await PendingStore(keys, meId).read()).members, isEmpty);
     });
 
     shellTest('Invite in the menu opens the invite sheet', (tester) async {
       await _overview(tester);
-      await tester.longPress(find.text(_row));
+      await tester.longPress(balanceRow(_row));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('overview-row-invite')));
       await tester.pumpAndSettle();
@@ -85,10 +86,9 @@ void main() {
 
     shellTest('a Fincy person has no remove action', (tester) async {
       await openSplits(tester, splitsApi());
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SplitsPage), findsOneWidget);
-      await tester.longPress(find.text('Rohan Mehta owes you ₹1,240'));
+      await openOverview(tester);
+      expect(find.byType(SplitsOverviewPage), findsOneWidget);
+      await tester.longPress(balanceRow('Rohan Mehta owes you ₹1,240'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('overview-row-remove')), findsNothing);
     });
@@ -104,6 +104,8 @@ void main() {
         location: '/person/p-kabir',
       );
       expect(find.byType(PersonPage), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('person-more')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('person-remove')));
       await tester.pumpAndSettle();
       expect(find.text(_title), findsOneWidget);
@@ -122,6 +124,8 @@ void main() {
         keys: await keysWithKabir(),
         location: '/person/p-kabir',
       );
+      await tester.tap(find.byKey(const ValueKey('person-more')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('person-remove')));
       await tester.pumpAndSettle();
       await _tapText(tester, 'Cancel');
@@ -130,6 +134,9 @@ void main() {
 
     shellTest('a Fincy person page has no remove action', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      await tester.tap(find.byKey(const ValueKey('person-more')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('person-split')), findsOneWidget);
       expect(find.byKey(const ValueKey('person-remove')), findsNothing);
     });
   });
@@ -171,16 +178,15 @@ void main() {
         ),
       );
       await openSplits(tester, splitsApi(), keys: keys);
-      await tester.tap(find.text('Overview'));
-      await tester.pumpAndSettle();
-      await tester.drag(find.text(_row), const Offset(-300, 0));
+      await openOverview(tester);
+      await tester.drag(balanceRow(_row), const Offset(-300, 0));
       await tester.pumpAndSettle();
       await _tapText(tester, 'Remove');
       final saved = await PendingStore(keys, meId).read();
       expect([for (final m in saved.members) m.id], ['p-asha']);
       expect([for (final e in saved.entries) e.memberId], ['p-asha']);
       expect(saved.groups[flatId], ['p-asha']);
-      expect(find.text('Asha Rao owes you ₹50'), findsOneWidget);
+      expect(balanceRow('Asha Rao owes you ₹50'), findsOneWidget);
     });
   });
 }

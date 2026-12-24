@@ -1,15 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart' show stackButtons;
 import '../../widgets/amount_text.dart';
+import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/list_row.dart';
 import 'splits_models.dart';
-import 'splits_widgets.dart' show PersonOrb;
 
 /// The day a split happened, as shown (`5 Dec 2026`).
 String splitDay(DateTime d) =>
@@ -24,8 +27,7 @@ String splitSummary(
   String Function(String userId) nameOf, {
   required String payer,
 }) {
-  String money(int paise) =>
-      formatRupees(Paise(paise), paise: paise % 100 != 0);
+  String money(int paise) => formatRupees(Paise(paise));
   return [
     l10n.splitsShareHeader(
       e.note ?? l10n.splitsExpenseFallback,
@@ -38,21 +40,32 @@ String splitSummary(
   ].join('\n');
 }
 
-/// A split as a till receipt: title, day and amount on top, a perforated
-/// divider with a notch at each side, who paid, each share on a dotted leader
-/// and the total.
-class SplitReceipt extends StatelessWidget {
-  const SplitReceipt({
+/// "Paid by you · split equally" for a saved split. [payer] is the payer as
+/// named inside "Paid by …". Shares a paisa apart are still equal.
+String splitPaidLine(AppLocalizations l10n, Expense e, String payer) {
+  final parts = [for (final s in e.shares) s.paise];
+  final equal =
+      parts.isEmpty || parts.reduce(math.max) - parts.reduce(math.min) <= 1;
+  return l10n.splitHowSummary(
+    payer,
+    equal ? l10n.splitTypeEqually : l10n.splitTypeExact,
+  );
+}
+
+/// The top of a split: its tile and name, [group] and day, the amount and who
+/// paid how.
+class SplitHead extends StatelessWidget {
+  const SplitHead({
     super.key,
     required this.expense,
-    required this.nameOf,
+    required this.group,
     required this.payer,
   });
 
   final Expense expense;
-  final String Function(String userId) nameOf;
 
-  /// The payer as named inside "Paid by …".
+  /// The group's name; null outside a group or while it is not read.
+  final String? group;
   final String payer;
 
   @override
@@ -60,38 +73,117 @@ class SplitReceipt extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    final soft = text.bodyMedium!.copyWith(color: colors.soft);
     final e = expense;
+    final title = e.note ?? l10n.splitsExpenseFallback;
+    final day = splitDay(e.occurredOn);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            ExcludeSemantics(child: FincyAppTile.initial(title)),
+            const SizedBox(width: Space.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: text.titleMedium),
+                  ),
+                  Text(group == null ? day : '$group · $day', style: soft),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.s16),
+        AmountText(
+          Paise(e.paise),
+          size: AmountSize.hero,
+          alignment: AlignmentDirectional.centerStart,
+        ),
+        const SizedBox(height: Space.s8),
+        Text(splitPaidLine(l10n, e, payer), style: soft),
+      ],
+    );
+  }
+}
+
+/// Each share: the face, what the person has to do about it and the amount.
+/// [me] is the signed-in user's id.
+class SplitShares extends StatelessWidget {
+  const SplitShares({
+    super.key,
+    required this.expense,
+    required this.me,
+    required this.nameOf,
+    required this.inline,
+  });
+
+  final Expense expense;
+  final String me;
+  final String Function(String userId) nameOf;
+
+  /// [nameOf] for a name inside a sentence.
+  final String Function(String userId) inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final e = expense;
+    return Column(
+      children: [
+        for (final s in e.shares)
+          ListRow(
+            leading: FincyAppTile.face(nameOf(s.userId)),
+            title: nameOf(s.userId),
+            titleMaxLines: null,
+            subtitle: s.userId == e.payerUserId
+                ? l10n.splitsPaidTheBill
+                : e.payerUserId == me
+                ? l10n.splitsOwesYou
+                : l10n.splitsOwesPerson(inline(e.payerUserId)),
+            // At large text the figure takes its own line.
+            trailing: stackButtons(context) ? null : AmountText(Paise(s.paise)),
+            footer: stackButtons(context) ? AmountText(Paise(s.paise)) : null,
+          ),
+      ],
+    );
+  }
+}
+
+/// The receipt after a save: the split on one slip, cut off above the shares.
+class SplitReceipt extends StatelessWidget {
+  const SplitReceipt({
+    super.key,
+    required this.expense,
+    required this.group,
+    required this.me,
+    required this.nameOf,
+    required this.inline,
+  });
+
+  final Expense expense;
+  final String? group;
+  final String me;
+  final String Function(String userId) nameOf;
+  final String Function(String userId) inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
     return FincyCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s24,
-              Space.s24,
-              Space.s24,
-              Space.s16,
-            ),
-            child: Column(
-              children: [
-                Text(
-                  e.note ?? l10n.splitsExpenseFallback,
-                  style: text.titleLarge,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: Space.s4),
-                Text(
-                  splitDay(e.occurredOn),
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                ),
-                const SizedBox(height: Space.s12),
-                AmountText(
-                  Paise(e.paise),
-                  size: AmountSize.large,
-                  paise: e.paise % 100 != 0,
-                  alignment: Alignment.center,
-                ),
-              ],
+            padding: FincyCard.inset,
+            child: SplitHead(
+              expense: expense,
+              group: group,
+              payer: inline(expense.payerUserId),
             ),
           ),
           SizedBox(
@@ -101,79 +193,17 @@ class SplitReceipt extends StatelessWidget {
               painter: _Perforation(
                 notch: colors.surface,
                 ring: colors.litCard.ring,
-                dash: colors.text3,
+                dash: colors.faint,
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s24,
-              Space.s8,
-              Space.s24,
-              Space.s24,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    PersonOrb(id: e.payerUserId, size: Space.s24),
-                    const SizedBox(width: Space.s8),
-                    Expanded(
-                      child: Text(
-                        l10n.splitsDetailPaidBy(payer),
-                        style: text.bodyMedium!.copyWith(color: colors.text2),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Space.s12),
-                for (final s in e.shares)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.s4),
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            nameOf(s.userId),
-                            style: text.bodyLarge,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Space.s8,
-                            ),
-                            child: CustomPaint(
-                              painter: _Dots(colors.text3),
-                              child: const SizedBox(height: 1),
-                            ),
-                          ),
-                        ),
-                        AmountText(Paise(s.paise), paise: s.paise % 100 != 0),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: Space.s8),
-                Divider(height: 1, color: colors.surface3),
-                const SizedBox(height: Space.s12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.splitsDetailTotal,
-                        style: text.titleSmall,
-                      ),
-                    ),
-                    AmountText(
-                      Paise(e.paise),
-                      size: AmountSize.small,
-                      paise: e.paise % 100 != 0,
-                    ),
-                  ],
-                ),
-              ],
+            padding: FincyCard.inset,
+            child: SplitShares(
+              expense: expense,
+              me: me,
+              nameOf: nameOf,
+              inline: inline,
             ),
           ),
         ],
@@ -229,23 +259,4 @@ class _Perforation extends CustomPainter {
   @override
   bool shouldRepaint(_Perforation old) =>
       old.notch != notch || old.ring != ring || old.dash != dash;
-}
-
-/// A dotted leader joining a name to its amount.
-class _Dots extends CustomPainter {
-  const _Dots(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final middle = size.center(Offset.zero).dy;
-    for (var x = 1.0; x < size.width; x += SplitsTokens.dotStep) {
-      canvas.drawCircle(Offset(x, middle), SplitsTokens.dotRadius, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dots old) => old.color != color;
 }

@@ -1,13 +1,14 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/theme/home_tokens.dart';
 import 'package:fincy/app/theme/tokens.dart';
-import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/fincy_scaffold.dart';
 import 'package:fincy/features/shell/fincy_snack.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart';
+
+final _bar = find.byKey(const ValueKey('snack-bar'));
 
 /// Shows a snack on a [FincyScaffold] with a bottom [inset] (the home
 /// indicator) and, when [navHeight] is set, a floating nav bar.
@@ -79,35 +80,39 @@ Future<SnackBar> _show(
 }
 
 void main() {
-  testWidgets('without a nav bar it sits the token gap above the inset', (
-    tester,
-  ) async {
+  testWidgets('without a nav bar it fills the bottom edge', (tester) async {
     const size = Size(360, 780);
     const inset = 24.0;
     await _showOnFrame(tester, size, inset: inset);
-    final card = tester.getRect(find.byType(FincyCard));
-    expect(card.bottom, size.height - inset - ShellTokens.snackGap);
-    expect(card.left, ShellTokens.snackGap);
-    expect(card.right, size.width - ShellTokens.snackGap);
+    final bar = tester.getRect(_bar);
+    // The words stay above the home indicator; the ink runs under it.
+    expect(bar.bottom, size.height - inset);
+    expect(bar.left, 0);
+    expect(bar.right, size.width);
+    final under = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(under.bottom, size.height);
   });
 
-  testWidgets('with a nav bar it sits the token gap above the nav', (
-    tester,
-  ) async {
+  testWidgets('with a nav bar it rests on the nav', (tester) async {
     const size = Size(390, 844);
     const inset = 34.0;
     const nav = 72.0;
     await _showOnFrame(tester, size, inset: inset, navHeight: nav);
-    final card = tester.getRect(find.byType(FincyCard));
-    expect(card.bottom, size.height - inset - nav - ShellTokens.snackGap);
+    final card = tester.getRect(_bar);
+    expect(card.bottom, size.height - inset - nav);
   });
 
-  testWidgets('it publishes its height plus the gap while it shows', (
-    tester,
-  ) async {
+  testWidgets('it publishes its height while it shows', (tester) async {
     await _showOnFrame(tester, const Size(390, 844), inset: 34);
-    final card = tester.getRect(find.byType(FincyCard));
-    expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
+    final card = tester.getRect(_bar);
+    expect(fincySnackClearance.value, card.height);
     await tester.pump(ShellTokens.snackDuration);
     await tester.pumpAndSettle();
     expect(fincySnackClearance.value, 0);
@@ -126,8 +131,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    final card = tester.getRect(find.byType(FincyCard));
-    expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
+    final card = tester.getRect(_bar);
+    expect(fincySnackClearance.value, card.height);
   });
 
   testWidgets('two equal-height snacks in a row keep the clearance', (
@@ -140,7 +145,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(first, greaterThan(ShellTokens.snackGap));
+    expect(first, greaterThan(0));
     expect(fincySnackClearance.value, first);
   });
 
@@ -157,9 +162,9 @@ void main() {
     tester.view.physicalSize = const Size(240, 844);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    final card = tester.getRect(find.byType(FincyCard));
-    expect(card.height + ShellTokens.snackGap, greaterThan(before));
-    expect(fincySnackClearance.value, card.height + ShellTokens.snackGap);
+    final card = tester.getRect(_bar);
+    expect(card.height, greaterThan(before));
+    expect(fincySnackClearance.value, card.height);
   });
 
   for (final reduced in [false, true]) {
@@ -200,7 +205,7 @@ void main() {
   }.entries) {
     testWidgets('a swipe ${drag.key} dismisses it', (tester) async {
       await _show(tester, const Size(390, 844), actionLabel: 'Undo');
-      await tester.drag(find.byType(FincyCard), drag.value);
+      await tester.drag(_bar, drag.value);
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsNothing);
     });
@@ -208,7 +213,7 @@ void main() {
 
   testWidgets('a drag upward does not dismiss it', (tester) async {
     await _show(tester, const Size(390, 844));
-    await tester.drag(find.byType(FincyCard), const Offset(0, -100));
+    await tester.drag(_bar, const Offset(0, -100));
     await tester.pump();
     expect(find.byType(SnackBar), findsOneWidget);
   });
@@ -226,60 +231,42 @@ void main() {
           'A long note that wraps to several lines at large text size so '
           'the card gets tall and must still sit above the nav bar',
     );
-    final card = tester.getRect(find.byType(FincyCard));
-    expect(card.bottom, 780 - 24 - 72 - ShellTokens.snackGap);
+    final card = tester.getRect(_bar);
+    expect(card.bottom, 780 - 24 - 72);
     expect(card.top, greaterThan(0));
   });
 
-  testWidgets('it is a lit card with the message, on a clear snackbar', (
-    tester,
-  ) async {
-    final snack = await _show(tester, const Size(390, 844));
-    expect(snack.backgroundColor, ShellTokens.snackClear);
-    expect(snack.elevation, 0);
-    final card = find.ancestor(
-      of: find.text('Saved'),
-      matching: find.byType(FincyCard),
-    );
-    expect(card, findsOneWidget);
-    final text = tester.widget<Text>(find.text('Saved'));
-    final context = tester.element(find.text('Saved'));
-    expect(text.maxLines, snackMaxLines);
-    expect(
-      text.style,
-      Theme.of(
-        context,
-      ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text),
-    );
-  });
-
-  testWidgets(
-    'the card is raised, radius small, and the snack is not clipped',
-    (tester) async {
-      final snack = await _show(tester, const Size(390, 844));
+  for (final dark in [true, false]) {
+    testWidgets('it is an ink bar with the message on a clear snackbar '
+        '(dark: $dark)', (tester) async {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showFincySnack(ScaffoldMessenger.of(context), 'Saved'),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+        dark: dark,
+        settle: false,
+      );
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+      expect(snack.backgroundColor, ShellTokens.snackClear);
+      expect(snack.elevation, 0);
       expect(snack.clipBehavior, Clip.none);
-      final card = tester.widget<FincyCard>(find.byType(FincyCard));
-      expect(card.raised, isTrue);
-      expect(card.radius, Radii.small);
-      final context = tester.element(find.byType(FincyCard));
-      final colors = context.fincyColors;
-      final box =
-          tester
-                  .widget<DecoratedBox>(
-                    find
-                        .descendant(
-                          of: find.byType(FincyCard),
-                          matching: find.byType(DecoratedBox),
-                        )
-                        .first,
-                  )
-                  .decoration
-              as BoxDecoration;
-      final gradient = box.gradient! as LinearGradient;
-      expect(gradient.colors, [colors.surface2, colors.surface]);
-      expect(box.boxShadow, isNotEmpty);
-    },
-  );
+      final colors = tester.element(find.text('Saved')).fincyColors;
+      expect(tester.widget<ColoredBox>(_bar).color, colors.text);
+      final text = tester.widget<Text>(find.text('Saved'));
+      expect(text.maxLines, snackMaxLines);
+      expect(text.style!.color, colors.page);
+    });
+  }
 
   testWidgets('the action hides the snack before it runs onAction', (
     tester,
@@ -296,9 +283,7 @@ void main() {
     expect(tester.takeException(), isA<StateError>());
   });
 
-  testWidgets('the action shows in the accent, is 48 dp and runs once', (
-    tester,
-  ) async {
+  testWidgets('the action is underlined, 48 dp and runs once', (tester) async {
     var calls = 0;
     await _show(
       tester,
@@ -308,7 +293,8 @@ void main() {
     );
     final context = tester.element(find.text('Undo'));
     final label = tester.widget<Text>(find.text('Undo'));
-    expect(label.style!.color, context.fincyColors.accent);
+    expect(label.style!.color, context.fincyColors.page);
+    expect(label.style!.decoration, TextDecoration.underline);
     expect(
       tester.getSize(find.widgetWithText(TextButton, 'Undo')).height,
       greaterThanOrEqualTo(Space.minTarget),
@@ -396,5 +382,96 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  group('island', () {
+    Future<void> show(
+      WidgetTester tester, {
+      VoidCallback? onUndo,
+      bool dark = true,
+      double textScale = 1,
+      Size size = const Size(390, 844),
+      bool reduced = false,
+    }) async {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showFincyIsland(
+                Overlay.of(context, rootOverlay: true),
+                'Sorted as groceries',
+                actionLabel: 'Undo',
+                onAction: onUndo ?? () {},
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+        dark: dark,
+        textScale: textScale,
+        size: size,
+        padding: notch,
+        disableAnimations: reduced,
+      );
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    final island = find.byKey(const ValueKey('island'));
+
+    testWidgets('drops under the notch and goes by itself', (tester) async {
+      await show(tester);
+      final rect = tester.getRect(island);
+      expect(rect.top, greaterThanOrEqualTo(59));
+      expect(rect.center.dx, 195);
+      await tester.pump(ShellTokens.snackActionDuration);
+      expect(island, findsNothing);
+    });
+
+    testWidgets('Undo runs once and closes it', (tester) async {
+      var undone = 0;
+      await show(tester, onUndo: () => undone++);
+      expect(
+        tester.getSize(find.widgetWithText(TextButton, 'Undo')).height,
+        greaterThanOrEqualTo(Space.minTarget),
+      );
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      expect(undone, 1);
+      expect(island, findsNothing);
+    });
+
+    testWidgets('a swipe up dismisses it, and there is only ever one', (
+      tester,
+    ) async {
+      await show(tester);
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(island, findsOneWidget);
+      await tester.drag(island, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(island, findsNothing);
+    });
+
+    testWidgets('fits 320 wide at 2.0 text, both themes, reduced motion', (
+      tester,
+    ) async {
+      for (final dark in [true, false]) {
+        await show(
+          tester,
+          dark: dark,
+          textScale: 2,
+          size: smallPhone,
+          reduced: true,
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.hasRunningAnimations, isFalse);
+        expect(tester.getRect(island).left, greaterThanOrEqualTo(0));
+        await tester.pump(ShellTokens.snackActionDuration);
+      }
+    });
   });
 }

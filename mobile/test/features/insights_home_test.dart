@@ -1,7 +1,5 @@
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/widgets/fincy_card.dart';
-import 'package:fincy/app/theme/insights_tokens.dart';
-import 'package:fincy/app/theme/tokens.dart';
+import 'package:fincy/features/premium/trends_page.dart';
 import 'package:fincy/features/insights/entry_tiles.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy/features/insights/compare_page.dart';
@@ -163,32 +161,14 @@ Future<void> _see(WidgetTester tester, Finder f) => tester.scrollUntilVisible(
 const _dot = ValueKey('entry-badge');
 final _levels = heatLevelColors(FincyColors.dark);
 
-/// What a painter draws into [size]: the dot count, radius and the far edge
-/// of the dot centres.
-({int count, double radius, double maxX, double maxY}) _record(
-  CustomPainter painter,
-  Size size,
-) {
-  final recorder = _Recorder();
-  painter.paint(recorder, size);
-  return (
-    count: recorder.centres.length,
-    radius: recorder.radius,
-    maxX: recorder.centres.fold(0, (m, o) => o.dx > m ? o.dx : m),
-    maxY: recorder.centres.fold(0, (m, o) => o.dy > m ? o.dy : m),
-  );
-}
-
 class _Recorder implements Canvas {
-  final centres = <Offset>[];
+  final cells = <Rect>[];
   final colors = <Color>[];
-  double radius = 0;
 
   @override
-  void drawCircle(Offset c, double r, Paint paint) {
-    centres.add(c);
+  void drawRRect(RRect rrect, Paint paint) {
+    cells.add(rrect.outerRect);
     colors.add(paint.color);
-    radius = r;
   }
 
   @override
@@ -244,7 +224,7 @@ void main() {
         _top('Ramesh', 40000, 1, 4, category: 'groceries'),
       ],
     );
-    await _see(tester, find.text('TOP SPENDS THIS MONTH'));
+    await _see(tester, find.text('Top spends this month'));
     expect(find.text('Swiggy'), findsOneWidget);
     expect(find.text('Food · 3 payments'), findsOneWidget);
     expect(find.text('Ramesh'), findsOneWidget);
@@ -274,10 +254,10 @@ void main() {
     final tile = find.descendant(of: row, matching: find.byType(TxnTile));
     expect(tile, findsOneWidget);
     final fills = tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: tile, matching: find.byType(DecoratedBox)),
+        .widgetList<ColoredBox>(
+          find.descendant(of: tile, matching: find.byType(ColoredBox)),
         )
-        .map((b) => (b.decoration as BoxDecoration).color);
+        .map((b) => b.color);
     expect(fills, contains(const Color(0xFFFC8019)));
     final context = tester.element(row);
     final spend = context.fincyColors.txn.spend;
@@ -296,10 +276,10 @@ void main() {
     expect(find.descendant(of: tile, matching: find.text('R')), findsOneWidget);
     final neutral = tester.element(row).fincyColors.txn.neutralTiles;
     final fills = tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: tile, matching: find.byType(DecoratedBox)),
+        .widgetList<ColoredBox>(
+          find.descendant(of: tile, matching: find.byType(ColoredBox)),
         )
-        .map((b) => (b.decoration as BoxDecoration).color);
+        .map((b) => b.color);
     expect(fills.any(neutral.contains), isTrue);
   });
 
@@ -414,17 +394,18 @@ void main() {
       patterns: [_ask('a'), _ask('b'), _ask('c')],
     );
     await _see(tester, find.byKey(const ValueKey('entry-habits')));
-    expect(find.text('SAVE MORE'), findsOneWidget);
-    expect(find.text('₹4,200 / month'), findsOneWidget);
-    expect(find.text('you could keep, from 9 small changes'), findsOneWidget);
-    expect(find.text('26%'), findsOneWidget);
-    expect(find.text('Spending −13% vs same days of Nov'), findsOneWidget);
-    expect(find.text('Your habits'), findsOneWidget);
-    expect(find.text('When you spend · 3 to confirm'), findsOneWidget);
-    // The badge is a dot with a spoken label, no number.
-    final habits = find.byKey(const ValueKey('entry-habits'));
-    expect(find.descendant(of: habits, matching: find.text('3')), findsNothing);
-    expect(find.descendant(of: habits, matching: find.byKey(_dot)), findsOne);
+    Finder within(String key, String text) => find.descendant(
+      of: find.byKey(ValueKey(key)),
+      matching: find.text(text),
+    );
+    expect(within('entry-save', '₹4,200'), findsOneWidget);
+    expect(within('entry-save', 'a month to keep'), findsOneWidget);
+    expect(within('entry-save', '9 changes'), findsOneWidget);
+    expect(within('entry-compare', '₹1,300'), findsOneWidget);
+    expect(within('entry-compare', 'less than Nov'), findsOneWidget);
+    expect(within('entry-habits', 'Saturdays'), findsOneWidget);
+    expect(within('entry-habits', 'cost the most'), findsOneWidget);
+    expect(within('entry-habits', '3'), findsOneWidget);
     final semantics = tester.widget<Semantics>(
       find
           .ancestor(of: find.byKey(_dot), matching: find.byType(Semantics))
@@ -433,53 +414,37 @@ void main() {
     expect(semantics.properties.label, 'When you spend · 3 to confirm');
   });
 
-  shellTest('entry tiles: graphic on top, text right below, badge inline', (
+  shellTest('entry tiles: two to a row, equal heights', (tester) async {
+    await _open(tester, patterns: [_ask('a')]);
+    await _see(tester, find.byKey(const ValueKey('entry-trends')));
+    Rect of(String key) => tester.getRect(find.byKey(ValueKey(key)));
+    expect(of('entry-save').top, of('entry-compare').top);
+    expect(of('entry-save').height, of('entry-compare').height);
+    expect(of('entry-habits').top, of('entry-trends').top);
+    expect(of('entry-habits').height, of('entry-trends').height);
+    expect(of('entry-habits').top, greaterThan(of('entry-save').bottom));
+  });
+
+  shellTest('entry tiles: Free sees no trends figure and gets the paywall', (
     tester,
   ) async {
-    await _open(tester, patterns: [_ask('a')]);
-    await _see(tester, find.byKey(const ValueKey('entry-habits')));
-    const grids = {'entry-compare': (8, 5), 'entry-habits': (12, 7)};
-    for (final key in grids.keys) {
-      final (cols, rows) = grids[key]!;
-      final tile = find.byKey(ValueKey(key));
-      final card = tester.getRect(tile);
-      final graphic = tester.getRect(
-        find.descendant(of: tile, matching: find.byType(AspectRatio)),
-      );
-      // No gap above the dots.
-      expect(graphic.top, closeTo(card.top + FincyCard.inset.top, 1));
-      expect(
-        graphic.width,
-        closeTo(card.width - FincyCard.inset.horizontal, 1),
-      );
-      // Exactly the grid: pitch is width / cols.
-      expect(graphic.height, closeTo(graphic.width / cols * rows, .01));
-      final texts = find.descendant(of: tile, matching: find.byType(Text));
-      final title = tester.getRect(texts.first);
-      final sub = tester.getRect(texts.last);
-      expect(title.top, closeTo(graphic.bottom + Space.s12, .01));
-      expect(sub.top - title.bottom, closeTo(Space.s4, 2));
-      // Spare height goes under the text.
-      expect(
-        card.bottom - sub.bottom,
-        greaterThanOrEqualTo(FincyCard.inset.bottom - 1),
-      );
-    }
+    await _open(tester);
+    final tile = find.byKey(const ValueKey('entry-trends'));
+    await _see(tester, tile);
     expect(
-      tester.getSize(find.byKey(const ValueKey('entry-compare'))).height,
-      tester.getSize(find.byKey(const ValueKey('entry-habits'))).height,
+      find.descendant(
+        of: tile,
+        matching: find.text('A year of spending, on Premium'),
+      ),
+      findsOneWidget,
     );
-    final habits = find.byKey(const ValueKey('entry-habits'));
-    final dot = tester.getRect(find.byKey(_dot));
-    final graphic = tester.getRect(
-      find.descendant(of: habits, matching: find.byType(AspectRatio)),
+    expect(
+      find.descendant(of: tile, matching: find.textContaining('₹')),
+      findsNothing,
     );
-    final title = tester.getRect(
-      find.descendant(of: habits, matching: find.text('Your habits')),
-    );
-    expect(dot.overlaps(graphic), isFalse);
-    expect(dot.left - title.right, closeTo(Space.s8, .01));
-    expect(dot.center.dy, closeTo(title.center.dy, 1));
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(TrendsPage), findsNothing);
   });
 
   shellTest('entry tiles: no badge without questions', (tester) async {
@@ -494,47 +459,48 @@ void main() {
     await _open(
       tester,
       patterns: [_ask('a')],
+      report: _report(tips: 2, monthly: 100000, rate: 12),
       textScale: 2,
       size: const Size(320, 800),
     );
-    await _see(tester, find.byKey(const ValueKey('entry-habits')));
+    await _see(tester, find.byKey(const ValueKey('entry-trends')));
     expect(tester.takeException(), isNull);
   });
 
-  test('dot painters fill the width they are given', () {
-    const size = Size(200, 100);
-    final bars = _record(
-      const BarsPainter(values: [1, 2], on: Colors.red, off: Colors.grey),
-      size,
-    );
-    // 8 columns x 5 rows: height binds at 20 (width would allow 25).
-    expect(bars.radius, closeTo(20 * InsightsTokens.dotRadiusRatio, .001));
-    final heat = _record(
-      HeatPainter(
-        values: [
-          for (var r = 0; r < 7; r++) [for (var c = 0; c < 12; c++) 1],
-        ],
-        peak: 1,
-        levels: _levels,
-      ),
-      size,
-    );
-    // 7 rows bind: step 100 / 7, grid centred across.
-    expect(heat.radius, closeTo(100 / 7 * InsightsTokens.dotRadiusRatio, .001));
-    expect(heat.maxY + 100 / 7 / 2, closeTo(size.height, .001));
-    final empty = _record(
-      HeatPainter(values: [], peak: 0, levels: _levels),
-      size,
-    );
-    expect(empty.count, 0);
+  test('the heat picture fills the size it is given', () {
+    const size = Size(120, 70);
+    final recorder = _Recorder();
+    HeatPainter(
+      values: [
+        for (var r = 0; r < 7; r++) [for (var c = 0; c < 12; c++) 1],
+      ],
+      peak: 1,
+      levels: _levels,
+    ).paint(recorder, size);
+    expect(recorder.cells, hasLength(84));
+    expect(recorder.cells.last.right, closeTo(size.width - 1, .001));
+    expect(recorder.cells.last.bottom, closeTo(size.height - 1, .001));
+    final empty = _Recorder();
+    HeatPainter(values: [], peak: 0, levels: _levels).paint(empty, size);
+    expect(empty.cells, isEmpty);
   });
 
-  test('dot painters repaint only on a change', () {
-    const a = BarsPainter(values: [1], on: Colors.red, off: Colors.grey);
+  test('the card pictures repaint only on a change', () {
+    const a = RunningPainter(
+      now: [1],
+      before: [1],
+      ink: Colors.red,
+      past: Colors.grey,
+    );
     expect(a.shouldRepaint(a), isFalse);
     expect(
       a.shouldRepaint(
-        const BarsPainter(values: [2], on: Colors.red, off: Colors.grey),
+        const RunningPainter(
+          now: [2],
+          before: [1],
+          ink: Colors.red,
+          past: Colors.grey,
+        ),
       ),
       isTrue,
     );
@@ -589,10 +555,7 @@ void main() {
     await _open(tester, heat: _heat(spent: false));
     await _see(tester, find.byKey(const ValueKey('entry-habits')));
     expect(find.text('No savings tips yet'), findsOneWidget);
-    expect(find.textContaining('your last four weeks'), findsOneWidget);
     expect(find.text('No payments to chart yet'), findsOneWidget);
-    // No ring, and no badge dot (the tile holds its title and subtitle only).
-    expect(find.text('0%'), findsNothing);
     expect(find.byKey(_dot), findsNothing);
     expect(
       find.descendant(
@@ -611,29 +574,6 @@ void main() {
     expect(find.text('Unknown'), findsNothing);
   });
 
-  shellTest('entry tiles: an overspent ring says over, not minus', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      report: _report(tips: 1, monthly: 100000, rate: -40, reach: -10),
-    );
-    await _see(tester, find.byKey(const ValueKey('entry-habits')));
-    expect(find.text('40%'), findsOneWidget);
-    expect(find.text('over'), findsOneWidget);
-    expect(find.text('-40%'), findsNothing);
-  });
-
-  shellTest('entry tiles: no savings rate without income, no ring', (
-    tester,
-  ) async {
-    await _open(tester, report: _report(tips: 2, monthly: 100000));
-    await _see(tester, find.byKey(const ValueKey('entry-habits')));
-    expect(find.text('₹1,000 / month'), findsOneWidget);
-    expect(find.text('you could keep, from 2 small changes'), findsOneWidget);
-    expect(find.text('0%'), findsNothing);
-  });
-
   shellTest('Compare tile opens Compare', (tester) async {
     await _open(tester);
     final tile = find.byKey(const ValueKey('entry-compare'));
@@ -650,7 +590,7 @@ void main() {
     // The pages are built elsewhere: the tap leaves Insights.
     await tester.tap(save);
     await tester.pumpAndSettle();
-    expect(find.text('SAVE MORE'), findsNothing);
+    expect(find.byKey(const ValueKey('entry-save')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -661,7 +601,7 @@ void main() {
     );
     expect(find.text('Reading your messages'), findsWidgets);
     expect(find.byKey(const ValueKey('pace-pill')), findsNothing);
-    expect(find.text('SAVE MORE'), findsNothing);
+    expect(find.byKey(const ValueKey('entry-save')), findsNothing);
     expect(find.byKey(const ValueKey('entry-compare')), findsNothing);
   });
 
@@ -704,16 +644,26 @@ void main() {
   });
 
   for (final (reach, label) in [
-    (null, "Spent 40% more than last month's income"),
-    (-10, "Spent 40% more than last month's income, could cut that to 10%"),
-    (5, "Spent 40% more than last month's income, could keep 5%"),
+    (null, "1 change. Spent 40% more than last month's income"),
+    (
+      -10,
+      "1 change. Spent 40% more than last month's income, "
+          'could cut that to 10%',
+    ),
+    (5, "1 change. Spent 40% more than last month's income, could keep 5%"),
+    (null, '1 change'),
   ]) {
-    shellTest('entry tiles: a loss is spoken as spending more ($reach)', (
+    shellTest('entry tiles: the saving picture says the rate ($label)', (
       tester,
     ) async {
       await _open(
         tester,
-        report: _report(tips: 1, monthly: 100000, rate: -40, reach: reach),
+        report: _report(
+          tips: 1,
+          monthly: 100000,
+          rate: label == '1 change' ? null : -40,
+          reach: reach,
+        ),
       );
       expect(
         find.byWidgetPredicate(
@@ -723,14 +673,6 @@ void main() {
       );
     });
   }
-
-  shellTest('entry tiles: a saving rate with no reach shows the rate alone', (
-    tester,
-  ) async {
-    await _open(tester, report: _report(tips: 1, monthly: 100000, rate: 12));
-    await _see(tester, find.byKey(const ValueKey('entry-habits')));
-    expect(find.text('12%'), findsOneWidget);
-  });
 
   shellTest('entry tiles: the pictures repaint when the data changes', (
     tester,
@@ -803,35 +745,31 @@ void main() {
       expect(find.byKey(line), findsNothing);
     });
 
-    shellTest('follows the tab and the More chip', (tester) async {
+    shellTest('follows the period picked', (tester) async {
       final asked = <QuestionPeriod>[];
       await openCompare(tester, asked, premium: true);
-      await tester.tap(find.byKey(const ValueKey('compare-tab-1')));
-      await tester.pumpAndSettle();
+      Future<void> period(String name) async {
+        await tester.tap(find.byKey(const ValueKey('compare-period')));
+        await tester.pumpAndSettle();
+        final row = find.byKey(ValueKey('compare-period-$name'));
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      }
+
+      await period('fullMonth');
       expect(asked.last, (
         fromUtc: istDayStartUtc(2026, 11, 1),
         toUtc: istDayStartUtc(2026, 12, 1),
       ));
-      await tester.tap(find.byKey(const ValueKey('compare-tab-2')));
-      await tester.pumpAndSettle();
+      await period('average3');
       // The 3-month average: one span over the three same-day ranges.
       expect(asked.last, (
         fromUtc: istDayStartUtc(2026, 9, 1),
         toUtc: istDayStartUtc(2026, 11, 10),
       ));
-      final lastYear = find.byKey(const ValueKey('compare-period-lastYear'));
-      await tester.ensureVisible(lastYear);
-      await tester.pumpAndSettle();
-      await tester.tap(lastYear);
-      await tester.pumpAndSettle();
+      await period('lastYear');
       expect(asked.last, sameDaysMonthsBack(now, 12));
-    });
-
-    shellTest('is hidden under the locked card', (tester) async {
-      await openCompare(tester, []);
-      await tester.tap(find.byKey(const ValueKey('compare-tab-2')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(line), findsNothing);
     });
   });
 }

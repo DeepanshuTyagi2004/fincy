@@ -11,12 +11,19 @@ import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/subcategories.dart';
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/home_tokens.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/number_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/dot_matrix.dart';
+import '../../widgets/amount_calc.dart';
+import '../../widgets/amount_pad.dart';
+import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
@@ -25,11 +32,6 @@ import '../categories/subcategory_chips.dart';
 import '../categories/subcategory_editor.dart';
 import '../shell/fincy_snack.dart';
 import 'entry_details_form.dart';
-import '../../widgets/fincy_card.dart';
-import '../../widgets/fincy_segmented.dart';
-import '../splits/split_calendar_picker.dart';
-
-const _paisePerRupee = 100;
 
 /// Hours past an IST midnight: the time of day an entry dated by picking a day
 /// gets (12:00 IST), like a statement row with no time.
@@ -73,7 +75,16 @@ class AddPrefill {
   final String? acct;
 }
 
-/// Adds an expense by hand: amount on the keypad, a category, Save. The entry
+/// From this text size up the number pad scrolls with the rest.
+const _pinMaxScale = 1.3;
+
+/// From this width the direction chips sit in the header.
+const _headerWidth = 360;
+
+/// The least height left over the pinned number pad.
+const _minAbovePad = 160.0;
+
+/// Adds an expense by hand: amount on the number pad, a category, Save. The entry
 /// goes through the engine like any other and is dated now (IST).
 class AddExpensePage extends ConsumerStatefulWidget {
   const AddExpensePage({super.key, this.prefill = const AddPrefill()});
@@ -85,8 +96,10 @@ class AddExpensePage extends ConsumerStatefulWidget {
 }
 
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
-  /// Whole rupees typed so far, no leading zeros.
-  String _digits = '';
+  /// What the number pad has typed: digits, paise and sums.
+  late AmountCalc _calc = AmountCalc(
+    initialPaise: widget.prefill.amount?.value ?? 0,
+  );
 
   /// A category, or a pick with a subcategory of it.
   late String _category = _received ? 'from_people' : kCategories.first;
@@ -100,21 +113,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   /// picking another day.
   late DateTime? _at = widget.prefill.at;
 
-  /// Paise under the whole rupees of a prefilled amount. The keypad takes
-  /// whole rupees only, so these ride along until the amount is edited.
-  late int _extraPaise = (widget.prefill.amount?.value ?? 0) % _paisePerRupee;
-
-  @override
-  void initState() {
-    super.initState();
-    final rupees = (widget.prefill.amount?.value ?? 0) ~/ _paisePerRupee;
-    _digits = rupees == 0 ? '' : '$rupees';
-  }
-
-  Paise get _amount => Paise(
-    (_digits.isEmpty ? 0 : int.parse(_digits)) * _paisePerRupee + _extraPaise,
-  );
-
   void _direction(int index) {
     final received = index == 1;
     if (received == _received) return;
@@ -124,28 +122,30 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
   }
 
+  /// Dates the entry [picked] (an IST day). The same day keeps its time;
+  /// today is now (never a future noon); another day is noon IST.
+  void _setDay(DateTime picked) {
+    final now = ref.read(nowProvider);
+    if (DateUtils.isSameDay(picked, istDay(_at ?? now))) return;
+    setState(() {
+      _at = DateUtils.isSameDay(picked, istDay(now))
+          ? null
+          : istDayStartUtc(
+              picked.year,
+              picked.month,
+              picked.day,
+            ).add(const Duration(hours: _noonHour));
+    });
+  }
+
   Future<void> _pickDay() async {
     final now = ref.read(nowProvider);
-    final picked = await showSplitCalendar(
+    final picked = await showFincyDatePicker(
       context,
-      day: istDay(_at ?? now),
       today: istDay(now),
+      initial: istDay(_at ?? now),
     );
-    if (picked == null) return;
-    setState(() {
-      // The same day keeps its time; today is now (never a future noon);
-      // another day is noon IST.
-      if (picked == istDay(_at ?? now)) return;
-      if (picked == istDay(now)) {
-        _at = null;
-        return;
-      }
-      _at = istDayStartUtc(
-        picked.year,
-        picked.month,
-        picked.day,
-      ).add(const Duration(hours: _noonHour));
-    });
+    if (picked != null && mounted) _setDay(picked);
   }
 
   Future<void> _editDetails() async {
@@ -157,23 +157,15 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     if (edited != null && mounted) setState(() => _details = edited);
   }
 
-  void _type(String keys) {
-    final next = (_digits + keys).replaceFirst(RegExp(r'^0+'), '');
-    if (next.length > AddTokens.maxRupeeDigits) return;
+  void _press(String key) {
+    final next = _calc.press(key);
+    if (next.totalPaise == _calc.totalPaise && next.sumText == _calc.sumText) {
+      // A point, or a key that cannot apply.
+      setState(() => _calc = next);
+      return;
+    }
     HapticFeedback.selectionClick();
-    setState(() {
-      _digits = next;
-      _extraPaise = 0;
-    });
-  }
-
-  void _backspace() {
-    if (_digits.isEmpty) return;
-    HapticFeedback.selectionClick();
-    setState(() {
-      _digits = _digits.substring(0, _digits.length - 1);
-      _extraPaise = 0;
-    });
+    setState(() => _calc = next);
   }
 
   Future<void> _save() async {
@@ -181,8 +173,10 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     final route = ModalRoute.of(context);
-    final amount = _amount;
-    final withPaise = _extraPaise > 0;
+    final paise = _calc.paise;
+    if (paise == null) return;
+    final amount = Paise(paise);
+    final withPaise = paise % 100 != 0;
     final DateTime occurredAt = _at ?? ref.read(nowProvider);
     // With no name of its own the entry is titled by its category.
     final label = _details.name.isEmpty
@@ -236,141 +230,206 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     );
   }
 
+  /// The number pad in a sheet, with the amount it makes above it.
+  Future<void> _openPad() {
+    final l10n = AppLocalizations.of(context);
+    return showFincyBottomSheet<void>(
+      context,
+      title: l10n.addAmountLabel,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, redraw) => Column(
+          key: const ValueKey('add-pad-sheet'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                _calc.hasSum
+                    ? '${_calc.sumText} = ${_calc.totalText}'
+                    : _calc.totalText,
+                maxLines: 1,
+                style: FincyType.n44,
+              ),
+            ),
+            const SizedBox(height: Space.s8),
+            AmountPad(
+              onKey: (key) {
+                _press(key);
+                redraw(() {});
+              },
+            ),
+            const SizedBox(height: Space.s8),
+            FincyButton(
+              key: const ValueKey('add-pad-done'),
+              label: l10n.dateDone,
+              onPressed: () => Navigator.of(sheet).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final category = splitPick(_category).category;
     void choose(String pick) => setState(() => _category = pick);
     // Rebuilds when the user's own subcategories arrive or change.
     ref.watch(customSubcategoriesProvider);
-    final chips = !_received && subcategoriesOf(category).isNotEmpty;
-    final empty = _amount.value == 0;
-    final shown = formatRupees(
-      _amount,
-      paise: _extraPaise > 0,
-    ).replaceFirst('₹', '');
+    final now = ref.watch(nowProvider);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final smallText = scale <= _pinMaxScale;
+    // The two chips fit beside the back button on all but narrow screens.
+    final inHeader =
+        smallText && MediaQuery.sizeOf(context).width >= _headerWidth;
+    final direction = [
+      for (final (i, label) in [l10n.addSpent, l10n.addReceived].indexed)
+        FincyChip(
+          key: ValueKey('add-dir-$i'),
+          label: label,
+          single: true,
+          selected: _received == (i == 1),
+          onTap: () => _direction(i),
+        ),
+    ];
+
+    final today = istDay(now);
+    final day = istDay(_at ?? now);
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final isToday = DateUtils.isSameDay(day, today);
+    final isYesterday = DateUtils.isSameDay(day, yesterday);
+    final date = isToday || isYesterday ? null : formatIstDate(_at!);
+
+    final choices = <Widget>[
+      const SizedBox(height: Space.s8),
+      _CategoryChips(
+        selected: category,
+        categories: _received ? incomeChoices('from_people') : null,
+        onChanged: choose,
+      ),
+      if (!_received && subcategoriesOf(category).isNotEmpty)
+        SubcategoryChips(
+          category: category,
+          current: _category,
+          onPick: choose,
+          onAdd: () => addSubcategory(context, category, choose),
+          oneRow: true,
+        ),
+      Wrap(
+        spacing: Space.s8,
+        children: [
+          FincyChip(
+            key: const ValueKey('add-day-today'),
+            label: l10n.addToday,
+            single: true,
+            selected: isToday,
+            onTap: () => _setDay(today),
+          ),
+          FincyChip(
+            key: const ValueKey('add-day-yesterday'),
+            label: l10n.addYesterday,
+            single: true,
+            selected: isYesterday,
+            onTap: () => _setDay(yesterday),
+          ),
+          FincyChip(
+            key: const ValueKey('add-date'),
+            label: date ?? l10n.addPickDate,
+            semanticsLabel: '${l10n.addDate}: ${date ?? l10n.addPickDate}',
+            icon: Icons.calendar_today_outlined,
+            single: true,
+            selected: date != null,
+            onTap: _pickDay,
+          ),
+        ],
+      ),
+      const SizedBox(height: Space.s8),
+    ];
+    Widget card({VoidCallback? onPad}) => _AmountCard(
+      category: category,
+      received: _received,
+      calc: _calc,
+      details: _details,
+      onDetails: _editDetails,
+      onPad: onPad,
+    );
+    final pad = Padding(
+      padding: const EdgeInsets.only(bottom: Space.s8),
+      child: AmountPad(onKey: _press),
+    );
 
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(
             title: _received ? l10n.addTitleReceived : l10n.addTitle,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-              left: Space.screen,
-              right: Space.screen,
-              bottom: Space.s12,
-            ),
-            child: FincySegmented(
-              keyPrefix: 'add-dir',
-              labels: [l10n.addSpent, l10n.addReceived],
-              selected: _received ? 1 : 0,
-              onChanged: _direction,
-            ),
+            action: inHeader
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Space.s8,
+                    children: direction,
+                  )
+                : null,
           ),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Semantics(
-                                container: true,
-                                label: l10n.addAmountLabel,
-                                value: l10n.addAmountValue(shown),
-                                excludeSemantics: true,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '₹',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .displaySmall!
-                                          .copyWith(color: colors.text2),
-                                    ),
-                                    const SizedBox(width: Space.s12),
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: DotMatrix.digits(
-                                          shown,
-                                          on: empty ? colors.text3 : null,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: Space.s8),
-                                    SizedBox(
-                                      width: AddTokens.caretWidth,
-                                      height: AddTokens.caretHeight,
-                                      child: ColoredBox(color: colors.accent),
-                                    ),
-                                  ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // With room, the pad stays put and the rest fills what is
+                  // over it; else all of it scrolls.
+                  final pin =
+                      smallText &&
+                      box.maxHeight >= KeypadTokens.height + _minAbovePad;
+                  // The card sits 12 from the edge; the rest, 20.
+                  Widget inset(Widget child) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                    child: child,
+                  );
+                  final above = <Widget>[
+                    if (!inHeader) ...[
+                      inset(Wrap(spacing: Space.s8, children: direction)),
+                      const SizedBox(height: Space.s8),
+                    ],
+                    // Unpinned, the keys are further down: the card opens
+                    // them over the page.
+                    if (pin) Expanded(child: card()) else card(onPad: _openPad),
+                    for (final choice in choices) inset(choice),
+                  ];
+                  if (!pin) {
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [...above, inset(pad)],
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, over) => SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: over.maxHeight,
+                              ),
+                              child: IntrinsicHeight(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: above,
                                 ),
                               ),
-                              const SizedBox(height: Space.s12),
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: Space.s8,
-                                runSpacing: Space.s8,
-                                children: [
-                                  _DateRow(at: _at, onTap: _pickDay),
-                                  _Pill(
-                                    key: const ValueKey('add-details'),
-                                    icon: Icons.edit_outlined,
-                                    value: _details.name.isNotEmpty
-                                        ? _details.name
-                                        : _details.note.isNotEmpty
-                                        ? l10n.addNoteAdded
-                                        : l10n.addDetails,
-                                    onTap: _editDetails,
-                                  ),
-                                ],
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                        const SizedBox(height: Space.s16),
-                        _CategoryChips(
-                          selected: category,
-                          categories: _received
-                              ? incomeChoices('from_people')
-                              : null,
-                          onChanged: choose,
-                        ),
-                        if (chips)
-                          SubcategoryChips(
-                            category: category,
-                            current: _category,
-                            onPick: choose,
-                            onAdd: () =>
-                                addSubcategory(context, category, choose),
-                            oneRow: true,
-                          ),
-                        const SizedBox(height: Space.s16),
-                        _Keypad(
-                          keyHeight: chips
-                              ? AddTokens.compactKeyHeight
-                              : AddTokens.keyHeight,
-                          onKeys: _type,
-                          onBackspace: _backspace,
-                          backspaceLabel: l10n.addBackspace,
-                        ),
-                        const SizedBox(height: Space.s16),
-                      ],
-                    ),
-                  ),
-                ),
+                      ),
+                      inset(pad),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -383,9 +442,164 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               ),
               child: FincyButton(
                 key: const ValueKey('add-save'),
-                label: _saving ? l10n.addSaving : l10n.addSave,
+                label: _saving
+                    ? l10n.addSaving
+                    : _received
+                    ? l10n.addTitleReceived
+                    : l10n.addTitle,
                 busy: _saving,
-                onPressed: empty ? null : _save,
+                onPressed: _calc.paise == null ? null : _save,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The entry being made, on its category's silk: the category, the amount (or
+/// the sum) and the line that opens its name and note.
+class _AmountCard extends StatelessWidget {
+  const _AmountCard({
+    required this.category,
+    required this.received,
+    required this.calc,
+    required this.details,
+    required this.onDetails,
+    this.onPad,
+  });
+
+  /// Opens the number pad over the page, where the fixed one is out of view.
+  final VoidCallback? onPad;
+
+  final String category;
+  final bool received;
+  final AmountCalc calc;
+  final EntryDetails details;
+  final VoidCallback onDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    const ink = Pigments.onBright;
+    final error = calc.isEmpty
+        ? null
+        : switch (calc.error) {
+            AmountError.divideByZero => l10n.calcDivideByZero,
+            AmountError.notPositive => l10n.calcNotPositive,
+            AmountError.aboveMax => l10n.calcAboveMax(
+              formatRupees(Paise(calc.maxPaise), paise: true),
+            ),
+            null => null,
+          };
+    final words = details.name.isNotEmpty
+        ? details.name
+        : details.note.isNotEmpty
+        ? l10n.addNoteAdded
+        : received
+        ? l10n.addWhoFrom
+        : l10n.addWhat;
+    return CoverCard(
+      pigment: Pigments.of(category),
+      padding: const EdgeInsets.fromLTRB(
+        Space.screen,
+        Space.s12,
+        Space.screen,
+        Space.s4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  categoryLabel(l10n, category),
+                  style: text.bodyMedium!.copyWith(color: ink),
+                ),
+              ),
+              if (onPad != null)
+                IconButton(
+                  key: const ValueKey('add-open-pad'),
+                  tooltip: l10n.addOpenPad,
+                  color: ink,
+                  icon: const Icon(Icons.dialpad),
+                  onPressed: onPad,
+                ),
+            ],
+          ),
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: l10n.addAmountLabel,
+            value: l10n.addAmountValue(calc.totalText.substring(1)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (calc.hasSum)
+                  // Scrolls from the end, so the newest key is in view.
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Text(
+                      calc.sumText,
+                      key: const ValueKey('amount-sum'),
+                      style: FincyType.p.copyWith(color: ink),
+                    ),
+                  ),
+                ExcludeSemantics(
+                  excluding: !calc.hasSum,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      calc.totalText,
+                      key: const ValueKey('amount-total'),
+                      maxLines: 1,
+                      style: FincyType.n44.copyWith(color: ink),
+                    ),
+                  ),
+                ),
+                if (error != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      error,
+                      style: text.bodySmall!.copyWith(color: ink),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Semantics(
+            container: true,
+            button: true,
+            label: words,
+            excludeSemantics: true,
+            onTap: onDetails,
+            child: ControlTap(
+              key: const ValueKey('add-details'),
+              onTap: onDetails,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: ink.withValues(alpha: TxnTokens.onSilkLine),
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.s12),
+                  child: Text(
+                    words,
+                    maxLines: TxnTokens.cardWordLines,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyLarge!.copyWith(color: ink),
+                  ),
+                ),
               ),
             ),
           ),
@@ -412,251 +626,40 @@ class _CategoryChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final fixed = this.categories;
     final categories = fixed ?? customFirst(ref.watch(categoryOrderProvider));
     return Semantics(
       label: l10n.addCategoryLabel,
       container: true,
-      child: SizedBox(
-        height: Space.minTarget,
-        // Bleeds to the screen edge like the prototype's scrolling chip row.
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          itemCount: categories.length + (fixed == null ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(width: Space.s8),
-          itemBuilder: (context, i) {
-            if (i == categories.length) {
-              return Semantics(
-                button: true,
-                excludeSemantics: true,
-                label: l10n.categoryNew,
-                child: FincyCard(
-                  key: const ValueKey('add-cat-new'),
-                  radius: Radii.pill,
-                  onTap: () async {
-                    final made = await showCategoryEditor(context);
-                    if (made != null && context.mounted) onChanged(made.id);
-                  },
-                  child: Center(
-                    widthFactor: 1,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.s16,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.add_rounded,
-                            size: Sizes.tileIcon,
-                            color: colors.text,
-                          ),
-                          const SizedBox(width: Space.s4),
-                          Text(
-                            l10n.categoryNew,
-                            style: text.titleSmall!.copyWith(
-                              color: colors.text,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
-            final category = categories[i];
-            final on = category == selected;
-            return Semantics(
-              button: true,
-              selected: on,
-              excludeSemantics: true,
-              label: categoryLabel(l10n, category),
-              child: FincyCard(
+      explicitChildNodes: true,
+      // Bleeds to the screen edge like a scrolling chip row.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          spacing: Space.s8,
+          children: [
+            for (final category in categories)
+              FincyChip(
                 key: ValueKey('add-cat-$category'),
-                radius: Radii.pill,
-                selected: on,
+                label: categoryLabel(l10n, category),
+                category: category,
+                icon: categoryIcon(category),
+                single: true,
+                selected: category == selected,
                 onTap: () => onChanged(category),
-                child: Center(
-                  widthFactor: 1,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s16),
-                    child: Text(
-                      categoryLabel(l10n, category),
-                      style: text.titleSmall!.copyWith(color: colors.text),
-                    ),
-                  ),
-                ),
               ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// "Today" or the IST date the entry is saved under; a tap opens the calendar.
-class _DateRow extends ConsumerWidget {
-  const _DateRow({required this.at, required this.onTap});
-
-  final DateTime? at;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final now = ref.watch(nowProvider);
-    final day = at ?? now;
-    final value = istDay(day) == istDay(now)
-        ? l10n.addToday
-        : formatIstDate(day);
-    return _Pill(
-      key: const ValueKey('add-date'),
-      icon: Icons.calendar_today_outlined,
-      value: value,
-      semantics: '${l10n.addDate}: $value',
-      onTap: onTap,
-    );
-  }
-}
-
-/// A rounded button under the amount: an icon and what it is set to.
-class _Pill extends StatelessWidget {
-  const _Pill({
-    super.key,
-    required this.icon,
-    required this.value,
-    required this.onTap,
-    this.semantics,
-  });
-
-  final IconData icon;
-  final String value;
-  final String? semantics;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return Semantics(
-      button: true,
-      label: semantics ?? value,
-      excludeSemantics: true,
-      child: FincyCard(
-        radius: Radii.pill,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: Sizes.tileIcon, color: colors.text2),
-                const SizedBox(width: Space.s8),
-                Flexible(
-                  child: Text(
-                    value,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall!.copyWith(color: colors.text),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Keypad extends StatelessWidget {
-  const _Keypad({
-    required this.keyHeight,
-    required this.onKeys,
-    required this.onBackspace,
-    required this.backspaceLabel,
-  });
-
-  final double keyHeight;
-  final ValueChanged<String> onKeys;
-  final VoidCallback onBackspace;
-  final String backspaceLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget key(String label) => _Key(
-      key: ValueKey('key-$label'),
-      height: keyHeight,
-      semantics: label,
-      onTap: () => onKeys(label),
-      child: Text(label, style: Theme.of(context).textTheme.titleLarge),
-    );
-    final rows = [
-      [key('1'), key('2'), key('3')],
-      [key('4'), key('5'), key('6')],
-      [key('7'), key('8'), key('9')],
-      [
-        key('00'),
-        key('0'),
-        _Key(
-          key: const ValueKey('key-back'),
-          height: keyHeight,
-          semantics: backspaceLabel,
-          onTap: onBackspace,
-          child: const Icon(Icons.backspace_outlined),
-        ),
-      ],
-    ];
-    return Column(
-      children: [
-        for (var r = 0; r < rows.length; r++) ...[
-          if (r > 0) const SizedBox(height: Space.s8),
-          Row(
-            children: [
-              for (var c = 0; c < rows[r].length; c++) ...[
-                if (c > 0) const SizedBox(width: Space.s8),
-                Expanded(child: rows[r][c]),
-              ],
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _Key extends StatelessWidget {
-  const _Key({
-    super.key,
-    required this.height,
-    required this.semantics,
-    required this.onTap,
-    required this.child,
-  });
-
-  final double height;
-  final String semantics;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semantics,
-      excludeSemantics: true,
-      child: FincyCard(
-        radius: Radii.card,
-        onTap: onTap,
-        child: SizedBox(
-          height: height,
-          child: Center(child: child),
+            if (fixed == null)
+              FincyChip(
+                key: const ValueKey('add-cat-new'),
+                label: l10n.categoryNew,
+                icon: Icons.add_rounded,
+                onTap: () async {
+                  final made = await showCategoryEditor(context);
+                  if (made != null && context.mounted) onChanged(made.id);
+                },
+              ),
+          ],
         ),
       ),
     );

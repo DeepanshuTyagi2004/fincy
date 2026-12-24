@@ -9,7 +9,7 @@ import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
 import 'today_providers.dart';
 
-/// Answers the today payment [p] and says so with an Undo snack.
+/// Answers the today payment [p] and says so with an Undo island.
 ///
 /// [yes] confirms a payment that is already sorted: it is only marked handled.
 /// Otherwise [category] is applied: "always" (with a payee) writes a rule and
@@ -21,14 +21,13 @@ import 'today_providers.dart';
 /// with it meanwhile): the caller shows the card again.
 Future<bool> answerToday(
   WidgetRef ref,
-  ScaffoldMessengerState messenger,
+  OverlayState overlay,
   TodayPayment p, {
   String? category,
   bool always = true,
   // Only picks the category (the payment's own); [writeTodayAnswer] decides
   // between confirming and setting it.
   bool yes = false,
-  VoidCallback? onUndo,
 }) async {
   final id = p.entry.id;
   final live = ref
@@ -40,7 +39,7 @@ Future<bool> answerToday(
   final chosen = yes ? p.entry.pick : category;
   if (chosen == null) return false;
   final engine = ref.read(engineProvider);
-  final l10n = AppLocalizations.of(messenger.context);
+  final l10n = AppLocalizations.of(overlay.context);
   final payee = p.entry.payeeLabelText(l10n);
   final name = categoryLabel(l10n, chosen);
   // Read before the write, so Undo puts back exactly what was there.
@@ -51,14 +50,11 @@ Future<bool> answerToday(
         : null,
   );
   final how = await writeTodayAnswer(engine, p, chosen, always: always);
-  Future<void> undo() async {
-    await engine.restoreAnswer(before);
-    onUndo?.call();
-  }
+  Future<void> undo() => engine.restoreAnswer(before);
 
   if (how == TodayWrite.confirmed) {
-    showFincySnack(
-      messenger,
+    showFincyIsland(
+      overlay,
       l10n.todayAnsweredYes(payee, name),
       actionLabel: l10n.justPaidUndo,
       onAction: undo,
@@ -66,8 +62,8 @@ Future<bool> answerToday(
     return true;
   }
   final everyPayment = how == TodayWrite.rule;
-  showFincySnack(
-    messenger,
+  showFincyIsland(
+    overlay,
     everyPayment
         ? l10n.justPaidAnsweredAlways(payee, name)
         : l10n.justPaidAnsweredOnce(payee, name),
@@ -135,19 +131,17 @@ String? todayAnswerOf(TodayPayment p) =>
 /// picks its own category: that is a plain confirm).
 Future<bool> applyToday(
   WidgetRef ref,
-  ScaffoldMessengerState messenger,
+  OverlayState overlay,
   TodayPayment p,
   String category,
-  bool always, {
-  VoidCallback? onUndo,
-}) => answerToday(
+  bool always,
+) => answerToday(
   ref,
-  messenger,
+  overlay,
   p,
   category: category,
   always: always,
   yes: p.sorted && category == p.entry.pick,
-  onUndo: onUndo,
 );
 
 /// Whether the payment shows as sorted by the user ([CategorySource.userTxn]

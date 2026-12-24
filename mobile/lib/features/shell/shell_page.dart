@@ -98,93 +98,100 @@ class _ShellPageState extends ConsumerState<ShellPage>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _setOpen(false);
       },
-      child: FincyScaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            // The router builds the tab container (fade-through) around the
-            // branch navigators.
-            // Hidden from screen readers while the chooser covers it.
-            ExcludeSemantics(excluding: _open, child: widget.navigationShell),
-            AnimatedBuilder(
-              animation: _chooser,
-              builder: (context, _) {
-                if (!_open && _chooser.isDismissed) {
-                  return const SizedBox.shrink();
-                }
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    FadeTransition(
-                      opacity: _scrimFade,
-                      child: GestureDetector(
-                        key: const ValueKey('chooser-scrim'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _setOpen(false),
-                        child: ColoredBox(
-                          color: colors.ink.withValues(alpha: Opacities.scrim),
-                        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Hidden from screen readers while the chooser covers it.
+          ExcludeSemantics(
+            excluding: _open,
+            child: FincyScaffold(
+              // The router builds the tab container (fade-through) around the
+              // branch navigators.
+              body: widget.navigationShell,
+              bottomNav: FincyNavBar(
+                currentIndex: index,
+                order: ref.watch(tabOrderProvider),
+                onTab: _goTab,
+                onPlus: () => _setOpen(!_open),
+                plusTurns: _plusTurns,
+                plusOpen: _open,
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _chooser,
+            builder: (context, _) {
+              if (!_open && _chooser.isDismissed) {
+                return const SizedBox.shrink();
+              }
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  FadeTransition(
+                    opacity: _scrimFade,
+                    child: GestureDetector(
+                      key: const ValueKey('chooser-scrim'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _setOpen(false),
+                      child: ColoredBox(
+                        color: colors.ink.withValues(alpha: Opacities.scrim),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        // Sits on top of the nav bar, never behind it: the
-                        // content inset is the nav's height plus the home
-                        // indicator.
-                        padding: EdgeInsets.fromLTRB(
-                          Space.s16,
-                          Space.s16,
-                          Space.s16,
-                          FincyContentInset.of(context),
-                        ),
-                        child: SingleChildScrollView(
-                          reverse: true,
-                          child: AmountMask(
-                            masked: masked,
-                            child: Chooser(
-                              animation: _chooser,
-                              recents: recents,
-                              onChip: (entry) {
-                                _setOpen(false);
-                                showSplitDrawer(
-                                  context,
-                                  splitArgsFor(context, entry),
-                                );
-                              },
-                              onSplit: () {
-                                _setOpen(false);
-                                showSplitDrawer(context, const SplitNewArgs());
-                              },
-                              onAddExpense: () {
-                                _setOpen(false);
-                                context.push(Routes.add);
-                              },
-                              onScan: scanOn
-                                  ? () {
-                                      _setOpen(false);
-                                      context.push(Routes.scan);
-                                    }
-                                  : null,
-                            ),
+                  ),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      // A sheet over everything, the nav bar included.
+                      padding:
+                          MediaQuery.paddingOf(context) +
+                          const EdgeInsets.all(Space.s12),
+                      child: SingleChildScrollView(
+                        reverse: true,
+                        child: AmountMask(
+                          masked: masked,
+                          child: Chooser(
+                            animation: _chooser,
+                            recents: recents,
+                            onChip: (entry) {
+                              _setOpen(false);
+                              showSplitDrawer(
+                                context,
+                                splitArgsFor(context, entry),
+                              );
+                            },
+                            onSplit: () {
+                              _setOpen(false);
+                              showSplitDrawer(context, const SplitNewArgs());
+                            },
+                            onAddExpense: () {
+                              _setOpen(false);
+                              context.push(Routes.add);
+                            },
+                            onAddReceived: () {
+                              _setOpen(false);
+                              context.push('${Routes.add}?dir=in');
+                            },
+                            onImport: () {
+                              _setOpen(false);
+                              context.push(Routes.statementImport);
+                            },
+                            onClose: () => _setOpen(false),
+                            onScan: scanOn
+                                ? () {
+                                    _setOpen(false);
+                                    context.push(Routes.scan);
+                                  }
+                                : null,
                           ),
                         ),
                       ),
                     ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-        bottomNav: FincyNavBar(
-          currentIndex: index,
-          order: ref.watch(tabOrderProvider),
-          onTab: _goTab,
-          onPlus: () => _setOpen(!_open),
-          plusTurns: _plusTurns,
-          plusOpen: _open,
-        ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }

@@ -30,7 +30,7 @@ import '../support/shell_harness.dart';
 
 final _phone = find.byType(TextField);
 
-/// A sign-in button by its label, shown or (icon-only Google) spoken.
+/// A sign-in button by its label.
 Finder _button(String label) =>
     find.byWidgetPredicate((w) => w is FincyButton && w.label == label);
 
@@ -93,7 +93,7 @@ void main() {
     ) async {
       await pumpFlow(tester);
       expect(find.byType(SignInPage), findsOneWidget);
-      expect(find.text('Know where your money goes.'), findsOneWidget);
+      expect(find.text('Split it without the maths.'), findsOneWidget);
       expect(_button('Continue with Google'), findsOneWidget);
       expect(_button('Get OTP'), findsOneWidget);
       expect(_button('One-tap login'), findsNothing);
@@ -267,18 +267,15 @@ void main() {
       expect(find.text('9876543210'), findsOneWidget);
     });
 
-    shellTest('one-tap and an icon-only Google share a row', (tester) async {
+    shellTest('every way to sign in shows its full name, one under the other', (
+      tester,
+    ) async {
       final fake = FakeSignIn()..truecallerOk = true;
       await pumpFlow(tester, signIn: fake);
-      final google = tester.widget<FincyButton>(
-        _button('Continue with Google'),
-      );
-      expect(google.iconOnly, isTrue);
-      expect(find.text('Continue with Google'), findsNothing);
-      expect(find.bySemanticsLabel('Continue with Google'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
       expect(
         tester.getCenter(_button('Continue with Google')).dy,
-        tester.getCenter(_button('One-tap login')).dy,
+        greaterThan(tester.getCenter(_button('One-tap login')).dy),
       );
     });
 
@@ -790,14 +787,24 @@ void main() {
       expect(f.signIn.sent, ['+919876543210']);
       expect(find.byType(OtpPage), findsOneWidget);
       expect(find.text('Sent to +91 98765 43210'), findsOneWidget);
-      expect(find.text('Reading the code from SMS'), findsOneWidget);
+      expect(
+        find.text(
+          'Fincy is reading the code from your SMS. You can also type it.',
+        ),
+        findsOneWidget,
+      );
       expect(find.bySemanticsLabel('Resend code in 0:30'), findsOneWidget);
     });
 
     shellTest('iPhone has no SMS auto-read note', (tester) async {
       await pumpFlow(tester, platform: TargetPlatform.iOS);
       await _sendOtp(tester);
-      expect(find.text('Reading the code from SMS'), findsNothing);
+      expect(
+        find.text(
+          'Fincy is reading the code from your SMS. You can also type it.',
+        ),
+        findsNothing,
+      );
     });
 
     shellTest('six digits confirm by themselves and sign in', (tester) async {
@@ -829,7 +836,12 @@ void main() {
       await _type(tester, '111111');
       expect(find.textContaining('not right'), findsOneWidget);
       expect(find.byType(OtpPage), findsOneWidget);
-      expect(find.text('Reading the code from SMS'), findsNothing);
+      expect(
+        find.text(
+          'Fincy is reading the code from your SMS. You can also type it.',
+        ),
+        findsNothing,
+      );
     });
 
     shellTest('too many attempts disables Verify', (tester) async {
@@ -921,7 +933,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SignInPage), findsOneWidget);
       await _sendOtp(tester);
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.byType(SignInPage), findsOneWidget);
       expect(f.signIn.sent, hasLength(2));

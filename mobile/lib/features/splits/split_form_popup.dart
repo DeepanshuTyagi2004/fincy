@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
-import '../../app/routes.dart';
-import '../../widgets/dot_digits.dart';
-import '../../widgets/states.dart';
 import '../../app/theme/splits_tokens.dart';
-import 'splits_widgets.dart' show TicketCountdown;
 
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
+import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
+import 'group_avatar.dart' show CoverFaces;
 
 /// The popup sheet's top: "Split ₹1,200 · Diya Gupta", the payment's source
 /// line, an edit button for the amount and a close button. While [editing] the
@@ -25,7 +28,16 @@ class SplitPopupHeader extends StatelessWidget {
     required this.amountField,
     required this.onEdit,
     required this.onClose,
+    this.payee,
+    this.cover,
+    this.amount = '',
   });
+
+  /// The payment popup's Who step: the head is a card in this silk, asking
+  /// "Who is in?" under [amount]; [title] is not shown.
+  final String? payee;
+  final Pigment? cover;
+  final String amount;
 
   final String title;
   final String? sourceLine;
@@ -37,11 +49,69 @@ class SplitPopupHeader extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onClose;
 
+  Widget _asking(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(amount, style: FincyType.n60),
+            ),
+          ),
+          FincyIconButton(
+            key: const ValueKey('split-close'),
+            icon: Icons.close_rounded,
+            label: l10n.splitsClose,
+            onPressed: onClose,
+          ),
+        ],
+      ),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(l10n.splitWhoIsIn, style: FincyType.say26),
+          ),
+          if (!editing && canEditAmount)
+            OutlinedButton.icon(
+              key: const ValueKey('split-edit-amount'),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(l10n.splitChangeAmount),
+              onPressed: onEdit,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Pigments.onBright,
+                side: const BorderSide(color: Pigments.onBright),
+              ),
+            ),
+        ],
+      ),
+      // Who was paid, then how and when.
+      if (payee case final name? when name.isNotEmpty)
+        Text(name, style: FincyType.body),
+      if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    if (cover case final pigment?) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SilkHead(pigment: pigment, child: _asking(l10n)),
+          if (editing) ...[const SizedBox(height: Space.s12), amountField],
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -88,14 +158,25 @@ class SplitPopupHeader extends StatelessWidget {
 /// The one tappable line that says who paid and how it is split; opens the
 /// How to split step.
 class SplitHowRow extends StatelessWidget {
-  const SplitHowRow({super.key, required this.summary, required this.onTap});
+  const SplitHowRow({
+    super.key,
+    required this.summary,
+    required this.onTap,
+    this.names = const [],
+    this.amount,
+  });
 
   final String summary;
   final VoidCallback onTap;
 
+  /// Who is in, for their faces.
+  final List<String> names;
+  final String? amount;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final soft = context.fincyColors.soft;
     return FincyCard(
       padding: FincyCard.inset,
       child: InkWell(
@@ -104,7 +185,24 @@ class SplitHowRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Space.minTarget),
           child: Row(
             children: [
-              Expanded(child: Text(summary, style: text.bodyLarge)),
+              if (names.isNotEmpty) ...[
+                CoverFaces(names: names),
+                const SizedBox(width: Space.s12),
+              ],
+              Expanded(
+                child: amount == null
+                    ? Text(summary, style: text.bodyLarge)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(amount!, style: text.titleMedium),
+                          Text(
+                            summary,
+                            style: text.bodySmall!.copyWith(color: soft),
+                          ),
+                        ],
+                      ),
+              ),
               const Icon(Icons.chevron_right_rounded),
             ],
           ),
@@ -186,7 +284,10 @@ class SplitPinnedBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (stackButtons(context) || (error != null && action != null)) ...[
+        if (message == null)
+          FincyButton(label: label, onPressed: onSave)
+        else if (stackButtons(context) ||
+            (error != null && action != null)) ...[
           lineText,
           const SizedBox(height: Space.s8),
           FincyButton(
@@ -225,168 +326,72 @@ class SplitChipPlaceholder extends StatelessWidget {
   );
 }
 
-/// The free-plan wait inside the popup, the same 10 seconds as the countdown
-/// page: hands back the ticket once counted, or null when the user gives up.
-class SplitPopupWait extends StatelessWidget {
-  const SplitPopupWait({
-    super.key,
-    required this.onResult,
-    required this.onOpenApp,
-  });
+/// The popup's head, silk from edge to edge of the sheet. It is drawn wider and
+/// taller than its place, so the sheet's clip takes the card's round corners.
+class _SilkHead extends StatelessWidget {
+  const _SilkHead({required this.pigment, required this.child});
 
-  final ValueChanged<String?> onResult;
-  final ValueChanged<String>? onOpenApp;
+  final Pigment pigment;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final onOpenApp = this.onOpenApp;
-    return TicketCountdown(
-      builder:
-          (
-            context, {
-            required ticket,
-            required remaining,
-            required failed,
-            required reload,
-          }) {
-            if (failed) {
-              return ErrorState(
-                title: l10n.splitsWaitErrorTitle,
-                message: l10n.splitsErrorMessage,
-                actionLabel: l10n.splitsErrorRetry,
-                onAction: reload,
-                secondaryLabel: l10n.splitsNotNow,
-                onSecondary: () => onResult(null),
-              );
-            }
-            if (ticket == null) {
-              return LoadingState(message: l10n.splitsWaitLoading);
-            }
-            return _Scrolling(
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  label: l10n.splitsWaitSemantics(remaining),
-                  child: ExcludeSemantics(
-                    child: Column(
-                      children: [
-                        DotDigits('$remaining'),
-                        const SizedBox(height: Space.s8),
-                        Text(
-                          l10n.splitsWaitSecondsToGo(remaining),
-                          style: text.bodyMedium!.copyWith(color: colors.text2),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.s24),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.splitsWaitTitle,
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge,
-                  ),
-                ),
-                const SizedBox(height: Space.s8),
-                Text(
-                  l10n.splitsWaitBody,
-                  textAlign: TextAlign.center,
-                  style: text.bodyLarge!.copyWith(color: colors.text2),
-                ),
-                const SizedBox(height: Space.s24),
-                if (onOpenApp != null) ...[
-                  FincyButton(
-                    kind: FincyButtonKind.outline,
-                    label: l10n.splitsGoUnlimited,
-                    onPressed: () => onOpenApp(Routes.paywall),
-                  ),
-                  const SizedBox(height: Space.s12),
-                ],
-                FincyButton(
-                  label: l10n.splitsSave,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: remaining > 0 ? null : () => onResult(ticket),
-                ),
-                const SizedBox(height: Space.s12),
-                FincyButton(
-                  label: l10n.splitsNotNow,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => onResult(null),
-                ),
-              ],
-            );
-          },
+    // FincyBottomSheet's padding around its content.
+    final side = MediaQuery.sizeOf(context).width < FrameTokens.narrowWidth
+        ? Space.s16
+        : Space.screen;
+    const top = Space.s12 + Radii.card;
+    return _Bleed(
+      side: side + Radii.card,
+      top: top,
+      child: CoverCard(
+        pigment: pigment,
+        padding: EdgeInsets.fromLTRB(
+          side + Radii.card,
+          top + Space.s8,
+          side + Radii.card,
+          Space.screen,
+        ),
+        child: child,
+      ),
     );
   }
 }
 
-/// Popup content: a plain column, the sheet around it scrolls.
-class _Scrolling extends StatelessWidget {
-  const _Scrolling({required this.children});
+/// Lays its child out [side] past both sides and [top] above its own box.
+class _Bleed extends SingleChildRenderObjectWidget {
+  const _Bleed({required this.side, required this.top, required super.child});
 
-  final List<Widget> children;
+  final double side;
+  final double top;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: children,
-  );
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBleed(side, top);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBleed renderObject) =>
+      renderObject
+        ..side = side
+        ..top = top
+        ..markNeedsLayout();
 }
 
-/// The block inside the popup: the free daily splits are used up (402).
-class SplitPopupLimit extends StatelessWidget {
-  const SplitPopupLimit({
-    super.key,
-    required this.onOpenApp,
-    required this.onNotNow,
-  });
+class _RenderBleed extends RenderShiftedBox {
+  _RenderBleed(this.side, this.top) : super(null);
 
-  final ValueChanged<String>? onOpenApp;
-  final VoidCallback onNotNow;
+  double side;
+  double top;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final onOpenApp = this.onOpenApp;
-    return _Scrolling(
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.splitsLimitTitle,
-            textAlign: TextAlign.center,
-            style: text.titleLarge,
-          ),
-        ),
-        const SizedBox(height: Space.s8),
-        Text(
-          l10n.splitsLimitBody,
-          textAlign: TextAlign.center,
-          style: text.bodyLarge!.copyWith(color: colors.text2),
-        ),
-        const SizedBox(height: Space.s24),
-        if (onOpenApp != null) ...[
-          FincyButton(
-            kind: FincyButtonKind.outline,
-            label: l10n.splitsGoUnlimited,
-            onPressed: () => onOpenApp(Routes.paywall),
-          ),
-          const SizedBox(height: Space.s12),
-        ],
-        FincyButton(
-          label: l10n.splitsNotNow,
-          kind: FincyButtonKind.secondary,
-          onPressed: onNotNow,
-        ),
-      ],
+  void performLayout() {
+    child!.layout(
+      BoxConstraints.tightFor(width: constraints.maxWidth + 2 * side),
+      parentUsesSize: true,
+    );
+    (child!.parentData! as BoxParentData).offset = Offset(-side, -top);
+    size = constraints.constrain(
+      Size(constraints.maxWidth, child!.size.height - top),
     );
   }
 }

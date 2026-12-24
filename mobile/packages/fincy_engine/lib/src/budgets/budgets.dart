@@ -107,6 +107,31 @@ Future<void> setBudget(
       );
 }
 
+/// What counts against budgets in [fromUtc] to [toUtc] (exclusive): each
+/// payment of effective class spend, with the amount that counts and its main
+/// category.
+Future<List<({TxnRow txn, int amount, String category})>> spendBetween(
+  FincyDatabase db,
+  DateTime fromUtc,
+  DateTime toUtc,
+) async {
+  final rows = await db.classifiedTransactions(
+    where: (t) =>
+        t.occurredAt.isBiggerOrEqualValue(fromUtc) &
+        t.occurredAt.isSmallerThanValue(toUtc),
+  );
+  final resolver = await loadResolver(db);
+  return [
+    for (final (txn, cls) in rows)
+      if (effectiveClassOf(txn, cls) == LedgerClass.spend)
+        (
+          txn: txn,
+          amount: effectiveAmountOf(txn, cls),
+          category: resolver.categoryOfRow(txn, cls),
+        ),
+  ];
+}
+
 Future<List<BudgetUsage>> budgetUsage(
   FincyDatabase db,
   int year,
@@ -118,20 +143,15 @@ Future<List<BudgetUsage>> budgetUsage(
   final budgets = await listBudgets(db);
   if (budgets.isEmpty) return const [];
   final range = istMonthRangeUtc(year, month);
-  final rows = await db.classifiedTransactions(
-    where: (t) =>
-        t.occurredAt.isBiggerOrEqualValue(range.fromUtc) &
-        t.occurredAt.isSmallerThanValue(range.toUtc),
-  );
-  final resolver = await loadResolver(db);
   var total = 0;
   final byCategory = <String, int>{};
-  for (final (txn, cls) in rows) {
-    if (effectiveClassOf(txn, cls) != LedgerClass.spend) continue;
-    final amount = effectiveAmountOf(txn, cls);
-    total += amount;
-    final category = resolver.categoryOfRow(txn, cls);
-    byCategory.update(category, (n) => n + amount, ifAbsent: () => amount);
+  for (final s in await spendBetween(db, range.fromUtc, range.toUtc)) {
+    total += s.amount;
+    byCategory.update(
+      s.category,
+      (n) => n + s.amount,
+      ifAbsent: () => s.amount,
+    );
   }
   return [
     for (final b in budgets)

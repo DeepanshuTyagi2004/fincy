@@ -22,6 +22,8 @@ import { Migration20261223000100_client_id } from './Migration20261223000100_cli
 import { Migration20261223000200_registry_no_health } from './Migration20261223000200_registry_no_health.js';
 import { Migration20261223000300_settle_up } from './Migration20261223000300_settle_up.js';
 import { Migration20261223000400_registry_no_investments } from './Migration20261223000400_registry_no_investments.js';
+import { Migration20261223000500_bank_request_sample } from './Migration20261223000500_bank_request_sample.js';
+import { Migration20261224000100_file_position } from './Migration20261224000100_file_position.js';
 
 /**
  * Explicit list (no glob), so it works the same under tsx, vitest and the
@@ -52,4 +54,6 @@ export const migrationsList = [
   { name: 'Migration20261223000200_registry_no_health', class: Migration20261223000200_registry_no_health },
   { name: 'Migration20261223000300_settle_up', class: Migration20261223000300_settle_up },
   { name: 'Migration20261223000400_registry_no_investments', class: Migration20261223000400_registry_no_investments },
+  { name: 'Migration20261223000500_bank_request_sample', class: Migration20261223000500_bank_request_sample },
+  { name: 'Migration20261224000100_file_position', class: Migration20261224000100_file_position },
 ];

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,24 +17,35 @@ import '../../app/routes.dart';
 import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/habits_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/theme/txinbox_tokens.dart';
+import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/dot_arc.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
+import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/fincy_segmented.dart';
+import '../../widgets/fincy_toggle.dart';
 import '../../widgets/locked_card.dart';
-import '../../widgets/pill.dart';
-import '../../widgets/rings.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/search_field.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../../widgets/silk_panel.dart';
+import '../../widgets/day_heading.dart';
 import '../linked/linked_providers.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
 import '../sorting/uncategorised_line.dart';
-import 'filter_chip.dart';
 import 'transaction_filter.dart';
 
 /// Every transaction, newest first, with a search box (payee, UPI ID or
@@ -86,6 +99,77 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
   void _clearLinked() => setState(() => _filter = _filter.withoutLinkedPart());
 
+  Future<void> _pickDates() async {
+    final ist = istNow(ref.read(nowProvider));
+    final from = _filter.from;
+    final to = _filter.to;
+    final picked = await showFincyDateRangePicker(
+      context,
+      today: DateTime(ist.year, ist.month, ist.day),
+      initial: from == null || to == null
+          ? null
+          : DateTimeRange(
+              start: DateTime(from.year, from.month, from.day),
+              end: DateTime(to.year, to.month, to.day),
+            ),
+      summary: _rangeSummary,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _filter = _filter.withDates(picked.start, picked.end));
+  }
+
+  /// What the list would hold over [range]: the total and count, on silk.
+  Widget _rangeSummary(
+    BuildContext context,
+    DateTimeRange range,
+    String words,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final received = _filter.direction == Direction.credit;
+    final shown = received ? Direction.credit : Direction.debit;
+    final rows = [
+      for (final e in _filtered(
+        withoutClubbedMembers(ref.read(ledgerProvider).value ?? const []),
+        _filter.withDates(range.start, range.end),
+      ).visible)
+        if (matchesDirection(e, shown)) e,
+    ];
+    final top = _topCategory(rows);
+    const ink = Pigments.onBright;
+    return CoverCard(
+      key: const ValueKey('date-summary'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.screen,
+        vertical: Space.s12,
+      ),
+      pigment: top == null ? Pigments.plain : Pigments.of(top),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            words,
+            key: const ValueKey('date-says'),
+            style: text.bodyMedium!.copyWith(color: ink),
+          ),
+          const SizedBox(height: Space.s8),
+          AmountText(
+            _sum(rows, shown),
+            size: AmountSize.hero,
+            color: ink,
+            alignment: AlignmentDirectional.centerStart,
+          ),
+          Text(
+            received
+                ? l10n.transactionsRangeReceived(rows.length)
+                : l10n.transactionsRangeSpent(rows.length),
+            style: text.bodyMedium!.copyWith(color: ink),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _clear() {
     _search.clear();
     setState(() => _filter = const TransactionFilter());
@@ -113,7 +197,28 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
-              child: FincyScreenHeader(title: l10n.transactionsTitle),
+              child: FincyScreenHeader(
+                title: l10n.transactionsTitle,
+                action: ledger.value == null
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FincyIconButton(
+                            key: const ValueKey('transactions-dates'),
+                            icon: Icons.calendar_today_outlined,
+                            label: l10n.transactionsPickDates,
+                            onPressed: () => unawaited(_pickDates()),
+                          ),
+                          FincyIconButton(
+                            key: const ValueKey('transactions-filter'),
+                            icon: Icons.filter_list_rounded,
+                            label: l10n.transactionsFilter,
+                            onPressed: () => unawaited(_openFilters()),
+                          ),
+                        ],
+                      ),
+              ),
             ),
             // Pinned under the header: it stays put while the list scrolls (#156).
             if (period != null)
@@ -170,52 +275,23 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return clipped.isBefore(to) ? (fromUtc: clipped, toUtc: to) : null;
   }
 
-  /// Entries with a day label (a [String]) before each new IST day.
-  List<Object> _rows(List<LedgerEntry> entries, DateTime now) {
-    final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final today = istNow(now);
-    final out = <Object>[];
+  /// The entries split by IST day, newest day first, each with its label.
+  List<(DateTime, List<LedgerEntry>)> _days(
+    List<LedgerEntry> entries,
+    DateTime now,
+  ) {
+    final out = <(DateTime, List<LedgerEntry>)>[];
     DateTime? day;
     for (final e in entries) {
       final ist = istNow(e.occurredAt);
       final d = DateTime.utc(ist.year, ist.month, ist.day);
       if (d != day) {
         day = d;
-        out.add(
-          d == DateTime.utc(today.year, today.month, today.day)
-              ? l10n.transactionsToday
-              : DateFormat(
-                  d.year == today.year ? 'EEE d MMM' : 'EEE d MMM y',
-                  locale,
-                ).format(d),
-        );
+        out.add((d, []));
       }
-      out.add(e);
+      out.last.$2.add(e);
     }
     return out;
-  }
-
-  /// The IST day the month card's ring stands on: the last day of a past
-  /// range the dates pick (Last month, or a linked range), else today. Null
-  /// with no date range: the figure is then no month's.
-  DateTime? _ringDay(DateTime now) {
-    final today = istNow(now);
-    if (_filter.date == DatePreset.lastMonth) {
-      return DateTime.utc(today.year, today.month, 0);
-    }
-    final from = _filter.from;
-    final to = _filter.to;
-    if (from == null && to == null) {
-      return _filter.date == DatePreset.any ? null : today;
-    }
-    if (to == null || !to.isBefore(DateTime.utc(today.year, today.month))) {
-      return today;
-    }
-    // A range inside one month stands on that month's last day.
-    final oneMonth =
-        from != null && from.year == to.year && from.month == to.month;
-    return oneMonth ? DateTime.utc(to.year, to.month + 1, 0) : to;
   }
 
   /// Spent and received over exactly the rows the list shows.
@@ -284,6 +360,102 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         .trim();
   }
 
+  /// What [filter] matches among [entries] (clubbed members already left
+  /// out), and the part of it the plan shows.
+  ({List<LedgerEntry> matched, List<LedgerEntry> visible}) _filtered(
+    List<LedgerEntry> entries,
+    TransactionFilter filter,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.read(nowProvider);
+    final matched = filterEntries(
+      entries,
+      filter,
+      now,
+      categoryName: (category) => categoryLabel(l10n, category),
+    );
+    if (ref.read(entitlementProvider).premium) {
+      return (matched: matched, visible: matched);
+    }
+    final cutoff = freeHistoryStartUtc(now);
+    return (
+      matched: matched,
+      visible: [
+        for (final e in matched)
+          if (!e.occurredAt.isBefore(cutoff)) e,
+      ],
+    );
+  }
+
+  /// The filter sheet. Every choice applies at once; the button closes it.
+  Future<void> _openFilters() => showFincyBottomSheet<void>(
+    context,
+    title: AppLocalizations.of(context).transactionsFilter,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, setSheet) {
+        final entries = withoutClubbedMembers(
+          ref.read(ledgerProvider).value ?? const [],
+        );
+        void change(VoidCallback apply) {
+          apply();
+          setSheet(() {});
+        }
+
+        return _FilterSheet(
+          filter: _filter,
+          hasCredits: entries.any((e) => e.ledgerClass == LedgerClass.income),
+          hasOtherIncome: entries.any(
+            (e) => matchesCategory(e, 'other_income'),
+          ),
+          count: _filtered(entries, _filter).visible.length,
+          onDirection: (d) => change(() => _set(direction: () => d)),
+          onDate: (d) => change(() => _set(date: d)),
+          onPickDates: () async {
+            await _pickDates();
+            if (sheet.mounted) setSheet(() {});
+          },
+          onCategory: (c) => change(() => _set(category: () => c)),
+          onSubcategory: (c) => change(() => _set(subcategory: () => c)),
+          onUnsure: (v) => change(() => _set(unsureOnly: v)),
+          onDone: () => Navigator.of(sheet).pop(),
+        );
+      },
+    ),
+  );
+
+  /// What the near miss holds: who and how much, and over which days.
+  String? _nearWhy(
+    AppLocalizations l10n,
+    List<LedgerEntry> rows,
+    bool wrongSide,
+    DateTime now,
+    bool premium,
+  ) {
+    // The side the rows are on: the one not chosen, or the chosen one.
+    final received = wrongSide
+        ? _filter.direction != Direction.credit
+        : _filter.direction == Direction.credit;
+    final total = _sum(rows, received ? Direction.credit : Direction.debit);
+    if (total.value == 0) return null;
+    final names = {for (final e in rows) e.payeeLabelText(l10n)};
+    final who = names.length == 1 ? names.single : null;
+    final dated =
+        wrongSide &&
+        (_filter.date != DatePreset.any ||
+            _filter.from != null ||
+            _filter.to != null);
+    final amount = formatRupees(total);
+    final base = switch ((received, who)) {
+      (false, final String name) => l10n.transactionsNearTook(name, amount),
+      (true, final String name) => l10n.transactionsNearSent(name, amount),
+      (false, null) => l10n.transactionsNearPaidOut(amount),
+      (true, null) => l10n.transactionsNearGotIn(amount),
+    };
+    return l10n.transactionsNearSentence(
+      dated ? '$base ${_period(l10n, now, premium)}' : base,
+    );
+  }
+
   /// The slivers under the header.
   List<Widget> _content(List<LedgerEntry> ledger) {
     final l10n = AppLocalizations.of(context);
@@ -303,19 +475,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     }
     final now = ref.watch(nowProvider);
     final premium = ref.watch(entitlementProvider).premium;
-    final matched = filterEntries(
-      entries,
-      _filter,
-      now,
-      categoryName: (category) => categoryLabel(l10n, category),
-    );
+    final (:matched, :visible) = _filtered(entries, _filter);
     final cutoff = freeHistoryStartUtc(now);
-    final visible = premium
-        ? matched
-        : [
-            for (final e in matched)
-              if (!e.occurredAt.isBefore(cutoff)) e,
-          ];
     final locked = visible.length != matched.length;
     final subject = spendSubject(entries, _filter);
     // An income category chip and a payer's slice hold only received money, so
@@ -334,8 +495,73 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         (_filter.needsReviewOnly || _filter.unsureOnly) && direction == null;
     final inset = FincyContentInset.of(context);
 
-    final Widget results;
+    // Nothing under Spent or Received, but the other side has some; else
+    // nothing in the chosen dates, but something at another time.
+    var nearMiss = const <LedgerEntry>[];
+    var wrongSide = false;
     if (visible.isEmpty && !locked) {
+      if (_filter.direction case final chosen?) {
+        final other = chosen == Direction.credit
+            ? Direction.debit
+            : Direction.credit;
+        nearMiss = _filtered(
+          entries,
+          _filter.copyWith(direction: () => other),
+        ).visible;
+        wrongSide = nearMiss.isNotEmpty;
+      }
+      if (nearMiss.isEmpty && _filter.date != DatePreset.any) {
+        nearMiss = _filtered(
+          entries,
+          _filter.copyWith(date: DatePreset.any),
+        ).visible;
+      }
+    }
+
+    // Near misses sit under no day, so they keep their date.
+    TransactionRow rowOf(LedgerEntry e, {bool underDay = true}) =>
+        TransactionRow(
+          key: ValueKey('txn-row-${e.id}'),
+          entry: e,
+          now: now,
+          linkedCount: linked[e.groupId],
+          underDay: underDay,
+        );
+
+    final Widget results;
+    if (nearMiss.isNotEmpty) {
+      results = SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+        sliver: SliverList.list(
+          children: [
+            _NearMiss(
+              title: wrongSide
+                  ? (_filter.direction == Direction.credit
+                        ? l10n.transactionsNearReceived(nearMiss.length)
+                        : l10n.transactionsNearSpent(nearMiss.length))
+                  : l10n.transactionsNearDates(nearMiss.length),
+              why: _nearWhy(l10n, nearMiss, wrongSide, now, premium),
+              onShow: () => wrongSide
+                  ? _set(direction: () => null)
+                  : _set(date: DatePreset.any),
+              onClear: _clear,
+            ),
+            const SizedBox(height: Space.s32),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(title: l10n.transactionsAlmost),
+                  for (final e in nearMiss.take(_almost))
+                    rowOf(e, underDay: false),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (visible.isEmpty && !locked) {
       results = SliverFillRemaining(
         hasScrollBody: true,
         child: EmptyState(
@@ -347,13 +573,13 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         ),
       );
     } else {
-      final rows = _rows(visible, now);
+      final days = _days(visible, now);
       results = SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+        padding: const EdgeInsets.symmetric(horizontal: Space.s12),
         sliver: SliverList.builder(
-          itemCount: rows.length + (locked ? 1 : 0),
+          itemCount: days.length + (locked ? 1 : 0),
           itemBuilder: (context, i) {
-            if (i == rows.length) {
+            if (i == days.length) {
               return Padding(
                 padding: const EdgeInsets.only(top: Space.s16),
                 child: LockedCard(
@@ -363,101 +589,134 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 ),
               );
             }
-            final row = rows[i];
-            return row is String
-                ? _DayHeader(label: row)
-                : TransactionRow(
-                    key: ValueKey('txn-row-${(row as LedgerEntry).id}'),
-                    entry: row,
-                    now: now,
-                    linkedCount: linked[row.groupId],
-                  );
+            final (day, rows) = days[i];
+            return Padding(
+              padding: const EdgeInsets.only(top: Space.s12),
+              child: _DayCard(
+                day: day,
+                now: now,
+                total: _sum(rows, shown),
+                children: [for (final e in rows) rowOf(e)],
+              ),
+            );
           },
         ),
       );
     }
 
-    // The filters scroll with the list, so large text never squeezes the rows.
+    final _MonthCard card;
+    if (_filter.narrowsMonth) {
+      card = _MonthCard(
+        summary: _sliceSummary(visible),
+        reading: ref.watch(firstReadProvider),
+        rows: countsRows
+            ? visible
+            : [
+                for (final e in visible)
+                  if (matchesDirection(e, shown)) e,
+              ],
+        label: countsRows
+            ? (_filter.needsReviewOnly
+                  ? l10n.transactionsSummaryReview
+                  : l10n.transactionsSummaryUnsure)
+            : _sliceLabel(l10n, subject, direction, now, premium),
+        direction: direction,
+        showAmount: !countsRows,
+      );
+    } else {
+      final month = monthName(
+        istNow(now).month,
+        Localizations.localeOf(context).toString(),
+      );
+      card = _MonthCard(
+        summary: ref.watch(monthSummaryProvider(istYearMonth(now))).value,
+        reading: ref.watch(firstReadProvider),
+        rows: [
+          for (final e in entries)
+            if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
+                matchesDirection(e, shown) &&
+                (premium || !e.occurredAt.isBefore(cutoff)))
+              e,
+        ],
+        label: _filter.direction == Direction.credit
+            ? l10n.transactionsReceivedIn(month)
+            : l10n.transactionsSpentIn(month),
+        direction: _filter.direction,
+      );
+    }
+
     // While a search is typed the month card steps aside, so the results
     // (or "no match") show above the keyboard instead of under it.
     return [
+      if (_filter.query.trim().isEmpty && nearMiss.isEmpty)
+        SliverToBoxAdapter(child: card),
       SliverToBoxAdapter(
         child: _Filters(
           search: _search,
           autofocus: widget.focusSearch,
           filter: _filter,
-          hasCredits: entries.any((e) => e.ledgerClass == LedgerClass.income),
-          hasOtherIncome: entries.any(
-            (e) => matchesCategory(e, 'other_income'),
-          ),
           subject: subject,
           today: istNow(now),
           onQuery: (q) => _set(query: q),
-          onCategory: (c) => _set(category: () => c),
-          onSubcategory: (s) => _set(subcategory: () => s),
           onDirection: (d) => _set(direction: () => d),
           onDate: (d) => _set(date: d),
+          onCategory: (c) => _set(category: () => c),
           onUnsure: (v) => _set(unsureOnly: v),
           onClearLinked: _clearLinked,
         ),
       ),
-      if (_filter.query.trim().isEmpty)
-        SliverToBoxAdapter(
-          child: _filter.narrowsMonth
-              ? _MonthCard(
-                  day: _ringDay(now),
-                  summary: _sliceSummary(visible),
-                  reading: ref.watch(firstReadProvider),
-                  count: countsRows
-                      ? visible.length
-                      : visible.where((e) => matchesDirection(e, shown)).length,
-                  label: countsRows
-                      ? (_filter.needsReviewOnly
-                            ? l10n.transactionsSummaryReview
-                            : l10n.transactionsSummaryUnsure)
-                      : _sliceLabel(l10n, subject, direction, now, premium),
-                  direction: direction,
-                  showAmount: !countsRows,
-                )
-              : _MonthCard(
-                  day: istNow(now),
-                  summary: ref
-                      .watch(monthSummaryProvider(istYearMonth(now)))
-                      .value,
-                  reading: ref.watch(firstReadProvider),
-                  count: [
-                    for (final e in entries)
-                      if (!e.occurredAt.isBefore(istMonthStartUtc(now)) &&
-                          matchesDirection(e, shown) &&
-                          (premium || !e.occurredAt.isBefore(cutoff)))
-                        e,
-                  ].length,
-                  label: _filter.direction == Direction.credit
-                      ? l10n.transactionsMonthReceived
-                      : l10n.transactionsMonthSpent,
-                  direction: _filter.direction,
-                ),
-        ),
       results,
       SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
     ];
   }
 }
 
+/// The category most of the spend in [rows] went to.
+String? _topCategory(List<LedgerEntry> rows) {
+  final byCategory = <String, int>{};
+  for (final e in rows) {
+    if (e.ledgerClass != LedgerClass.spend) continue;
+    byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amount.value;
+  }
+  String? top;
+  for (final entry in byCategory.entries) {
+    if (top == null || entry.value > byCategory[top]!) top = entry.key;
+  }
+  return top;
+}
+
+/// Rows of the near miss list.
+const _almost = 5;
+
+/// What [rows] add up to in [direction]: spend, or income.
+Paise _sum(List<LedgerEntry> rows, Direction direction) => Paise(
+  rows.fold(
+    0,
+    (total, e) =>
+        matchesDirection(e, direction) ? total + e.amount.value : total,
+  ),
+);
+
+/// The date presets and their words.
+List<(DatePreset, String)> _presets(AppLocalizations l10n) => [
+  (DatePreset.any, l10n.transactionsDateAny),
+  (DatePreset.week, l10n.transactionsDateWeek),
+  (DatePreset.thisMonth, l10n.transactionsDateThisMonth),
+  (DatePreset.lastMonth, l10n.transactionsDateLastMonth),
+];
+
+/// The search box, the Spent and Received tabs and what else narrows the list.
 class _Filters extends StatelessWidget {
   const _Filters({
     required this.search,
     required this.autofocus,
     required this.filter,
-    required this.hasCredits,
-    required this.hasOtherIncome,
     required this.subject,
     required this.today,
     required this.onQuery,
-    required this.onCategory,
-    required this.onSubcategory,
     required this.onDirection,
     required this.onDate,
+    required this.onCategory,
     required this.onUnsure,
     required this.onClearLinked,
   });
@@ -465,173 +724,254 @@ class _Filters extends StatelessWidget {
   final TextEditingController search;
   final bool autofocus;
   final TransactionFilter filter;
-
-  /// Whether the ledger holds a received payment: the income category pills
-  /// show then, or when the Received chip is on.
-  final bool hasCredits;
-
-  /// Whether the ledger holds a received payment that is not sorted into
-  /// another income category (Other income, or still unsorted): then it has a
-  /// pill.
-  final bool hasOtherIncome;
   final String? subject;
 
   /// The IST date today, so a date in another year shows its year.
   final DateTime today;
   final ValueChanged<String> onQuery;
-  final ValueChanged<String?> onCategory;
-  final ValueChanged<String?> onSubcategory;
   final ValueChanged<Direction?> onDirection;
   final ValueChanged<DatePreset> onDate;
+  final ValueChanged<String?> onCategory;
   final ValueChanged<bool> onUnsure;
   final VoidCallback onClearLinked;
+
+  static const _directions = [null, Direction.debit, Direction.credit];
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final category = filter.category;
+    final chosen = filter.activeSubcategory;
+    Widget remove(String key, String label, VoidCallback onTap) => FincyChip(
+      key: ValueKey(key),
+      label: label,
+      icon: Icons.close_rounded,
+      semanticsLabel: l10n.transactionsClearChip(label),
+      onTap: onTap,
+    );
+    final chips = [
+      if (filter.hasLinkedPart)
+        _LinkedChip(
+          key: const ValueKey('transactions-linked-chip'),
+          filter: filter,
+          subject: subject,
+          today: today,
+          onClear: onClearLinked,
+        ),
+      if (filter.date != DatePreset.any)
+        remove(
+          'active-date',
+          _presets(l10n).firstWhere((p) => p.$1 == filter.date).$2,
+          () => onDate(DatePreset.any),
+        ),
+      if (category != null)
+        remove(
+          'active-category',
+          chosen == null || chosen.isEmpty
+              ? categoryLabel(l10n, category)
+              : categoryLabel(l10n, pickOf(category, chosen)),
+          () => onCategory(null),
+        ),
+      if (filter.unsureOnly)
+        remove(
+          'active-unsure',
+          l10n.transactionsUnsureOnly,
+          () => onUnsure(false),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: Space.screen,
+        right: Space.screen,
+        top: Space.s12,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FincySearchField(
+            fieldKey: const ValueKey('transactions-search'),
+            hint: l10n.transactionsSearchHint,
+            controller: search,
+            autofocus: autofocus,
+            onChanged: onQuery,
+          ),
+          if (chips.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s8),
+              child: Wrap(
+                spacing: Space.s8,
+                runSpacing: Space.s4,
+                children: chips,
+              ),
+            ),
+          const SizedBox(height: Space.s8),
+          FincySegmented(
+            keyPrefix: 'transactions-direction',
+            labels: [
+              l10n.transactionsDirectionAll,
+              l10n.transactionsDirectionSpent,
+              l10n.transactionsDirectionReceived,
+            ],
+            selected: _directions.indexOf(filter.direction),
+            onChanged: (i) => onDirection(_directions[i]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every filter at once: money, dates, category (and its subcategory) and the
+/// unsure payments.
+class _FilterSheet extends StatelessWidget {
+  const _FilterSheet({
+    required this.filter,
+    required this.hasCredits,
+    required this.hasOtherIncome,
+    required this.count,
+    required this.onDirection,
+    required this.onDate,
+    required this.onPickDates,
+    required this.onCategory,
+    required this.onSubcategory,
+    required this.onUnsure,
+    required this.onDone,
+  });
+
+  final TransactionFilter filter;
+
+  /// Whether the ledger holds a received payment: the income category chips
+  /// show then, or when the Received tab is on.
+  final bool hasCredits;
+
+  /// Whether the ledger holds a received payment that is not sorted into
+  /// another income category (Other income, or still unsorted): then it has a
+  /// chip.
+  final bool hasOtherIncome;
+
+  /// The payments the choices leave.
+  final int count;
+  final ValueChanged<Direction?> onDirection;
+  final ValueChanged<DatePreset> onDate;
+  final VoidCallback onPickDates;
+  final ValueChanged<String?> onCategory;
+  final ValueChanged<String?> onSubcategory;
+  final ValueChanged<bool> onUnsure;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
     final category = filter.category;
     final chosen = filter.activeSubcategory;
     final subcategories = category == null
         ? const <String>[]
         : subcategoriesOf(category);
-    final field = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(TxInboxTokens.searchRadius),
-      borderSide: BorderSide(color: colors.bg.withValues(alpha: 0)),
-    );
 
-    Widget pills(List<Widget> children) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-      child: Row(
-        children: [
-          for (final c in children) ...[c, const SizedBox(width: Space.s8)],
-        ],
-      ),
+    Widget label(String words) => Padding(
+      padding: const EdgeInsets.only(top: Space.s16, bottom: Space.s8),
+      child: Text(words, style: text.bodySmall!.copyWith(color: colors.soft)),
+    );
+    Widget chips(List<Widget> children) =>
+        Wrap(spacing: Space.s8, runSpacing: Space.s4, children: children);
+    Widget sub(String key, String words, String? value) => FincyChip(
+      key: ValueKey(key),
+      label: words,
+      category: category,
+      selected: chosen == value,
+      single: true,
+      onTap: () => onSubcategory(value),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          // A lit box (#80, prototype `.sp-search`), not an underline.
-          child: FincyCard(
-            radius: TxInboxTokens.searchRadius,
-            child: TextField(
-              key: const ValueKey('transactions-search'),
-              controller: search,
-              autofocus: autofocus,
-              textInputAction: TextInputAction.search,
-              onChanged: onQuery,
-              decoration: InputDecoration(
-                hintText: l10n.transactionsSearchHint,
-                prefixIcon: Icon(Icons.search_rounded, color: colors.text3),
-                border: field,
-                enabledBorder: field,
-                focusedBorder: field.copyWith(
-                  borderSide: BorderSide(color: colors.accent),
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: Space.s12),
-              ),
-            ),
-          ),
+        label(l10n.transactionsFilterMoney),
+        FincySegmented(
+          keyPrefix: 'filter-direction',
+          labels: [
+            l10n.transactionsDirectionAll,
+            l10n.transactionsDirectionSpent,
+            l10n.transactionsDirectionReceived,
+          ],
+          selected: _Filters._directions.indexOf(filter.direction),
+          onChanged: (i) => onDirection(_Filters._directions[i]),
         ),
-        const SizedBox(height: Space.s12),
-        if (filter.hasLinkedPart)
-          Padding(
-            padding: const EdgeInsets.only(
-              left: Space.screen,
-              right: Space.screen,
-              bottom: Space.s8,
+        label(l10n.txnWhen),
+        chips([
+          for (final (preset, words) in _presets(l10n))
+            FincyChip(
+              key: ValueKey('filter-date-${preset.name}'),
+              label: words,
+              selected: filter.date == preset && filter.from == null,
+              single: true,
+              onTap: () => onDate(preset),
             ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _LinkedChip(
-                filter: filter,
-                subject: subject,
-                today: today,
-                onClear: onClearLinked,
-              ),
-            ),
+          FincyChip(
+            key: const ValueKey('filter-date-pick'),
+            label: l10n.transactionsPickDates,
+            icon: Icons.calendar_today_outlined,
+            selected: filter.from != null,
+            onTap: onPickDates,
           ),
-        pills([
-          FilterPill(
-            label: l10n.transactionsDirectionAll,
-            selected: filter.direction == null,
-            onSelected: () => onDirection(null),
-          ),
-          FilterPill(
-            label: l10n.transactionsDirectionSpent,
-            selected: filter.direction == Direction.debit,
-            onSelected: () => onDirection(Direction.debit),
-          ),
-          FilterPill(
-            label: l10n.transactionsDirectionReceived,
-            selected: filter.direction == Direction.credit,
-            onSelected: () => onDirection(Direction.credit),
-          ),
-          FilterPill(
-            label: l10n.transactionsUnsureOnly,
-            selected: filter.unsureOnly,
-            onSelected: () => onUnsure(!filter.unsureOnly),
-          ),
-          for (final (preset, label) in [
-            (DatePreset.any, l10n.transactionsDateAny),
-            (DatePreset.week, l10n.transactionsDateWeek),
-            (DatePreset.thisMonth, l10n.transactionsDateThisMonth),
-            (DatePreset.lastMonth, l10n.transactionsDateLastMonth),
-          ])
-            FilterPill(
-              label: label,
-              selected: filter.date == preset,
-              onSelected: () => onDate(preset),
-            ),
         ]),
-        pills([
-          FilterPill(
-            label: l10n.transactionsCategoryAll,
-            selected: filter.category == null,
-            onSelected: () => onCategory(null),
-          ),
+        label(l10n.transactionsFilterCategory),
+        chips([
           for (final c in [
             ...allCategories(),
             if (hasCredits || filter.direction == Direction.credit)
               ...kIncomeCategories.where((c) => c != 'other_income'),
             if (hasOtherIncome) 'other_income',
           ])
-            FilterPill(
+            FincyChip(
               key: ValueKey('category-$c'),
               label: categoryLabel(l10n, c),
-              selected: filter.category == c,
-              onSelected: () => onCategory(c),
+              category: c,
+              icon: categoryIcon(c),
+              selected: category == c,
+              single: true,
+              // A second tap takes the choice back.
+              onTap: () => onCategory(category == c ? null : c),
             ),
         ]),
-        if (subcategories.isNotEmpty)
-          pills([
-            FilterPill(
-              key: const ValueKey('sub-filter-all'),
-              label: l10n.transactionsSubcategoryAll(
-                categoryLabel(l10n, category!),
-              ),
-              selected: chosen == null,
-              onSelected: () => onSubcategory(null),
+        if (subcategories.isNotEmpty) ...[
+          const SizedBox(height: Space.s12),
+          chips([
+            sub(
+              'sub-filter-all',
+              l10n.transactionsSubcategoryAll(categoryLabel(l10n, category!)),
+              null,
             ),
             for (final s in subcategories)
-              FilterPill(
-                key: ValueKey('sub-filter-$s'),
-                label: subcategoryLabel(l10n, category, s),
-                selected: chosen == s,
-                onSelected: () => onSubcategory(s),
-              ),
-            FilterPill(
-              key: const ValueKey('sub-filter-none'),
-              label: l10n.subcategoryNotSet,
-              selected: chosen == '',
-              onSelected: () => onSubcategory(''),
-            ),
+              sub('sub-filter-$s', subcategoryLabel(l10n, category, s), s),
+            sub('sub-filter-none', l10n.subcategoryNotSet, ''),
           ]),
-        const SizedBox(height: Space.s8),
+        ],
+        const SizedBox(height: Space.s16),
+        Divider(height: 1, color: colors.line),
+        Row(
+          children: [
+            Expanded(
+              child: ExcludeSemantics(
+                child: Text(l10n.transactionsOnlyUnsure, style: text.bodyLarge),
+              ),
+            ),
+            FincyToggle(
+              key: const ValueKey('filter-unsure'),
+              label: l10n.transactionsOnlyUnsure,
+              value: filter.unsureOnly,
+              onChanged: onUnsure,
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.s16),
+        FincyButton(
+          key: const ValueKey('filter-done'),
+          label: l10n.transactionsShowPayments(count),
+          onPressed: onDone,
+        ),
       ],
     );
   }
@@ -641,6 +981,7 @@ class _Filters extends StatelessWidget {
 /// a date range), with a clear button.
 class _LinkedChip extends StatelessWidget {
   const _LinkedChip({
+    super.key,
     required this.filter,
     required this.subject,
     required this.today,
@@ -756,52 +1097,13 @@ class _LinkedChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final label = _label(l10n, Localizations.localeOf(context).toString());
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: l10n.transactionsClearChip(label),
-      child: InkWell(
-        key: const ValueKey('transactions-linked-chip'),
-        onTap: onClear,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Center(
-            widthFactor: 1,
-            child: FincyCard(
-              radius: Radii.pill,
-              selected: true,
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.s16,
-                vertical: Space.s8,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelLarge!.copyWith(color: colors.text),
-                    ),
-                  ),
-                  const SizedBox(width: Space.s8),
-                  Icon(
-                    Icons.close_rounded,
-                    size: Space.s16,
-                    color: colors.text2,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    return FincyChip(
+      label: label,
+      icon: Icons.close_rounded,
+      selected: true,
+      semanticsLabel: l10n.transactionsClearChip(label),
+      onTap: onClear,
     );
   }
 }
@@ -814,44 +1116,113 @@ DateFormat _dayFormat(String locale, bool withYear) =>
 bool _otherYear(DateTime? from, DateTime? to, DateTime today) =>
     [?from, ?to].any((d) => d.year != today.year);
 
-/// The day label over a group of rows (prototype `.dayh`).
-class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.label});
+/// One day's payments on a card, under the day and what it adds up to.
+class _DayCard extends StatelessWidget {
+  const _DayCard({
+    required this.day,
+    required this.now,
+    required this.total,
+    required this.children,
+  });
 
-  final String label;
+  final DateTime day;
+  final DateTime now;
+  final Paise total;
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s16, bottom: Space.s4),
-    child: Semantics(
-      header: true,
-      child: Text(
-        label,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall!.copyWith(color: context.fincyColors.text3),
+  Widget build(BuildContext context) {
+    return FincyCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s16,
+        vertical: Space.s12,
       ),
-    ),
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DayHeading(
+            day: day,
+            now: now,
+            total: total.value > 0 ? formatRupees(total) : null,
+          ),
+          ...children,
+        ],
+      ),
+    );
+  }
 }
 
-/// The month at a glance: rings around the month and a dot arc of how far
-/// through it we are, the spent total, what came in and how many payments
-/// (prototype `.txsum`).
+/// Nothing matched, but loosening one filter would: says what, and shows it.
+class _NearMiss extends StatelessWidget {
+  const _NearMiss({
+    required this.title,
+    required this.why,
+    required this.onShow,
+    required this.onClear,
+  });
+
+  final String title;
+  final String? why;
+  final VoidCallback onShow;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s16),
+      child: SilkPanel(
+        pigment: Pigments.plain,
+        // The colours inside come from the card, which is opposite the page.
+        child: Builder(
+          builder: (context) {
+            final text = Theme.of(context).textTheme;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: Space.s48),
+                PosterText(title, style: text.headlineLarge!),
+                if (why != null) ...[
+                  const SizedBox(height: Space.s12),
+                  Text(
+                    why!,
+                    style: text.bodyMedium!.copyWith(
+                      color: context.fincyColors.text2,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Space.s24),
+                FincyButton(
+                  label: l10n.transactionsShowThose,
+                  onPressed: onShow,
+                ),
+                const SizedBox(height: Space.s8),
+                FincyButton(
+                  label: l10n.transactionsClearFilters,
+                  kind: FincyButtonKind.text,
+                  onPressed: onClear,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The month at a glance, or the slice the filters make: what it adds up to,
+/// what came in and how many payments, on the silk of the category most of it
+/// went to.
 class _MonthCard extends StatelessWidget {
   const _MonthCard({
-    required this.day,
     required this.summary,
     required this.reading,
-    required this.count,
+    required this.rows,
     required this.label,
     required this.direction,
     this.showAmount = true,
   });
-
-  /// The IST day the ring stands on: its month is named, and the arc is lit
-  /// up to it. Null for no ring.
-  final DateTime? day;
 
   /// False on a list that only counts its rows (to review, unsure).
   final bool showAmount;
@@ -862,158 +1233,99 @@ class _MonthCard extends StatelessWidget {
   /// The ledger is not settled: the totals would be half-counted, so the card
   /// says it is reading them instead (#95).
   final bool reading;
-  final int count;
 
-  /// What the figure counts: "Spent this month" or a filter's "Spent 1–7 Dec".
+  /// The payments the card counts.
+  final List<LedgerEntry> rows;
+
+  /// What the figure counts: "Spent in December" or a filter's "Spent 1–7 Dec".
   final String label;
 
-  /// Received view: the figure is what came in, and there is no "in" pill.
+  /// Received view: the figure is what came in, and there is no Received
+  /// column.
   final Direction? direction;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
     final received = direction == Direction.credit;
+    final top = _topCategory(rows);
     return Padding(
       padding: const EdgeInsets.only(
-        left: Space.screen,
-        right: Space.screen,
+        left: Space.s12,
+        right: Space.s12,
         top: Space.s8,
       ),
-      child: FincyCard(
+      child: CoverCard(
         key: const ValueKey('transactions-month-card'),
-        padding: FincyCard.inset,
-        child: Row(
-          children: [
-            if (day case final day?) ...[
-              _MonthRing(day: day),
-              const SizedBox(width: Space.s12),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+        pigment: top == null ? Pigments.plain : Pigments.of(top),
+        // The colours inside come from the card: dark ink on bright silk.
+        child: Builder(
+          builder: (context) {
+            final ink = context.fincyColors.text;
+            final text = Theme.of(context).textTheme;
+            final small = text.bodySmall!.copyWith(color: ink);
+            Widget fact(String name, String value, {Key? key}) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: small),
+                Text(
+                  value,
+                  key: key,
+                  style: text.titleMedium!.copyWith(color: ink),
+                ),
+              ],
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(label, style: small),
+                const SizedBox(height: Space.s8),
+                if (!showAmount)
+                  const SizedBox.shrink()
+                else if (waiting)
                   Text(
-                    label,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
+                    l10n.stateReadingTitle,
+                    style: text.titleLarge!.copyWith(color: ink),
+                  )
+                else if (s == null)
+                  Text('—', style: text.headlineMedium!.copyWith(color: ink))
+                else
+                  AmountText(
+                    received ? s.income : s.spend,
+                    size: AmountSize.hero,
+                    color: ink,
+                    alignment: AlignmentDirectional.centerStart,
                   ),
-                  const SizedBox(height: Space.s4),
-                  if (!showAmount)
-                    const SizedBox.shrink()
-                  else if (waiting)
-                    Text(
-                      l10n.stateReadingTitle,
-                      style: text.titleLarge!.copyWith(color: colors.text2),
-                    )
-                  else if (s == null)
-                    Text('—', style: text.headlineMedium)
-                  else
-                    AmountText(
-                      received ? s.income : s.spend,
-                      sign: received ? AmountSign.income : AmountSign.spend,
-                      size: AmountSize.large,
-                      alignment: AlignmentDirectional.centerStart,
+                const SizedBox(height: Space.s12),
+                Divider(
+                  height: 1,
+                  color: ink.withValues(alpha: TxnTokens.onSilkLine),
+                ),
+                const SizedBox(height: Space.s12),
+                Wrap(
+                  spacing: Space.s48,
+                  runSpacing: Space.s8,
+                  children: [
+                    if (showAmount &&
+                        s != null &&
+                        !received &&
+                        s.income.value > 0)
+                      fact(
+                        l10n.transactionsDirectionReceived,
+                        formatRupees(s.income),
+                      ),
+                    fact(
+                      l10n.transactionsPayments,
+                      '${rows.length}',
+                      key: const ValueKey('transactions-count'),
                     ),
-                  if (showAmount) const SizedBox(height: Space.s8),
-                  Wrap(
-                    spacing: Space.s8,
-                    runSpacing: Space.s8,
-                    children: [
-                      if (showAmount &&
-                          s != null &&
-                          !received &&
-                          s.income.value > 0)
-                        _InPill(
-                          label: l10n.transactionsMonthIn(
-                            formatRupees(s.income, sign: AmountSign.income),
-                          ),
-                        ),
-                      FincyPill(label: l10n.transactionsMonthPayments(count)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The rings around [day]'s month, its arc lit up to that day.
-class _MonthRing extends StatelessWidget {
-  const _MonthRing({required this.day});
-
-  final DateTime day;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final days = DateUtils.getDaysInMonth(day.year, day.month);
-    final month = DateFormat.MMM(locale).format(day);
-    return Semantics(
-      label: l10n.transactionsMonthLabel(month, day.day, days),
-      excludeSemantics: true,
-      child: Rings(
-        size: TxInboxTokens.monthRings,
-        ringCount: 2,
-        center: Stack(
-          alignment: Alignment.center,
-          children: [
-            DotArc(
-              total: TxInboxTokens.monthArcDots,
-              lit: (TxInboxTokens.monthArcDots * day.day / days).round(),
-              teal: 1,
-              radius: TxInboxTokens.monthArcRadius,
-            ),
-            Text(month, style: Theme.of(context).textTheme.labelLarge),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The teal "+amount in" pill (prototype `.pill.ac`).
-class _InPill extends StatelessWidget {
-  const _InPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.accent.withValues(alpha: TxInboxTokens.inFillAlpha),
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(
-          color: colors.accent.withValues(alpha: TxInboxTokens.inLineAlpha),
-        ),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Sizes.pillHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.s12,
-            vertical: Space.s4,
-          ),
-          // Centre the label in the pill's minimum height.
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium!.copyWith(color: colors.accent),
-            ),
-          ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

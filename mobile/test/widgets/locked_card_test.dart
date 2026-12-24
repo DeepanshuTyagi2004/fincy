@@ -1,9 +1,7 @@
 import 'package:fincy/app/theme/fincy_colors.dart';
-import 'package:fincy/app/theme/tokens.dart';
-import 'package:fincy/widgets/dot_matrix.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/locked_card.dart';
-import 'package:fincy/widgets/rings.dart';
+import 'package:fincy/widgets/silk.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,33 +32,22 @@ void main() {
       );
       expect(find.text('Trends are on Premium'), findsOneWidget);
       expect(find.text('See a year of spending.'), findsOneWidget);
-      expect(find.byType(Rings), findsOneWidget);
+      expect(find.byType(Silk), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-      expect(find.byType(ImageFiltered), findsOneWidget);
-      // The lock sits on its own dark 46 dp tile (prototype `.tc`).
+      // The card is turned round: the page's opposite, its own ink on it.
       final palette = dark ? FincyColors.dark : FincyColors.light;
       final icon = tester.widget<Icon>(find.byIcon(Icons.lock_outline_rounded));
-      expect(icon.color, palette.text);
-      expect(
-        tester.getSize(
-          find
-              .ancestor(
-                of: find.byIcon(Icons.lock_outline_rounded),
-                matching: find.byType(SizedBox),
-              )
-              .first,
-        ),
-        const Size.square(Sizes.tile),
-      );
+      expect(icon.color, palette.askInk);
       await tester.tap(find.byType(FincyButton));
       expect(taps, 1);
       expect(find.text('Unlock with Premium'), findsOneWidget);
     });
   }
 
-  testWidgets('sample chart stands in without a preview', (tester) async {
+  testWidgets('without a preview only the silk stands behind', (tester) async {
     await pumpFincy(tester, _card(), disableAnimations: true);
-    expect(find.byType(DotMatrix), findsOneWidget);
+    expect(find.byType(ImageFiltered), findsNothing);
+    expect(find.byType(Silk), findsOneWidget);
   });
 
   testWidgets('custom preview is blurred and hidden from semantics', (
@@ -74,7 +61,7 @@ void main() {
     );
     expect(find.text('secret numbers'), findsOneWidget);
     expect(find.bySemanticsLabel('secret numbers'), findsNothing);
-    expect(find.byType(DotMatrix), findsNothing);
+    expect(find.byType(ImageFiltered), findsOneWidget);
     handle.dispose();
   });
 
@@ -82,6 +69,15 @@ void main() {
     await pumpFincy(
       tester,
       _card(),
+      size: smallPhone,
+      textScale: 2,
+      disableAnimations: true,
+    );
+    expect(tester.takeException(), isNull);
+    await pumpFincy(
+      tester,
+      _card(),
+      dark: false,
       size: smallPhone,
       textScale: 2,
       disableAnimations: true,
@@ -117,20 +113,6 @@ void main() {
     );
     handle.dispose();
   });
-
-  for (final dark in [true, false]) {
-    testWidgets('veil is the card colour over the preview (dark: $dark)', (
-      tester,
-    ) async {
-      await pumpFincy(tester, _card(), dark: dark, disableAnimations: true);
-      final card = (dark ? FincyColors.dark : FincyColors.light).litCard.top;
-      final veil = tester
-          .widgetList<ColoredBox>(find.byType(ColoredBox))
-          .map((b) => b.color)
-          .where((c) => c == card.withValues(alpha: .55));
-      expect(veil, isNotEmpty);
-    });
-  }
 
   testWidgets('compare chips show Free and Premium values', (tester) async {
     await pumpFincy(

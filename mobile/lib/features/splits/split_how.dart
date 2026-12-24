@@ -1,16 +1,22 @@
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/amount_text.dart';
+import '../../widgets/amount_calc.dart';
+import '../../widgets/amount_calculator.dart';
+import '../../widgets/amount_pad.dart';
+import '../../widgets/fincy_check.dart';
+import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_segmented.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/states.dart' show ButtonPair;
 import 'split_math.dart';
 import 'split_how_quick.dart';
 import 'split_plan.dart';
@@ -54,8 +60,7 @@ String splitHowSummary(
   return l10n.splitHowSummary(name, type);
 }
 
-String _rupees(int paise) =>
-    formatRupees(Paise(paise.abs()), paise: paise.abs() % 100 != 0);
+String _rupees(int paise) => formatRupees(Paise(paise.abs()));
 
 /// Why a plan cannot be saved yet, in the unit of its type ("₹100 left",
 /// "20% over"); null when the shares add up. Shared by the How step, the
@@ -109,7 +114,8 @@ String splitSummaryLine(
 
 /// Who paid and how it is split: equally, by exact amounts, percentages,
 /// shares or adjustments, with four quick cards first for a split of two.
-/// Pure UI over its props; [onDone] returns the plan. It reads [plan] and
+/// An amount is typed on the pinned pad: a tap on a person's amount opens it
+/// with everyone in a strip above. Pure UI over its props; [onDone] returns the plan. It reads [plan] and
 /// [people] once: the host remounts it with a new key when they change.
 /// [total] is read on every build.
 class SplitHow extends StatefulWidget {
@@ -119,7 +125,7 @@ class SplitHow extends StatefulWidget {
     required this.people,
     required this.plan,
     required this.onDone,
-    required this.onBack,
+    this.onBack,
   });
 
   /// Paise to split.
@@ -127,7 +133,9 @@ class SplitHow extends StatefulWidget {
   final List<SplitHowPerson> people;
   final SplitPlan plan;
   final ValueChanged<SplitPlan> onDone;
-  final VoidCallback onBack;
+
+  /// Null where the host already has its own back button.
+  final VoidCallback? onBack;
 
   @override
   State<SplitHow> createState() => _SplitHowState();
@@ -135,73 +143,24 @@ class SplitHow extends StatefulWidget {
 
 const _types = SplitType.values;
 
-const _fieldWidth = 96.0;
-
 /// A share weight has at most this many digits, so `total * weight` cannot
 /// overflow when the split is apportioned.
 const _maxShareDigits = 6;
 
 class _SplitHowState extends State<SplitHow> {
   late SplitPlan _plan = widget.plan;
-  final _controllers = <String, TextEditingController>{};
 
   /// Inputs of the tabs left behind, so coming back restores them.
-  late final _kept = <SplitType, Map<String, int>>{};
+  late final _kept = <SplitType, (Map<String, int>, Set<String>)>{};
 
-  /// Rows whose amount stays put when the others rebalance (exact and
-  /// percent only): ones the user locked and every row they typed in. A tap
-  /// on the lock frees a row. Cleared when the tab changes.
-  final _locked = <String>{};
+  /// The person whose amount is on the pad, and what has been typed there.
+  String? _padFor;
+  var _calc = AmountCalc();
 
-  @override
-  void dispose() {
-    for (final c in _controllers.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
+  /// Adjust only: the typed amount is taken off the share.
+  var _less = false;
 
   List<String> get _ids => [for (final p in widget.people) p.id];
-
-  TextEditingController _controller(String id) =>
-      _controllers['${_plan.type.name}:$id'] ??= TextEditingController(
-        text: _show(_plan.inputs[id]),
-      );
-
-  String _show(int? value) {
-    if (value == null || value == 0) return '';
-    return switch (_plan.type) {
-      SplitType.shares => '$value',
-      SplitType.adjust =>
-        value < 0 ? '-${paiseToInput(-value)}' : paiseToInput(value),
-      _ => paiseToInput(value),
-    };
-  }
-
-  /// The typed text as the plan's unit. Anything that is not a number counts
-  /// as 0; only adjust takes a minus sign.
-  int _parse(String raw) {
-    var text = raw.trim();
-    if (text.endsWith('.')) text = text.substring(0, text.length - 1);
-    switch (_plan.type) {
-      case SplitType.shares:
-        return RegExp('^\\d{1,$_maxShareDigits}\$').hasMatch(text)
-            ? int.parse(text)
-            : 0;
-      case SplitType.percent:
-        final match = RegExp(r'^(\d{1,9})(?:\.(\d{1,2}))?$').firstMatch(text);
-        if (match == null) return 0;
-        final fraction = (match.group(2) ?? '').padRight(2, '0');
-        return int.parse(match.group(1)!) * 100 + int.parse(fraction);
-      case SplitType.adjust:
-        final negative = text.startsWith('-');
-        final paise = parsePaise(negative ? text.substring(1) : text) ?? 0;
-        return negative ? -paise : paise;
-      case SplitType.equal:
-      case SplitType.exact:
-        return parsePaise(text) ?? 0;
-    }
-  }
 
   /// What exact and percent inputs add up to (paise or basis points); null
   /// for the tabs that have no target and so no lock.
@@ -211,22 +170,22 @@ class _SplitHowState extends State<SplitHow> {
     _ => null,
   };
 
-  void _setInput(String id, String text) => setState(() {
-    final inputs = {..._plan.inputs, id: _parse(text)};
-    _locked.add(id);
-    _rebalance(inputs);
-    _plan = _plan.copyWith(inputs: inputs);
+  void _setInput(String id, int value) => setState(() {
+    final inputs = {..._plan.inputs, id: value};
+    final typed = {..._plan.typed, id};
+    _rebalance(inputs, typed);
+    _plan = _plan.copyWith(inputs: inputs, typed: typed);
   });
 
-  /// Hands what the locked rows leave of the target to the rest,
+  /// Hands what the [typed] rows leave of the target to the rest,
   /// in proportion to what they hold now (equally when
   /// they hold nothing). Over the target they all drop to 0, so the meter
-  /// shows the excess. Writes [inputs] and the rows' fields.
-  void _rebalance(Map<String, int> inputs) {
+  /// shows the excess. With every row typed nothing moves. Writes [inputs].
+  void _rebalance(Map<String, int> inputs, Set<String> typed) {
     final target = _target;
     final free = [
       for (final id in _ids)
-        if (!_locked.contains(id)) id,
+        if (!typed.contains(id)) id,
     ];
     if (target == null || free.isEmpty) return;
     final fixed = [
@@ -240,25 +199,123 @@ class _SplitHowState extends State<SplitHow> {
     final parts = apportion(target > fixed ? target - fixed : 0, weights);
     for (var i = 0; i < free.length; i++) {
       inputs[free[i]] = parts[i];
-      _controller(free[i]).text = _show(parts[i]);
     }
   }
 
-  void _toggleLock(String id) => setState(() {
-    if (!_locked.remove(id)) _locked.add(id);
+  /// "Share the rest": [id] goes back to taking what the typed ones leave.
+  void _free(String id) => setState(() {
+    final typed = {..._plan.typed}..remove(id);
+    // The untyped rows share what is left equally.
+    final inputs = {..._plan.inputs}..removeWhere((k, _) => !typed.contains(k));
+    _rebalance(inputs, typed);
+    _plan = _plan.copyWith(inputs: inputs, typed: typed);
+    _load(id);
   });
 
-  void _setType(int index) {
-    if (_types[index] == _plan.type) return;
-    _kept[_plan.type] = _plan.inputs;
-    _locked.clear();
-    setState(
-      () => _plan = _plan.copyWith(
-        type: _types[index],
-        inputs: _kept[_types[index]] ?? {},
-      ),
+  void _clearTyped() => setState(() {
+    final inputs = <String, int>{};
+    _rebalance(inputs, const {});
+    _plan = _plan.copyWith(inputs: inputs, typed: const {});
+  });
+
+  /// Puts [id]'s amount on the pad: the next digit replaces it.
+  void _load(String id) {
+    // An equal split has no typed inputs: the pad starts from the share.
+    int shared() {
+      final shares = computeSplit(
+        total: widget.total,
+        ids: _ids,
+        plan: _plan,
+      ).shares;
+      return shares == null ? 0 : shares[_ids.indexOf(id)];
+    }
+
+    final value = _plan.type == SplitType.equal
+        ? shared()
+        : (_plan.inputs[id] ?? 0);
+    _padFor = id;
+    _less = value < 0;
+    _calc = AmountCalc(
+      initialPaise: _plan.type == SplitType.shares ? value * 100 : value.abs(),
     );
   }
+
+  void _openPad(String id) => setState(() => _load(id));
+
+  /// The first key typed over an equal split makes it an exact one, starting
+  /// from what each had.
+  void _leaveEqual() {
+    final shares = computeSplit(
+      total: widget.total,
+      ids: _ids,
+      plan: _plan,
+    ).shares;
+    _switchType(SplitType.exact);
+    _plan = _plan.copyWith(
+      inputs: {
+        if (shares != null)
+          for (final (i, id) in _ids.indexed) id: shares[i],
+      },
+      typed: const {},
+    );
+  }
+
+  /// The pad holds a sum that is not an amount. Zero is one here: it takes
+  /// that person out of the money.
+  bool get _padBad => !_calc.isEmpty && _calc.paise == null && !_padZero;
+
+  bool get _padZero =>
+      _calc.error == AmountError.notPositive && _calc.totalPaise == 0;
+
+  void _press(String key) {
+    final next = _calc.press(key);
+    if (identical(next, _calc)) return;
+    // Shares are whole counts.
+    if (_plan.type == SplitType.shares &&
+        (key == '.' ||
+            '${(next.paise ?? 0) ~/ 100}'.length > _maxShareDigits)) {
+      return;
+    }
+    setState(() => _calc = next);
+    _commit();
+  }
+
+  /// The pad's amount as the plan's unit: paise, basis points or shares.
+  void _commit() {
+    if (_padBad) return;
+    final paise = _calc.isEmpty ? 0 : _calc.totalPaise;
+    if (_plan.type == SplitType.equal) _leaveEqual();
+    final value = switch (_plan.type) {
+      SplitType.shares => paise ~/ 100,
+      SplitType.adjust => _less ? -paise : paise,
+      _ => paise,
+    };
+    _setInput(_padFor!, value);
+  }
+
+  void _switchType(SplitType type) {
+    _kept[_plan.type] = (_plan.inputs, _plan.typed);
+    final (inputs, typed) = _kept[type] ?? (<String, int>{}, <String>{});
+    _plan = _plan.copyWith(type: type, inputs: inputs, typed: typed);
+  }
+
+  void _setType(int index) {
+    final type = _types[index];
+    if (type == _plan.type) return;
+    setState(() {
+      _switchType(type);
+      final pad = _padFor;
+      if (type == SplitType.equal) {
+        _padFor = null;
+      } else if (pad != null) {
+        _load(pad);
+      }
+    });
+  }
+
+  /// Hands [plan] back, noting who it was chosen over.
+  void _finish(SplitPlan plan) =>
+      widget.onDone(plan.copyWith(among: _ids.toSet()));
 
   void _toggleIn(String id) => setState(() {
     final out = {..._plan.out};
@@ -266,82 +323,183 @@ class _SplitHowState extends State<SplitHow> {
     _plan = _plan.copyWith(out: out);
   });
 
-  FilteringTextInputFormatter get _formatter =>
-      FilteringTextInputFormatter.allow(switch (_plan.type) {
-        SplitType.shares => RegExp('^\\d{0,$_maxShareDigits}'),
-        SplitType.adjust => RegExp(r'^-?\d*\.?\d{0,2}'),
-        _ => RegExp(r'^\d*\.?\d{0,2}'),
-      });
+  /// What a person's row and chip show: the typed unit.
+  String _word(AppLocalizations l10n, String id, int? share) {
+    final value = _plan.inputs[id] ?? 0;
+    return switch (_plan.type) {
+      SplitType.equal ||
+      SplitType.adjust => share == null ? _rupees(0) : _rupees(share),
+      SplitType.exact => _rupees(value),
+      SplitType.percent => '${paiseToInput(value)}%',
+      SplitType.shares => l10n.splitShareCount(value),
+    };
+  }
 
-  Widget _trailing(
-    AppLocalizations l10n,
-    SplitHowPerson who,
-    int index,
-    List<int>? shares,
-  ) {
-    if (_plan.type == SplitType.equal) {
-      return Row(
+  /// The second line under a name, where the amount box does not say it all.
+  String? _sub(AppLocalizations l10n, String id, int? share) =>
+      switch (_plan.type) {
+        SplitType.equal => null,
+        SplitType.exact =>
+          _plan.typed.contains(id) ? l10n.splitPadTyped : l10n.splitPadShares,
+        SplitType.percent ||
+        SplitType.shares => share == null ? null : _rupees(share),
+        SplitType.adjust => _signed(_plan.inputs[id] ?? 0),
+      };
+
+  String? _signed(int value) => value == 0
+      ? null
+      : value > 0
+      ? '+${_rupees(value)}'
+      : '−${_rupees(-value)}';
+
+  Widget _typeTabs(AppLocalizations l10n) => FincySegmented(
+    keyPrefix: 'split-how-tab',
+    labels: [
+      l10n.splitTabEqualShort,
+      l10n.splitTabExactShort,
+      l10n.splitTabPercentShort,
+      l10n.splitTabShares,
+      l10n.splitTabAdjustShort,
+    ],
+    selected: _types.indexOf(_plan.type),
+    onChanged: _setType,
+  );
+
+  Widget _row(AppLocalizations l10n, SplitHowPerson who, int? share) {
+    final inIt = _plan.type != SplitType.equal || !_plan.out.contains(who.id);
+    return OrbRow(
+      leading: PersonOrb(
+        id: who.id,
+        name: who.name,
+        hue: who.hue,
+        size: SplitsTokens.rowOrb,
+      ),
+      title: who.name,
+      subtitle: _sub(l10n, who.id, share),
+      trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (shares != null && shares[index] > 0)
-            Flexible(
-              child: AmountText(
-                Paise(shares[index]),
-                paise: shares[index] % 100 != 0,
+          Flexible(
+            child: Semantics(
+              label: '${who.name} ${_word(l10n, who.id, share)}',
+              child: OutlinedButton(
+                key: ValueKey('split-how-amount-${who.id}'),
+                onPressed: inIt ? () => _openPad(who.id) : null,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(Space.minTarget, Space.minTarget),
+                ),
+                child: ExcludeSemantics(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(_word(l10n, who.id, share), maxLines: 1),
+                  ),
+                ),
               ),
             ),
-          Semantics(
-            label: who.name,
-            child: Checkbox(
+          ),
+          if (_plan.type == SplitType.equal)
+            FincyCheck(
               key: ValueKey('split-how-in-${who.id}'),
-              value: !_plan.out.contains(who.id),
+              value: inIt,
+              label: who.name,
               onChanged: (_) => _toggleIn(who.id),
             ),
-          ),
         ],
-      );
-    }
-    final type = _plan.type;
-    final field = Semantics(
-      label: who.name,
-      child: TextField(
-        key: ValueKey('split-how-field-${who.id}'),
-        controller: _controller(who.id),
-        keyboardType: TextInputType.numberWithOptions(
-          decimal: type != SplitType.shares,
-          signed: type == SplitType.adjust,
-        ),
-        inputFormatters: [_formatter],
-        textAlign: TextAlign.end,
-        onChanged: (text) => _setInput(who.id, text),
-        decoration: InputDecoration(
-          prefixText: type == SplitType.percent || type == SplitType.shares
-              ? null
-              : '₹ ',
-          suffixText: type == SplitType.percent ? '%' : null,
-        ),
       ),
     );
-    if (_target == null) return field;
-    final locked = _locked.contains(who.id);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+  }
+
+  /// The pad, with everyone in a strip and the chosen person's amount.
+  Widget _pad(
+    BuildContext context,
+    String id,
+    List<int>? shares,
+    Widget meter,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final people = widget.people;
+    final at = _ids.indexOf(id);
+    final next = at < people.length - 1 ? people[at + 1].id : null;
+    final typed = _plan.typed.contains(id) && _target != null;
+    void close() => setState(() => _padFor = null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _fieldWidth),
-            child: field,
+        _typeTabs(l10n),
+        const SizedBox(height: Space.s12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, p) in people.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.s8),
+                FincyChip(
+                  key: ValueKey('split-pad-person-${p.id}'),
+                  label: '${p.name} · ${_word(l10n, p.id, shares?[i])}',
+                  single: true,
+                  selected: p.id == id,
+                  onTap: _padBad ? null : () => setState(() => _load(p.id)),
+                ),
+              ],
+            ],
           ),
         ),
-        IconButton(
-          key: ValueKey('split-how-lock-${who.id}'),
-          tooltip: locked
-              ? l10n.splitUnlockRow(who.name)
-              : l10n.splitLockRow(who.name),
-          isSelected: locked,
-          icon: const Icon(Icons.lock_open_rounded),
-          selectedIcon: const Icon(Icons.lock_rounded),
-          onPressed: () => _toggleLock(who.id),
+        const SizedBox(height: Space.s16),
+        meter,
+        const SizedBox(height: Space.s12),
+        Semantics(
+          liveRegion: true,
+          child:
+              !_padBad &&
+                  (_plan.type == SplitType.shares ||
+                      _plan.type == SplitType.percent)
+              ? Text(
+                  _word(l10n, id, shares?[at]),
+                  key: const ValueKey('split-pad-value'),
+                  textAlign: TextAlign.center,
+                  style: FincyType.say34,
+                )
+              : AmountReadout(
+                  key: const ValueKey('split-pad-value'),
+                  calc: _calc,
+                  allowZero: true,
+                ),
+        ),
+        if (_plan.type == SplitType.adjust) ...[
+          const SizedBox(height: Space.s8),
+          FincySegmented(
+            keyPrefix: 'split-pad-sign',
+            labels: [l10n.splitPadMore, l10n.splitPadLess],
+            selected: _less ? 1 : 0,
+            onChanged: (i) {
+              setState(() => _less = i == 1);
+              _commit();
+            },
+          ),
+        ],
+        const SizedBox(height: Space.s16),
+        AmountPad(key: ValueKey('split-pad-$id'), onKey: _press),
+        const SizedBox(height: Space.s16),
+        ButtonPair(
+          secondary: FincyButton(
+            kind: FincyButtonKind.outline,
+            key: ValueKey(typed ? 'split-pad-rest' : 'split-pad-done'),
+            label: typed ? l10n.splitPadRest : l10n.splitDone,
+            onPressed: typed
+                ? () => _free(id)
+                : _padBad
+                ? null
+                : close,
+          ),
+          primary: FincyButton(
+            key: const ValueKey('split-pad-next'),
+            label: next == null ? l10n.splitDone : l10n.splitPadNext,
+            onPressed: _padBad
+                ? null
+                : next == null
+                ? close
+                : () => setState(() => _load(next)),
+          ),
         ),
       ],
     );
@@ -365,6 +523,21 @@ class _SplitHowState extends State<SplitHow> {
         ].isNotEmpty;
     final canDone = shares != null && !payerBlocked;
     final other = people.length == 2 ? people[1] : null;
+    final meter = _Meter(
+      key: const ValueKey('split-how-status'),
+      ok: status == null,
+      text: status ?? l10n.splitAddsUp(_rupees(widget.total)),
+    );
+    final pad = _padFor;
+    if (pad != null && _ids.contains(pad)) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) setState(() => _padFor = null);
+        },
+        child: SingleChildScrollView(child: _pad(context, pad, shares, meter)),
+      );
+    }
 
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -373,12 +546,13 @@ class _SplitHowState extends State<SplitHow> {
         children: [
           Row(
             children: [
-              IconButton(
-                key: const ValueKey('split-how-back'),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: widget.onBack,
-              ),
+              if (widget.onBack != null)
+                IconButton(
+                  key: const ValueKey('split-how-back'),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: widget.onBack,
+                ),
               Expanded(
                 child: Text(
                   l10n.splitHowTitle,
@@ -394,7 +568,7 @@ class _SplitHowState extends State<SplitHow> {
               other: other,
               total: widget.total,
               current: _plan,
-              onPick: widget.onDone,
+              onPick: _finish,
             ),
             const SizedBox(height: Space.s16),
             SplitMoreWays(label: l10n.splitMoreWays),
@@ -403,14 +577,15 @@ class _SplitHowState extends State<SplitHow> {
           SectionHeader(title: l10n.splitWhoPaid),
           const SizedBox(height: Space.s8),
           Wrap(
-            spacing: Space.s24,
+            spacing: Space.s8,
             runSpacing: Space.s8,
             children: [
               for (final p in people)
                 if (p.onFincy)
-                  _PayerOrb(
+                  FincyChip(
                     key: ValueKey('split-how-payer-${p.id}'),
-                    person: p,
+                    label: p.name,
+                    single: true,
                     selected: _plan.payerId == p.id,
                     onTap: () =>
                         setState(() => _plan = _plan.copyWith(payerId: p.id)),
@@ -421,50 +596,44 @@ class _SplitHowState extends State<SplitHow> {
             const SizedBox(height: Space.s8),
             Text(
               l10n.splitPayerNotOnFincy,
-              style: text.bodySmall!.copyWith(color: colors.error),
+              style: text.bodySmall!.copyWith(color: colors.danger),
             ),
           ],
           const SizedBox(height: Space.s16),
-          _ModeTabs(
-            labels: [
-              l10n.splitTabEqualShort,
-              l10n.splitTabExactShort,
-              l10n.splitTabPercentShort,
-              l10n.splitTabShares,
-              l10n.splitTabAdjustShort,
-            ],
-            selected: _types.indexOf(_plan.type),
-            onChanged: _setType,
-          ),
+          _typeTabs(l10n),
           const SizedBox(height: Space.s12),
           FincyCard(
             child: Column(
               children: separated([
                 for (var i = 0; i < people.length; i++)
-                  OrbRow(
-                    leading: PersonOrb(
-                      id: people[i].id,
-                      hue: people[i].hue,
-                      size: SplitsTokens.rowOrb,
-                    ),
-                    title: people[i].name,
-                    trailing: _trailing(l10n, people[i], i, shares),
-                  ),
+                  _row(l10n, people[i], shares?[i]),
               ]),
             ),
           ),
-          const SizedBox(height: Space.s12),
-          _Meter(
-            key: const ValueKey('split-how-status'),
-            ok: status == null,
-            text: status ?? l10n.splitAddsUp(_exact(widget.total)),
+          const SizedBox(height: Space.s8),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                l10n.splitPadHint,
+                style: text.bodySmall!.copyWith(color: colors.soft),
+              ),
+              if (_plan.typed.isNotEmpty)
+                TextButton(
+                  key: const ValueKey('split-pad-clear'),
+                  onPressed: _clearTyped,
+                  child: Text(l10n.splitPadClear),
+                ),
+            ],
           ),
+          const SizedBox(height: Space.s12),
+          meter,
           const SizedBox(height: Space.s16),
           FincyButton(
             kind: FincyButtonKind.outline,
             key: const ValueKey('split-how-done'),
             label: l10n.splitDone,
-            onPressed: canDone ? () => widget.onDone(_plan) : null,
+            onPressed: canDone ? () => _finish(_plan) : null,
           ),
         ],
       ),
@@ -472,152 +641,7 @@ class _SplitHowState extends State<SplitHow> {
   }
 }
 
-String _exact(int paise) => formatRupees(Paise(paise), paise: true);
-
-/// A payer choice: the person's orb with their name under it. The chosen one
-/// has an accent ring and name.
-class _PayerOrb extends StatelessWidget {
-  const _PayerOrb({
-    super.key,
-    required this.person,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SplitHowPerson person;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      excludeSemantics: true,
-      label: person.name,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: SizedBox(
-          width: _payerWidth,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected
-                          ? colors.accent
-                          : colors.accent.withValues(alpha: 0),
-                      width: SplitsTokens.selectStroke,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.s4),
-                    child: Opacity(
-                      opacity: selected ? 1 : .75,
-                      child: PersonOrb(
-                        id: person.id,
-                        hue: person.hue,
-                        size: _payerOrb,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Space.s4),
-                Text(
-                  person.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.labelLarge!.copyWith(
-                    color: selected ? colors.accent : colors.text2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-const _payerWidth = 72.0;
-const _payerOrb = 56.0;
-
-/// The five ways to split as plain text tabs, the chosen one underlined in
-/// the accent colour. Each is keyed `split-how-tab-<index>`.
-class _ModeTabs extends StatelessWidget {
-  const _ModeTabs({
-    required this.labels,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme.labelLarge!;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.line)),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == selected,
-                excludeSemantics: true,
-                label: labels[i],
-                child: InkWell(
-                  key: ValueKey('split-how-tab-$i'),
-                  onTap: () => onChanged(i),
-                  child: Container(
-                    height: Space.minTarget,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: i == selected
-                              ? colors.accent
-                              : colors.accent.withValues(alpha: 0),
-                          width: SplitsTokens.selectStroke,
-                        ),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        labels[i],
-                        maxLines: 1,
-                        style: text.copyWith(
-                          color: i == selected ? colors.accent : colors.text2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The line above Done: "Adds up to ₹517.00" with a tick when the split
+/// The line above Done: "Adds up to ₹517" with a tick when the split
 /// works, or what is left or over in the error colour.
 class _Meter extends StatelessWidget {
   const _Meter({super.key, required this.ok, required this.text});
@@ -628,7 +652,7 @@ class _Meter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final color = ok ? colors.accent : colors.error;
+    final color = ok ? colors.soft : colors.danger;
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [

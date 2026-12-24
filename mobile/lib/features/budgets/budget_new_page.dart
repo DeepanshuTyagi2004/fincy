@@ -1,82 +1,176 @@
-import 'package:fincy_engine/fincy_engine.dart'
-    show BudgetSuggestion, BudgetUsage;
+import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/category_order.dart';
+import '../../app/format.dart';
+import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/amount_calc.dart';
+import '../../widgets/amount_calculator.dart';
+import '../../widgets/amount_pad.dart';
+import '../../widgets/app_tile.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
-import '../shell/fincy_snack.dart';
+import '../../widgets/fincy_check.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/fincy_segmented.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/screen_header.dart';
+import '../../widgets/search_field.dart';
 import '../categories/category_editor.dart';
+import '../profile/profile_providers.dart' show overallBudgetProvider;
+import '../shell/fincy_snack.dart';
 import 'budget_amount.dart';
+import 'budget_data.dart';
+import 'budget_edit_page.dart';
 import 'budget_providers.dart';
-import '../../widgets/fincy_card.dart';
 
-/// The new-budget screen: a monthly limit in rupees and what it applies to.
-/// Free users can set the overall budget only; a category choice opens the
-/// paywall. A choice that already has a budget can also be removed here, on
-/// any plan.
+/// The longest name a custom budget takes.
+const _nameLength = 30;
+
+/// Categories offered before "More", so the pad stays in reach.
+const _chipCount = 4;
+
+enum _Step { one, build, payees, amount }
+
+/// A new budget. One category (or the overall one) is a chip and a number
+/// pad; "Custom" walks through a name, what it covers, how long and then the
+/// amount. With [customId] it edits that custom budget, and can remove it.
+/// Free users may set the overall budget only.
 class BudgetNewPage extends ConsumerStatefulWidget {
-  const BudgetNewPage({super.key});
+  const BudgetNewPage({super.key, this.category, this.customId});
+
+  /// Picked at the start.
+  final String? category;
+  final int? customId;
 
   @override
   ConsumerState<BudgetNewPage> createState() => _BudgetNewPageState();
 }
 
 class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
-  final _amount = TextEditingController();
-  String? _category;
-  bool _invalid = false;
-  bool _failed = false;
+  late var _step = widget.customId == null ? _Step.one : _Step.build;
+
+  /// The chip the user (or the link) picked; until then the overall budget
+  /// when it has none.
+  late String? _category = widget.category;
+  late bool _chosen = widget.category != null;
+
+  var _calc = AmountCalc(maxPaise: maxBudgetPaise);
+
+  /// The user used the pad: a suggestion no longer fills the amount.
+  bool _edited = false;
+  final _name = TextEditingController();
+  final _search = TextEditingController();
+  final _categories = <String>{};
+  final _payees = <String>{};
+  var _period = BudgetPeriod.month;
+  DateTimeRange? _range;
+
+  /// Every category is offered, not only the first [_chipCount].
+  bool _allChips = false;
+
+  /// The link's category had a budget when the page opened: it is edited,
+  /// never written over as new. Null until the budgets are read.
+  bool? _existing;
+
+  /// The custom budget being edited, once read.
+  CustomBudget? _editing;
+  String? _error;
   bool _saving = false;
 
-  /// The user typed in the amount field: a suggestion no longer fills it.
-  bool _edited = false;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.customId != null) _load(widget.customId!);
+  }
+
+  Future<void> _load(int id) async {
+    final all = await ref.read(engineProvider).customBudgets();
+    final found = all.where((b) => b.id == id).firstOrNull;
+    if (!mounted) return;
+    if (found == null) return _leave();
+    setState(() {
+      _editing = found;
+      _name.text = found.name;
+      _categories.addAll(found.categories);
+      _payees.addAll(found.payees);
+      _period = found.period;
+      if (found.firstDay != null) {
+        _range = DateTimeRange(start: found.firstDay!, end: found.lastDay!);
+      }
+      _calc = AmountCalc(
+        initialPaise: found.amount.value,
+        maxPaise: maxBudgetPaise,
+      );
+    });
+  }
 
   @override
   void dispose() {
-    _amount.dispose();
+    _name.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  /// Fills an untouched amount with [offer], and empties it again when the
-  /// offer no longer applies (another category).
-  void _fill(BudgetSuggestion? offer) {
-    if (_edited) return;
-    final text = offer == null ? '' : '${offer.amount.value ~/ 100}';
-    if (_amount.text == text) return;
-    _invalid = false;
-    _amount.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
+  bool get _premium => ref.read(entitlementProvider).premium;
+
+  void _go(_Step step) => setState(() {
+    _step = step;
+    _error = null;
+  });
+
+  void _leave() =>
+      context.canPop() ? context.pop() : context.go(Routes.budgets);
+
+  /// One step back, or off the page from the first one.
+  void _back() {
+    final editing = widget.customId != null;
+    switch (_step) {
+      case _Step.one:
+        _leave();
+      case _Step.build when editing:
+        _leave();
+      case _Step.build:
+        _calc = AmountCalc(maxPaise: maxBudgetPaise);
+        _edited = false;
+        _go(_Step.one);
+      case _Step.payees || _Step.amount:
+        _go(_Step.build);
+    }
   }
 
-  /// The choices with a budget now; null stands for the overall one.
+  /// The monthly budgets already made; null stands for the overall one.
   Set<String?> get _budgeted => {
     for (final u
         in ref.read(budgetUsageProvider).value ?? const <BudgetUsage>[])
       u.category,
   };
 
+  /// Null and false while nothing can be picked.
+  (String?, bool) get _picked =>
+      _chosen ? (_category, true) : (null, !_budgeted.contains(null));
+
   void _pick(String? category) {
-    if (category != null &&
-        !ref.read(entitlementProvider).premium &&
-        !_budgeted.contains(category)) {
+    if (category != null && !_premium) {
       context.push(Routes.paywall);
       return;
     }
-    setState(() => _category = category);
+    setState(() {
+      _category = category;
+      _chosen = true;
+      _error = null;
+    });
   }
 
   /// Makes a category here. A free plan only gets the category (a budget per
@@ -84,70 +178,147 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   Future<void> _newCategory() async {
     final made = await showCategoryEditor(context);
     if (made == null || !mounted) return;
-    if (ref.read(entitlementProvider).premium) {
-      setState(() => _category = made.id);
-    } else {
-      setState(() {});
-    }
+    setState(() {
+      if (!_premium) return;
+      _category = made.id;
+      _chosen = true;
+    });
   }
 
-  Future<void> _save() async {
-    // The plan can lapse while the form is open: check again before writing.
-    if (_category != null && !ref.read(entitlementProvider).premium) {
+  void _custom() {
+    if (!_premium) {
       context.push(Routes.paywall);
       return;
     }
-    final paise = parseBudgetPaise(_amount.text);
-    if (paise == null) {
-      setState(() {
-        _invalid = true;
-        _failed = false;
-      });
-      return;
-    }
+    _calc = AmountCalc(maxPaise: maxBudgetPaise);
+    _go(_Step.build);
+  }
+
+  void _refresh() => ref
+    ..invalidate(budgetUsageProvider)
+    ..invalidate(customBudgetUsageProvider)
+    ..invalidate(overallBudgetProvider);
+
+  Future<void> _save(Future<Future<void> Function()> Function() write) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final refresh = _refresh;
     setState(() {
-      _invalid = false;
-      _failed = false;
+      _error = null;
       _saving = true;
     });
+    final Future<void> Function() undo;
     try {
-      await ref.read(saveBudgetProvider)(
-        category: _category,
-        monthlyPaise: paise,
-      );
+      undo = await write();
     } on Object {
       if (mounted) {
         setState(() {
-          _failed = true;
+          _error = l10n.budgetNewFailed;
           _saving = false;
         });
       }
       return;
     }
-    _refresh();
+    refresh();
     if (!mounted) return;
+    final container = ProviderScope.containerOf(context);
+    showFincySnack(
+      messenger,
+      l10n.budgetSaved,
+      actionLabel: widget.customId == null ? l10n.budgetUndo : null,
+      onAction: widget.customId != null
+          ? null
+          : () async {
+              try {
+                await undo();
+              } on Object {
+                showFincySnack(messenger, l10n.budgetRemoveFailed);
+                return;
+              }
+              container
+                ..invalidate(budgetUsageProvider)
+                ..invalidate(customBudgetUsageProvider)
+                ..invalidate(overallBudgetProvider);
+            },
+    );
     _leave();
   }
 
+  /// The amount on the pad, or null with the reason shown.
+  int? _amount(AppLocalizations l10n) {
+    final paise = _calc.paise;
+    if (paise == null) setState(() => _error = l10n.budgetNewAmountInvalid);
+    return paise;
+  }
+
+  Future<void> _saveOne() async {
+    final l10n = AppLocalizations.of(context);
+    final (category, chosen) = _picked;
+    if (!chosen) {
+      setState(() => _error = l10n.budgetNeedChoice);
+      return;
+    }
+    // The plan can lapse while the form is open: check again before writing.
+    if (category != null && !_premium) {
+      context.push(Routes.paywall);
+      return;
+    }
+    final paise = _amount(l10n);
+    if (paise == null) return;
+    final save = ref.read(saveBudgetProvider);
+    final engine = ref.read(engineProvider);
+    await _save(() async {
+      // Undo puts back the limit this one replaces (none: removes it).
+      final old = (await engine.budgets())
+          .where((b) => b.category == category)
+          .firstOrNull
+          ?.monthlyLimit
+          .value;
+      await save(category: category, monthlyPaise: paise);
+      return () => save(category: category, monthlyPaise: old ?? 0);
+    });
+  }
+
+  Future<void> _saveCustom() async {
+    final l10n = AppLocalizations.of(context);
+    if (!_premium) {
+      context.push(Routes.paywall);
+      return;
+    }
+    final paise = _amount(l10n);
+    if (paise == null) return;
+    final save = ref.read(saveCustomBudgetProvider);
+    final engine = ref.read(engineProvider);
+    await _save(() async {
+      final id = await save(
+        id: widget.customId,
+        name: _name.text,
+        paise: paise,
+        period: _period,
+        firstDay: _range?.start,
+        lastDay: _range?.end,
+        categories: _categories,
+        payees: _payees,
+      );
+      return () => engine.deleteCustomBudget(id);
+    });
+  }
+
+  /// Removing needs no plan.
   Future<void> _remove() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final category = _category;
     final ok = await confirmDestructive(
       context,
-      title: l10n.budgetRemoveTitle(
-        category == null
-            ? l10n.budgetNewOverall
-            : categoryLabel(l10n, category),
-      ),
+      title: l10n.budgetRemoveTitle(_editing!.name),
       message: l10n.budgetRemoveMessage,
       confirmLabel: l10n.budgetRemoveConfirm,
-      cancelLabel: l10n.cancel,
+      cancelLabel: l10n.budgetKeep,
     );
     if (!ok || !mounted) return;
     setState(() => _saving = true);
     try {
-      await ref.read(saveBudgetProvider)(category: category, monthlyPaise: 0);
+      await ref.read(engineProvider).deleteCustomBudget(widget.customId!);
     } on Object {
       if (mounted) setState(() => _saving = false);
       showFincySnack(messenger, l10n.budgetRemoveFailed);
@@ -156,252 +327,493 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     if (!mounted) return;
     _refresh();
     showFincySnack(messenger, l10n.budgetRemoved);
-    _leave();
+    // The page under this one showed the budget that is gone.
+    context.go(Routes.budgets);
   }
 
-  void _refresh() => ref
-    ..invalidate(budgetUsageProvider)
-    ..invalidate(overallBudgetProvider);
+  void _toBuildNext() {
+    final l10n = AppLocalizations.of(context);
+    final range = _range;
+    final wrong = _name.text.trim().isEmpty
+        ? l10n.budgetNeedName
+        : _categories.isEmpty && _payees.isEmpty
+        ? l10n.budgetNeedCover
+        : _period != BudgetPeriod.dates
+        ? null
+        : range == null
+        ? l10n.budgetNeedDates
+        : range.end.difference(range.start).inDays >= maxBudgetDays
+        ? l10n.budgetDatesTooLong
+        : null;
+    if (wrong != null) {
+      setState(() => _error = wrong);
+    } else {
+      _go(_Step.amount);
+    }
+  }
 
-  void _leave() =>
-      context.canPop() ? context.pop() : context.go(Routes.budgets);
+  Future<void> _pickDates() async {
+    final picked = await showFincyDateRangePicker(
+      context,
+      today: istDay(ref.read(nowProvider)),
+      allowFuture: true,
+      initial: _range,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _range = picked;
+      _error = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
-    final premium = ref.watch(entitlementProvider).premium;
-    final loaded = ref.watch(budgetUsageProvider).hasValue;
-    final budgeted = _budgeted;
-    final suggestion = ref.watch(budgetSuggestionProvider).value;
-    // Only the overall budget is suggested, and only while there is none.
-    final offer = loaded && _category == null && !budgeted.contains(null)
-        ? suggestion
-        : null;
-    _fill(offer);
-    final error = _invalid
-        ? l10n.budgetNewAmountInvalid
-        : _failed
-        ? l10n.budgetNewFailed
-        : null;
-
-    return FincyScaffold(
-      body: Column(
-        children: [
-          Expanded(
-            // The header scrolls with the choices, so with the keyboard up
-            // the chips never slide under a fixed bar and get cut off.
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                left: Space.screen,
-                right: Space.screen,
-                bottom: Space.s16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    ref.watch(entitlementProvider);
+    final usage = ref.watch(budgetUsageProvider).value;
+    if (widget.category != null && widget.customId == null && usage != null) {
+      _existing ??= usage.any((u) => u.category == widget.category);
+    }
+    if (_existing == true) return BudgetEditPage(category: widget.category);
+    final title = switch (_step) {
+      _Step.one => l10n.budgetNewTitle,
+      _Step.build =>
+        widget.customId == null ? l10n.budgetCustomTitle : l10n.budgetEditTitle,
+      _Step.payees => l10n.budgetChoosePayees,
+      _Step.amount => l10n.budgetAmountTitle,
+    };
+    final (body, pinned) = switch (_step) {
+      _Step.one => _one(l10n),
+      _Step.build => _build(l10n),
+      _Step.payees => _choose(l10n),
+      _Step.amount => _amountStep(l10n),
+    };
+    return PopScope(
+      canPop: _step == _Step.one || (_step == _Step.build && _editing != null),
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: FincyScaffold(
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                key: ValueKey(_step),
+                padding: const EdgeInsets.only(bottom: Space.s16),
                 children: [
+                  FincyScreenHeader(title: title, onBack: _back),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.s8),
-                    child: Row(
-                      children: [
-                        FincyCard(
-                          radius: Radii.pill,
-                          child: SizedBox.square(
-                            dimension: Space.minTarget,
-                            child: BackButton(onPressed: _leave),
-                          ),
-                        ),
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              budgeted.contains(_category)
-                                  ? l10n.budgetEditTitle
-                                  : l10n.budgetNewTitle,
-                              textAlign: TextAlign.center,
-                              style: text.titleLarge,
-                            ),
-                          ),
-                        ),
-                        if (budgeted.contains(_category))
-                          FincyCard(
-                            radius: Radii.pill,
-                            child: IconButton(
-                              tooltip: l10n.budgetRemove,
-                              constraints: const BoxConstraints(
-                                minWidth: Space.minTarget,
-                                minHeight: Space.minTarget,
-                              ),
-                              color: colors.error,
-                              onPressed: _saving ? null : _remove,
-                              icon: const Icon(Icons.delete_outline_rounded),
-                            ),
-                          )
-                        else
-                          const SizedBox.square(dimension: Space.minTarget),
-                      ],
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.screen,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: body,
                     ),
                   ),
-                  const SizedBox(height: Space.s16),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.budgetNewCategoryTitle,
-                      style: text.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(height: Space.s12),
-                  Wrap(
-                    spacing: Space.s8,
-                    runSpacing: Space.s8,
-                    children: [
-                      _Choice(
-                        label: l10n.budgetNewOverall,
-                        selected: _category == null,
-                        onTap: () => _pick(null),
-                      ),
-                      for (final c in customFirst(
-                        ref.watch(categoryOrderProvider),
-                      ))
-                        _Choice(
-                          label: categoryLabel(l10n, c),
-                          selected: _category == c,
-                          locked: !premium && !budgeted.contains(c),
-                          onTap: () => _pick(c),
+                ],
+              ),
+            ),
+            FincyBottomBar(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.screen,
+                  Space.s8,
+                  Space.screen,
+                  Space.s16,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_error != null) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: FincyType.s.copyWith(
+                            color: context.fincyColors.danger,
+                          ),
                         ),
-                      _Choice(
-                        key: const ValueKey('budget-new-category'),
-                        label: l10n.categoryNew,
-                        selected: false,
-                        onTap: _newCategory,
                       ),
+                      const SizedBox(height: Space.s8),
                     ],
-                  ),
-                  if (!premium) ...[
-                    const SizedBox(height: Space.s12),
-                    Text(
-                      l10n.budgetNewCategoryHint,
-                      style: text.bodySmall!.copyWith(color: colors.text3),
-                    ),
+                    ...pinned,
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          // The amount and the action sit together at the bottom, so they
-          // end up right above the keyboard. The line on top marks where the
-          // choices scroll under, so a half-shown chip reads as scrolled,
-          // not clipped.
-          FincyCard(
-            key: const ValueKey('budget-new-bar'),
-            flatBottom: true,
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s12,
-              Space.screen,
-              Space.s24,
-            ),
-            child: FincyBottomBar(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _amount,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    style: text.headlineMedium,
-                    decoration: InputDecoration(
-                      labelText: l10n.budgetNewAmountLabel,
-                      prefixText: '₹ ',
-                      errorText: error,
-                      helperText: offer == null || _edited
-                          ? null
-                          : l10n.budgetSuggestBasis(offer.months),
-                    ),
-                    onChanged: (_) => setState(() {
-                      _edited = true;
-                      _invalid = false;
-                      _failed = false;
-                    }),
-                  ),
-                  const SizedBox(height: Space.s16),
-                  FincyButton(
-                    label: l10n.budgetNewSave,
-                    onPressed: _save,
-                    loading: _saving,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
 
-class _Choice extends StatelessWidget {
-  const _Choice({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.locked = false,
-  });
+  Widget _quiet(String text) =>
+      Text(text, style: FincyType.s.copyWith(color: context.fincyColors.soft));
 
-  final String label;
-  final bool selected;
-  final bool locked;
-  final VoidCallback onTap;
+  /// The pad and what was typed on it.
+  List<Widget> _pad() => [
+    AmountReadout(calc: _calc),
+    const SizedBox(height: Space.s8),
+    AmountPad(
+      onKey: (key) => setState(() {
+        _edited = true;
+        _calc = _calc.press(key);
+        _error = null;
+      }),
+    ),
+  ];
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  (List<Widget>, List<Widget>) _one(AppLocalizations l10n) {
+    final premium = _premium;
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      hint: locked ? l10n.budgetNewLockedHint : null,
-      excludeSemantics: true,
-      label: label,
-      onTap: onTap,
-      child: FincyCard(
-        radius: Radii.pill,
-        selected: selected,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (locked) ...[
-                  Icon(
-                    Icons.lock_outline,
-                    size: Sizes.pillIcon,
-                    color: colors.text3,
-                  ),
-                  const SizedBox(width: Space.s8),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    style: text.labelLarge!.copyWith(color: colors.text),
-                  ),
+    final budgeted = _budgeted;
+    final (picked, chosen) = _picked;
+    final suggestion = ref.watch(budgetSuggestionProvider).value;
+    // Only the overall budget is suggested, and only while there is none.
+    final offer = chosen && picked == null && !budgeted.contains(null)
+        ? suggestion
+        : null;
+    // An untouched amount follows the offer, and empties when it stops
+    // applying (another category).
+    final filled = offer?.amount.value ?? 0;
+    if (!_edited && (_calc.paise ?? 0) != filled) {
+      _calc = AmountCalc(initialPaise: filled, maxPaise: maxBudgetPaise);
+      // The pinned error is drawn after the body, so it goes this frame.
+      _error = null;
+    }
+    final open = [
+      for (final c in customFirst(ref.watch(categoryOrderProvider)))
+        if (!budgeted.contains(c)) c,
+    ];
+    final shown = _allChips
+        ? open
+        : {
+            ...open.take(_chipCount),
+            if (open.contains(picked)) picked!,
+          }.toList();
+    return (
+      [
+        _quiet(l10n.budgetNewCategoryTitle),
+        const SizedBox(height: Space.s8),
+        Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            FincyChip(
+              label: l10n.budgetCustom,
+              icon: premium ? Icons.add_rounded : Icons.lock_outline,
+              semanticsLabel: premium
+                  ? null
+                  : '${l10n.budgetCustom}, ${l10n.budgetNewLockedHint}',
+              onTap: _custom,
+            ),
+            if (!budgeted.contains(null))
+              FincyChip(
+                label: l10n.budgetNewOverall,
+                single: true,
+                selected: chosen && picked == null,
+                onTap: () => _pick(null),
+              ),
+            for (final c in shown)
+              FincyChip(
+                label: categoryLabel(l10n, c),
+                category: c,
+                single: true,
+                selected: chosen && picked == c,
+                icon: premium ? null : Icons.lock_outline,
+                semanticsLabel: premium
+                    ? null
+                    : '${categoryLabel(l10n, c)}, '
+                          '${l10n.budgetNewLockedHint}',
+                onTap: () => _pick(c),
+              ),
+            if (shown.length < open.length)
+              FincyChip(
+                key: const ValueKey('budget-more-categories'),
+                label: l10n.budgetMoreCategories,
+                onTap: () => setState(() => _allChips = true),
+              ),
+            FincyChip(
+              key: const ValueKey('budget-new-category'),
+              label: l10n.categoryNew,
+              onTap: _newCategory,
+            ),
+          ],
+        ),
+        if (!premium) ...[
+          const SizedBox(height: Space.s12),
+          _quiet(l10n.budgetNewCategoryHint),
+        ],
+        const SizedBox(height: Space.s16),
+        ..._pad(),
+        if (offer != null && !_edited) ...[
+          const SizedBox(height: Space.s8),
+          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
+        ],
+        if (offer != null && _edited)
+          Center(
+            child: TextButton(
+              key: const ValueKey('budget-use-suggestion'),
+              onPressed: () => setState(() {
+                _calc = AmountCalc(
+                  initialPaise: offer.amount.value,
+                  maxPaise: maxBudgetPaise,
+                );
+                _error = null;
+              }),
+              child: Text(
+                l10n.budgetUseSuggestion(
+                  formatRupees(offer.amount),
+                  offer.months,
                 ),
-              ],
+                style: FincyType.p.copyWith(
+                  color: colors.text,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
           ),
+      ],
+      [
+        FincyButton(
+          label: l10n.budgetNewSave,
+          onPressed: _saveOne,
+          loading: _saving,
         ),
+      ],
+    );
+  }
+
+  (List<Widget>, List<Widget>) _build(AppLocalizations l10n) {
+    final range = _range;
+    final labels = _payeeLabels();
+    return (
+      [
+        TextField(
+          key: const ValueKey('budget-name'),
+          controller: _name,
+          maxLength: _nameLength,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: l10n.budgetName,
+            hintText: l10n.budgetNameHint,
+            counterText: '',
+          ),
+          onChanged: (_) => setState(() => _error = null),
+        ),
+        const SizedBox(height: Space.s24),
+        _quiet(l10n.budgetCovers),
+        const SizedBox(height: Space.s8),
+        Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            for (final c in customFirst(ref.watch(categoryOrderProvider)))
+              FincyChip(
+                label: categoryLabel(l10n, c),
+                category: c,
+                selected: _categories.contains(c),
+                onTap: () => setState(() {
+                  if (!_categories.remove(c)) _categories.add(c);
+                  _error = null;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s8),
+        ListRow(
+          title: _payees.isEmpty
+              ? l10n.budgetAddPayees
+              : l10n.budgetPayeesChosen(_payees.length),
+          subtitle: _payees.isEmpty
+              ? l10n.budgetAddPayeesSub
+              : [for (final k in _payees) labels[k] ?? k].join(', '),
+          leading: const FincyAppTile.icon(Icons.person_outline_rounded),
+          chevron: true,
+          onTap: () {
+            _search.clear();
+            _go(_Step.payees);
+          },
+        ),
+        const SizedBox(height: Space.s16),
+        _quiet(l10n.budgetHowLong),
+        FincySegmented(
+          keyPrefix: 'budget-period',
+          labels: [l10n.budgetWeekly, l10n.budgetMonthly, l10n.budgetDates],
+          selected: _period.index,
+          onChanged: (i) => setState(() {
+            _period = BudgetPeriod.values[i];
+            _error = null;
+          }),
+        ),
+        if (_period == BudgetPeriod.dates) ...[
+          const SizedBox(height: Space.s12),
+          FincyButton(
+            key: const ValueKey('budget-pick-dates'),
+            label: range == null
+                ? l10n.budgetPickDates
+                : l10n.budgetDatesSpan(
+                    shortDay(range.start),
+                    shortDay(range.end),
+                  ),
+            icon: Icons.calendar_today_rounded,
+            kind: FincyButtonKind.secondary,
+            onPressed: _pickDates,
+          ),
+        ],
+      ],
+      [
+        FincyButton(label: l10n.budgetSetAmount, onPressed: _toBuildNext),
+        if (_editing != null) ...[
+          const SizedBox(height: Space.s8),
+          FincyButton(
+            label: l10n.budgetRemove,
+            kind: FincyButtonKind.destructive,
+            onPressed: _saving ? null : _remove,
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Payee key to the name shown, from the payments on this phone, the latest
+  /// paid first.
+  Map<String, String> _payeeLabels() {
+    final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
+    final labels = <String, String>{};
+    for (final e in entries) {
+      if (e.ledgerClass != LedgerClass.spend) continue;
+      final key = payeeKeyOf(upiId: e.upiId, counterparty: e.counterparty);
+      if (key == null) continue;
+      labels.putIfAbsent(
+        key,
+        () => e.merchantName ?? e.counterparty ?? e.upiId ?? key,
+      );
+    }
+    return labels;
+  }
+
+  (List<Widget>, List<Widget>) _choose(AppLocalizations l10n) {
+    final labels = _payeeLabels();
+    // Chosen ones stay listed even when no payment names them any more.
+    for (final k in _payees) {
+      labels.putIfAbsent(k, () => k);
+    }
+    final query = _search.text.trim().toLowerCase();
+    final shown = [
+      for (final MapEntry(:key, :value) in labels.entries)
+        if (value.toLowerCase().contains(query) || key.contains(query)) key,
+    ];
+    void flip(String key) => setState(() {
+      if (!_payees.remove(key)) _payees.add(key);
+    });
+    return (
+      [
+        FincySearchField(
+          hint: l10n.budgetPayeeSearch,
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: Space.s8),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s24),
+            child: _quiet(
+              query.isEmpty
+                  ? l10n.budgetNoPayeesYet
+                  : l10n.budgetNoPayee(_search.text.trim()),
+            ),
+          ),
+        for (final key in shown)
+          ListRow(
+            key: ValueKey('payee-$key'),
+            title: labels[key]!,
+            leading: FincyAppTile.initial(labels[key]!),
+            keepChildSemantics: true,
+            trailing: FincyCheck(
+              value: _payees.contains(key),
+              label: labels[key]!,
+              onChanged: (_) => flip(key),
+            ),
+            onTap: () => flip(key),
+          ),
+      ],
+      [
+        FincyButton(
+          label: _payees.isEmpty
+              ? l10n.budgetDone
+              : l10n.budgetDoneCount(_payees.length),
+          onPressed: () => _go(_Step.build),
+        ),
+      ],
+    );
+  }
+
+  (List<Widget>, List<Widget>) _amountStep(AppLocalizations l10n) {
+    final labels = _payeeLabels();
+    final covers = [
+      for (final c in _categories) categoryLabel(l10n, c),
+      for (final k in _payees) labels[k] ?? k,
+    ].join(', ');
+    final when = switch (_period) {
+      BudgetPeriod.week => l10n.budgetEveryWeek,
+      BudgetPeriod.month => l10n.budgetEveryMonth,
+      BudgetPeriod.dates => l10n.budgetDatesSpan(
+        shortDay(_range!.start),
+        shortDay(_range!.end),
       ),
+    };
+    final today = budgetDay(ref.watch(nowProvider));
+    final (first, last) = switch (_period) {
+      BudgetPeriod.week => (
+        today.subtract(Duration(days: today.weekday - DateTime.monday)),
+        today.add(Duration(days: DateTime.sunday - today.weekday)),
+      ),
+      BudgetPeriod.month => (
+        DateTime.utc(today.year, today.month),
+        DateTime.utc(today.year, today.month + 1, 0),
+      ),
+      BudgetPeriod.dates => (
+        DateTime.utc(
+          _range!.start.year,
+          _range!.start.month,
+          _range!.start.day,
+        ),
+        DateTime.utc(_range!.end.year, _range!.end.month, _range!.end.day),
+      ),
+    };
+    final spent = customPayments(
+      ref.watch(ledgerProvider).value ?? const [],
+      categories: _categories,
+      payees: _payees,
+      first: first,
+      last: last,
+    ).fold(0, (sum, e) => sum + e.amount.value);
+    return (
+      [
+        Text(
+          _name.text.trim(),
+          maxLines: Sizes.payeeMaxLines,
+          overflow: TextOverflow.ellipsis,
+          style: FincyType.say26.copyWith(color: context.fincyColors.text),
+        ),
+        const SizedBox(height: Space.s4),
+        _quiet('$when · $covers'),
+        const SizedBox(height: Space.s4),
+        _quiet(l10n.budgetAlreadySpent(formatRupees(Paise(spent)))),
+        const SizedBox(height: Space.s16),
+        ..._pad(),
+      ],
+      [
+        FincyButton(
+          label: l10n.budgetNewSave,
+          onPressed: _saveCustom,
+          loading: _saving,
+        ),
+      ],
     );
   }
 }

@@ -102,10 +102,7 @@ class SplitRowActions extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final ok = await confirmDestructive(
       context,
-      title: l10n.splitDeleteRowTitle(
-        title,
-        formatRupees(Paise(paise.abs()), paise: paise.abs() % 100 != 0),
-      ),
+      title: l10n.splitDeleteRowTitle(title, formatRupees(Paise(paise.abs()))),
       message: local
           ? l10n.splitDeleteLocalMessage
           : l10n.splitsDetailDeleteMessage,
@@ -120,10 +117,7 @@ class SplitRowActions extends StatelessWidget {
     final edit = onEdit;
     return showFincyBottomSheet<void>(
       context,
-      title: l10n.splitRowMenuTitle(
-        title,
-        formatRupees(Paise(paise.abs()), paise: paise.abs() % 100 != 0),
-      ),
+      title: l10n.splitRowMenuTitle(title, formatRupees(Paise(paise.abs()))),
       builder: (sheet) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [

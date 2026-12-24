@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,30 +7,34 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
+import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/providers.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/frame_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/premium_tokens.dart';
+import '../../app/providers.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
-import '../../widgets/chart_tap.dart';
-import '../../widgets/dot_matrix.dart';
-import '../../widgets/entrance.dart';
-import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
-import '../../widgets/rings.dart';
+import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../sorting/uncategorised_line.dart';
-import 'premium_header.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
+import '../../widgets/cover_card.dart';
 
-/// Trends (Premium, decision #66): twelve months of spending as a dot chart
-/// and the latest month's cash flow, all from the on-phone engine. A Free
+/// Trends (Premium, decision #66): twelve months of spending on a line to
+/// drag along, and the chosen month's cash flow, all from the on-phone engine. A Free
 /// user sees a locked card that opens the paywall.
 class TrendsPage extends ConsumerWidget {
   const TrendsPage({super.key});
@@ -37,11 +43,11 @@ class TrendsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final premium = ref.watch(entitlementProvider).premium;
-    // The header and the line stay put; the rings scroll under them.
+    // The header and the line stay put; the rest scrolls under them.
     return FincyScaffold(
       body: Column(
         children: [
-          PremiumHeader(title: l10n.trendsTitle),
+          FincyScreenHeader(title: l10n.trendsTitle),
           // Premium only, and not before the ledger is read (#95).
           if (premium && !ref.watch(firstReadProvider))
             UncategorisedLine(period: trendsRange(ref.watch(nowProvider))),
@@ -100,7 +106,7 @@ class _TrendsBody extends ConsumerWidget {
             child: LoadingState(message: l10n.trendsLoading),
           ),
           error: (_, _) => SizedBox(
-            height: Sizes.emptyCardHeight + Space.s48,
+            height: FrameTokens.posterRoom,
             child: ErrorState(
               title: l10n.trendsErrorTitle,
               message: l10n.trendsErrorMessage,
@@ -108,219 +114,194 @@ class _TrendsBody extends ConsumerWidget {
               onAction: () => ref.invalidate(trendsProvider),
             ),
           ),
-          data: (months) =>
-              months.every((m) => m.spend.value == 0 && m.income.value == 0)
-              ? const _TrendsEmpty()
-              : _TrendsData(months: months),
+          data: (months) {
+            // Months before the first payment are unknown, not ₹0.
+            final first = months.indexWhere(
+              (m) => m.spend.value != 0 || m.income.value != 0,
+            );
+            return first < 0
+                ? const _TrendsEmpty()
+                : _TrendsData(months: months.sublist(first));
+          },
         );
   }
 }
 
-class _TrendsData extends StatelessWidget {
+/// The chosen month on colour, its place among the twelve on a line to drag
+/// along, and that month's cash flow. It starts on the current month.
+class _TrendsData extends StatefulWidget {
   const _TrendsData({required this.months});
 
   final List<MonthTotals> months;
 
   @override
+  State<_TrendsData> createState() => _TrendsDataState();
+}
+
+class _TrendsDataState extends State<_TrendsData> {
+  int? _picked;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
-    final current = months.last;
-    final total = months.fold(const Paise(0), (sum, m) => sum + m.spend);
-    final peak = months.fold(
-      0,
-      (p, m) => m.spend.value > p ? m.spend.value : p,
-    );
-    // Each bar lights 0..rows dots; any spend lights at least one.
-    final bars = [
-      for (final m in months)
-        m.spend.value == 0
-            ? 0
-            : (m.spend.value * PremiumTokens.barRows / peak).ceil(),
+    final months = widget.months;
+    final at = math.min(_picked ?? months.length - 1, months.length - 1);
+    final month = months[at];
+    final name = monthName(month.month, locale);
+    // A usual month: the finished months that had any spending.
+    final past = [
+      for (final m in months.take(months.length - 1))
+        if (m.spend.value > 0) m.spend.value,
     ];
-    final flowMax = current.income.value > current.spend.value
-        ? current.income.value
-        : current.spend.value;
-    final left = current.income.value - current.spend.value;
-    final monthLabel = monthName(current.month, locale);
+    final usual = past.isEmpty
+        ? null
+        : past.reduce((a, b) => a + b) ~/ past.length;
+    final diff = usual == null ? 0 : month.spend.value - usual;
+    final left = month.income.value - month.spend.value;
+    void open() => context.push(Routes.calendarOf(month.year, month.month));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Entrance(
-          index: 0,
-          child: Center(
-            child: Rings(
-              size: PremiumTokens.trendsRings,
-              ringCount: 2,
-              // Held inside the inner ring: the caption wraps and the amount
-              // shrinks rather than cross the dashed line.
-              center: SizedBox(
-                width: PremiumTokens.trendsCentre,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: PremiumTokens.trendsCentre,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.trendsSpentInYear,
-                          textAlign: TextAlign.center,
-                          style: text.bodySmall!.copyWith(color: colors.text2),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: AmountText(
-                            total,
-                            sign: _signOf(total, AmountSign.spend),
-                            size: AmountSize.large,
-                            alignment: Alignment.center,
-                          ),
-                        ),
-                      ],
-                    ),
+        _TopCover(
+          at: at,
+          count: months.length,
+          child: Builder(
+            builder: (context) {
+              final colors = context.fincyColors;
+              final ink = FincyType.body.copyWith(color: colors.text);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    at == months.length - 1
+                        ? l10n.trendsSpentSoFar(name)
+                        : l10n.trendsSpentIn(name),
+                    style: ink,
                   ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: Space.s16),
-        Entrance(
-          index: 1,
-          child: FincyCard(
-            padding: FincyCard.inset,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(l10n.trendsEachMonth, style: text.titleLarge),
-                ),
-                const SizedBox(height: Space.s16),
-                Center(
-                  child: FittedBox(
+                  const SizedBox(height: Space.s12),
+                  FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // A tap on a bar opens that month's calendar (#106).
-                        ChartTap(
-                          label: l10n.trendsBarsLabel,
-                          hint: l10n.chartOpensCalendar,
-                          onTap: (p, size) {
-                            final m =
-                                months[slotOf(p.dx, size.width, months.length)];
-                            context.push(Routes.calendarOf(m.year, m.month));
-                          },
-                          child: DotMatrix.bars(
-                            bars,
-                            semanticsLabel: l10n.trendsBarsLabel,
-                            rows: PremiumTokens.barRows,
-                            accentIndex: bars.length - 1,
-                            step: PremiumTokens.barStep,
-                            radius: PremiumTokens.barRadius,
-                          ),
-                        ),
-                        const SizedBox(height: Space.s8),
-                        ExcludeSemantics(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final (i, m) in months.indexed)
-                                SizedBox(
-                                  width: PremiumTokens.barStep,
-                                  child: Text(
-                                    monthName(m.month, locale).characters.first,
-                                    textAlign: TextAlign.center,
-                                    style: text.labelSmall!.copyWith(
-                                      color: i == months.length - 1
-                                          ? colors.accent
-                                          : colors.text3,
-                                      fontWeight: i == months.length - 1
-                                          ? FontWeight.w600
-                                          : null,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    child: AmountText(
+                      month.spend,
+                      size: AmountSize.large,
+                      color: colors.text,
                     ),
                   ),
-                ),
-                const SizedBox(height: Space.s12),
-                Row(
-                  children: [
-                    Expanded(child: Text(monthLabel, style: text.bodyMedium)),
-                    Flexible(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: AmountText(
-                          current.spend,
-                          sign: _signOf(current.spend, AmountSign.spend),
-                        ),
-                      ),
+                  if (usual != null) ...[
+                    const SizedBox(height: Space.s8),
+                    Text(
+                      diff == 0
+                          ? l10n.trendsAtUsual
+                          : diff < 0
+                          ? l10n.trendsBelowUsual(formatRupees(Paise(-diff)))
+                          : l10n.trendsAboveUsual(formatRupees(Paise(diff))),
+                      style: ink,
                     ),
                   ],
-                ),
-              ],
-            ),
+                  // One month is no line.
+                  if (months.length > 1) ...[
+                    const SizedBox(height: Space.s16),
+                    DragLineChart(
+                      semanticsLabel: l10n.trendsBarsLabel(months.length),
+                      color: colors.text,
+                      points: [
+                        for (final m in months)
+                          ChartPoint(
+                            label: monthName(m.month, locale),
+                            value: m.spend.value,
+                            amount: formatRupees(m.spend),
+                          ),
+                      ],
+                      ticks: {
+                        for (final (i, m) in months.indexed)
+                          i: monthName(m.month, locale).characters.first,
+                      },
+                      onPicked: (i) => setState(() => _picked = i),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
-        const SizedBox(height: Space.s16),
-        Entrance(
-          index: 2,
-          child: FincyCard(
-            padding: FincyCard.inset,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.trendsCashFlow(monthLabel),
-                    style: text.titleLarge,
-                  ),
-                ),
-                const SizedBox(height: Space.s8),
-                _FlowRow(
-                  label: l10n.trendsMoneyIn,
-                  amount: current.income,
-                  sign: AmountSign.income,
-                  icon: Icons.south_west_rounded,
-                  lit: flowLitDots(
-                    current.income.value,
-                    flowMax,
-                    PremiumTokens.flowDots,
-                  ),
-                ),
-                _FlowRow(
-                  label: l10n.trendsMoneyOut,
-                  amount: current.spend,
-                  sign: AmountSign.spend,
-                  icon: Icons.north_east_rounded,
-                  lit: flowLitDots(
-                    current.spend.value,
-                    flowMax,
-                    PremiumTokens.flowDots,
-                  ),
-                ),
-                _LeftOverRow(
-                  label: left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
-                  amount: Paise(left.abs()),
-                  // "Overspent" already says which way it went.
-                  sign: left > 0 ? AmountSign.income : AmountSign.none,
-                ),
-              ],
+        const SizedBox(height: Space.s8),
+        Text(
+          l10n.trendsYearTotal(
+            months.length,
+            formatRupees(
+              months.fold(const Paise(0), (sum, m) => sum + m.spend),
             ),
           ),
+          key: const ValueKey('trends-year-total'),
+          style: FincyType.s.copyWith(color: context.fincyColors.soft),
+        ),
+        const SizedBox(height: Space.s12),
+        ListRow(
+          key: const ValueKey('trends-open-month'),
+          title: l10n.trendsOpenMonth(name),
+          subtitle: l10n.chartOpensCalendar,
+          chevron: true,
+          onTap: open,
+        ),
+        _ByCategory(months: months, at: at),
+        const SizedBox(height: Space.s24),
+        SectionHeader(title: l10n.trendsCashFlow(name)),
+        ListRow(
+          title: l10n.trendsMoneyIn,
+          trailing: AmountText(
+            month.income,
+            sign: _signOf(month.income, AmountSign.income),
+          ),
+        ),
+        ListRow(
+          title: l10n.trendsMoneyOut,
+          trailing: AmountText(
+            month.spend,
+            sign: _signOf(month.spend, AmountSign.spend),
+          ),
+        ),
+        ListRow(
+          title: left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
+          // "Overspent" already says which way it went.
+          trailing: AmountText(
+            Paise(left.abs()),
+            sign: left > 0 ? AmountSign.income : AmountSign.none,
+          ),
+          titleMaxLines: InsightsTokens.titleLines,
         ),
       ],
+    );
+  }
+}
+
+/// The category history of the last [count] months, the ones on show.
+List<Map<String, Paise>>? _historyOf(WidgetRef ref, int count) {
+  final all = ref.watch(trendsCategoriesProvider).value;
+  if (all == null || all.length < count) return null;
+  return all.sublist(all.length - count);
+}
+
+/// The chosen month's card, covered in the colour of its biggest category.
+class _TopCover extends ConsumerWidget {
+  const _TopCover({required this.at, required this.count, required this.child});
+
+  final int at;
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = _historyOf(ref, count)?[at];
+    final top = month == null || month.isEmpty
+        ? null
+        : month.entries
+              .reduce((a, b) => b.value.value > a.value.value ? b : a)
+              .key;
+    return CoverCard(
+      pigment: top == null ? Pigments.plain : Pigments.of(top),
+      child: child,
     );
   }
 }
@@ -330,48 +311,140 @@ class _TrendsData extends StatelessWidget {
 AmountSign _signOf(Paise amount, AmountSign sign) =>
     amount.value == 0 ? AmountSign.none : sign;
 
-/// No spending or income in the last twelve months: the rings hero with a
-/// chart icon and what will fill the screen, in place of empty charts.
-class _TrendsEmpty extends StatelessWidget {
-  const _TrendsEmpty();
+/// The chosen month's categories, each with its own line over the twelve
+/// months and a dashed one for a usual month. Left out until it has loaded.
+class _ByCategory extends ConsumerWidget {
+  const _ByCategory({required this.months, required this.at});
+
+  final List<MonthTotals> months;
+  final int at;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = _historyOf(ref, months.length);
+    if (history == null) return const SizedBox.shrink();
+    final picked = history[at].entries.where((e) => e.value.value > 0).toList()
+      ..sort((a, b) => b.value.value.compareTo(a.value.value));
+    if (picked.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final locale = Localizations.localeOf(context).toString();
+    // The same finished months the total's usual is taken over.
+    final past = [
+      for (var i = 0; i < months.length - 1; i++)
+        if (months[i].spend.value > 0) i,
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final two = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+        final width = two ? (box.maxWidth - Space.s8) / 2 : box.maxWidth;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: Space.s24),
+            SectionHeader(title: l10n.trendsByCategory),
+            Wrap(
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                for (final MapEntry(key: category, value: amount) in picked)
+                  SizedBox(
+                    width: width,
+                    child: _CategoryLine(
+                      category: category,
+                      amount: amount,
+                      values: [
+                        for (final (i, m) in months.indexed)
+                          ChartPoint(
+                            label: monthName(m.month, locale),
+                            value: history[i][category]?.value ?? 0,
+                            amount: formatRupees(
+                              history[i][category] ?? const Paise(0),
+                            ),
+                          ),
+                      ],
+                      usual: past.isEmpty
+                          ? 0
+                          : past.fold(
+                                  0,
+                                  (sum, i) =>
+                                      sum + (history[i][category]?.value ?? 0),
+                                ) ~/
+                                past.length,
+                      at: at,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.s8),
+            Text(
+              l10n.trendsUsualNote,
+              style: FincyType.s.copyWith(color: colors.soft),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CategoryLine extends StatelessWidget {
+  const _CategoryLine({
+    required this.category,
+    required this.amount,
+    required this.values,
+    required this.usual,
+    required this.at,
+  });
+
+  final String category;
+  final Paise amount;
+  final List<ChartPoint> values;
+  final int usual;
+  final int at;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
     final colors = context.fincyColors;
-    return Entrance(
-      index: 0,
+    final name = categoryLabel(l10n, category);
+    final percent = usual <= 0
+        ? null
+        : ((amount.value - usual) * 100 / usual).round();
+    return FincyCard(
+      key: ValueKey('trends-category-$category'),
+      padding: FincyCard.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Rings(
-              size: PremiumTokens.trendsRings,
-              ringCount: 2,
-              center: ExcludeSemantics(
-                child: Icon(
-                  Icons.bar_chart_rounded,
-                  size: Sizes.heroTileIcon,
-                  color: colors.accent,
-                ),
+          Text(name, style: FincyType.body.copyWith(color: colors.text)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: AmountText(amount, size: AmountSize.large),
+          ),
+          if (percent != null)
+            Text(
+              l10n.trendsOnUsual(
+                percent == 0
+                    ? '0%'
+                    : percent > 0
+                    ? '+$percent%'
+                    : '\u2212${percent.abs()}%',
               ),
+              style: FincyType.s.copyWith(color: colors.soft),
             ),
-          ),
-          const SizedBox(height: Space.s24),
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.trendsEmptyTitle,
-              textAlign: TextAlign.center,
-              style: text.titleLarge,
+          // A picture of the months, not a control: the total above is the
+          // one to drag.
+          IgnorePointer(
+            child: DragLineChart(
+              key: ValueKey(at),
+              semanticsLabel: name,
+              color: colors.category(category).dye,
+              height: PremiumTokens.trendsSpark,
+              limit: usual > 0 ? ChartLimit(value: usual, label: '') : null,
+              points: values,
             ),
-          ),
-          const SizedBox(height: Space.s8),
-          Text(
-            l10n.trendsEmptyMessage,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.text2),
           ),
         ],
       ),
@@ -379,88 +452,21 @@ class _TrendsEmpty extends StatelessWidget {
   }
 }
 
-/// One cash-flow line: icon tile, label and amount, with a row of dots under
-/// it showing its size against the larger of in and out (prototype `dmRow`).
-class _FlowRow extends StatelessWidget {
-  const _FlowRow({
-    required this.label,
-    required this.amount,
-    required this.sign,
-    required this.lit,
-    this.icon,
-  });
-
-  final String label;
-  final Paise amount;
-  final AmountSign sign;
-  final IconData? icon;
-
-  /// Dots lit in the row.
-  final int lit;
+/// No spending or income in the last twelve months: what will fill the
+/// screen, in place of empty charts.
+class _TrendsEmpty extends StatelessWidget {
+  const _TrendsEmpty();
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final dots = PremiumTokens.flowDots;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListRow(
-          icon: icon,
-          title: label,
-          trailing: AmountText(amount, sign: _signOf(amount, sign)),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: DotMatrix.bars(
-              [for (var i = 0; i < dots; i++) i < lit ? 1 : 0],
-              semanticsLabel: '',
-              rows: 1,
-              step: PremiumTokens.flowStep,
-              radius: PremiumTokens.flowRadius,
-              on: sign == AmountSign.income ? colors.income : colors.spend,
-            ),
-          ),
-        ),
-      ],
+    final l10n = AppLocalizations.of(context);
+    return SizedBox(
+      height: FrameTokens.posterRoom,
+      child: EmptyState(
+        icon: Icons.bar_chart_rounded,
+        title: l10n.trendsEmptyTitle,
+        message: l10n.trendsEmptyMessage,
+      ),
     );
   }
-}
-
-/// "Left over" line: label and amount, no icon or dots.
-class _LeftOverRow extends StatelessWidget {
-  const _LeftOverRow({
-    required this.label,
-    required this.amount,
-    required this.sign,
-  });
-
-  final String label;
-  final Paise amount;
-  final AmountSign sign;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s16),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.text2),
-          ),
-        ),
-        Flexible(
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: AmountText(amount, sign: sign),
-          ),
-        ),
-      ],
-    ),
-  );
 }

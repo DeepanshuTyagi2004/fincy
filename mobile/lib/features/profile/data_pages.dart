@@ -1,26 +1,42 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/frame_tokens.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
+import '../../app/category_order.dart';
+import '../../app/subcategories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
+import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/cover_card.dart';
+import '../../widgets/amount_text.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
-import '../../widgets/pill.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/silk_columns.dart';
 import '../../widgets/states.dart';
+import '../../widgets/thread_meter.dart';
+import '../categories/category_editor.dart';
 import '../categories/category_picker.dart';
+import '../categories/subcategory_chips.dart';
+import '../categories/subcategory_editor.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
@@ -51,7 +67,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
       context,
       () => ref.read(engineProvider).upsertRule(pattern, _category),
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     _pattern.clear();
     ref.invalidate(rulesProvider);
   }
@@ -77,19 +93,39 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         },
       );
 
-  /// Asks for a new category and saves the rule under it.
+  /// The rule's sheet: a new category, or the way to forget the rule.
   Future<void> _edit(CategoryRule rule) async {
     final l10n = AppLocalizations.of(context);
-    final picked = await _pickCategory(
-      l10n.rulesEditTitle(rule.pattern),
-      rule.pick,
+    final picked = await showFincyBottomSheet<String>(
+      context,
+      title: l10n.rulesEditTitle(rule.pattern),
+      builder: (_) => _RuleEditSheet(rule: rule),
     );
     if (picked == null || picked == rule.pick || !mounted) return;
+    if (picked == _removeRule) return _forget(rule);
     final ok = await runGuarded(
       context,
       () => ref.read(engineProvider).upsertRule(rule.pattern, picked),
     );
-    if (ok) ref.invalidate(rulesProvider);
+    if (ok && mounted) ref.invalidate(rulesProvider);
+  }
+
+  /// Asks before a rule goes.
+  Future<void> _forget(CategoryRule rule) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await confirmDestructive(
+      context,
+      title: l10n.ruleForgetTitle,
+      message: l10n.ruleForgetMessage(rule.pattern),
+      confirmLabel: l10n.ruleForget,
+      cancelLabel: l10n.ruleKeep,
+    );
+    if (!sure || !mounted) return;
+    final ok = await runGuarded(
+      context,
+      () => ref.read(engineProvider).removeRule(rule.pattern),
+    );
+    if (ok && mounted) ref.invalidate(rulesProvider);
   }
 
   @override
@@ -107,60 +143,71 @@ class _RulesPageState extends ConsumerState<RulesPage> {
         return ProfileFrame(
           title: l10n.rulesTitle,
           children: [
-            DotRingHero(
-              total: ProfileTokens.ringDots,
-              lit: rules.length.clamp(0, ProfileTokens.ringDots),
-              value: '${rules.length}',
-              caption: l10n.profileRulesRing(rules.length),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.rulesHead,
-                textAlign: TextAlign.center,
-                style: text.headlineMedium,
+            CoverCard(
+              pigment: Pigments.plain,
+              child: Builder(
+                builder: (context) {
+                  final ink = context.fincyColors.text;
+                  final soft = FincyType.s.copyWith(
+                    color: context.fincyColors.soft,
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.rulesHead,
+                          style: FincyType.body.copyWith(color: ink),
+                        ),
+                      ),
+                      const SizedBox(height: Space.s48),
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: FrameTokens.posterMaxScale,
+                        child: Text(
+                          l10n.rulesCount(rules.length),
+                          style: FincyType.say48.copyWith(color: ink),
+                        ),
+                      ),
+                      Text(l10n.rulesFromYou(fromYou), style: soft),
+                      if (rules.length > fromYou)
+                        Text(
+                          l10n.rulesSharedCount(rules.length - fromYou),
+                          style: soft,
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
+            const SizedBox(height: Space.s12),
             Text(
               l10n.rulesIntro,
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
+              style: FincyType.p.copyWith(color: colors.soft),
             ),
-            const SizedBox(height: Space.s12),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: Space.s8,
-              runSpacing: Space.s8,
-              children: [
-                FincyPill(label: l10n.rulesCount(rules.length)),
-                FincyPill(label: l10n.rulesFromYou(fromYou)),
-                if (rules.length > fromYou)
-                  FincyPill(
-                    label: l10n.rulesSharedCount(rules.length - fromYou),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.s16),
             if (rules.isEmpty)
-              FincyCard(
-                padding: FincyCard.inset,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.s24),
                 child: Text(l10n.rulesEmpty, style: text.bodyMedium),
-              )
-            else
-              for (final r in rules) ...[
-                _RuleCard(
+              ),
+            for (final pick in {for (final r in rules) r.pick}) ...[
+              const SizedBox(height: Space.s24),
+              Semantics(
+                header: true,
+                child: Text(
+                  categoryLabel(l10n, pick),
+                  style: FincyType.heading.copyWith(
+                    color: categoryColor(context, pick),
+                  ),
+                ),
+              ),
+              for (final r in rules.where((r) => r.pick == pick))
+                _RuleRow(
                   rule: r,
                   onEdit: () => _edit(r),
-                  onRemove: () async {
-                    final ok = await runGuarded(
-                      context,
-                      () => ref.read(engineProvider).removeRule(r.pattern),
-                    );
-                    if (ok) ref.invalidate(rulesProvider);
-                  },
+                  onRemove: () => _forget(r),
                 ),
-                const SizedBox(height: Space.s12),
-              ],
+            ],
             const SizedBox(height: Space.s24),
             Semantics(
               header: true,
@@ -197,10 +244,179 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   }
 }
 
-/// One rule: the payee or UPI ID, its category, where it was learned from,
-/// and the way to change or remove it (prototype `.ru-list`).
-class _RuleCard extends StatelessWidget {
-  const _RuleCard({
+/// What [_RuleEditSheet] pops to forget the rule; no category is named so.
+const _removeRule = '';
+
+/// A rule's sheet: the sentence it will say, on the category's silk, above
+/// every category. Pops the pick on Save, [_removeRule] on Remove.
+class _RuleEditSheet extends ConsumerStatefulWidget {
+  const _RuleEditSheet({required this.rule});
+
+  final CategoryRule rule;
+
+  @override
+  ConsumerState<_RuleEditSheet> createState() => _RuleEditSheetState();
+}
+
+class _RuleEditSheetState extends ConsumerState<_RuleEditSheet> {
+  late String _pick = widget.rule.pick;
+
+  Future<void> _create() async {
+    final made = await showCategoryEditor(context);
+    // A category made here is what the rule was opened for: it is saved.
+    if (made != null && mounted) Navigator.pop(context, made.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final category = splitPick(_pick).category;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CoverCard(
+          pigment: Pigments.of(category),
+          child: Builder(
+            builder: (context) => Padding(
+              padding: const EdgeInsets.only(top: Space.s48),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.rulePreview(
+                    widget.rule.pattern,
+                    categoryLabel(l10n, _pick),
+                  ),
+                  style: FincyType.say26.copyWith(
+                    color: context.fincyColors.text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Five to a row; fewer when large text needs the room.
+            final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+            final columns = large
+                ? ProfileTokens.ruleColumnsLarge
+                : ProfileTokens.ruleColumns;
+            return Wrap(
+              runSpacing: Space.s12,
+              children: [
+                for (final c in ref.watch(categoryOrderProvider))
+                  SizedBox(
+                    width: box.maxWidth / columns,
+                    child: _CategoryTile(
+                      key: ValueKey('rule-tile-$c'),
+                      category: c,
+                      selected: c == category,
+                      onTap: () => setState(() => _pick = c),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (subcategoriesOf(category).isNotEmpty) ...[
+          const SizedBox(height: Space.s12),
+          SubcategoryChips(
+            category: category,
+            current: _pick,
+            onPick: (p) => setState(() => _pick = p),
+            onAdd: () => addSubcategory(
+              context,
+              category,
+              (p) => setState(() => _pick = p),
+            ),
+          ),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FincyButton(
+            key: const ValueKey('cat-new'),
+            label: l10n.ruleNewCategory,
+            icon: Icons.add_rounded,
+            kind: FincyButtonKind.text,
+            expand: false,
+            onPressed: () => unawaited(_create()),
+          ),
+        ),
+        const SizedBox(height: Space.s12),
+        FincyButton(
+          label: l10n.rulesAdd,
+          onPressed: () => Navigator.pop(context, _pick),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _removeRule),
+          child: Text(l10n.ruleRemove, style: TextStyle(color: colors.error)),
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    super.key,
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final label = categoryLabel(AppLocalizations.of(context), category);
+    final color = categoryColor(context, category);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: Space.minTarget,
+              height: Space.minTarget,
+              decoration: BoxDecoration(
+                color: selected ? colors.text : colors.category(category).tint,
+                borderRadius: BorderRadius.circular(Radii.card / 2),
+              ),
+              child: Icon(
+                categoryIcon(category),
+                color: selected ? colors.bg : color,
+              ),
+            ),
+            const SizedBox(height: Space.s4),
+            Text(
+              label,
+              maxLines: ProfileTokens.oneLine,
+              overflow: TextOverflow.ellipsis,
+              style: FincyType.s.copyWith(
+                color: selected ? colors.text : colors.soft,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One rule under its category: the payee or UPI ID, where it was learned
+/// from, and the way to change or remove it.
+class _RuleRow extends StatelessWidget {
+  const _RuleRow({
     required this.rule,
     required this.onEdit,
     required this.onRemove,
@@ -214,65 +430,33 @@ class _RuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final mine = rule.source == 'you';
-    return FincyCard(
-      padding: FincyCard.inset,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(rule.pattern, style: text.titleMedium),
-                const SizedBox(height: Space.s8),
-                FincyPill(label: categoryLabel(l10n, rule.pick)),
-                const SizedBox(height: Space.s8),
-                Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        mine ? Icons.person_outline : Icons.group_outlined,
-                        size: Sizes.pillIcon,
-                        color: colors.text3,
-                      ),
-                    ),
-                    const SizedBox(width: Space.s8),
-                    Flexible(
-                      child: Text(
-                        mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
-                        style: text.bodySmall!.copyWith(color: colors.text3),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+    return Row(
+      children: [
+        Expanded(
+          child: ListRow(
+            leading: FincyAppTile.face(rule.pattern),
+            title: rule.pattern,
+            titleMaxLines: null,
+            subtitle: mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
+          ),
+        ),
+        FincyIconButton(
+          icon: Icons.edit_outlined,
+          label: l10n.rulesEditTooltip(rule.pattern),
+          onPressed: onEdit,
+        ),
+        Tooltip(
+          message: l10n.rulesRemove(rule.pattern),
+          child: TextButton(
+            onPressed: onRemove,
+            child: Text(
+              l10n.rulesRemoveLabel,
+              style: TextStyle(color: colors.error),
             ),
           ),
-          const SizedBox(width: Space.s8),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: l10n.rulesEditTooltip(rule.pattern),
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: onEdit,
-              ),
-              Tooltip(
-                message: l10n.rulesRemove(rule.pattern),
-                child: TextButton(
-                  onPressed: onRemove,
-                  child: Text(
-                    l10n.rulesRemoveLabel,
-                    style: TextStyle(color: colors.error),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -280,15 +464,13 @@ class _RuleCard extends StatelessWidget {
 String _monthName(BuildContext context, int month) =>
     monthName(month, Localizations.localeOf(context).toString());
 
-/// Days under the overall budget over the last months, as a dot grid.
+/// The last months' spending, and the days under the overall budget.
 class YearPage extends ConsumerWidget {
   const YearPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     // Premium (#66); an unconfirmed plan counts as Free, like Trends.
     if (!ref.watch(entitlementProvider).premium) {
       return ProfileFrame(
@@ -326,105 +508,9 @@ class YearPage extends ConsumerWidget {
             );
           }
           final data = yearData(entries, budget, ref.watch(nowProvider));
-          Color colour(DayState s) => switch (s) {
-            DayState.under => colors.accent,
-            DayState.over => colors.text2,
-            DayState.untracked || DayState.future => colors.dmOff,
-          };
           return ProfileFrame(
             title: l10n.yearTitle,
-            children: [
-              DotRingHero(
-                total: ProfileTokens.ringDots,
-                lit: data.trackedDays == 0
-                    ? 0
-                    : (ProfileTokens.ringDots *
-                              data.underDays /
-                              data.trackedDays)
-                          .ceil(),
-                value: '${data.underDays}',
-                caption: l10n.profileRingOf(data.trackedDays),
-              ),
-              Semantics(
-                container: true,
-                child: Text(
-                  l10n.yearUnder(data.underDays, data.trackedDays),
-                  textAlign: TextAlign.center,
-                  style: text.headlineMedium,
-                ),
-              ),
-              const SizedBox(height: Space.s16),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _StatTile(
-                        label: l10n.yearBestMonthLabel,
-                        // No day under budget yet: no month is the best.
-                        value: data.bestMonthUnder == 0
-                            ? '–'
-                            : l10n.yearBestMonthValue(
-                                _monthName(context, data.bestMonth),
-                                data.bestMonthUnder,
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s12),
-                    Expanded(
-                      child: _StatTile(
-                        label: l10n.yearLongestStreakLabel,
-                        value: l10n.yearStreakValue(data.longestStreak),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: Space.s12),
-              ExcludeSemantics(
-                child: FincyCard(
-                  padding: FincyCard.inset,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final m in data.months)
-                        Column(
-                          children: [
-                            Text(
-                              DateFormat.MMM(
-                                Localizations.localeOf(context).toString(),
-                              ).format(DateTime.utc(m.year, m.month)),
-                              style: text.labelSmall,
-                            ),
-                            const SizedBox(height: Space.s4),
-                            for (final d in m.days)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: Space.s4,
-                                ),
-                                child: SizedBox.square(
-                                  dimension: ProfileTokens.yearDot,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: colour(d),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: Space.s12),
-              Text(
-                l10n.yearLegend,
-                style: text.bodySmall!.copyWith(color: colors.text3),
-              ),
-            ],
+            children: [_YearBody(data: data, entries: entries)],
           );
         },
       ),
@@ -432,34 +518,232 @@ class YearPage extends ConsumerWidget {
   }
 }
 
-/// A small caption over a bold value, in a glass tile (prototype `.yr-stat`).
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.label, required this.value});
+/// The months as columns, the pressed one's story, and its calm days: days
+/// under an even share of the overall budget.
+class _YearBody extends StatefulWidget {
+  const _YearBody({required this.data, required this.entries});
 
-  final String label;
-  final String value;
+  final YearData data;
+  final List<LedgerEntry> entries;
+
+  @override
+  State<_YearBody> createState() => _YearBodyState();
+}
+
+class _YearBodyState extends State<_YearBody> {
+  int? _picked;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return MergeSemantics(
-      child: FincyCard(
-        padding: FincyCard.inset,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: text.bodySmall!.copyWith(color: context.fincyColors.text3),
-            ),
-            const SizedBox(height: Space.s4),
-            Text(value, style: text.titleMedium),
-          ],
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final data = widget.data;
+    final months = data.months;
+    bool tracked(MonthDays m) =>
+        m.days.any((d) => d == DayState.under || d == DayState.over);
+    final spent = [
+      for (final m in months)
+        widget.entries.fold(0, (sum, e) {
+          final at = istNow(e.occurredAt);
+          return e.ledgerClass == LedgerClass.spend &&
+                  at.year == m.year &&
+                  at.month == m.month
+              ? sum + e.amount.value
+              : sum;
+        }),
+    ];
+    final seen = [
+      for (final (i, m) in months.indexed)
+        if (tracked(m)) i,
+    ];
+    // A usual month, and the lowest: of the finished months Fincy saw.
+    final finished = [
+      for (final i in seen)
+        if (i < months.length - 1) i,
+    ];
+    final usual = finished.isEmpty
+        ? null
+        : finished.fold(0, (s, i) => s + spent[i]) ~/ finished.length;
+    final lowest = finished.isEmpty
+        ? null
+        : finished.reduce((a, b) => spent[b] < spent[a] ? b : a);
+    var highest = months.length - 1;
+    for (final i in seen) {
+      if (spent[i] > spent[highest]) highest = i;
+    }
+    final at = _picked ?? highest;
+    final month = months[at];
+    int calm(MonthDays m) => m.days.where((d) => d == DayState.under).length;
+    String name(MonthDays m) => _monthName(context, m.month);
+    String initial(MonthDays m) => name(m).characters.first;
+    final soft = FincyType.s.copyWith(color: colors.soft);
+    final diff = usual == null ? 0 : spent[at] - usual;
+    Widget fact(String label, String value, {VoidCallback? onTap}) => ListRow(
+      title: label,
+      trailing: Text(value, style: FincyType.body.copyWith(color: colors.text)),
+      chevron: onTap != null,
+      onTap: onTap,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.yearSpentIn(months.length), style: soft),
+        const SizedBox(height: Space.s8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: AmountText(
+            Paise(spent.fold(0, (a, b) => a + b)),
+            size: AmountSize.hero,
+          ),
         ),
-      ),
+        const SizedBox(height: Space.s24),
+        _asWide(
+          months.length,
+          SilkColumns(
+            semanticsLabel: l10n.yearColumnsLabel,
+            columns: [
+              for (final (i, m) in months.indexed)
+                SilkColumn(
+                  label: initial(m),
+                  value: spent[i],
+                  amount: formatRupees(Paise(spent[i])),
+                ),
+            ],
+            selected: at,
+            onSelected: (i) => setState(() => _picked = i),
+          ),
+        ),
+        const SizedBox(height: Space.s16),
+        Semantics(
+          liveRegion: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListRow(
+                title: '${name(month)} ${month.year}',
+                trailing: AmountText(Paise(spent[at]), size: AmountSize.large),
+              ),
+              if (usual != null && diff != 0)
+                Text(
+                  diff > 0
+                      ? l10n.yearAboveUsual(
+                          formatRupees(Paise(diff)),
+                          formatRupees(Paise(usual)),
+                        )
+                      : l10n.yearBelowUsual(
+                          formatRupees(Paise(-diff)),
+                          formatRupees(Paise(usual)),
+                        ),
+                  style: soft,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s24),
+        SectionHeader(title: l10n.yearCalmDays),
+        Text(
+          l10n.yearUnder(data.underDays, data.trackedDays),
+          style: FincyType.p.copyWith(color: colors.text),
+        ),
+        const SizedBox(height: Space.s12),
+        _asWide(
+          months.length,
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                for (final (i, m) in months.indexed)
+                  Expanded(
+                    child: InkWell(
+                      key: ValueKey('calm-$i'),
+                      onTap: () => setState(() => _picked = i),
+                      child: Column(
+                        children: [
+                          Container(
+                            height: Space.minTarget,
+                            alignment: Alignment.center,
+                            margin: const EdgeInsets.all(Space.s4),
+                            decoration: BoxDecoration(
+                              color: colors.surface,
+                              borderRadius: BorderRadius.circular(Radii.small),
+                              border: Border.all(
+                                color: i == at ? colors.text : colors.line,
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tracked(m) ? '${calm(m)}' : '',
+                                style: FincyType.s.copyWith(color: colors.text),
+                              ),
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(initial(m), style: soft),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        Text(
+          l10n.yearCalmMonth(name(month), calm(month), month.days.length),
+          style: soft,
+        ),
+        const SizedBox(height: Space.s16),
+        fact(
+          l10n.yearBestMonthLabel,
+          // No day under budget yet: no month is the best.
+          data.bestMonthUnder == 0
+              ? '–'
+              : l10n.yearBestMonthValue(
+                  _monthName(context, data.bestMonth),
+                  data.bestMonthUnder,
+                ),
+          onTap: data.bestMonthUnder == 0
+              ? null
+              : () {
+                  final best = months.firstWhere(
+                    (m) => m.month == data.bestMonth,
+                  );
+                  context.push(Routes.calendarOf(best.year, best.month));
+                },
+        ),
+        fact(
+          l10n.yearLongestStreakLabel,
+          l10n.yearStreakValue(data.longestStreak),
+        ),
+        if (lowest != null)
+          fact(
+            l10n.yearLowestLabel,
+            '${name(months[lowest])} · ${formatRupees(Paise(spent[lowest]))}',
+            onTap: () => context.push(
+              Routes.calendarOf(months[lowest].year, months[lowest].month),
+            ),
+          ),
+        const SizedBox(height: Space.s16),
+        FincyButton(
+          label: l10n.yearOpenTrends,
+          kind: FincyButtonKind.secondary,
+          onPressed: () => context.push(Routes.trends),
+        ),
+      ],
     );
   }
 }
+
+/// A year with few months keeps each month its own width, from the start.
+Widget _asWide(int months, Widget child) => FractionallySizedBox(
+  alignment: AlignmentDirectional.centerStart,
+  widthFactor: months / yearMonths,
+  child: child,
+);
 
 String milestoneTitle(AppLocalizations l10n, Milestone m) => switch (m) {
   Milestone.tracked30 => l10n.milestoneTracked30,
@@ -477,7 +761,6 @@ class MilestonesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
     final wait = onDeviceWait(context, ref);
     if (wait != null) {
       return ProfileFrame.state(title: l10n.milestonesTitle, state: wait);
@@ -494,44 +777,116 @@ class MilestonesPage extends ConsumerWidget {
     final done = all.where((m) => m.done).toList();
     final progress = all.where((m) => !m.done && m.started).toList();
     final todo = all.where((m) => !m.done && !m.started).toList();
-    Widget group(String title, List<MilestoneState> list, IconData icon) =>
-        list.isEmpty
-        ? const SizedBox.shrink()
-        : RowGroup(
-            title: title,
-            rows: [
-              for (final m in list)
-                ListRow(
-                  icon: icon,
-                  title: milestoneTitle(l10n, m.milestone),
-                  subtitle: m.done
-                      ? null
-                      : l10n.milestoneProgress(m.value, m.target),
-                ),
-            ],
+    // The ledger keeps no date a milestone was reached on: the last of the
+    // done ones, in the list's order, has the card.
+    final latest = done.isEmpty ? null : done.last;
+    // The next one is the nearest to done.
+    final open = [...progress, ...todo];
+    final next = open.isEmpty
+        ? null
+        : open.reduce(
+            (a, b) => b.value / b.target > a.value / a.target ? b : a,
           );
+    List<Widget> group(
+      String title,
+      List<MilestoneState> list,
+      IconData icon,
+    ) => [
+      if (list.isNotEmpty) ...[
+        const SizedBox(height: Space.s16),
+        SectionHeader(title: title),
+        for (final m in list)
+          ListRow(
+            icon: icon,
+            title: milestoneTitle(l10n, m.milestone),
+            titleMaxLines: InsightsTokens.titleLines,
+            subtitle: m.done ? null : l10n.milestoneProgress(m.value, m.target),
+          ),
+      ],
+    ];
     return ProfileFrame(
       title: l10n.milestonesTitle,
       children: [
-        DotRingHero(
-          total: all.length,
-          lit: done.length,
-          value: '${done.length}',
-          caption: l10n.profileRingOf(all.length),
-        ),
         Text(
           l10n.milestonesDone(done.length, all.length),
-          textAlign: TextAlign.center,
-          style: text.headlineMedium,
+          style: FincyType.say26.copyWith(color: colors.text),
         ),
         Text(
           l10n.milestonesLeft(progress.length, todo.length),
-          textAlign: TextAlign.center,
-          style: text.bodyMedium!.copyWith(color: colors.text2),
+          style: FincyType.p.copyWith(color: colors.soft),
         ),
-        group(l10n.milestonesGroupDone, done, Icons.check_circle_outline),
-        group(l10n.milestonesGroupProgress, progress, Icons.timelapse),
-        group(l10n.milestonesGroupTodo, todo, Icons.radio_button_unchecked),
+        const SizedBox(height: Space.s16),
+        if (latest != null)
+          CoverCard(
+            pigment: Pigments.plain,
+            child: Builder(
+              builder: (context) {
+                final ink = context.fincyColors.text;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.milestoneReached,
+                      style: FincyType.body.copyWith(color: ink),
+                    ),
+                    const SizedBox(height: Space.s48),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        milestoneTitle(l10n, latest.milestone),
+                        style: FincyType.say34.copyWith(color: ink),
+                      ),
+                    ),
+                    if (latest.milestone == Milestone.firstRule) ...[
+                      const SizedBox(height: Space.s16),
+                      FincyButton(
+                        label: l10n.milestoneSeeRules,
+                        kind: FincyButtonKind.secondary,
+                        expand: false,
+                        onPressed: () => context.push(Routes.rules),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ),
+        if (next != null) ...[
+          const SizedBox(height: Space.s24),
+          SectionHeader(
+            title: l10n.milestoneNext,
+            total: l10n.milestoneToGo(next.target - next.value),
+          ),
+          Text(
+            milestoneTitle(l10n, next.milestone),
+            style: FincyType.body.copyWith(color: colors.text),
+          ),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: FrameTokens.posterMaxScale,
+            child: Text(
+              '${next.value}',
+              style: FincyType.say34.copyWith(color: colors.text),
+            ),
+          ),
+          Text(
+            l10n.milestoneOfTarget(next.target),
+            style: FincyType.s.copyWith(color: colors.soft),
+          ),
+          const SizedBox(height: Space.s8),
+          ThreadMeter(value: next.value / next.target, color: colors.text),
+        ],
+        ...group(l10n.milestonesGroupDone, [
+          for (final m in done)
+            if (m != latest) m,
+        ], Icons.check_circle_outline),
+        ...group(l10n.milestonesGroupProgress, [
+          for (final m in progress)
+            if (m != next) m,
+        ], Icons.timelapse),
+        ...group(l10n.milestonesGroupTodo, [
+          for (final m in todo)
+            if (m != next) m,
+        ], Icons.radio_button_unchecked),
       ],
     );
   }

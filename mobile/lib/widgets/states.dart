@@ -4,12 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../app/api/api_exception.dart';
 import '../app/theme/fincy_colors.dart';
+import '../app/theme/fincy_type.dart';
+import '../app/theme/frame_tokens.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'fincy_button.dart';
+import 'fincy_scaffold.dart';
+import 'fincy_wave.dart';
+import 'poster_text.dart';
 
-/// Shows the wait. Under reduced motion the spinner gives way to the message
-/// alone, so nothing animates.
+/// Shows the wait: the loading wave over its message. Under reduced motion the
+/// wave gives way to the message alone, so nothing animates.
 class LoadingState extends StatelessWidget {
   const LoadingState({super.key, required this.message});
 
@@ -17,21 +22,10 @@ class LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    final reduced = MediaQuery.disableAnimationsOf(context);
     return _StateLayout(
       liveRegion: true,
-      leading: reduced
-          ? null
-          : ExcludeSemantics(
-              child: SizedBox.square(
-                dimension: Space.s32,
-                child: CircularProgressIndicator(
-                  strokeWidth: Sizes.spinnerStroke,
-                  color: colors.accent,
-                ),
-              ),
-            ),
+      posterTitle: AppLocalizations.of(context).stateLoadingTitle,
+      wave: !MediaQuery.disableAnimationsOf(context),
       message: message,
     );
   }
@@ -59,7 +53,7 @@ class EmptyState extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
 
-  /// The action is running: a spinner shows.
+  /// The action is running: the wave shows.
   final bool busy;
 
   @override
@@ -97,16 +91,14 @@ class ErrorState extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
 
-  /// An action is running: both buttons are disabled and a spinner shows.
+  /// An action is running: both buttons are disabled and the wave shows.
   final bool busy;
 
-  /// For a state that fills the screen: the buttons sit at the bottom, the
-  /// message stays centred above them.
+  /// The caller already stands this state on the floating nav.
   final bool pinAction;
 
   @override
   Widget build(BuildContext context) => _StateLayout(
-    pinAction: pinAction,
     icon: Icons.error_outline,
     iconColor: context.fincyColors.error,
     title: title,
@@ -117,6 +109,7 @@ class ErrorState extends StatelessWidget {
     onSecondary: busy ? null : onSecondary,
     busy: busy,
     liveRegion: true,
+    pinAction: pinAction,
   );
 }
 
@@ -260,154 +253,161 @@ class ButtonPair extends StatelessWidget {
         );
 }
 
-/// Shared layout: centred, scrolls when text scale or a short screen needs
-/// the room.
+/// Shared layout, the poster: big words at the top, the reason and the buttons
+/// at the foot. It scrolls when text scale or a short screen needs the room,
+/// and in a slot with no height of its own (a sheet, a list) it just stacks.
 class _StateLayout extends StatelessWidget {
   const _StateLayout({
     this.icon,
     this.iconColor,
-    this.leading,
     this.title,
+    this.posterTitle,
     required this.message,
     this.actionLabel,
     this.onAction,
     this.secondaryLabel,
     this.onSecondary,
     this.busy = false,
+    this.wave = false,
     this.liveRegion = false,
     this.pinAction = false,
   });
 
   final IconData? icon;
   final Color? iconColor;
-  final Widget? leading;
   final String? title;
+
+  /// Words shown only where there is room for a poster.
+  final String? posterTitle;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
   final bool busy;
+  final bool wave;
   final bool liveRegion;
-  final bool pinAction;
 
-  Widget? _actions() {
-    if (actionLabel == null) return null;
-    if (secondaryLabel == null) {
-      return FincyButton(label: actionLabel!, onPressed: onAction);
-    }
-    return ButtonPair(
-      secondary: FincyButton(
-        label: secondaryLabel!,
-        onPressed: onSecondary,
-        kind: FincyButtonKind.secondary,
-      ),
-      primary: FincyButton(label: actionLabel!, onPressed: onAction),
-    );
-  }
+  /// The caller already stands this state on the floating nav, so only the
+  /// home indicator is left to clear.
+  final bool pinAction;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final actions = _actions();
     return LayoutBuilder(
       builder: (context, box) {
-        final pinned = pinAction && actions != null && box.hasBoundedHeight;
-        if (!pinned) return _body(context, colors, text, box, actions);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        final bounded = box.hasBoundedHeight;
+        final big = bounded && box.maxHeight >= FrameTokens.posterRoom;
+        // In a short slot (a card, a list) everything draws close together
+        // so the buttons stay in view; a full screen clears the floating nav
+        // and the home indicator.
+        final tight = bounded && !big;
+        final gap = tight ? Space.s8 : Space.s24;
+        final foot = !big
+            ? gap
+            : math.max(
+                Space.s24,
+                pinAction
+                    ? MediaQuery.paddingOf(context).bottom
+                    : FincyContentInset.of(context),
+              );
+        final padding = EdgeInsets.fromLTRB(
+          Space.screen,
+          gap,
+          Space.screen,
+          foot,
+        );
+        final words = title ?? (big ? posterTitle : null);
+        final head = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, rest) =>
-                    _body(context, colors, text, rest, null),
+            if (icon != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: tight ? Space.s4 : Space.s16),
+                child: ExcludeSemantics(
+                  child: Icon(
+                    icon,
+                    size: tight ? Space.s24 : Space.s32,
+                    color: iconColor ?? colors.text,
+                  ),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                Space.s8,
-                Space.screen,
-                Space.s16,
+            if (words != null)
+              Semantics(
+                header: true,
+                child: PosterText(
+                  words,
+                  style: (big ? _posterStyle : FincyType.say26).copyWith(
+                    color: colors.text,
+                  ),
+                ),
               ),
-              child: actions,
-            ),
           ],
+        );
+        final tail = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (wave || (busy && !MediaQuery.disableAnimationsOf(context))) ...[
+              const FincyWave(),
+              const SizedBox(height: Space.s16),
+            ],
+            Text(message, style: FincyType.body.copyWith(color: colors.text)),
+            if (actionLabel != null) ...[
+              SizedBox(height: tight ? Space.s12 : Space.s24),
+              SizedBox(
+                width: double.infinity,
+                child: FincyButton(label: actionLabel!, onPressed: onAction),
+              ),
+            ],
+            if (secondaryLabel != null) ...[
+              const SizedBox(height: Space.s8),
+              SizedBox(
+                width: double.infinity,
+                child: FincyButton(
+                  label: secondaryLabel!,
+                  onPressed: onSecondary,
+                  kind: FincyButtonKind.secondary,
+                ),
+              ),
+            ],
+          ],
+        );
+        return SingleChildScrollView(
+          padding: padding,
+          child: ConstrainedBox(
+            // Fills a bounded parent so the foot reaches the bottom; never
+            // negative (a short slot, e.g. under the keyboard).
+            constraints: BoxConstraints(
+              minWidth: double.infinity,
+              minHeight: bounded
+                  ? math.max(0, box.maxHeight - padding.vertical)
+                  : 0,
+            ),
+            child: Semantics(
+              liveRegion: liveRegion,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  head,
+                  Padding(
+                    padding: EdgeInsets.only(top: gap),
+                    child: tail,
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
   }
 
-  /// The centred message, with [actions] under it when they are not pinned.
-  Widget _body(
-    BuildContext context,
-    FincyColors colors,
-    TextTheme text,
-    BoxConstraints box,
-    Widget? actions,
-  ) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(Space.s24),
-      child: ConstrainedBox(
-        // Fills a bounded parent so the content centres; never negative
-        // (a short slot, e.g. under the keyboard) and never infinite.
-        constraints: BoxConstraints(
-          minHeight: box.hasBoundedHeight
-              ? math.max(0, box.maxHeight - Space.s24 * 2)
-              : 0,
-        ),
-        child: Center(
-          child: Semantics(
-            liveRegion: liveRegion,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null)
-                  ExcludeSemantics(
-                    child: Icon(
-                      icon,
-                      size: Space.s48,
-                      color: iconColor ?? colors.text3,
-                    ),
-                  ),
-                ?leading,
-                if (icon != null || leading != null)
-                  const SizedBox(height: Space.s16),
-                if (title != null) ...[
-                  Text(
-                    title!,
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge,
-                  ),
-                  const SizedBox(height: Space.s8),
-                ],
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                ),
-                if (busy && !MediaQuery.disableAnimationsOf(context)) ...[
-                  const SizedBox(height: Space.s16),
-                  ExcludeSemantics(
-                    child: SizedBox.square(
-                      dimension: Sizes.spinner,
-                      child: CircularProgressIndicator(
-                        strokeWidth: Sizes.spinnerStroke,
-                        color: colors.accent,
-                      ),
-                    ),
-                  ),
-                ],
-                if (actions != null) ...[
-                  const SizedBox(height: Space.s24),
-                  actions,
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  static final _posterStyle = FincyType.sized(
+    FincyType.say48,
+    _posterSize,
+  ).copyWith(letterSpacing: FrameTokens.posterTracking * _posterSize);
+  static const _posterSize = FrameTokens.posterSize;
 }

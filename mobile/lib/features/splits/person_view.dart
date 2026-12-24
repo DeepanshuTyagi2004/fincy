@@ -34,6 +34,16 @@ class PersonView {
   /// move, but settling still closes them.
   final bool cancelsOut;
 
+  /// The same person with nothing owed: no longer in the balances.
+  PersonView settled() => PersonView(
+    id: id,
+    name: name,
+    hue: hue,
+    net: 0,
+    phone: phone,
+    history: history,
+  );
+
   /// A deleted account has no name: [fallback] stands in.
   PersonView named(String fallback) => name.isNotEmpty
       ? this

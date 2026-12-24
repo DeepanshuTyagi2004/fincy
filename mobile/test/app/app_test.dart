@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:fincy/app/api/session_store.dart';
 import 'package:fincy/app/app.dart';
+import 'package:fincy/app/dealt.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -26,6 +27,7 @@ import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:fincy/widgets/fincy_wave.dart';
 import 'package:fincy/platform/contract.g.dart' show SmsPermissionStateMsg;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -292,6 +294,36 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.byType(ScanPage), findsOneWidget);
+    await _importSettles(tester);
+    await finish(tester);
+  });
+
+  testWidgets('a colour dealt by the popup is the one the app shows', (
+    tester,
+  ) async {
+    await markOnboarded(keys);
+    await run(tester, host: _denied());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FincyApp)),
+    );
+    await container.read(dealDeckProvider.future);
+    // The popup's own engine, writing to the same store.
+    final popup = await DealDeck.load(keys);
+    final dealt = popup.of('payment:1');
+    await popup.saved;
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    final deck = await container.read(dealDeckProvider.future);
+    expect(deck.peek('payment:1'), dealt);
     await _importSettles(tester);
     await finish(tester);
   });
@@ -743,7 +775,7 @@ void main() {
           const FakeAccessibilityFeatures();
       await tester.pumpWidget(app);
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(FincyWave), findsNothing);
       bool enabled(String label) =>
           tester
               .widget<FincyButton>(find.widgetWithText(FincyButton, label))
@@ -755,7 +787,7 @@ void main() {
       final hold = store.hold = Completer<void>();
       await tester.tap(find.text('Try again'));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(FincyWave), findsOneWidget);
       expect(enabled('Try again'), isFalse);
       expect(enabled('Start fresh'), isFalse);
       // A tap on a disabled Start fresh opens nothing.
@@ -769,7 +801,7 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       // Still down: a new error screen, idle again.
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(FincyWave), findsNothing);
       expect(enabled('Try again'), isTrue);
     });
 
@@ -907,7 +939,8 @@ class _FlakyKeys extends MemoryKeyStore {
 }
 
 Future<void> _untilSignIn(WidgetTester tester) async {
-  for (var i = 0; i < 100 && find.byType(SignInPage).evaluate().isEmpty; i++) {
+  // The start takes 6 to 9 s of real time here, and more on a busy machine.
+  for (var i = 0; i < 300 && find.byType(SignInPage).evaluate().isEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );

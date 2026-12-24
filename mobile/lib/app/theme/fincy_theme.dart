@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'control_themes.dart';
 import 'fincy_colors.dart';
 import 'fincy_type.dart';
 import 'tokens.dart';
@@ -44,6 +45,10 @@ abstract final class FincyTheme {
       textTheme: base,
       extensions: [c],
       dividerColor: c.line,
+      inputDecorationTheme: ControlThemes.field(c),
+      switchTheme: ControlThemes.toggle(c),
+      checkboxTheme: ControlThemes.check(c),
+      chipTheme: ControlThemes.chip(c),
       cardTheme: CardThemeData(
         color: c.surface,
         elevation: 0,

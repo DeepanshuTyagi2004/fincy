@@ -1,3 +1,4 @@
+import 'package:fincy/widgets/fincy_toggle.dart';
 import 'dart:async';
 
 import 'package:fincy/app/auth/auth_state.dart';
@@ -499,7 +500,7 @@ void main() {
       await _open(tester, scanOn: false);
       await tester.tap(plus);
       await tester.pumpAndSettle();
-      expect(inChooser('Add expense'), findsOneWidget);
+      expect(inChooser('Add a payment'), findsOneWidget);
       expect(inChooser('Scan to pay'), findsNothing);
     });
 
@@ -712,12 +713,12 @@ void main() {
       await _open(tester, keys: keys, route: Routes.settingsOf('scan'));
       final toggle = find.descendant(
         of: find.widgetWithText(SwitchRow, 'Scan to pay'),
-        matching: find.byType(Switch),
+        matching: find.byType(FincyToggle),
       );
-      expect(tester.widget<Switch>(toggle).value, isTrue);
+      expect(tester.widget<FincyToggle>(toggle).value, isTrue);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
-      expect(tester.widget<Switch>(toggle).value, isFalse);
+      expect(tester.widget<FincyToggle>(toggle).value, isFalse);
       expect(keys.values['scan_to_pay'], [0]);
     });
 

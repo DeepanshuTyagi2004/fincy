@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
@@ -7,25 +5,26 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/providers.dart';
-import '../../app/routes.dart';
+import '../../app/theme/control_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/profile_tokens.dart';
-import '../../app/theme/rings_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/dot_arc.dart';
+import '../../widgets/app_tile.dart';
+import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/orb.dart';
+import '../../widgets/locked_card.dart';
 import '../../widgets/fincy_refresh.dart';
-import '../../widgets/rings.dart';
+import '../../widgets/fincy_toggle.dart';
+import '../../widgets/screen_header.dart';
+import '../../widgets/section_header.dart';
+import '../../widgets/silk_panel.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'profile_providers.dart';
 
-/// The frame of every profile, settings and page screen: a back button, a
-/// centred title, an optional [action] on the right, and a scrolling body.
+/// The frame of every profile, settings and page screen: the shared screen
+/// header with an optional [action], and a scrolling body.
 class ProfileFrame extends StatelessWidget {
   const ProfileFrame({
     super.key,
@@ -33,6 +32,7 @@ class ProfileFrame extends StatelessWidget {
     this.children = const [],
     this.state,
     this.action,
+    this.banner,
     this.bottom,
     this.onRefresh,
     this.onHardRefresh,
@@ -45,6 +45,7 @@ class ProfileFrame extends StatelessWidget {
     required this.state,
   }) : children = const [],
        action = null,
+       banner = null,
        bottom = null,
        onRefresh = null,
        onHardRefresh = null;
@@ -53,6 +54,9 @@ class ProfileFrame extends StatelessWidget {
   final List<Widget> children;
   final Widget? state;
   final Widget? action;
+
+  /// Full width under the header, above the scrolling body.
+  final Widget? banner;
 
   /// Pinned under the scrolling body (the page's main action), above the
   /// gesture bar and the keyboard.
@@ -70,38 +74,8 @@ class ProfileFrame extends StatelessWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.screen,
-              vertical: Space.s8,
-            ),
-            child: Row(
-              children: [
-                FincyCard(
-                  radius: Radii.pill,
-                  child: SizedBox.square(
-                    dimension: Space.minTarget,
-                    child: BackButton(
-                      onPressed: () => context.canPop()
-                          ? context.pop()
-                          : context.go(Routes.home),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                ),
-                action ?? const SizedBox.square(dimension: Space.minTarget),
-              ],
-            ),
-          ),
+          FincyScreenHeader(title: title, action: action),
+          ?banner,
           Expanded(
             child:
                 state ??
@@ -111,14 +85,14 @@ class ProfileFrame extends StatelessWidget {
                         ? null
                         : const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
-                      Space.screen,
+                      Space.s12,
                       Space.s8,
-                      Space.screen,
+                      Space.s12,
                       bottom == null
                           ? FincyContentInset.of(context) + Space.s24
                           : Space.s16,
                     ),
-                    children: children,
+                    children: besideCards(children),
                   ),
                 ),
           ),
@@ -153,106 +127,34 @@ class ProfileFrame extends StatelessWidget {
   }
 }
 
-/// The Orbit hero of a page: the user's orb inside two rings, at the top of
-/// the page (prototype `rings(170..210)`).
-class PageHero extends ConsumerWidget {
-  const PageHero({
-    super.key,
-    this.center,
-    this.satellites = const [],
-    this.size = ProfileTokens.pageRings,
-  });
+/// A widget that holds a card: it takes the card's margin in [besideCards].
+class EdgeCard extends StatelessWidget {
+  const EdgeCard({super.key, required this.child});
 
-  final Widget? center;
-  final List<RingSatellite> satellites;
-  final double size;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: Center(
-        child: LayoutBuilder(
-          builder: (context, box) => Rings(
-            size: math.min(box.maxWidth, size),
-            ringCount: RingTokens.minCount,
-            satellites: satellites,
-            center:
-                center ??
-                Orb(
-                  id: 'me',
-                  hue: ref.watch(profileProvider).value?.orbHue,
-                  size: ProfileTokens.pageOrb,
-                  label: l10n.profileOrbLabel,
-                ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
-/// A ring of dots with a big number and a caption inside, at the top of a
-/// page (prototype `pgRing`). Decoration: the page prints the same numbers as
-/// text, so the ring is hidden from screen readers.
-class DotRingHero extends StatelessWidget {
-  const DotRingHero({
-    super.key,
-    required this.total,
-    required this.lit,
-    required this.value,
-    required this.caption,
-  });
-
-  final int total;
-  final int lit;
-  final String value;
-  final String caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: Center(
-        child: ExcludeSemantics(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              DotArc(
-                total: total,
-                lit: lit,
-                teal: lit,
-                radius: ProfileTokens.dotRingRadius,
-              ),
-              SizedBox(
-                width: ProfileTokens.dotRingRadius * 1.4,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(value, style: text.displaySmall),
-                      Text(
-                        caption,
-                        style: text.bodySmall!.copyWith(
-                          color: context.fincyColors.text3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+/// For a list padded [Space.s12] at the sides: cards keep that margin,
+/// everything else is brought in to [Space.screen].
+List<Widget> besideCards(List<Widget> children) => [
+  for (final child in children)
+    child is EdgeCard ||
+            child is CoverCard ||
+            child is SilkPanel ||
+            child is LockedCard
+        ? child
+        : Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.screen - Space.s12,
+            ),
+            child: child,
           ),
-        ),
-      ),
-    );
-  }
-}
+];
 
-/// A titled group of rows in one glass card, with hairlines between them.
+/// A titled group of open rows with hairlines between them.
 class RowGroup extends StatelessWidget {
   const RowGroup({super.key, this.title, required this.rows});
 
@@ -261,44 +163,27 @@ class RowGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.fincyColors;
+    final line = context.fincyColors.line;
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s16),
+      padding: const EdgeInsets.only(top: Space.s24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (title != null)
-            Padding(
-              padding: const EdgeInsets.only(left: Space.s8, bottom: Space.s8),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title!,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge!.copyWith(color: colors.text3),
-                ),
-              ),
-            ),
-          FincyCard(
-            padding: const EdgeInsets.symmetric(horizontal: LitTokens.padX),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: colors.line),
-                  rows[i],
-                ],
-              ],
-            ),
-          ),
+          if (title != null) ...[
+            SectionHeader(title: title!),
+            const SizedBox(height: Space.s8),
+          ],
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: line),
+            rows[i],
+          ],
         ],
       ),
     );
   }
 }
 
-/// A setting with a switch: round icon tile, title, a subtitle that wraps
+/// A setting with a switch: icon tile, title, a subtitle that wraps
 /// (never cut off), and the switch. Tapping anywhere on the row flips it.
 class SwitchRow extends StatelessWidget {
   const SwitchRow({
@@ -337,6 +222,10 @@ class SwitchRow extends StatelessWidget {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final hasMore = action != null || extraSubtitle != null;
+    // At large text the "Off On" words go under the title, which keeps the row.
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
+    final toggle = FincyToggle(value: value, onChanged: onChanged, label: '');
     // The actions sit outside the merged switch node: a screen reader reaches
     // each one as its own button and the switch's label never says "Allow".
     return Material(
@@ -356,19 +245,7 @@ class SwitchRow extends StatelessWidget {
                       : const EdgeInsets.symmetric(vertical: Space.s12),
                   child: Row(
                     children: [
-                      ExcludeSemantics(
-                        child: FincyCard(
-                          radius: Radii.pill,
-                          child: SizedBox.square(
-                            dimension: Sizes.tile,
-                            child: Icon(
-                              icon,
-                              color: colors.text,
-                              size: Sizes.tileIcon,
-                            ),
-                          ),
-                        ),
-                      ),
+                      FincyAppTile.icon(icon),
                       const SizedBox(width: Space.s12),
                       Expanded(
                         child: Column(
@@ -379,14 +256,17 @@ class SwitchRow extends StatelessWidget {
                               Text(
                                 subtitle!,
                                 style: text.bodySmall!.copyWith(
-                                  color: colors.text3,
+                                  color: colors.soft,
                                 ),
                               ),
+                            if (stacked) toggle,
                           ],
                         ),
                       ),
-                      const SizedBox(width: Space.s12),
-                      Switch(value: value, onChanged: onChanged),
+                      if (!stacked) ...[
+                        const SizedBox(width: Space.s12),
+                        toggle,
+                      ],
                     ],
                   ),
                 ),
@@ -397,7 +277,7 @@ class SwitchRow extends StatelessWidget {
             Padding(
               // Under the text, past the icon tile.
               padding: const EdgeInsetsDirectional.only(
-                start: Sizes.tile + Space.s12,
+                start: ControlTokens.tile + ControlTokens.rowGap,
                 bottom: Space.s12,
               ),
               child: Column(
@@ -412,7 +292,7 @@ class SwitchRow extends StatelessWidget {
                   if (extraSubtitle != null)
                     Text(
                       extraSubtitle!,
-                      style: text.bodySmall!.copyWith(color: colors.text3),
+                      style: text.bodySmall!.copyWith(color: colors.soft),
                     ),
                   if (extraAction != null)
                     _action(
@@ -457,7 +337,7 @@ Widget navRow(
   icon: icon,
   title: title,
   subtitle: subtitle,
-  trailing: Icon(Icons.chevron_right, color: context.fincyColors.text3),
+  chevron: true,
   onTap: () => context.push(route),
 );
 
