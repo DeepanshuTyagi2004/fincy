@@ -5779,6 +5779,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String settleNotByPayment(String amount) {
+    return '$amount is not covered by a payment.';
+  }
+
+  @override
   String get settleCovers => 'Covers it exactly.';
 
   @override

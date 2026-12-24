@@ -6964,6 +6964,8 @@
   "@settleShort": {"placeholders": {"amount": {"type": "String"}}},
   "settleOver": "{amount} more than needed. Next, use only part.",
   "@settleOver": {"placeholders": {"amount": {"type": "String"}}},
+  "settleNotByPayment": "{amount} is not covered by a payment.",
+  "@settleNotByPayment": {"placeholders": {"amount": {"type": "String"}}},
   "settleCovers": "Covers it exactly.",
   "settleOtherParts": "{amount} is already added in other parts.",
   "@settleOtherParts": {"placeholders": {"amount": {"type": "String"}}},

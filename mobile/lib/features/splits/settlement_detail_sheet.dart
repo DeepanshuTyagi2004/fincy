@@ -213,16 +213,19 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
       otherParts: 0,
       picked: {for (final p in linked) p.payment.id},
       held: held,
+      amounts: held,
+      recorded: true,
     );
     if (picked == null) return;
-    if (picked.isEmpty) return unlinkSettlement(engine, s.linkId);
+    if (picked.chosen.isEmpty) return unlinkSettlement(engine, s.linkId);
     final parts = trimParts(
       takePayments(
         [
           for (final p in linked)
-            SettlePart(PartKind.payment, p.part.value, p.payment),
+            if (picked.kept.contains(p.payment.id))
+              SettlePart(PartKind.payment, p.part.value, p.payment),
         ],
-        picked,
+        picked.chosen,
         target: s.paise,
         held: held,
       ),

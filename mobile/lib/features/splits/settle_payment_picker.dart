@@ -35,7 +35,7 @@ String _money(int paise) => formatRupees(Paise(paise));
 /// search, date range, category and day cards, with several payments ticked.
 /// Returns the ticked payments, or null when closed. Nothing here leaves the
 /// phone.
-Future<List<LedgerEntry>?> showSettlePaymentPicker(
+Future<PickedPayments?> showSettlePaymentPicker(
   BuildContext context, {
   required bool receiving,
   required String personName,
@@ -43,7 +43,9 @@ Future<List<LedgerEntry>?> showSettlePaymentPicker(
   required int otherParts,
   required Set<int> picked,
   Map<int, int> held = const {},
-}) => showFincyBottomSheet<List<LedgerEntry>>(
+  Map<int, int> amounts = const {},
+  bool recorded = false,
+}) => showFincyBottomSheet<PickedPayments>(
   context,
   framed: false,
   builder: (_) => SettlePaymentPicker(
@@ -53,8 +55,14 @@ Future<List<LedgerEntry>?> showSettlePaymentPicker(
     otherParts: otherParts,
     picked: picked,
     held: held,
+    amounts: amounts,
+    recorded: recorded,
   ),
 );
+
+/// The ticked payments; [kept] are those left ticked all along, which keep the
+/// amount they already had.
+typedef PickedPayments = ({List<LedgerEntry> chosen, Set<int> kept});
 
 class SettlePaymentPicker extends ConsumerStatefulWidget {
   const SettlePaymentPicker({
@@ -65,6 +73,8 @@ class SettlePaymentPicker extends ConsumerStatefulWidget {
     required this.otherParts,
     required this.picked,
     this.held = const {},
+    this.amounts = const {},
+    this.recorded = false,
   });
 
   /// The user is being paid: received payments are picked; else sent ones.
@@ -82,6 +92,14 @@ class SettlePaymentPicker extends ConsumerStatefulWidget {
   /// there to use.
   final Map<int, int> held;
 
+  /// The amount each payment in [picked] has now. It stays until the payment
+  /// is unticked.
+  final Map<int, int> amounts;
+
+  /// Changing the payments of a settle-up already recorded: there is no next
+  /// step to add the rest on.
+  final bool recorded;
+
   @override
   ConsumerState<SettlePaymentPicker> createState() =>
       _SettlePaymentPickerState();
@@ -90,6 +108,7 @@ class SettlePaymentPicker extends ConsumerStatefulWidget {
 class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
   final _query = TextEditingController();
   late final Set<int> _picked = {...widget.picked};
+  late final Map<int, int> _amounts = {...widget.amounts};
   String? _category;
   DateTimeRange? _range;
 
@@ -100,6 +119,7 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
   }
 
   void _toggle(int id) => setState(() {
+    _amounts.remove(id);
     if (!_picked.remove(id)) _picked.add(id);
   });
 
@@ -227,14 +247,16 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
       for (final e in pool)
         if (_picked.contains(e.id)) e,
     ];
-    final sum = chosen.fold(0, (s, e) => s + _left(e));
+    final sum = chosen.fold(0, (s, e) => s + (_amounts[e.id] ?? _left(e)));
     final diff = sum + widget.otherParts - widget.target;
     final state = chosen.isEmpty
         ? widget.otherParts > 0
               ? l10n.settleOtherParts(_money(widget.otherParts))
               : l10n.settleTickHint
         : diff < 0
-        ? l10n.settleShort(_money(-diff))
+        ? widget.recorded
+              ? l10n.settleNotByPayment(_money(-diff))
+              : l10n.settleShort(_money(-diff))
         : diff > 0
         ? l10n.settleOver(_money(diff))
         : l10n.settleCovers;
@@ -297,7 +319,9 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
                 : l10n.settleUse(chosen.length),
             onPressed: chosen.isEmpty && widget.picked.isEmpty
                 ? null
-                : () => Navigator.of(context).pop(chosen),
+                : () => Navigator.of(
+                    context,
+                  ).pop((chosen: chosen, kept: _amounts.keys.toSet())),
           ),
         ],
       ),

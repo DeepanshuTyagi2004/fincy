@@ -147,6 +147,9 @@ class _FlowState extends ConsumerState<_Flow> {
   List<SettlePart> _parts = [];
   _Over? _over;
 
+  /// Money already cut from the parts when the balance moved, and why.
+  ({int paise, _Over over})? _cutOff;
+
   /// The part on the edit step: its index in [_parts], or null for a new one.
   int? _editing;
   SettlePart? _draft;
@@ -154,6 +157,9 @@ class _FlowState extends ConsumerState<_Flow> {
 
   /// The day chosen by hand; null follows the latest payment, else today.
   DateTime? _day;
+
+  /// The day of a record sent with no answer yet; a retry says the same one.
+  DateTime? _sentDay;
   bool _busy = false;
   String? _error;
   bool _notConnected = false;
@@ -177,13 +183,22 @@ class _FlowState extends ConsumerState<_Flow> {
     _netChanged = true;
     // A settle-up sent with no answer is retried as it was sent.
     if (_sentDue != null) return;
-    _followBalance(was);
+    _followBalance(was, _dueAt(was));
   }
 
   /// Fits the form to a balance that was [was] when it was last read.
-  void _followBalance(int was) {
+  void _followBalance(int was, int dueWas) {
     final now = _person.net;
     // What to do with an extra was chosen against the old balance.
+    final over = _over;
+    // The amount on the confirm step never changes by itself: what was chosen
+    // to be left out leaves the parts before the choice is asked again.
+    if (_steps.contains(_Step.confirm) &&
+        (over == _Over.trim || over == _Over.other) &&
+        _sum > dueWas) {
+      _cutOff = (paise: (_cutOff?.paise ?? 0) + _sum - dueWas, over: over!);
+      _parts = trimParts(_parts, dueWas);
+    }
     _over = null;
     if (_steps.length == 1) {
       if (_calc.paise == (was == 0 ? null : was.abs())) {
@@ -225,7 +240,23 @@ class _FlowState extends ConsumerState<_Flow> {
   int get _owed => _iOwe ? -_person.net : _person.net;
 
   /// What is owed; with nothing owed that way, what is being recorded.
-  int get _due => _sentDue ?? (_owed > 0 ? _owed : _target);
+  int get _due => _sentDue ?? _dueAt(_person.net);
+
+  /// [_due] with the balance at [net].
+  int _dueAt(int net) {
+    final owed = _iOwe ? -net : net;
+    return owed > 0 ? owed : _target;
+  }
+
+  /// What was paid above what is being recorded, and the choice about it.
+  int get _outside =>
+      (_cutOff?.paise ?? 0) +
+      (_overDue && (_over == _Over.trim || _over == _Over.other)
+          ? _sum - _due
+          : 0);
+
+  bool _leftOut(_Over how) =>
+      _cutOff?.over == how || (_overDue && _over == how);
 
   bool get _overDue => _sum > _due;
 
@@ -238,7 +269,7 @@ class _FlowState extends ConsumerState<_Flow> {
   int get _countedTotal => partsTotal(_counted);
 
   DateTime get _date {
-    if (_day case final day?) return day;
+    if (_sentDay ?? _day case final day?) return day;
     final days = [
       for (final p in _counted)
         if (p.payment case final payment?) istDay(payment.occurredAt),
@@ -279,7 +310,14 @@ class _FlowState extends ConsumerState<_Flow> {
 
   void _changed() {
     _over = null;
+    _cutOff = null;
+    _release();
+  }
+
+  /// Forgets what a record with no answer was sent with.
+  void _release() {
     _sentDue = null;
+    _sentDay = null;
   }
 
   /// Leaves the amount step for [paise], keeping which way it was entered.
@@ -307,10 +345,21 @@ class _FlowState extends ConsumerState<_Flow> {
         for (final p in _parts)
           if (p.payment case final payment?) payment.id,
       },
+      amounts: {
+        for (final MapEntry(:key, :value) in paymentParts(_parts).entries)
+          key: value.value,
+      },
     );
     if (picked == null || !mounted) return;
     setState(() {
-      _parts = takePayments(_parts, picked, target: _target);
+      _parts = takePayments(
+        [
+          for (final p in _parts)
+            if (p.payment == null || picked.kept.contains(p.payment!.id)) p,
+        ],
+        picked.chosen,
+        target: _target,
+      );
       _changed();
     });
     if (_parts.isNotEmpty) _toParts();
@@ -404,7 +453,6 @@ class _FlowState extends ConsumerState<_Flow> {
   /// when the extra was for something else, what for. Never anything about a
   /// payment.
   String? _noteToSend(AppLocalizations l10n) {
-    final extra = _sum - _due;
     // The phone's own lines are never cut: the user's words give way.
     final said = [
       for (final p in _counted)
@@ -414,8 +462,8 @@ class _FlowState extends ConsumerState<_Flow> {
           l10n.settleUpiNote(_money(p.paise))
         else if (p.kind == PartKind.bank)
           l10n.settleBankNote(_money(p.paise)),
-      if (_overDue && _over == _Over.other && _why.text.trim().isNotEmpty)
-        l10n.settleRestNote(_money(extra), _why.text.trim()),
+      if (_leftOut(_Over.other) && _why.text.trim().isNotEmpty)
+        l10n.settleRestNote(_money(_outside), _why.text.trim()),
     ].join(' · ');
     final typed = _note.text.trim();
     final room = settleNoteMaxLength - (said.isEmpty ? 0 : said.length + 3);
@@ -452,7 +500,7 @@ class _FlowState extends ConsumerState<_Flow> {
     // Fixed now, so a retry says the same. A cancel-out has no amount to hold.
     if (paise > 0 && !person.pending) {
       _sentDue = _due;
-      _day = _date;
+      _sentDay = _date;
     }
     setState(() {
       _busy = true;
@@ -502,8 +550,9 @@ class _FlowState extends ConsumerState<_Flow> {
           if (_person.net != net) _netChanged = true;
           // Refused: nothing is saved, so the balance speaks again.
           if (e is ApiException && answersClientId(e)) {
-            _sentDue = null;
-            if (_person.net != net) _followBalance(net);
+            final held = _due;
+            _release();
+            if (_person.net != net || held != _due) _followBalance(net, held);
           }
           _notConnected = isNotConnected(e);
           _error = _notConnected
@@ -711,7 +760,7 @@ class _FlowState extends ConsumerState<_Flow> {
           AmountPad(
             onKey: (key) => setState(() {
               _calc = _calc.press(key);
-              _sentDue = null;
+              _release();
             }),
           ),
         ],
@@ -751,6 +800,7 @@ class _FlowState extends ConsumerState<_Flow> {
                     final paid = _iOwe;
                     _parts = [];
                     _over = null;
+                    _cutOff = null;
                     _target = paise!;
                     _paid = paid;
                     _record(paise, paid: paid);
@@ -1151,7 +1201,6 @@ class _FlowState extends ConsumerState<_Flow> {
   (Widget, List<Widget>) _confirmStep(AppLocalizations l10n) {
     final counted = _counted;
     final total = _countedTotal;
-    final extra = _sum - _due;
     final today = istDay(ref.read(nowProvider));
     final payment = counted.where((p) => p.payment != null).firstOrNull;
     Widget line(String label, String value) => Padding(
@@ -1189,7 +1238,12 @@ class _FlowState extends ConsumerState<_Flow> {
                   : istDay(payment.payment!.occurredAt),
               markedLabel: l10n.splitDatePaidMark,
             );
-            if (picked != null && mounted) setState(() => _day = picked);
+            if (picked != null && mounted) {
+              setState(() {
+                _day = picked;
+                _sentDay = null;
+              });
+            }
           },
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: Space.minTarget),
@@ -1206,8 +1260,8 @@ class _FlowState extends ConsumerState<_Flow> {
             counterText: '',
           ),
         ),
-        if (extra > 0 && _over == _Over.trim)
-          Text(l10n.settleOutside(_money(extra)), style: _small),
+        if (_leftOut(_Over.trim))
+          Text(l10n.settleOutside(_money(_outside)), style: _small),
       ],
     );
     return (

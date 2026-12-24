@@ -1,15 +1,10 @@
 import 'dart:async';
 
-import 'package:fincy/app/providers.dart';
-import 'package:fincy/features/splits/settlement_detail_sheet.dart';
-import 'package:fincy/features/splits/settlement_link.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:fincy/features/splits/split_math.dart';
 import 'package:fincy/features/splits/split_plan.dart';
-import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_chip.dart';
-import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,34 +27,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
-
-Future<void> _wait(WidgetTester tester) async {
-  for (var i = 0; i < 6; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-FincyEngine _engine(WidgetTester tester) =>
-    _container(tester).read(engineProvider);
-
-/// The sample payment to CHAI POINT, ₹120.
-Future<LedgerEntry> _chai(WidgetTester tester) async {
-  await _wait(tester);
-  final all = await tester.runAsync(() => _engine(tester).watchLedger().first);
-  return all!.firstWhere((e) => e.counterparty == 'CHAI POINT');
-}
-
-/// Every engine write finishes before the engine closes.
-Future<void> _drain(WidgetTester tester) async {
-  var done = false;
-  unawaited(_engine(tester).reclassify().whenComplete(() => done = true));
-  for (var i = 0; i < 50 && !done; i++) {
-    await _wait(tester);
-  }
-}
 
 FakeApi _api({List<Object?>? balances}) =>
     splitsApi(balances: balances)
@@ -372,47 +339,6 @@ void main() {
         },
         {meId: 35000, rohanId: 50000, priyaId: 35000},
       );
-    });
-  });
-
-  group('4: changing payments links what the picker says', () {
-    shellTest('₹50 of a payment grows to the ₹120 the picker covers', (
-      tester,
-    ) async {
-      await openSplits(
-        tester,
-        splitsApi(),
-        messages: sampleMessages,
-        clock: () => DateTime.utc(2026, 12, 12, 6),
-      );
-      final chai = await _chai(tester);
-      var written = false;
-      unawaited(
-        _engine(tester)
-            .setSettlementLinks('st1', {chai.id: const Paise(5000)})
-            .whenComplete(() => written = true),
-      );
-      while (!written) {
-        await _wait(tester);
-      }
-      unawaited(
-        showSettlementDetail(
-          tester.element(find.byType(Scaffold).first),
-          Settlement.fromJson(settlementJson(paise: 12000, paid: true)),
-          (_) => 'Rohan Mehta',
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _wait(tester);
-      await _tap(tester, _key('settle-detail-link'));
-      expect(find.text('Covers it exactly.'), findsOneWidget);
-      await settleTap(tester, 'settle-pick-use');
-      await _wait(tester);
-      final linked = await tester.runAsync(
-        () => linkedPayments(_engine(tester), 'st1'),
-      );
-      expect(linked!.single.part, const Paise(12000));
-      await _drain(tester);
     });
   });
 

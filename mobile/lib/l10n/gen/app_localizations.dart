@@ -9204,6 +9204,12 @@ abstract class AppLocalizations {
   /// **'{amount} more than needed. Next, use only part.'**
   String settleOver(String amount);
 
+  /// No description provided for @settleNotByPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is not covered by a payment.'**
+  String settleNotByPayment(String amount);
+
   /// No description provided for @settleCovers.
   ///
   /// In en, this message translates to:
