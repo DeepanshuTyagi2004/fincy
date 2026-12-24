@@ -245,7 +245,6 @@ class _GuessAsk extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final name = categoryLabel(l10n, category);
     return SilkPanel(
-      pigment: Pigments.of(category),
       // Below the panel, so words and button read the card's colours.
       child: Builder(
         builder: (context) {

@@ -15,6 +15,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/control_tap.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_search.dart';
 import '../../widgets/list_row.dart';
@@ -91,34 +92,50 @@ Future<CustomCategory?> showCategoryEditor(
   String? initialName,
 }) {
   final l10n = AppLocalizations.of(context);
+  // The editor draws its own sheet, to pin Save under the long icon grid.
   return showFincyBottomSheet<CustomCategory>(
     context,
-    title: existing == null
-        ? l10n.categoryEditorNewTitle
-        : l10n.categoryEditorEditTitle,
-    builder: (_) =>
-        _CategoryEditor(existing: existing, initialName: initialName),
+    framed: false,
+    builder: (_) => _CategoryEditor(
+      title: existing == null
+          ? l10n.categoryEditorNewTitle
+          : l10n.categoryEditorEditTitle,
+      existing: existing,
+      initialName: initialName,
+    ),
   );
 }
 
-/// Asks where the payments of [category] go once it is deleted. Resolves with
-/// the category key to move them to (default `other`), or null when
-/// dismissed.
+/// Asks where the payments of [category] go once it is deleted, then asks to
+/// confirm. Resolves with the category key to move them to (default `other`),
+/// or null when either step is dismissed.
 Future<String?> showCategoryDelete(
   BuildContext context,
   CustomCategory category,
-) {
+) async {
   final l10n = AppLocalizations.of(context);
-  return showFincyBottomSheet<String>(
+  final title = l10n.categoryDeleteTitle(category.name);
+  final moveTo = await showFincyBottomSheet<String>(
     context,
-    title: l10n.categoryDeleteTitle(category.name),
+    title: title,
     builder: (_) => _DeleteChoice(category: category),
   );
+  if (moveTo == null || !context.mounted) return null;
+  final confirmed = await confirmDestructive(
+    context,
+    title: title,
+    goes: l10n.categoryDeleteGoes(category.name),
+    stays: l10n.categoryDeleteStays(categoryLabel(l10n, moveTo)),
+    confirmLabel: l10n.categoryDeleteAction,
+    cancelLabel: l10n.cancel,
+  );
+  return confirmed ? moveTo : null;
 }
 
 class _CategoryEditor extends ConsumerStatefulWidget {
-  const _CategoryEditor({this.existing, this.initialName});
+  const _CategoryEditor({required this.title, this.existing, this.initialName});
 
+  final String title;
   final CustomCategory? existing;
   final String? initialName;
 
@@ -134,6 +151,7 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
   late int _colour = widget.existing?.colorIndex ?? 0;
   String? _error;
   bool _saving = false;
+  final _top = GlobalKey();
 
   @override
   void dispose() {
@@ -184,8 +202,9 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
     }
   }
 
-  /// The button is at the foot of a tall sheet; the refusal is at its top.
-  void _showError() => unawaited(Scrollable.ensureVisible(context));
+  /// Save stays in view; the refusal is at the top of the scrolled content.
+  void _showError() =>
+      unawaited(Scrollable.ensureVisible(_top.currentContext!));
 
   Future<CustomCategory> _rename(
     FincyEngine engine,
@@ -210,86 +229,89 @@ class _CategoryEditorState extends ConsumerState<_CategoryEditor> {
     final colors = context.fincyColors;
     final brightness = Theme.of(context).brightness;
     final name = _name.text.trim();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Preview(
-          name: name.isEmpty ? l10n.categoryEditorNewTitle : name,
-          icon: kCategoryIcons[_icon] ?? Icons.category_outlined,
-          colour: _colour,
-        ),
-        const SizedBox(height: Space.s16),
-        CategoryNameField(
-          fieldKey: const ValueKey('category-name'),
-          controller: _name,
-          error: _error,
-          onChanged: () => setState(() => _error = null),
-        ),
-        const SizedBox(height: Space.s8),
-        _ChoiceGrid(
-          children: [
-            for (var i = 0; i < CategoryPalette.length; i++)
-              _Choice(
-                key: ValueKey('cat-colour-$i'),
-                label: l10n.categoryColourOption(i + 1),
-                selected: i == _colour,
-                onTap: () => setState(() => _colour = i),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: i == _colour
-                        ? Border.all(
-                            color: colors.text,
-                            width: ControlTokens.stroke,
-                          )
-                        : null,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.s4),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: CategoryPalette.of(brightness, i),
+    return FincyBottomSheet(
+      title: widget.title,
+      pinned: FincyButton(
+        label: l10n.categorySaveAction,
+        busy: _saving,
+        onPressed: _saving ? null : _save,
+      ),
+      child: Column(
+        key: _top,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Preview(
+            name: name.isEmpty ? l10n.categoryEditorNewTitle : name,
+            icon: kCategoryIcons[_icon] ?? Icons.category_outlined,
+            colour: _colour,
+          ),
+          const SizedBox(height: Space.s16),
+          CategoryNameField(
+            fieldKey: const ValueKey('category-name'),
+            controller: _name,
+            error: _error,
+            onChanged: () => setState(() => _error = null),
+          ),
+          const SizedBox(height: Space.s8),
+          _ChoiceGrid(
+            children: [
+              for (var i = 0; i < CategoryPalette.length; i++)
+                _Choice(
+                  key: ValueKey('cat-colour-$i'),
+                  label: l10n.categoryColourOption(i + 1),
+                  selected: i == _colour,
+                  onTap: () => setState(() => _colour = i),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: i == _colour
+                          ? Border.all(
+                              color: colors.text,
+                              width: ControlTokens.stroke,
+                            )
+                          : null,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.s4),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: CategoryPalette.of(brightness, i),
+                        ),
+                        child: const SizedBox.square(dimension: Sizes.tileIcon),
                       ),
-                      child: const SizedBox.square(dimension: Sizes.tileIcon),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.s16),
-        _ChoiceGrid(
-          children: [
-            for (final (i, key) in kCategoryIcons.keys.indexed)
-              _Choice(
-                key: ValueKey('cat-icon-$key'),
-                label: l10n.categoryIconOption(i + 1),
-                selected: key == _icon,
-                onTap: () => setState(() => _icon = key),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: key == _icon ? colors.text : null,
-                    borderRadius: BorderRadius.circular(Radii.tile),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      kCategoryIcons[key],
-                      size: Sizes.tileIcon,
-                      color: key == _icon ? colors.page : colors.text,
+            ],
+          ),
+          const SizedBox(height: Space.s16),
+          _ChoiceGrid(
+            children: [
+              for (final (i, key) in kCategoryIcons.keys.indexed)
+                _Choice(
+                  key: ValueKey('cat-icon-$key'),
+                  label: l10n.categoryIconOption(i + 1),
+                  selected: key == _icon,
+                  onTap: () => setState(() => _icon = key),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: key == _icon ? colors.text : null,
+                      borderRadius: BorderRadius.circular(Radii.tile),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        kCategoryIcons[key],
+                        size: Sizes.tileIcon,
+                        color: key == _icon ? colors.page : colors.text,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.s24),
-        FincyButton(
-          label: l10n.categorySaveAction,
-          busy: _saving,
-          onPressed: _saving ? null : _save,
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -444,7 +466,6 @@ class _DeleteChoiceState extends State<_DeleteChoice> {
         const SizedBox(height: Space.s16),
         FincyButton(
           label: l10n.categoryDeleteAction,
-          kind: FincyButtonKind.destructive,
           onPressed: () => Navigator.of(context).pop(_moveTo),
         ),
       ],

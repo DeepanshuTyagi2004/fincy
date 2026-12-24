@@ -8,7 +8,7 @@ abstract final class SilkTokens {
 
   /// The most silk over a card's ground: on brass, on a group's dark colour,
   /// and on a card that is all colour.
-  static const double flowStrength = .32;
+  static const double flowStrength = .5;
   static const double groupStrength = .45;
   static const double coverStrength = .8;
 

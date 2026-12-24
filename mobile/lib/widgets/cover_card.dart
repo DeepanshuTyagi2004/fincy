@@ -9,7 +9,7 @@ import 'silk_panel.dart';
 
 /// A card wholly covered in [pigment]'s bright silk, with dark ink on it in
 /// both themes; a plain one, of no category, is a black and brass [SilkPanel].
-/// Text, icons and buttons under it turn to its ink (`Pigments.onCover`).
+/// Text, icons and buttons under it turn to its ink (`Pigments.onBright`).
 class CoverCard extends StatelessWidget {
   const CoverCard({
     super.key,

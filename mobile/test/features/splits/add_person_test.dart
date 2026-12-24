@@ -75,7 +75,7 @@ Future<void> _openFromGroup(
   );
   await tester.tap(find.byTooltip('Group settings'));
   await tester.pumpAndSettle();
-  await _tap(tester, find.text('Add people'));
+  await _tap(tester, find.byKey(const ValueKey('group-add-people')));
 }
 
 Future<PickedContact?> _aditi() async =>
@@ -531,7 +531,7 @@ void main() {
       await openSplits(tester, api, location: '/group/$flatId');
       await tester.tap(find.byTooltip('Group settings'));
       await tester.pumpAndSettle();
-      await _tap(tester, find.text('Add people'));
+      await _tap(tester, find.byKey(const ValueKey('group-add-people')));
       await _tap(tester, find.widgetWithText(ListRow, 'Rohan Mehta'));
       expect(
         api.requests

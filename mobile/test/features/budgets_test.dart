@@ -667,6 +667,33 @@ void main() {
     });
   });
 
+  shellTest('a category offers what its past months came to', (tester) async {
+    final engine = await openEngine(tester);
+    await tester.runAsync(() async {
+      await engine.addManualExpense(
+        amount: const Paise(200000),
+        occurredAt: DateTime.utc(2026, 11, 1, 6),
+        label: 'Swiggy',
+        category: 'food',
+      );
+    });
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: Routes.budgets,
+      reducedMotion: true,
+      overrides: [entitlementProvider.overrideWithValue(_premium)],
+    );
+    final row = find.text('Usually about ₹2,000');
+    await _tap(tester, row);
+    final link = find.byKey(const ValueKey('budget-use-suggestion'));
+    await _tap(tester, link);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('amount-total'))).data,
+      '₹2,000',
+    );
+  });
+
   group('Edit and remove', () {
     Future<void> remove(WidgetTester tester) async {
       await _tap(tester, find.text('Remove budget'));
@@ -752,6 +779,9 @@ void main() {
           ),
         ],
       );
+      // An amount is there, so the pad waits for a tap (#244).
+      expect(find.byKey(const ValueKey('budget-pad')), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('budget-amount-edit')));
       await _tap(tester, find.byKey(const ValueKey('amount-key-0')));
       expect(find.text('The total must be more than zero.'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('amount-key-5')));

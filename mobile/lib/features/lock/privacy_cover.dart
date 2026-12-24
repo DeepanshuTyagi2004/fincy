@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
+import '../../l10n/gen/app_localizations.dart';
 import 'app_lock.dart';
 
 /// Keeps the screen out of the app switcher while the app lock is on: covers
@@ -63,16 +65,38 @@ class _PrivacyCoverState extends ConsumerState<PrivacyCover>
       children: [
         widget.child,
         if (covered)
-          ColoredBox(
+          Material(
             key: const Key('privacy-cover'),
             color: colors.bg,
-            child: Icon(
-              Icons.lock_outline,
-              size: Space.s32,
-              color: colors.text2,
-            ),
+            child: const _Cover(),
           ),
       ],
+    );
+  }
+}
+
+/// The name and that nothing is shown; no figure is read for it.
+class _Cover extends StatelessWidget {
+  const _Cover();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Fincy', style: FincyType.n74.copyWith(color: colors.text)),
+            const SizedBox(height: Space.s16),
+            Text(
+              AppLocalizations.of(context).privacyCoverHidden,
+              style: FincyType.p.copyWith(color: colors.soft),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -4,7 +4,9 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../onboarding/alert_sample.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/fincy_config.dart';
 import '../../app/gmail/gmail_state.dart';
@@ -397,26 +399,29 @@ class _ThemeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.card),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(Space.s16),
+            SizedBox(
               height: ProfileTokens.themeCardHeight,
-              alignment: Alignment.bottomLeft,
-              decoration: BoxDecoration(
-                color: colors.bg,
-                borderRadius: BorderRadius.circular(Radii.card),
-                border: Border.all(
-                  color: selected ? mine.text : mine.line,
-                  width: selected
-                      ? ProfileTokens.themeSelectedStroke
-                      : ProfileTokens.themeStroke,
+              width: double.infinity,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.bg,
+                  borderRadius: BorderRadius.circular(Radii.card),
+                  border: Border.all(
+                    color: selected ? mine.text : mine.line,
+                    width: selected
+                        ? ProfileTokens.themeSelectedStroke
+                        : ProfileTokens.themeStroke,
+                  ),
                 ),
-              ),
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: FrameTokens.posterMaxScale,
-                child: Text(
-                  'Fincy',
-                  maxLines: ProfileTokens.oneLine,
-                  style: FincyType.say34.copyWith(color: colors.text),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.s16),
+                  child: MediaQuery.withNoTextScaling(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.bottomStart,
+                      child: _MiniScreen(colors: colors),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -439,6 +444,43 @@ class _ThemeCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// An example month drawn small, so a theme shows what it does to figures.
+class _MiniScreen extends ConsumerWidget {
+  const _MiniScreen({required this.colors});
+
+  final FincyColors colors;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final month = DateFormat.MMMM(
+      Localizations.localeOf(context).toString(),
+    ).format(istDay(ref.watch(nowProvider)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.themePreviewSpent(month),
+          style: FincyType.s.copyWith(color: colors.soft),
+        ),
+        Text(
+          l10n.themePreviewAmount,
+          style: FincyType.say34.copyWith(color: colors.text),
+        ),
+        for (final share in ProfileTokens.themePreviewLines)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s8),
+            child: SizedBox(
+              width: ProfileTokens.themePreviewWidth * share,
+              height: ProfileTokens.themePreviewLine,
+              child: ColoredBox(color: colors.faint),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -493,6 +535,8 @@ class _AlertsSectionState extends ConsumerState<_AlertsSection> {
             ),
           ),
         ),
+        const SizedBox(height: Space.s12),
+        const AlertSample(),
         RowGroup(
           rows: [
             _PaymentAlertsRow(key: _row),
@@ -622,6 +666,12 @@ class _AboutSection extends ConsumerWidget {
             builder: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  l10n.aboutMadeIn,
+                  style: FincyType.body.copyWith(
+                    color: context.fincyColors.text,
+                  ),
+                ),
                 const SizedBox(height: ProfileTokens.aboutGap),
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: FrameTokens.posterMaxScale,
@@ -632,13 +682,12 @@ class _AboutSection extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (version.isNotEmpty)
-                  Text(
-                    '${l10n.aboutVersion} $version',
-                    style: FincyType.p.copyWith(
-                      color: context.fincyColors.soft,
-                    ),
-                  ),
+                Text(
+                  version.isEmpty
+                      ? l10n.aboutLine
+                      : '${l10n.aboutLine} ${l10n.aboutVersion} $version.',
+                  style: FincyType.p.copyWith(color: context.fincyColors.soft),
+                ),
               ],
             ),
           ),

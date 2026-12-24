@@ -293,6 +293,8 @@ void main() {
       expect(find.textContaining('Nearly there'), findsOneWidget);
       expect(find.text('3 new'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Unread')), findsNWidgets(3));
+      // The time and New keep their own line under the body.
+      expect(find.textContaining('· New'), findsNWidgets(3));
 
       await tester.tap(find.text('Food is at 90%'));
       await tester.pumpAndSettle();

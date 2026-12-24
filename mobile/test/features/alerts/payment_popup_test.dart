@@ -4,6 +4,7 @@ import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/format.dart' show istDay;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
+import 'package:fincy/app/theme/home_tokens.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/lock/app_lock.dart';
@@ -130,6 +131,7 @@ Future<void> _show(
   PopupAction action, {
   int? txnId,
   bool reduced = true,
+  bool reader = false,
   int? paise,
   String? payee,
   bool settle = true,
@@ -142,7 +144,7 @@ Future<void> _show(
     builder: (_) => MediaQuery(
       data: MediaQuery.of(
         _context(tester),
-      ).copyWith(disableAnimations: reduced),
+      ).copyWith(disableAnimations: reduced, accessibleNavigation: reader),
       child: PaymentPopup(
         txnId: id,
         action: action,
@@ -154,6 +156,12 @@ Future<void> _show(
     ),
   );
   if (settle) await tester.pumpAndSettle();
+}
+
+/// Past the time Undo stays up, when the popup closes on its own.
+Future<void> _closesByItself(WidgetTester tester) async {
+  await tester.pump(ShellTokens.snackActionDuration);
+  await tester.pumpAndSettle();
 }
 
 Future<_Rig> _open(
@@ -171,6 +179,7 @@ Future<_Rig> _open(
   Size size = const Size(390, 844),
   FakeApi? api,
   int? txnId,
+  bool reader = false,
 }) async {
   final rig = await _start(
     tester,
@@ -185,7 +194,14 @@ Future<_Rig> _open(
     syncFails: syncFails,
     host: host,
   );
-  await _show(tester, rig, action, txnId: txnId, reduced: reduced);
+  await _show(
+    tester,
+    rig,
+    action,
+    txnId: txnId,
+    reduced: reduced,
+    reader: reader,
+  );
   return rig;
 }
 
@@ -232,6 +248,7 @@ void main() {
       expect(await _today(tester, rig), isEmpty);
       expect(rig.log, ['sync']);
       expect(rig.host.alertCalls, contains('ledgerChanged'));
+      await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
     });
 
@@ -243,6 +260,7 @@ void main() {
       await tester.pumpAndSettle();
       expect((await tester.runAsync(rig.engine.rules))!, isEmpty);
       expect(await _today(tester, rig), isEmpty);
+      await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
     });
 
@@ -255,6 +273,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
       await tester.pumpAndSettle();
+      await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
     });
 
@@ -295,7 +314,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Saved as Groceries'), findsOneWidget);
       expect(find.textContaining('RAJU KIRANA'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
+      // It stays long enough to press Undo, then goes by itself.
+      await tester.pump(const Duration(seconds: 2));
+      expect(rig.closed, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
       expect(rig.closed, [rig.id]);
     });
 
@@ -308,16 +330,47 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
       expect(rig.closed, isEmpty);
-      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Done'));
+      await tester.pump();
       expect(rig.closed, [rig.id]);
     });
 
-    shellTest('no check mark under reduced motion', (tester) async {
+    shellTest('Undo puts the payment and its rule back and asks again', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change);
+      final before = (await _today(tester, rig)).first.entry.category;
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await settleReal(tester);
+      expect((await tester.runAsync(rig.engine.rules))!, isNotEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('popup-undo')));
+      await settleReal(tester);
+      expect((await tester.runAsync(rig.engine.rules))!, isEmpty);
+      expect((await _today(tester, rig)).first.entry.category, before);
+      expect(find.byKey(const ValueKey('back-chip-groceries')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('a failed Undo says so and stays', (tester) async {
       final rig = await _open(tester, PopupAction.change);
       await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
-      await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
-      expect(rig.closed, [rig.id]);
+      await settleReal(tester);
+      await tester.runAsync(rig.engine.close);
+      await tester.tap(find.byKey(const ValueKey('popup-undo')));
+      await settleReal(tester);
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(rig.closed, isEmpty);
+    });
+
+    shellTest('it does not close itself under a screen reader', (tester) async {
+      final rig = await _open(tester, PopupAction.change, reader: true);
+      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await settleReal(tester);
+      await tester.pump(const Duration(seconds: 30));
+      expect(rig.closed, isEmpty);
     });
 
     shellTest('scrim tap closes without writing', (tester) async {
@@ -417,6 +470,7 @@ void main() {
       expect(find.byKey(const ValueKey('back-more')), findsNothing);
       await tap(tester, find.byKey(const ValueKey('back-chip-travel')));
       expect(await pickOf(tester, rig), 'travel');
+      await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
     });
 
@@ -446,6 +500,7 @@ void main() {
         ))!.single;
         expect(made.name, 'Aquarium');
         expect(await pickOf(tester, rig), made.id);
+        await _closesByItself(tester);
         expect(rig.closed, [rig.id]);
       });
     }
@@ -458,6 +513,7 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('cat-travel')));
       await tap(tester, find.byKey(const ValueKey('sub-just-travel')));
       expect(await pickOf(tester, rig), 'travel');
+      await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
     });
   });

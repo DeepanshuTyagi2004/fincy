@@ -215,6 +215,11 @@ GoRouter createRouter({
       ),
     ),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
+    GoRoute(
+      path: '${Routes.recurring}/item',
+      builder: (_, state) =>
+          RecurringItemPage(itemKey: state.uri.queryParameters['key'] ?? ''),
+    ),
     GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
     StatefulShellRoute(
       builder: (context, state, shell) => ShellPage(navigationShell: shell),

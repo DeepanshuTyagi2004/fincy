@@ -207,11 +207,13 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
             ListRow(
               title: l10n.emailFactReads,
               subtitle: l10n.emailReads,
+              subtitleMaxLines: null,
               titleMaxLines: null,
             ),
             ListRow(
               title: l10n.emailFactStays,
               subtitle: l10n.emailStays,
+              subtitleMaxLines: null,
               titleMaxLines: null,
             ),
           ],

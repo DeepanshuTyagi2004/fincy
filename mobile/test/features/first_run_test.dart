@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fincy/features/onboarding/alert_sample.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -144,6 +145,7 @@ void main() {
       await _tap(tester, 'Not now');
       expect(find.byType(ShortcutsPage), findsNothing);
       expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.byType(AlertSample), findsOneWidget);
       expect(find.text('Payment alerts'), findsWidgets);
       expect(find.text('Split updates'), findsWidgets);
       expect(find.textContaining('Unusual'), findsNothing);

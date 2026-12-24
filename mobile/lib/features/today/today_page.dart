@@ -13,7 +13,6 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -478,7 +477,6 @@ class _DayCard extends StatelessWidget {
       monthName(ist.month, locale),
     );
     return SilkPanel(
-      pigment: Pigments.of('shopping'),
       child: Builder(
         builder: (context) {
           final colors = context.fincyColors;

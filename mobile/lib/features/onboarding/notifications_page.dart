@@ -8,6 +8,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/tokens.dart';
+import 'alert_sample.dart';
 import 'sample_toast.dart';
 import 'step_top.dart';
 import '../../app/auth/auth_state.dart';
@@ -75,6 +76,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           ),
         ),
         const SizedBox(height: Space.s16),
+        const AlertSample(),
         SampleToast(title: l10n.notifPayments, body: l10n.notifPaymentsBody),
         SampleToast(title: l10n.notifSplit, body: l10n.notifSplitBody),
       ],

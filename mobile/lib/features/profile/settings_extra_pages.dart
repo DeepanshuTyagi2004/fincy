@@ -12,6 +12,7 @@ import '../../app/import_controller.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
 import '../../app/refresh_actions.dart';
+import '../../app/push.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -144,6 +145,7 @@ class _SplitUpdatesRowState extends ConsumerState<_SplitUpdatesRow> {
     setState(() => _on = on);
     try {
       await ref.read(peopleRepositoryProvider).setSplitPush(on);
+      if (on) unawaited(ref.read(pushServiceProvider).allow());
       ref.invalidate(profileProvider);
     } on Object {
       if (mounted) setState(() => _on = before);

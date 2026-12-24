@@ -12,6 +12,8 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/month_wave.dart';
+import '../../widgets/control_tap.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -78,6 +80,15 @@ class WelcomePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Each example day's own spending, from the running totals.
+List<WavePayment> _exampleDaysSpent() {
+  const totals = FirstRunTokens.exampleMonthPaise;
+  return [
+    for (final (i, total) in totals.indexed)
+      WavePayment(day: i + 1, paise: total - (i == 0 ? 0 : totals[i - 1])),
+  ];
 }
 
 /// The silk that fills the top: the headline and a month adding up. Nobody has
@@ -156,7 +167,7 @@ class _Example extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: Border(top: BorderSide(color: line)),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: Space.s8),
+                  padding: const EdgeInsets.symmetric(vertical: Space.s4),
                   child: Row(
                     children: [
                       FincyAppTile.initial(
@@ -179,6 +190,24 @@ class _Example extends StatelessWidget {
                     ],
                   ),
                 ),
+              const SizedBox(height: Space.s8),
+              // The example month adding up to the total above: a picture.
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: OnAskCard(
+                    child: MonthWave(
+                      days: FirstRunTokens.exampleDays,
+                      today: FirstRunTokens.exampleMonthPaise.length,
+                      height: FirstRunTokens.exampleWave,
+                      inset: 0,
+                      payments: _exampleDaysSpent(),
+                      onPicked: (_) {},
+                      semanticsLabel: l10n.welcomeExample,
+                      dayLabel: (_) => '',
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

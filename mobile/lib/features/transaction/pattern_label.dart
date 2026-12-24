@@ -35,6 +35,17 @@ String patternTitle(AppLocalizations l10n, PatternCandidate c) =>
       PatternKind.dayParts => l10n.patternTitleDayParts,
     };
 
+/// The question the pattern's sheet leads with.
+String patternQuestion(AppLocalizations l10n, PatternCandidate c) =>
+    switch (c.kind) {
+      PatternKind.rides => l10n.patternAskRides,
+      PatternKind.regularPayee => l10n.patternAskRegularPayee,
+      PatternKind.recurring => l10n.patternAskRecurring,
+      PatternKind.foodDelivery => l10n.patternAskFood,
+      PatternKind.quickCommerce => l10n.patternAskQuick,
+      PatternKind.dayParts => l10n.patternAskDayParts,
+    };
+
 /// What Fincy saw, in plain words, e.g. "75 payments · usually ₹80-150 ·
 /// 8-10am". Hours are IST on the 12-hour clock; money is exact paise.
 String patternFacts(AppLocalizations l10n, PatternCandidate c) {

@@ -1,8 +1,14 @@
 import 'dart:async';
 
 import 'package:fincy/app/auth/entitlement.dart';
+import 'package:fincy/features/insights/compare_page.dart';
+import 'package:fincy/features/insights/insights_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
+import 'package:fincy/features/profile/profile_frame.dart';
+import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/app/providers.dart' show ledgerProvider;
 import 'package:fincy/features/premium/recurring_page.dart';
+import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/premium/trends_data.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
@@ -20,6 +26,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/entries.dart';
 import '../../support/premium_support.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
 import '../../support/shell_harness.dart';
@@ -141,11 +148,36 @@ void main() {
       expect(find.byKey(line), findsNothing);
     });
 
+    shellTest('the free months row goes to Insights', (tester) async {
+      await _open(tester, '/trends', premium: false);
+      final row = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is RowGroup && w.title == 'Still yours, free',
+        ),
+        matching: find.byType(ListRow),
+      );
+      await tester.ensureVisible(row.first);
+      await tester.pumpAndSettle();
+      await tester.tap(row.first);
+      await tester.pumpAndSettle();
+      expect(find.byType(InsightsPage), findsOneWidget);
+    });
+
     shellTest('Free sees a locked card that opens the paywall', (tester) async {
       await _open(tester, '/trends', premium: false);
       expect(find.byType(LockedCard), findsOneWidget);
       expect(find.text('Trends are on Premium'), findsOneWidget);
       expect(find.byType(TrendsLockPreview), findsOneWidget); // the sample
+      expect(find.text('Still yours, free'), findsOneWidget);
+      expect(find.text('Compare with November'), findsOneWidget);
+      // Each free row opens what it names.
+      await tester.ensureVisible(find.text('Compare with November'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Compare with November'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComparePage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Unlock with Premium'));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallPage), findsOneWidget);
@@ -419,11 +451,11 @@ void main() {
       );
       expect(find.byType(RecurringPage), findsOneWidget);
       expect(find.text('Every month'), findsOneWidget);
-      expect(find.text('−₹1,699'), findsOneWidget);
+      expect(find.text('₹1,699'), findsOneWidget);
       expect(find.text('2 recurring payments found'), findsOneWidget);
       expect(find.text('Netflix'), findsWidgets);
       expect(find.text('Next 15 Dec 2026 · in 6 days'), findsOneWidget);
-      expect(find.text('−₹1,500'), findsOneWidget);
+      expect(find.text('₹1,500'), findsOneWidget);
     });
 
     shellTest('a date already past reads Expected, not Next', (tester) async {
@@ -463,7 +495,7 @@ void main() {
       expect(find.byType(TxnTile), findsOneWidget);
     });
 
-    shellTest('a row opens that payee\'s payments, as the list keys them', (
+    shellTest('an item opens that payee\'s payments, as the list keys them', (
       tester,
     ) async {
       final swiggy = _rec(
@@ -482,18 +514,79 @@ void main() {
       );
       await tester.tap(find.byKey(ValueKey('recurring-${items.first.key}')));
       await tester.pumpAndSettle();
+      expect(_where(tester), Routes.recurringItem(items.first.key));
+      await tester.tap(find.text('See the payments'));
+      await tester.pumpAndSettle();
       expect(
         _where(tester),
         Routes.transactionsFiltered(payee: 'Netflix', spentOnly: true),
       );
       GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('recurring-${swiggy.key}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See the payments'));
       await tester.pumpAndSettle();
       expect(
         _where(tester),
         Routes.transactionsFiltered(merchantId: 'swiggy', spentOnly: true),
       );
+    });
+
+    shellTest('an item shows its category, amount and past payments', (
+      tester,
+    ) async {
+      final netflix = RecurringPayment(
+        payee: 'Netflix',
+        name: 'Netflix',
+        txnIds: const [1, 2],
+        key: 'netflix',
+        amount: const Paise(64900),
+        lastSeen: DateTime.utc(2026, 11, 13, 6),
+        nextExpected: DateTime.utc(2026, 12, 13, 6),
+        months: 3,
+      );
+      LedgerEntry paid(int id, int month) => entry(
+        id: id,
+        paise: 64900,
+        counterparty: 'Netflix',
+        category: 'subscriptions',
+        at: DateTime.utc(2026, month, 13, 6),
+      );
+      await _open(
+        tester,
+        Routes.recurring,
+        extra: [
+          recurringProvider.overrideWith((ref) async => [netflix]),
+          ledgerProvider.overrideWith(
+            (ref) => Stream.value([paid(2, 11), paid(1, 10)]),
+          ),
+        ],
+      );
+      expect(find.text('Subscriptions'), findsOneWidget);
+      expect(find.text('₹649'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('recurring-netflix')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RecurringItemPage), findsOneWidget);
+      expect(find.text('Every month'), findsOneWidget);
+      expect(find.byType(TransactionRow), findsNWidgets(2));
+      await tester.tap(find.byType(TransactionRow).first);
+      await tester.pumpAndSettle();
+      expect(_where(tester), Routes.txn(2));
+    });
+
+    shellTest('an item that no longer repeats shows the list states', (
+      tester,
+    ) async {
+      await _open(tester, Routes.recurringItem('gone'));
+      expect(find.text('No recurring payments yet'), findsOneWidget);
+    });
+
+    shellTest('an item is locked on Free', (tester) async {
+      await _open(tester, Routes.recurringItem('gone'), premium: false);
+      expect(find.text('Recurring payments are on Premium'), findsOneWidget);
     });
 
     shellTest('Premium: singular count', (tester) async {

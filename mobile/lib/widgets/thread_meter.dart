@@ -9,10 +9,17 @@ import '../l10n/gen/app_localizations.dart';
 ///
 /// `ThreadMeter(value: spent / limit, color: colors.category(pick).dye)`
 class ThreadMeter extends StatelessWidget {
-  const ThreadMeter({super.key, required this.value, this.color, this.label});
+  const ThreadMeter({
+    super.key,
+    required this.value,
+    this.color,
+    this.label,
+    this.height = MeterTokens.height,
+  });
 
   final double value;
   final Color? color;
+  final double height;
 
   /// What is measured; the screen reader hears it before the share.
   final String? label;
@@ -26,12 +33,12 @@ class ThreadMeter extends StatelessWidget {
     final says = AppLocalizations.of(
       context,
     ).meterPercent((value.isFinite ? value * _percent : 0).round());
-    final radius = BorderRadius.circular(MeterTokens.height);
+    final radius = BorderRadius.circular(height);
     return Semantics(
       label: label,
       value: says,
       child: SizedBox(
-        height: MeterTokens.height,
+        height: height,
         width: double.infinity,
         child: DecoratedBox(
           decoration: BoxDecoration(color: colors.line, borderRadius: radius),

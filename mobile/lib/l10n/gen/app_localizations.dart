@@ -2281,7 +2281,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteMonthsEarned.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} free month earned} other{{count} free months earned}}'**
+  /// **'{count, plural, =0{No Premium days earned yet} one{30 days earned} other{30 days earned, {count} times}}'**
   String inviteMonthsEarned(int count);
 
   /// No description provided for @rulesCount.
@@ -4090,12 +4090,6 @@ abstract class AppLocalizations {
   /// **'Group name'**
   String get splitsGroupName;
 
-  /// Splits: Give the group a name.
-  ///
-  /// In en, this message translates to:
-  /// **'Give the group a name.'**
-  String get splitsGroupNameInvalid;
-
   /// Splits: Create group
   ///
   /// In en, this message translates to:
@@ -4408,11 +4402,11 @@ abstract class AppLocalizations {
   /// **'Preview'**
   String get languagePreview;
 
-  /// No description provided for @inviteOneMonth.
+  /// No description provided for @inviteHead.
   ///
   /// In en, this message translates to:
-  /// **'1 month'**
-  String get inviteOneMonth;
+  /// **'30 days, for both of you'**
+  String get inviteHead;
 
   /// Title of the manual expense screen.
   ///
@@ -13473,7 +13467,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeletedBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account and everything on our servers are deleted, and the payments on this phone are cleared.'**
+  /// **'Your account and personal details are deleted from our servers, and this phone is cleared.'**
   String get accountDeletedBody;
 
   /// No description provided for @accountDeletedStart.
@@ -14004,6 +13998,12 @@ abstract class AppLocalizations {
   /// **'All, rounded to whole rupees'**
   String get habitsAllRounded;
 
+  /// Balance checks, under an account whose bank messages never name a balance.
+  ///
+  /// In en, this message translates to:
+  /// **'No balance in its messages'**
+  String get balanceNoneInMessages;
+
   /// Balance checks: heading of the account list when there is no gap
   ///
   /// In en, this message translates to:
@@ -14135,6 +14135,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing matches \"{query}\".'**
   String listSearchNone(String query);
+
+  /// Delete category: what goes
+  ///
+  /// In en, this message translates to:
+  /// **'The {name} category'**
+  String categoryDeleteGoes(String name);
+
+  /// Delete category: what stays
+  ///
+  /// In en, this message translates to:
+  /// **'Its payments, now in {target}'**
+  String categoryDeleteStays(String target);
+
+  /// Unlink a linked group: title
+  ///
+  /// In en, this message translates to:
+  /// **'Count these separately?'**
+  String get linkedUnclubTitle;
+
+  /// Unlink: what goes
+  ///
+  /// In en, this message translates to:
+  /// **'Counting them as one'**
+  String get linkedUnclubGoes;
+
+  /// Unlink: what stays
+  ///
+  /// In en, this message translates to:
+  /// **'Every payment'**
+  String get linkedUnclubStays;
+
+  /// Unlink: note
+  ///
+  /// In en, this message translates to:
+  /// **'Each payment goes back into your totals.'**
+  String get linkedUnclubNote;
+
+  /// Unlink: confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Separate'**
+  String get linkedUnclubConfirm;
+
+  /// Unlink: cancel
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as one'**
+  String get linkedUnclubKeep;
+
+  /// Cover shown in the app switcher, under the app name
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts hidden'**
+  String get privacyCoverHidden;
+
+  /// Premium on screen: link to the plan settings
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get paywallDoneManage;
+
+  /// tabOrderLineHome
+  ///
+  /// In en, this message translates to:
+  /// **'The month and what needs you'**
+  String get tabOrderLineHome;
+
+  /// tabOrderLineInsights
+  ///
+  /// In en, this message translates to:
+  /// **'Where your money went'**
+  String get tabOrderLineInsights;
+
+  /// tabOrderLineBudgets
+  ///
+  /// In en, this message translates to:
+  /// **'What is left to spend'**
+  String get tabOrderLineBudgets;
+
+  /// tabOrderLineSplits
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes whom'**
+  String get tabOrderLineSplits;
+
+  /// aboutMadeIn
+  ///
+  /// In en, this message translates to:
+  /// **'Made in India'**
+  String get aboutMadeIn;
+
+  /// aboutLine
+  ///
+  /// In en, this message translates to:
+  /// **'Your money, read on your phone.'**
+  String get aboutLine;
+
+  /// accountDeletedShared
+  ///
+  /// In en, this message translates to:
+  /// **'Friends still see the splits you shared with them.'**
+  String get accountDeletedShared;
+
+  /// accountDeletedNew
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new account'**
+  String get accountDeletedNew;
+
+  /// statementImportAskBank
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for this bank'**
+  String get statementImportAskBank;
+
+  /// alertSampleFrom
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy · now'**
+  String get alertSampleFrom;
+
+  /// alertSampleTitle
+  ///
+  /// In en, this message translates to:
+  /// **'₹387 at a grocery shop'**
+  String get alertSampleTitle;
+
+  /// alertSampleBody
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries, from your bank'**
+  String get alertSampleBody;
+
+  /// alertSampleSplit
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get alertSampleSplit;
+
+  /// alertSampleChange
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get alertSampleChange;
+
+  /// themePreviewSpent
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {month}'**
+  String themePreviewSpent(String month);
+
+  /// themePreviewAmount
+  ///
+  /// In en, this message translates to:
+  /// **'₹45,540'**
+  String get themePreviewAmount;
+
+  /// trendsStillFree
+  ///
+  /// In en, this message translates to:
+  /// **'Still yours, free'**
+  String get trendsStillFree;
+
+  /// trendsFreeMonths
+  ///
+  /// In en, this message translates to:
+  /// **'This month and last'**
+  String get trendsFreeMonths;
+
+  /// trendsFreeMonthsSub
+  ///
+  /// In en, this message translates to:
+  /// **'Categories and totals'**
+  String get trendsFreeMonthsSub;
+
+  /// trendsFreeCompare
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with {month}'**
+  String trendsFreeCompare(String month);
+
+  /// helpTopic5
+  ///
+  /// In en, this message translates to:
+  /// **'Banks'**
+  String get helpTopic5;
+
+  /// helpFaq5Q
+  ///
+  /// In en, this message translates to:
+  /// **'What if my bank is missing?'**
+  String get helpFaq5Q;
+
+  /// helpFaq5A
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for it from the list of supported banks. Until it is added, you can add its payments by hand.'**
+  String get helpFaq5A;
+
+  /// helpTopic6
+  ///
+  /// In en, this message translates to:
+  /// **'Adding cash'**
+  String get helpTopic6;
+
+  /// helpFaq6Q
+  ///
+  /// In en, this message translates to:
+  /// **'How do I add cash payments?'**
+  String get helpFaq6Q;
+
+  /// helpFaq6A
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button and enter the amount. Choose a category and save it. No bank message is sent for cash, so Fincy only knows what you add.'**
+  String get helpFaq6A;
+
+  /// helpAddPayment
+  ///
+  /// In en, this message translates to:
+  /// **'Add a payment'**
+  String get helpAddPayment;
+
+  /// pushAskTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Hear about splits?'**
+  String get pushAskTitle;
+
+  /// pushAskBody
+  ///
+  /// In en, this message translates to:
+  /// **'A short note when someone splits with you or settles up.'**
+  String get pushAskBody;
+
+  /// pushAskYes
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get pushAskYes;
+
+  /// pushAskNo
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pushAskNo;
+
+  /// Date card: the weekday and what marks it, for example Saturday, the day you paid.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {note}'**
+  String dateDayAndNote(String day, String note);
+
+  /// Pattern sheet headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Are these your regular rides?'**
+  String get patternAskRides;
+
+  /// Pattern sheet headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you pay here often?'**
+  String get patternAskRegularPayee;
+
+  /// Pattern sheet headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this a recurring payment?'**
+  String get patternAskRecurring;
+
+  /// Pattern sheet headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you often order food in?'**
+  String get patternAskFood;
+
+  /// Pattern sheet headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you often order groceries in?'**
+  String get patternAskQuick;
+
+  /// Pattern sheet headline.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this how your days go?'**
+  String get patternAskDayParts;
+
+  /// Person's More sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a payment'**
+  String get splitsRecordPayment;
+
+  /// Person's More sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the balance'**
+  String get splitsShareBalance;
+
+  /// Shared text to a person who owes the sender.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, our balance on Fincy: you owe me {amount}.'**
+  String splitsShareOwesMe(String name, String amount);
+
+  /// Shared text to a person the sender owes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, our balance on Fincy: I owe you {amount}.'**
+  String splitsShareIOwe(String name, String amount);
+
+  /// New group: the disabled create button.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the group first'**
+  String get splitsGroupNameFirst;
+
+  /// Empty budgets: what a category usually comes to a month.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually about {amount}'**
+  String budgetsUsually(String amount);
 }
 
 class _AppLocalizationsDelegate

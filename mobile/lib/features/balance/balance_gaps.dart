@@ -21,6 +21,14 @@ final balanceGapsProvider = FutureProvider<List<BalanceGap>>((ref) async {
   return engine.balanceGaps(now: now);
 }, retry: (_, _) => null);
 
+/// Each account's newest balance from its own messages, read again when the
+/// ledger changes.
+final accountBalancesProvider =
+    FutureProvider.autoDispose<Map<(String, String), Paise>>((ref) {
+      ref.watch(ledgerProvider);
+      return ref.watch(engineProvider).accountBalances();
+    }, retry: (_, _) => null);
+
 /// "Between 12 Dec, 3:10 pm and 13 Dec, 9:02 am", in IST. A date outside the
 /// IST year of [now] shows its year.
 String balanceGapWindow(BuildContext context, BalanceGap gap, DateTime now) {

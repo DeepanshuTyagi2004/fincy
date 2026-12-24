@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fincy/features/splits/settle_page.dart';
 import 'dart:typed_data';
 
 import 'package:fincy/app/catch_up.dart';
@@ -679,6 +680,42 @@ void main() {
       await _tap(tester, _key('person-more'));
       await _tap(tester, _key('person-split'));
       expect(find.byType(SplitForm), findsOneWidget);
+    });
+
+    shellTest('a balance you owe is shared as yours to pay', (tester) async {
+      final shared = <String>[];
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/$priyaId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
+        ],
+      );
+      await _tap(tester, _key('person-more'));
+      await _tap(tester, _key('person-share'));
+      expect(shared.single, contains('I owe you'));
+    });
+
+    shellTest('the more sheet records a payment and shares the balance', (
+      tester,
+    ) async {
+      final shared = <String>[];
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/$rohanId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
+        ],
+      );
+      await _tap(tester, _key('person-more'));
+      await _tap(tester, _key('person-share'));
+      expect(shared.single, contains('our balance on Fincy'));
+      expect(shared.single, contains('you owe me'));
+      await _tap(tester, _key('person-more'));
+      await _tap(tester, _key('person-record'));
+      expect(find.byType(SettlePage), findsOneWidget);
     });
   });
 

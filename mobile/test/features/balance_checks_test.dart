@@ -1,9 +1,11 @@
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
 import 'package:fincy/features/balance/balance_gaps.dart';
 import 'package:fincy/widgets/asking_card.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/memory_key_store.dart';
@@ -112,6 +114,26 @@ final _field = find.byKey(const ValueKey('list-search'));
 final _none = find.byKey(const ValueKey('list-search-none'));
 
 void main() {
+  test('account balances that cannot be read are not tried again', () async {
+    var reads = 0;
+    final container = ProviderContainer(
+      overrides: [
+        ledgerProvider.overrideWith(
+          (ref) => const Stream<List<LedgerEntry>>.empty(),
+        ),
+        engineProvider.overrideWith((ref) {
+          reads++;
+          throw StateError('no');
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(accountBalancesProvider, (_, _) {});
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(container.read(accountBalancesProvider).hasError, isTrue);
+    expect(reads, 1);
+  });
+
   group('Home notice', () {
     shellTest('shows the newest gap with Add it and Not now', (tester) async {
       await _open(tester, _credited);
@@ -235,6 +257,22 @@ void main() {
       await tester.tap(_notNow);
       await settleReal(tester);
       expect(find.text('Nothing to check'), findsOneWidget);
+      // The newest balance that account's messages named.
+      expect(find.text('₹9,980'), findsOneWidget);
+    });
+
+    shellTest('an account with no balance says so', (tester) async {
+      await _open(tester, [
+        IncomingSms(
+          sender: 'VM-CANBNK',
+          body: RawText(
+            'An amount of INR 200.00 has been DEBITED to your account '
+            'XXX4321 on 5/12/2026. Dial 1930 to report cyber fraud- Canara Bank',
+          ),
+          receivedAt: _first,
+        ),
+      ], location: '/balance-checks');
+      expect(find.text('No balance in its messages'), findsOneWidget);
     });
 
     shellTest('Add it opens Add prefilled with a spend', (tester) async {

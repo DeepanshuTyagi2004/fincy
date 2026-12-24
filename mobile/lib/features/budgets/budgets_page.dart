@@ -224,6 +224,14 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
                         : shown)
                   ListRow(
                     title: categoryLabel(l10n, c),
+                    subtitle: switch (ref
+                        .watch(categorySuggestionProvider(c))
+                        .value) {
+                      final past? => l10n.budgetsUsually(
+                        formatRupees(past.amount),
+                      ),
+                      null => null,
+                    },
                     leading: FincyAppTile.icon(categoryIcon(c), category: c),
                     chevron: premium,
                     trailing: premium

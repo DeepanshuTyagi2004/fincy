@@ -119,7 +119,7 @@ void main() {
         Routes.rules,
         seed: (e) => e.upsertRule('vet', 'transport'),
       );
-      await _tap(tester, find.byTooltip('Change category for vet'));
+      await _tap(tester, find.byKey(const ValueKey('rule-vet')));
       return engine;
     }
 
@@ -190,7 +190,7 @@ void main() {
       ],
     );
     await _see(tester, find.text('Back to the start'));
-    await _tap(tester, find.text('Back to the start'));
+    await _tap(tester, find.text('Create a new account'));
     expect(_where(tester), Routes.signIn);
   });
 

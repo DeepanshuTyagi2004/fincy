@@ -486,6 +486,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       // The pinned error is drawn after the body, so it goes this frame.
       _error = null;
     }
+    // A category's figure is only linked, never filled in.
+    final past = picked == null
+        ? null
+        : ref.watch(categorySuggestionProvider(picked)).value;
+    final link = past ?? (offer != null && _edited ? offer : null);
     final open = [
       for (final c in customFirst(ref.watch(categoryOrderProvider)))
         if (!budgeted.contains(c)) c,
@@ -563,26 +568,23 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
           _quiet(l10n.budgetNewCategoryHint),
         ],
         const SizedBox(height: Space.s16),
-        ..._pad(),
-        if (offer != null && !_edited) ...[
-          const SizedBox(height: Space.s8),
-          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
-        ],
-        if (offer != null && _edited)
+        // Over the pad, so it is seen without scrolling.
+        if (link != null)
           Center(
             child: TextButton(
               key: const ValueKey('budget-use-suggestion'),
               onPressed: () => setState(() {
+                _edited = true;
                 _calc = AmountCalc(
-                  initialPaise: offer.amount.value,
+                  initialPaise: link.amount.value,
                   maxPaise: maxBudgetPaise,
                 );
                 _error = null;
               }),
               child: Text(
                 l10n.budgetUseSuggestion(
-                  formatRupees(offer.amount),
-                  offer.months,
+                  formatRupees(link.amount),
+                  link.months,
                 ),
                 style: FincyType.p.copyWith(
                   color: colors.text,
@@ -591,6 +593,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
               ),
             ),
           ),
+        ..._pad(),
+        if (offer != null && !_edited) ...[
+          const SizedBox(height: Space.s8),
+          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
+        ],
       ],
       [
         FincyButton(

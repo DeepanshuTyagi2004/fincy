@@ -94,7 +94,15 @@ class SplitWaitView extends StatelessWidget {
                   child: ExcludeSemantics(
                     child: Column(
                       children: [
-                        Text('$remaining', style: FincyType.n74),
+                        // Large text and narrow sheets shrink it to fit.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '$remaining',
+                            style: FincyType.n200,
+                            textScaler: TextScaler.noScaling,
+                          ),
+                        ),
                         const SizedBox(height: Space.s8),
                         Text(
                           thenLabel,

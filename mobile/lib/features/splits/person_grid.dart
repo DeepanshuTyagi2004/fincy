@@ -21,6 +21,8 @@ class PersonGridTile extends StatelessWidget {
     this.selected,
     this.dimmed = false,
     this.dashed = false,
+    this.icon,
+    this.semanticsLabel,
     this.onTap,
   });
 
@@ -33,6 +35,12 @@ class PersonGridTile extends StatelessWidget {
   final bool? selected;
   final bool dimmed;
   final bool dashed;
+
+  /// In the orb in place of the initial.
+  final IconData? icon;
+
+  /// What a screen reader says in place of the name and note.
+  final String? semanticsLabel;
   final VoidCallback? onTap;
 
   @override
@@ -68,16 +76,18 @@ class PersonGridTile extends StatelessWidget {
                       child: SizedBox.square(
                         dimension: SplitsTokens.gridOrb,
                         child: Center(
-                          child: MediaQuery.withNoTextScaling(
-                            child: Text(
-                              _initial,
-                              style: FincyType.heading.copyWith(
-                                color: (selected ?? false)
-                                    ? colors.page
-                                    : colors.text,
-                              ),
-                            ),
-                          ),
+                          child: icon != null
+                              ? Icon(icon, color: colors.text)
+                              : MediaQuery.withNoTextScaling(
+                                  child: Text(
+                                    _initial,
+                                    style: FincyType.heading.copyWith(
+                                      color: (selected ?? false)
+                                          ? colors.page
+                                          : colors.text,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -157,7 +167,7 @@ class PersonGridTile extends StatelessWidget {
     return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
   }
 
-  String _label() => note == null ? name : '$name, $note';
+  String _label() => semanticsLabel ?? (note == null ? name : '$name, $note');
 }
 
 /// A wrapped grid of [PersonGridTile]s.

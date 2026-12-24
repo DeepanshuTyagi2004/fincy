@@ -70,14 +70,10 @@ abstract final class Pigments {
   static const Pigment plain = Pigment(Color(0xFF7A5A2C), Color(0xFFD9BD8C));
 
   /// The silk of the black and brass cards, dialogs and banners.
-  static const Pigment brass = Pigment(Color(0xFF6B4F25), Color(0xFFE6C88F));
+  static const Pigment brass = Pigment(Color(0xFF7A5418), Color(0xFFBF9444));
 
   /// The words on those cards, in both themes (`FincyColors.askInk`).
   static const Color onBrass = Color(0xFFFBF3E3);
-
-  /// The words on a `CoverCard` of [pigment]: a plain one is black and brass.
-  static Color onCover(Pigment pigment) =>
-      pigment == plain ? onBrass : onBright;
 
   /// A group's card: near black, with a little of its colour in it.
   static Color groupGround(Pigment pigment) =>

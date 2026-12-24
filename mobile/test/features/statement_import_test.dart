@@ -283,6 +283,9 @@ void main() {
           find.text('Fincy couldn\'t read this statement'),
           findsOneWidget,
         );
+        await tester.tap(find.text('Ask for this bank'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
       },
     );
 
@@ -320,6 +323,11 @@ void main() {
       );
       await tester.pump();
       await tester.ensureVisible(_use);
+      await tester.tap(_use);
+      await settleReal(tester);
+      // Opened again, the chosen bank carries the digits, with Use in view.
+      await _change(tester);
+      expect(find.text('Canara Bank ••5678'), findsOneWidget);
       await tester.tap(_use);
       await settleReal(tester);
       // The SMS row is on account 1234, so all five readable rows are new.

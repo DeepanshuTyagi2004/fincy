@@ -18,6 +18,7 @@ import '../../widgets/amount_pad.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
@@ -44,6 +45,7 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
   AmountCalc? _calc;
   bool _failed = false;
   bool _saving = false;
+  bool _padOpen = false;
 
   void _leave() =>
       context.canPop() ? context.pop() : context.go(Routes.budgets);
@@ -168,7 +170,22 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
                     textAlign: TextAlign.center,
                     style: FincyType.s.copyWith(color: colors.soft),
                   ),
-                  AmountReadout(calc: calc),
+                  // The pad waits for a tap: there is an amount already
+                  // (#244).
+                  InkWell(
+                    key: const ValueKey('budget-amount'),
+                    onTap: () => setState(() => _padOpen = true),
+                    child: AmountReadout(calc: calc),
+                  ),
+                  if (!_padOpen)
+                    Center(
+                      child: FincyIconButton(
+                        key: const ValueKey('budget-amount-edit'),
+                        icon: Icons.edit_outlined,
+                        label: l10n.splitChangeAmount,
+                        onPressed: () => setState(() => _padOpen = true),
+                      ),
+                    ),
                   const SizedBox(height: Space.s12),
                   Text(
                     _means(l10n, view, typed),
@@ -196,11 +213,13 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
                           ),
                     ],
                   ),
-                  const SizedBox(height: Space.s16),
-                  AmountPad(
-                    key: const ValueKey('budget-pad'),
-                    onKey: (key) => _set(calc.press(key)),
-                  ),
+                  if (_padOpen) ...[
+                    const SizedBox(height: Space.s16),
+                    AmountPad(
+                      key: const ValueKey('budget-pad'),
+                      onKey: (key) => _set(calc.press(key)),
+                    ),
+                  ],
                   const SizedBox(height: Space.s16),
                   if (_failed) ...[
                     Semantics(

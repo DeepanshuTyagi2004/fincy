@@ -28,6 +28,8 @@ abstract final class FincyType {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// The free-plan wait's countdown.
+  static final TextStyle n200 = _num(200);
   static final TextStyle n74 = _num(74);
   static final TextStyle n60 = _num(60);
   static final TextStyle n52 = _num(52);

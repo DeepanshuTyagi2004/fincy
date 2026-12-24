@@ -13,6 +13,7 @@ import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/silk_panel.dart';
@@ -77,6 +78,10 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         state.progress == PurchaseProgress.offline ||
         state.progress == PurchaseProgress.owned ||
         state.progress == PurchaseProgress.accountLinkMissing;
+
+    if (premium && state.progress == PurchaseProgress.success) {
+      return const _PremiumOn();
+    }
 
     return FincyScaffold(
       body: Column(
@@ -278,6 +283,83 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Just bought: what is now on, each row leading to it.
+class _PremiumOn extends StatelessWidget {
+  const _PremiumOn();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    // One for each of [premiumFeatures], in its order.
+    const links = [
+      (Icons.schedule_rounded, Routes.transactions),
+      (Icons.bar_chart_rounded, Routes.trends),
+      (Icons.track_changes_rounded, Routes.budgets),
+      (Icons.repeat_rounded, Routes.recurring),
+      (Icons.call_split_rounded, Routes.splits),
+    ];
+    final features = premiumFeatures(l10n);
+    return FincyScaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(Space.screen),
+                children: [
+                  const SizedBox(height: Space.s32),
+                  Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: FrameTokens.posterMaxScale,
+                      child: Text(
+                        l10n.paywallSuccess,
+                        style: FincyType.say48.copyWith(color: colors.text),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  for (var i = 0; i < features.length; i++)
+                    ListRow(
+                      icon: links[i].$1,
+                      title: features[i],
+                      titleMaxLines: null,
+                      chevron: true,
+                      onTap: () => context.go(links[i].$2),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FincyButton(
+                    key: const ValueKey('paywall-done'),
+                    label: l10n.paywallDone,
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go(Routes.home),
+                  ),
+                  FincyButton(
+                    key: const ValueKey('paywall-manage'),
+                    label: l10n.paywallDoneManage,
+                    kind: FincyButtonKind.text,
+                    onPressed: () => context.push(Routes.settingsOf('plan')),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

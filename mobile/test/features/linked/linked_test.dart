@@ -488,7 +488,13 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
+      // Unlinking asks first; keeping them changes nothing.
       await _answer(tester, find.byKey(const ValueKey('link-unclub')));
+      expect(_text('Count these separately?'), findsOneWidget);
+      await _answer(tester, find.text('Keep as one'));
+      expect(find.byKey(const ValueKey('link-unclub')), findsOneWidget);
+      await _answer(tester, find.byKey(const ValueKey('link-unclub')));
+      await _answer(tester, find.text('Separate'));
       await tester.pumpAndSettle();
       expect(find.byType(LinkedPaymentRow), findsNWidgets(2));
       expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
@@ -839,7 +845,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(LinkedPaymentRow), findsNWidgets(members.length));
-        await doubleTap(tester, const ValueKey('link-unclub'));
+        await tester.tap(find.byKey(const ValueKey('link-unclub')));
+        await tester.pumpAndSettle();
+        await _answer(tester, find.text('Separate'));
         expect(find.byKey(const ValueKey('link-unclub')), findsNothing);
         await tester.pumpWidget(const SizedBox());
       });

@@ -129,10 +129,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
     final name = _group.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = l10n.splitsGroupNameInvalid);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
@@ -409,10 +405,14 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               const SizedBox(height: Space.s12),
             ],
             FincyButton(
-              label: invited == 0
+              label: _group.text.trim().isEmpty
+                  ? l10n.splitsGroupNameFirst
+                  : invited == 0
                   ? l10n.splitsGroupCreate
                   : l10n.splitsGroupCreateInvite(invited),
-              onPressed: _busy || _photoUploading ? null : _create,
+              onPressed: _busy || _photoUploading || _group.text.trim().isEmpty
+                  ? null
+                  : _create,
             ),
           ],
         ),

@@ -748,6 +748,33 @@ void main() {
       for (final key in ['yes', 'change', 'no']) {
         expect(find.byKey(ValueKey('pattern-sheet-$key')), findsOneWidget);
       }
+      expect(find.text('Are these your regular rides?'), findsOneWidget);
+      // The two other answers sit side by side.
+      double top(String key) =>
+          tester.getCenter(find.byKey(ValueKey('pattern-sheet-$key'))).dy;
+      expect(top('change'), top('no'));
+    });
+
+    test('each kind of pattern asks its own question', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final questions = {
+        for (final kind in PatternKind.values)
+          patternQuestion(l10n, _candidate(kind: kind)),
+      };
+      expect(questions, hasLength(PatternKind.values.length));
+    });
+
+    shellTest('the other answers stack at big text', (tester) async {
+      final engine = await openEngine(tester);
+      await _seedRides(tester, engine);
+      await _pump(tester, engine, textScale: 2);
+      await tester.ensureVisible(find.text('Weekday morning rides'));
+      await tester.tap(find.text('Weekday morning rides'));
+      await tester.pumpAndSettle();
+      double top(String key) =>
+          tester.getCenter(find.byKey(ValueKey('pattern-sheet-$key'))).dy;
+      expect(top('change'), lessThan(top('no')));
+      expect(tester.takeException(), isNull);
     });
 
     shellTest('a recurring payment has no window and no days', (tester) async {

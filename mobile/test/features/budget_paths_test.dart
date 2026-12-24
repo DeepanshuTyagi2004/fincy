@@ -170,6 +170,7 @@ void main() {
       final engine = await openEngine(tester, messages: sampleMessages);
       final spent = await _spentOnFood(tester, engine);
       await _open(tester, engine, Routes.budgetEdit('food'));
+      await _tap(tester, find.byKey(const ValueKey('budget-amount')));
       // Clear, then type what was spent: nothing a day is left over.
       for (var i = 0; i < 9; i++) {
         await _key(tester, 'amount-key-${CalcKeys.backspace}');

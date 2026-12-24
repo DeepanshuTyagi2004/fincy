@@ -104,6 +104,7 @@ class _DaySheetState extends ConsumerState<_DaySheet> {
               child: FincyButton(
                 key: const ValueKey('day-before'),
                 label: l10n.calendarDayBefore,
+                icon: Icons.chevron_left,
                 kind: FincyButtonKind.secondary,
                 onPressed: _day > 1 ? () => setState(() => _day--) : null,
               ),
@@ -113,6 +114,7 @@ class _DaySheetState extends ConsumerState<_DaySheet> {
               child: FincyButton(
                 key: const ValueKey('day-after'),
                 label: l10n.calendarDayAfter,
+                trailingIcon: Icons.chevron_right,
                 kind: FincyButtonKind.secondary,
                 onPressed: _day < widget.today
                     ? () => setState(() => _day++)

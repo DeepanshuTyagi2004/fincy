@@ -38,7 +38,7 @@ import 'compare_periods.dart';
 import 'entry_tiles.dart';
 import 'insights_providers.dart';
 import 'top_spends.dart';
-import '../../widgets/cover_card.dart';
+import '../../widgets/silk_panel.dart';
 
 enum _InsightTab { spent, received }
 
@@ -410,7 +410,7 @@ class _Spent extends ConsumerWidget {
   }
 }
 
-/// What this month's money in is still worth after its spending, on colour.
+/// What this month's money in is still worth after its spending, on brass.
 class _StillWithYou extends StatelessWidget {
   const _StillWithYou({required this.summary, required this.month});
 
@@ -424,8 +424,7 @@ class _StillWithYou extends StatelessWidget {
     final left = income - summary.spend.value;
     // A shortfall is spending over income, never a minus "kept".
     final over = left < 0;
-    return CoverCard(
-      pigment: Pigments.of('subscriptions'),
+    return SilkPanel(
       child: Builder(
         builder: (context) {
           final colors = context.fincyColors;
@@ -442,6 +441,8 @@ class _StillWithYou extends StatelessWidget {
               const SizedBox(height: Space.s48),
               AmountText(
                 Paise(left.abs()),
+                // Whole rupees, as on the Spent tab.
+                paise: false,
                 size: AmountSize.hero,
                 alignment: AlignmentDirectional.centerStart,
               ),

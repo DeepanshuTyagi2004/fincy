@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme/control_themes.dart';
 import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
@@ -114,6 +115,13 @@ class OnAskCard extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         extensions: [turned],
+        // Fields read the app's theme, not the extension: turn them too.
+        inputDecorationTheme: ControlThemes.field(turned),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: c.askInk,
+          selectionColor: c.askLine,
+          selectionHandleColor: c.askInk,
+        ),
         textTheme: theme.textTheme.apply(
           bodyColor: c.askInk,
           displayColor: c.askInk,

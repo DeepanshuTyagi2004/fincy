@@ -512,10 +512,20 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
                           removeLabel: l10n.splitsRemoveMember(m.name),
                           onRemove: _busy ? null : () => _removeMember(m),
                         ),
-                    AddTile(
-                      icon: Icons.add_rounded,
-                      label: l10n.splitsAddPeople,
-                      onTap: _busy ? () {} : _addPeople,
+                    // Level with the faces, which leave room for their ×.
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: Space.s16 - Space.s4 - SplitsTokens.gridRingGap,
+                      ),
+                      child: PersonGridTile(
+                        key: const ValueKey('group-add-people'),
+                        id: 'add',
+                        name: l10n.addPersonAdd,
+                        semanticsLabel: l10n.splitsAddPeople,
+                        icon: Icons.add_rounded,
+                        dashed: true,
+                        onTap: _busy ? () {} : _addPeople,
+                      ),
                     ),
                   ],
                 ),

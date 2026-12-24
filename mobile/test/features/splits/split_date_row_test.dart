@@ -59,8 +59,12 @@ void main() {
     await _show(tester, picked);
     await _tap(tester, 'split-date-row');
 
-    expect(find.bySemanticsLabel(RegExp('the day you paid')), findsOneWidget);
+    // The card and the day in the grid.
+    expect(find.bySemanticsLabel(RegExp('the day you paid')), findsNWidgets(2));
+    expect(find.text('10 Dec'), findsWidgets);
+    expect(find.text('Thursday, the day you paid'), findsOneWidget);
     await _tap(tester, 'date-day-7');
+    expect(find.text('Monday'), findsOneWidget);
     await _tap(tester, 'date-done');
 
     expect(picked, [DateTime(2026, 12, 7)]);

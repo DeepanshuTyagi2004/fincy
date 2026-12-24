@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -14,12 +15,14 @@ import '../../app/providers.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_search.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
+import '../transaction/transaction_row.dart';
 import '../transaction/txn_tile.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
@@ -119,6 +122,32 @@ class _RecurringEmpty extends StatelessWidget {
 /// payee as the ledger names it, as Top spends and the list do.
 String _nameOf(RecurringPayment r) => r.merchantName ?? r.name;
 
+/// The newest ledger payment of [r], when the ledger has it.
+LedgerEntry? _latestOf(List<LedgerEntry> ledger, RecurringPayment r) {
+  if (r.txnIds.isEmpty) return null;
+  final id = r.txnIds.last;
+  for (final e in ledger) {
+    if (e.id == id) return e;
+  }
+  return null;
+}
+
+/// When [next] is due, against today in IST.
+String _due(AppLocalizations l10n, DateTime next, DateTime now) {
+  final today = istNow(now);
+  final at = istNow(next);
+  final date = formatIstDate(next);
+  final days = DateTime.utc(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  // "Next" only while the day is still to come.
+  return days < 0
+      ? l10n.recurringExpected(date)
+      : '${l10n.recurringNext(date)} · ${l10n.recurringInDays(days)}';
+}
+
 /// A recurring payment as the ledger entry its tile draws: the same brand
 /// colour, logo slot and initial as a transaction row (#101).
 LedgerEntry _tileEntry(RecurringPayment r) => LedgerEntry(
@@ -146,21 +175,9 @@ class _RecurringData extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final total = items.fold(const Paise(0), (sum, r) => sum + r.amount);
-    final now = istNow(ref.watch(nowProvider));
-    final today = DateTime.utc(now.year, now.month, now.day);
-    String due(DateTime next) {
-      final at = istNow(next);
-      final date = formatIstDate(next);
-      final days = DateTime.utc(
-        at.year,
-        at.month,
-        at.day,
-      ).difference(today).inDays;
-      // "Next" only while the day is still to come.
-      return days < 0
-          ? l10n.recurringExpected(date)
-          : '${l10n.recurringNext(date)} · ${l10n.recurringInDays(days)}';
-    }
+    final now = ref.watch(nowProvider);
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
+    String due(DateTime next) => _due(l10n, next, now);
 
     final soft = FincyType.body.copyWith(color: colors.soft);
     return Column(
@@ -171,11 +188,7 @@ class _RecurringData extends ConsumerWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: AmountText(
-            total,
-            sign: AmountSign.spend,
-            size: AmountSize.hero,
-          ),
+          child: AmountText(total, size: AmountSize.hero),
         ),
         const SizedBox(height: Space.s8),
         Text(l10n.recurringFound(items.length), style: soft),
@@ -189,6 +202,7 @@ class _RecurringData extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final r in shown)
+                // The real payment gives the tile and the category line.
                 DecoratedBox(
                   decoration: BoxDecoration(
                     border: Border(top: BorderSide(color: colors.line)),
@@ -205,22 +219,18 @@ class _RecurringData extends ConsumerWidget {
                         ListRow(
                           key: ValueKey('recurring-${r.key}'),
                           leading: ExcludeSemantics(
-                            child: TxnTile(entry: _tileEntry(r)),
-                          ),
-                          title: _nameOf(r),
-                          trailing: AmountText(
-                            r.amount,
-                            sign: AmountSign.spend,
-                          ),
-                          // Opens exactly this payee's payments, the group Top
-                          // spends opens.
-                          onTap: () => context.push(
-                            Routes.transactionsFiltered(
-                              merchantId: r.merchantId,
-                              payee: r.name,
-                              spentOnly: true,
+                            child: TxnTile(
+                              entry: _latestOf(ledger, r) ?? _tileEntry(r),
                             ),
                           ),
+                          title: _nameOf(r),
+                          subtitle: switch (_latestOf(ledger, r)) {
+                            final e? => categoryLabel(l10n, e.category),
+                            null => null,
+                          },
+                          trailing: AmountText(r.amount),
+                          onTap: () =>
+                              context.push(Routes.recurringItem(r.key)),
                         ),
                       ],
                     ),
@@ -230,6 +240,101 @@ class _RecurringData extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One recurring payment: how often, how much, when next, and each past
+/// payment, which opens its details.
+class RecurringItemPage extends ConsumerWidget {
+  const RecurringItemPage({super.key, required this.itemKey});
+
+  final String itemKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(entitlementProvider).premium) return const RecurringPage();
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final items = ref.watch(recurringProvider);
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
+    final now = ref.watch(nowProvider);
+    final r = [
+      for (final item in items.value ?? const <RecurringPayment>[])
+        if (item.key == itemKey) item,
+    ].firstOrNull;
+    final soft = FincyType.body.copyWith(color: colors.soft);
+    final latest = r == null ? null : _latestOf(ledger, r);
+    final ids = {...?r?.txnIds};
+    // Newest first, as the ledger lists them.
+    final past = [
+      for (final e in ledger)
+        if (ids.contains(e.id)) e,
+    ];
+    return FincyScaffold(
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: FincyContentInset.of(context) + Space.s16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FincyScreenHeader(
+              title: r == null ? l10n.recurringTitle : _nameOf(r),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(Space.screen),
+              child: r == null
+                  // Still loading, failed or no longer recurring: the list
+                  // page's own states say which.
+                  ? const _RecurringBody()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListRow(
+                          leading: ExcludeSemantics(
+                            child: TxnTile(entry: latest ?? _tileEntry(r)),
+                          ),
+                          title: l10n.recurringEveryMonth,
+                          subtitle: latest == null
+                              ? null
+                              : categoryLabel(l10n, latest.category),
+                        ),
+                        const SizedBox(height: Space.s8),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: AmountText(r.amount, size: AmountSize.hero),
+                        ),
+                        const SizedBox(height: Space.s8),
+                        Text(_due(l10n, r.nextExpected, now), style: soft),
+                        const SizedBox(height: Space.s24),
+                        for (final e in past)
+                          TransactionRow(
+                            entry: e,
+                            now: now,
+                            swipeToSplit: false,
+                          ),
+                        const SizedBox(height: Space.s16),
+                        FincyButton(
+                          label: l10n.saveSeePayments,
+                          kind: FincyButtonKind.secondary,
+                          // Exactly this payee's payments, the group Top
+                          // spends opens.
+                          onPressed: () => context.push(
+                            Routes.transactionsFiltered(
+                              merchantId: r.merchantId,
+                              payee: r.name,
+                              spentOnly: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

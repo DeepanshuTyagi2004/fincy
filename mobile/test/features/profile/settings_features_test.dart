@@ -388,7 +388,7 @@ void main() {
         '/settings/about',
         overrides: [appVersionProvider.overrideWithValue('1.2.3')],
       );
-      await see(tester, find.text('Version 1.2.3'));
+      await see(tester, find.textContaining('Version 1.2.3'));
       await see(tester, find.text('Open-source licences'));
       await tester.tap(find.text('Open-source licences'));
       await tester.pumpAndSettle();

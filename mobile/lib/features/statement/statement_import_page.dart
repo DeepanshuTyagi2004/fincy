@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../banks/supported_banks_page.dart' show showBankRequest;
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -149,9 +150,10 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   }
 
   Future<void> _pickBank() async {
+    // The sheet draws itself, to pin the digits and Use under the long list.
     final picked = await showFincyBottomSheet<(BankInfo, String)>(
       context,
-      title: AppLocalizations.of(context).statementBankSheetTitle,
+      framed: false,
       builder: (_) => _BankSheet(
         banks: ref.read(engineProvider).supportedBanks,
         bank: _bank,
@@ -216,6 +218,8 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
             message: l10n.statementImportUnreadable,
             actionLabel: l10n.statementImportTryAgain,
             onAction: _again,
+            secondaryLabel: l10n.statementImportAskBank,
+            onSecondary: () => showBankRequest(context),
           ),
         );
       case _Phase.pick:
@@ -689,69 +693,76 @@ class _BankSheetState extends State<_BankSheet> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final bank = _bank;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListSearch<BankInfo>(
-          items: widget.banks,
-          text: (b) => b.name,
-          builder: (context, shown) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final b in shown)
-                Semantics(
-                  container: true,
-                  button: true,
-                  selected: b.id == bank?.id,
-                  inMutuallyExclusiveGroup: true,
-                  label: b.name,
-                  excludeSemantics: true,
+    // The digits the statement or the user gave, against that bank only.
+    String name(BankInfo b) => b.id == widget.bank?.id && widget.account != ''
+        ? l10n.askGapAccount(b.name, widget.account)
+        : b.name;
+    return FincyBottomSheet(
+      title: l10n.statementBankSheetTitle,
+      pinned: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('statement-account'),
+            controller: _account,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 4,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l10n.statementAccountHint,
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          FincyButton(
+            key: const ValueKey('statement-use-bank'),
+            label: bank == null
+                ? l10n.statementBankChoose
+                : l10n.statementUseBank(bank.name),
+            onPressed: bank == null || !_ready
+                ? null
+                : () => Navigator.pop(context, (bank, _account.text)),
+          ),
+        ],
+      ),
+      child: ListSearch<BankInfo>(
+        items: widget.banks,
+        text: (b) => b.name,
+        builder: (context, shown) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final b in shown)
+              Semantics(
+                container: true,
+                button: true,
+                selected: b.id == bank?.id,
+                inMutuallyExclusiveGroup: true,
+                label: name(b),
+                excludeSemantics: true,
+                onTap: () => setState(() => _bank = b),
+                child: ControlTap(
                   onTap: () => setState(() => _bank = b),
-                  child: ControlTap(
-                    onTap: () => setState(() => _bank = b),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: Space.minTarget,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.s8),
-                        child: Text(
-                          b.name,
-                          style: text.headlineSmall!.copyWith(
-                            color: b.id == bank?.id ? colors.text : colors.soft,
-                          ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.s8),
+                      child: Text(
+                        name(b),
+                        style: text.headlineSmall!.copyWith(
+                          color: b.id == bank?.id ? colors.text : colors.soft,
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(height: Space.s16),
-        TextField(
-          key: const ValueKey('statement-account'),
-          controller: _account,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          maxLength: 4,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.statementAccountHint,
-            counterText: '',
-          ),
-        ),
-        const SizedBox(height: Space.s16),
-        FincyButton(
-          key: const ValueKey('statement-use-bank'),
-          label: bank == null
-              ? l10n.statementBankChoose
-              : l10n.statementUseBank(bank.name),
-          onPressed: bank == null || !_ready
-              ? null
-              : () => Navigator.pop(context, (bank, _account.text)),
-        ),
-      ],
+      ),
     );
   }
 }

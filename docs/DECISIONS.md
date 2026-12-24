@@ -270,6 +270,8 @@ Do not record routine implementation choices that the code already makes obvious
 | 242 | 2026-12-24 | A category in Trends opens its own page: twelve months on a line to drag, against a usual month, then the chosen month's places and payments. Premium, like Trends | Owner request; Premium is Claude's call, to match Trends | Active |
 | 243 | 2026-12-24 | Every list that can grow long has a search field once it holds 8 entries, in pages, sheets and dialogs. Decks answered one card at a time have none | Owner request; the limit of 8 and the deck exception are Claude's call | Active |
 | 244 | 2026-12-24 | An amount is always typed on Fincy's own number pad, never the phone's keyboard. An empty amount opens the pad by itself; a tap on the amount, or on the pencil beside it, opens it again | Owner request | Active |
+| 245 | 2026-12-24 | Refines #238. The brass on the cards is warmer and stronger: `#7A5418` to `#BF9444` at strength 0.5, on the same `#16130E` | On the phone the picked brass looked grey-brown. The owner chose "Warmer" from three versions drawn on the real card | Active |
+| 246 | 2026-12-24 | Refines #238 and #240. A card has a category's colour only when it is about that one category or one payment. A card with a sum over many categories (the month cards of Transactions and Trends, a date range, Received) or with none (language, invite, help) is black and brass. Received shows whole rupees in its large figure, like Spent | The owner saw a violet card on Received and asked for every colour to be as decided. Which cards count as one category, and whole rupees on Received, are Claude's call | Active |
 
 ## Details
 

@@ -317,8 +317,15 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/invite');
       expect(find.text('AARAV7'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('2 friends joined'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('2 friends joined'), findsOneWidget);
-      expect(find.text('1 free month earned'), findsOneWidget);
+      expect(find.text('30 days earned'), findsOneWidget);
+      await tester.ensureVisible(find.text('Copy code'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Copy code'));
       await tester.pumpAndSettle();
       expect(copied, 'AARAV7');
@@ -342,6 +349,11 @@ void main() {
       );
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('No one has joined yet'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('No one has joined yet'), findsOneWidget);
     });
 
@@ -350,6 +362,10 @@ void main() {
       final engine = await openEngine(tester);
       await rig.pump(tester, engine, location: '/help');
       expect(find.text('New look'), findsOneWidget);
+      await tapText(tester, 'Adding cash');
+      expect(find.textContaining('enter the amount'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       // No answer is open on the list itself.
       expect(find.textContaining('kept on our server'), findsNothing);
       await tapText(tester, 'Privacy');
@@ -557,14 +573,14 @@ void main() {
         }
         // The group with no match goes with its rules.
         await searchList(tester, 'food');
-        expect(find.text('bravo'), findsOneWidget);
-        expect(find.text('alpha'), findsNothing);
+        expect(find.text('Bravo'), findsOneWidget);
+        expect(find.text('Alpha'), findsNothing);
         await searchList(tester, '');
         await expectSearches(
           tester,
           'bravo',
-          kept: find.text('bravo'),
-          gone: find.text('alpha'),
+          kept: find.text('Bravo'),
+          gone: find.text('Alpha'),
         );
       });
     }

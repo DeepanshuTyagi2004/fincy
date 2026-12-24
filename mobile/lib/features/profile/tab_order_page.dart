@@ -53,6 +53,15 @@ class TabOrderPage extends ConsumerWidget {
                       style: FincyType.say48.copyWith(color: ink),
                     ),
                   ),
+                  Text(
+                    [
+                      l10n.tabOrderLineHome,
+                      l10n.tabOrderLineInsights,
+                      l10n.tabOrderLineBudgets,
+                      l10n.tabOrderLineSplits,
+                    ][order.first],
+                    style: FincyType.p.copyWith(color: soft),
+                  ),
                   const SizedBox(height: Space.s16),
                   Divider(height: 1, color: context.fincyColors.line),
                   const SizedBox(height: Space.s12),

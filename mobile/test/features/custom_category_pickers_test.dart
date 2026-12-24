@@ -168,7 +168,7 @@ void main() {
     final engine = await openEngine(tester);
     await tester.runAsync(() => engine.upsertRule('vet', 'other'));
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
-    await tester.tap(find.byTooltip('Change category for vet'));
+    await tester.tap(find.byKey(const ValueKey('rule-vet')));
     await settleReal(tester);
     await _tap(tester, find.byKey(const ValueKey('cat-new')));
     await _save(tester, 'Hobby');
@@ -180,7 +180,7 @@ void main() {
     final engine = await openEngine(tester);
     await tester.runAsync(() => engine.upsertRule('vet', 'other'));
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
-    await tester.tap(find.byTooltip('Change category for vet'));
+    await tester.tap(find.byKey(const ValueKey('rule-vet')));
     await settleReal(tester);
     expect(find.byKey(const ValueKey('cat-new')), findsOneWidget);
     await tester.drag(
@@ -252,7 +252,7 @@ void main() {
     final engine = await openEngine(tester);
     await tester.runAsync(() => engine.upsertRule('vet', 'other'));
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
-    await tester.tap(find.byTooltip('Change category for vet'));
+    await tester.tap(find.byKey(const ValueKey('rule-vet')));
     await settleReal(tester);
     await expectSearches(
       tester,

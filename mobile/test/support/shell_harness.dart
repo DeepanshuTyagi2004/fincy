@@ -194,6 +194,14 @@ Future<void> pumpApp(
     tester.platformDispatcher.clearAllTestValues();
   });
   now ??= DateTime.utc(2026, 12, 9, 6);
+  // The question before the push prompt was answered long ago, so the Splits
+  // tab opens with nothing over it (push_test.dart covers the question).
+  final store = keys ?? MemoryKeyStore();
+  try {
+    await store.write('push_permission_asked', [49]);
+  } on Object {
+    // A store that refuses writes reads as never asked.
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -209,7 +217,7 @@ Future<void> pumpApp(
         clockSourceProvider.overrideWithValue(clock ?? () => now!),
         if (smsGranted != null)
           smsPermissionGrantedProvider.overrideWithValue(smsGranted),
-        keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
+        keyStoreProvider.overrideWithValue(store),
         // Screens that read the server (the Splits tab) get an empty one;
         // tests that care pass their own in [overrides].
         if (api != null || !overrides.any((o) => o.origin == apiClientProvider))

@@ -25,7 +25,6 @@ import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -136,16 +135,13 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       ).visible)
         if (matchesDirection(e, shown)) e,
     ];
-    final top = _topCategory(rows);
-    final pigment = top == null ? Pigments.plain : Pigments.of(top);
-    final ink = Pigments.onCover(pigment);
-    return CoverCard(
+    const ink = Pigments.onBrass;
+    return SilkPanel(
       key: const ValueKey('date-summary'),
       padding: const EdgeInsets.symmetric(
         horizontal: Space.screen,
         vertical: Space.s12,
       ),
-      pigment: pigment,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -671,20 +667,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       SliverToBoxAdapter(child: SizedBox(height: inset + Space.s16)),
     ];
   }
-}
-
-/// The category most of the spend in [rows] went to.
-String? _topCategory(List<LedgerEntry> rows) {
-  final byCategory = <String, int>{};
-  for (final e in rows) {
-    if (e.ledgerClass != LedgerClass.spend) continue;
-    byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amount.value;
-  }
-  String? top;
-  for (final entry in byCategory.entries) {
-    if (top == null || entry.value > byCategory[top]!) top = entry.key;
-  }
-  return top;
 }
 
 /// Rows of the near miss list.
@@ -1256,17 +1238,15 @@ class _MonthCard extends StatelessWidget {
     final waiting = reading || summary?.settled == false;
     final s = waiting ? null : summary;
     final received = direction == Direction.credit;
-    final top = _topCategory(rows);
     return Padding(
       padding: const EdgeInsets.only(
         left: Space.s12,
         right: Space.s12,
         top: Space.s8,
       ),
-      child: CoverCard(
+      child: SilkPanel(
         key: const ValueKey('transactions-month-card'),
-        pigment: top == null ? Pigments.plain : Pigments.of(top),
-        // The colours inside come from the card: dark ink on bright silk.
+        // The colours inside come from the card.
         child: Builder(
           builder: (context) {
             final ink = context.fincyColors.text;

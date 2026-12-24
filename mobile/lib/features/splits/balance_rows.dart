@@ -12,6 +12,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/swipe_action.dart';
@@ -214,8 +215,9 @@ class PersonBalanceRow extends ConsumerWidget {
         size: SplitsTokens.rowOrb,
       ),
       title: person.name,
+      // A word joiner keeps a minus with its amount on a narrow line.
       subtitle: detailed
-          ? person.lines.join('\n')
+          ? person.lines.join('\n').replaceAll('−', '−\u2060')
           : person.phone == null
           ? person.reason
           : l10n.splitsOnlyOnPhone,
@@ -245,13 +247,29 @@ class PersonBalanceRow extends ConsumerWidget {
       label: balanceSentence(l10n, person),
       child: act == null
           ? content
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                content,
-                Align(alignment: AlignmentDirectional.centerEnd, child: act),
-                const SizedBox(height: Space.s8),
-              ],
+          // Beside the row where there is room, else under it.
+          : LayoutBuilder(
+              builder: (context, box) =>
+                  !stackButtons(context) &&
+                      box.maxWidth >= SplitsTokens.inlineActionWidth
+                  ? Row(
+                      children: [
+                        Expanded(child: content),
+                        const SizedBox(width: Space.s12),
+                        act,
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        content,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: act,
+                        ),
+                        const SizedBox(height: Space.s8),
+                      ],
+                    ),
             ),
     );
     if (person.phone == null) return row;

@@ -401,7 +401,6 @@ class _MonthSilk extends StatelessWidget {
             monthShort(month.month, locale),
           );
     return SilkPanel(
-      pigment: Pigments.of('food'),
       child: Builder(
         builder: (context) {
           final turned = context.fincyColors;

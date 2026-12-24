@@ -52,6 +52,20 @@ void _refreshAtIstMidnight(Ref ref, DateTime now) {
   ref.onDispose(timer.cancel);
 }
 
+/// Fincy's guess for the unsorted spending payment [id], or null: the same
+/// guess Home asks with, also for one Home does not ask about (today's, or
+/// older than its window).
+final spendGuessProvider = FutureProvider.autoDispose.family<String?, int>((
+  ref,
+  id,
+) async {
+  ref.watch(ledgerProvider);
+  final payment = await ref
+      .watch(engineProvider)
+      .paymentById(id, now: ref.watch(clockSourceProvider));
+  return payment?.question.guess;
+}, retry: (_, _) => null);
+
 /// A span of time, `fromUtc` inclusive and `toUtc` exclusive (the same shape
 /// as the insights `PeriodRange`).
 typedef QuestionPeriod = ({DateTime fromUtc, DateTime toUtc});

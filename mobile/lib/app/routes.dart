@@ -229,6 +229,8 @@ abstract final class Routes {
   static String insightsCategoryOf(String key) =>
       Uri(path: insightsCategory, queryParameters: {'key': key}).toString();
   static const recurring = '/recurring';
+  static String recurringItem(String key) =>
+      Uri(path: '$recurring/item', queryParameters: {'key': key}).toString();
   static const terms = '/terms';
   static const add = '/add';
 

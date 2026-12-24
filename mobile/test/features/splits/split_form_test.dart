@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -229,6 +230,27 @@ void main() {
       expect(api.count('POST', _post), 1);
       expect(find.text('Could not save the split. Try again.'), findsNothing);
       expect(results, [SplitResult.saved]);
+    });
+
+    shellTest('the change button on Who is in the card\'s own ink', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi());
+      await _openPopup(
+        tester,
+        results: [],
+        opened: [],
+        args: const SplitNewArgs(paise: 10000),
+      );
+      final button = find.byKey(const ValueKey('split-edit-amount'));
+      expect(
+        tester
+            .widget<OutlinedButton>(button)
+            .style!
+            .foregroundColor!
+            .resolve({}),
+        tester.element(button).fincyColors.text,
+      );
     });
 
     shellTest('popup countdown and limit fit 320 dp at 200% text', (

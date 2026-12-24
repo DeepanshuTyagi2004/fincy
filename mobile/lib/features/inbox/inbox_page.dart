@@ -287,19 +287,32 @@ class _InboxRow extends StatelessWidget {
       InboxKind.pattern => Icons.auto_awesome_outlined,
     };
     final footer = item.read ? when : '$when · ${l10n.inboxNew}';
-    return ListRow(
-      leading: entry != null
-          ? TxnTile(entry: entry)
-          : FincyAppTile.icon(icon, color: colors.text),
-      title: title,
-      subtitle: body == null || body.isEmpty ? footer : '$body\n$footer',
-      semanticsLabel: [
-        if (!item.read) l10n.inboxUnread,
-        title,
-        if (body != null && body.isNotEmpty) body,
-        when,
-      ].join('. '),
-      onTap: onTap,
+    final hasBody = body != null && body.isNotEmpty;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.line)),
+      ),
+      child: ListRow(
+        leading: entry != null
+            ? TxnTile(entry: entry)
+            : FincyAppTile.icon(icon, color: colors.text),
+        title: title,
+        subtitle: hasBody ? body : null,
+        // Its own line: the subtitle holds one, and would hide it.
+        footer: Text(
+          footer,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall!.copyWith(color: colors.soft),
+        ),
+        semanticsLabel: [
+          if (!item.read) l10n.inboxUnread,
+          title,
+          if (hasBody) body,
+          when,
+        ].join('. '),
+        onTap: onTap,
+      ),
     );
   }
 }

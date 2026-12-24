@@ -204,6 +204,9 @@ void main() {
       expect(find.text('Delete Hobby?'), findsOneWidget);
       expect(find.byKey(ValueKey('move-${made.id}')), findsNothing);
       await tapText(tester, 'Delete category');
+      // The sheet only picks where the payments go; a dialog deletes.
+      expect(find.text('The Hobby category'), findsOneWidget);
+      await tapText(tester, 'Delete category');
 
       expect(find.byKey(ValueKey('mine-${made.id}')), findsNothing);
       expect(find.textContaining('None yet'), findsOneWidget);
@@ -226,6 +229,7 @@ void main() {
       await settleReal(tester);
       await tester.tap(find.byKey(const ValueKey('move-groceries')));
       await tester.pump();
+      await tapText(tester, 'Delete category');
       await tapText(tester, 'Delete category');
       final entry = (await tester.runAsync(
         () => engine.watchLedger().first,
@@ -254,6 +258,7 @@ void main() {
       await tester.runAsync(
         () => engine.database.customStatement('DROP TABLE category_rules'),
       );
+      await tapText(tester, 'Delete category');
       await tapText(tester, 'Delete category');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
       expect(find.text('Hobby'), findsOneWidget);

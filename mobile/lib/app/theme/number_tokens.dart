@@ -51,6 +51,11 @@ abstract final class RollingTokens {
 /// The thread meter.
 abstract final class MeterTokens {
   static const double height = 3;
+
+  /// Compare's bars, and the widths of the month before and amount after one.
+  static const double bar = 12;
+  static const double barLabel = 48;
+  static const double barAmount = 80;
 }
 
 /// Silk columns (`c-bars` option 5).

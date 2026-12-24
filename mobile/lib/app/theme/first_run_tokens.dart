@@ -10,6 +10,15 @@ abstract final class FirstRunTokens {
 
   /// Alpha of the quieter words, and of the rules, on a silk card.
   static const double silkSoft = .8;
+
+  /// Welcome's example month: what had been spent by the end of each day, in
+  /// paise. The last one is the total written above the chart.
+  static const exampleMonthPaise = [
+    130600, 390000, 520000, 840000, 910000, 1480000, 1650000, 2190000, //
+    2475900,
+  ];
+  static const double exampleWave = 80;
+  static const int exampleDays = 31;
   static const double silkLine = .2;
 
   /// The least heights of the silk cards: the code, the re-verify number and

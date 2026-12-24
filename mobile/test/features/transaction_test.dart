@@ -278,16 +278,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Every payment to'), findsOneWidget);
-      // Only the current category (Other) is marked.
+      // Unsorted with a guess: the guess is offered and marked, not "Other".
+      expect(find.byKey(const ValueKey('cat-guess')), findsOneWidget);
       expect(find.byKey(const ValueKey('cat-selected')), findsOneWidget);
-      final other = find.byKey(const ValueKey('cat-other'));
-      await tester.ensureVisible(other);
       expect(
         find.descendant(
-          of: other,
+          of: find.byKey(const ValueKey('cat-other')),
           matching: find.byKey(const ValueKey('cat-selected')),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
 

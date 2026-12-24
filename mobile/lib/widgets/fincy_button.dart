@@ -26,6 +26,7 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.leading,
+    this.trailingIcon,
     this.expand = true,
     this.busy = false,
     this.loading = false,
@@ -38,6 +39,9 @@ class FincyButton extends StatefulWidget {
 
   /// A widget in place of [icon], such as a brand mark.
   final Widget? leading;
+
+  /// An icon after the label, for a step forward.
+  final IconData? trailingIcon;
 
   /// Fill the available width, as the design's buttons do. Set false inside a
   /// row or any parent with unbounded width.
@@ -131,6 +135,14 @@ class _FincyButtonState extends State<FincyButton> {
                     style: style,
                   ),
                 ),
+                if (widget.trailingIcon != null) ...[
+                  const SizedBox(width: Space.s8),
+                  Icon(
+                    widget.trailingIcon,
+                    size: ControlTokens.smallIcon,
+                    color: foreground,
+                  ),
+                ],
               ],
             ),
           ),

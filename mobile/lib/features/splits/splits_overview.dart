@@ -396,7 +396,14 @@ class _Total extends ConsumerWidget {
       key: const ValueKey('splits-total'),
       minHeight: 0,
       title: '$line $amount',
-      figure: AskFigure(line: line, amount: amount),
+      figure: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(line, style: FincyType.askLine),
+          const SizedBox(height: Space.s8),
+          AskFigure(amount: amount),
+        ],
+      ),
       body: [
         l10n.splitsComingGoing(
           owed == null ? '–' : plainRupees(owed),

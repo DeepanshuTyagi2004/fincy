@@ -16,6 +16,8 @@ import 'clock.dart';
 import 'import_controller.dart' show platformProvider;
 import 'providers.dart' show engineProvider, keyStoreProvider;
 import 'routes.dart';
+import '../widgets/confirm_dialog.dart';
+import '../l10n/gen/app_localizations.dart';
 
 /// A push that reached the app: the text to show and the data keys the server
 /// sets (`kind`, `inviteId`, `groupId`, `splitId`). No amount or name is ever
@@ -191,18 +193,39 @@ class PushService {
   /// Asks for notification permission the first time the Splits tab opens:
   /// on iOS, then registers the token; on Android only when the system
   /// permission (Android 13+) is not granted yet.
-  Future<void> askOnce() async {
+  ///
+  /// [wantsIt] is Fincy's own question first; null when it could not be put,
+  /// which asks again another time.
+  Future<void> askOnce(Future<bool?> Function() wantsIt) async {
     if (_asked) return;
     _asked = true;
     final keys = _ref.read(keyStoreProvider);
     try {
       if ((await keys.read(_askedKey)) != null) return;
+      final ios = _ref.read(platformProvider) == TargetPlatform.iOS;
+      final permission = _ref.read(notificationPermissionProvider);
+      final granted = await permission.isGranted();
+      if (granted && !ios) return;
+      // Fincy's own question comes before the system prompt, once.
+      final yes = granted ? true : await wantsIt();
+      if (yes == null) return;
+      if (yes) return await allow();
+      await keys.write(_askedKey, utf8.encode('1'));
+    } on Object {
+      // Nothing to tell the user: the switch in Settings is the way back.
+    }
+  }
+
+  /// Shows the system prompt when the phone still can, and on iOS registers
+  /// the token. Also what the "Split updates" switch does when turned on, so a
+  /// "Not now" is never final. Never throws.
+  Future<void> allow() async {
+    try {
+      final keys = _ref.read(keyStoreProvider);
       if (_ref.read(platformProvider) != TargetPlatform.iOS) {
         final permission = _ref.read(notificationPermissionProvider);
-        if (await permission.isGranted()) return;
-        await permission.request();
-        await keys.write(_askedKey, utf8.encode('1'));
-        return;
+        if (!await permission.isGranted()) await permission.request();
+        return await keys.write(_askedKey, utf8.encode('1'));
       }
       final m = _ref.read(pushMessagingProvider);
       final allowed = await m.requestPermission();
@@ -211,7 +234,7 @@ class PushService {
       await keys.write(_askedKey, utf8.encode('1'));
       if (allowed) await _register(await m.token(), _epoch);
     } on Object {
-      // Nothing to tell the user: the switch in Settings is the way back.
+      // Best effort: the switch can be turned on again.
     }
   }
 
@@ -391,7 +414,8 @@ class PushService {
 
 final pushServiceProvider = Provider<PushService>(PushService.new);
 
-/// Asks for iOS notification permission when the Splits tab first shows.
+/// Asks about notifications when the Splits tab first shows: Fincy's question,
+/// and the system prompt only after a yes.
 class PushPermissionAsk extends ConsumerStatefulWidget {
   const PushPermissionAsk({super.key, required this.child});
 
@@ -406,7 +430,19 @@ class _PushPermissionAskState extends ConsumerState<PushPermissionAsk> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(ref.read(pushServiceProvider).askOnce()),
+      (_) => unawaited(ref.read(pushServiceProvider).askOnce(_wantsIt)),
+    );
+  }
+
+  Future<bool?> _wantsIt() async {
+    if (!mounted) return null;
+    final l10n = AppLocalizations.of(context);
+    return askDialog(
+      context,
+      title: l10n.pushAskTitle,
+      message: l10n.pushAskBody,
+      confirmLabel: l10n.pushAskYes,
+      cancelLabel: l10n.pushAskNo,
     );
   }
 

@@ -1290,8 +1290,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count free months earned',
-      one: '$count free month earned',
+      other: '30 days earned, $count times',
+      one: '30 days earned',
+      zero: 'No Premium days earned yet',
     );
     return '$_temp0';
   }
@@ -2399,9 +2400,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsGroupName => 'Group name';
 
   @override
-  String get splitsGroupNameInvalid => 'Give the group a name.';
-
-  @override
   String get splitsGroupCreate => 'Create group';
 
   @override
@@ -2605,7 +2603,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languagePreview => 'Preview';
 
   @override
-  String get inviteOneMonth => '1 month';
+  String get inviteHead => '30 days, for both of you';
 
   @override
   String get addTitle => 'Add expense';
@@ -8473,7 +8471,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeletedBody =>
-      'Your account and everything on our servers are deleted, and the payments on this phone are cleared.';
+      'Your account and personal details are deleted from our servers, and this phone is cleared.';
 
   @override
   String get accountDeletedStart => 'Back to the start';
@@ -8818,6 +8816,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitsAllRounded => 'All, rounded to whole rupees';
 
   @override
+  String get balanceNoneInMessages => 'No balance in its messages';
+
+  @override
   String get balanceByAccount => 'By account';
 
   @override
@@ -8920,5 +8921,187 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String listSearchNone(String query) {
     return 'Nothing matches \"$query\".';
+  }
+
+  @override
+  String categoryDeleteGoes(String name) {
+    return 'The $name category';
+  }
+
+  @override
+  String categoryDeleteStays(String target) {
+    return 'Its payments, now in $target';
+  }
+
+  @override
+  String get linkedUnclubTitle => 'Count these separately?';
+
+  @override
+  String get linkedUnclubGoes => 'Counting them as one';
+
+  @override
+  String get linkedUnclubStays => 'Every payment';
+
+  @override
+  String get linkedUnclubNote => 'Each payment goes back into your totals.';
+
+  @override
+  String get linkedUnclubConfirm => 'Separate';
+
+  @override
+  String get linkedUnclubKeep => 'Keep as one';
+
+  @override
+  String get privacyCoverHidden => 'Amounts hidden';
+
+  @override
+  String get paywallDoneManage => 'Manage subscription';
+
+  @override
+  String get tabOrderLineHome => 'The month and what needs you';
+
+  @override
+  String get tabOrderLineInsights => 'Where your money went';
+
+  @override
+  String get tabOrderLineBudgets => 'What is left to spend';
+
+  @override
+  String get tabOrderLineSplits => 'Who owes whom';
+
+  @override
+  String get aboutMadeIn => 'Made in India';
+
+  @override
+  String get aboutLine => 'Your money, read on your phone.';
+
+  @override
+  String get accountDeletedShared =>
+      'Friends still see the splits you shared with them.';
+
+  @override
+  String get accountDeletedNew => 'Create a new account';
+
+  @override
+  String get statementImportAskBank => 'Ask for this bank';
+
+  @override
+  String get alertSampleFrom => 'Fincy · now';
+
+  @override
+  String get alertSampleTitle => '₹387 at a grocery shop';
+
+  @override
+  String get alertSampleBody => 'Groceries, from your bank';
+
+  @override
+  String get alertSampleSplit => 'Split';
+
+  @override
+  String get alertSampleChange => 'Change';
+
+  @override
+  String themePreviewSpent(String month) {
+    return 'Spent in $month';
+  }
+
+  @override
+  String get themePreviewAmount => '₹45,540';
+
+  @override
+  String get trendsStillFree => 'Still yours, free';
+
+  @override
+  String get trendsFreeMonths => 'This month and last';
+
+  @override
+  String get trendsFreeMonthsSub => 'Categories and totals';
+
+  @override
+  String trendsFreeCompare(String month) {
+    return 'Compare with $month';
+  }
+
+  @override
+  String get helpTopic5 => 'Banks';
+
+  @override
+  String get helpFaq5Q => 'What if my bank is missing?';
+
+  @override
+  String get helpFaq5A =>
+      'Ask for it from the list of supported banks. Until it is added, you can add its payments by hand.';
+
+  @override
+  String get helpTopic6 => 'Adding cash';
+
+  @override
+  String get helpFaq6Q => 'How do I add cash payments?';
+
+  @override
+  String get helpFaq6A =>
+      'Tap the + button and enter the amount. Choose a category and save it. No bank message is sent for cash, so Fincy only knows what you add.';
+
+  @override
+  String get helpAddPayment => 'Add a payment';
+
+  @override
+  String get pushAskTitle => 'Hear about splits?';
+
+  @override
+  String get pushAskBody =>
+      'A short note when someone splits with you or settles up.';
+
+  @override
+  String get pushAskYes => 'Turn on';
+
+  @override
+  String get pushAskNo => 'Not now';
+
+  @override
+  String dateDayAndNote(String day, String note) {
+    return '$day, $note';
+  }
+
+  @override
+  String get patternAskRides => 'Are these your regular rides?';
+
+  @override
+  String get patternAskRegularPayee => 'Do you pay here often?';
+
+  @override
+  String get patternAskRecurring => 'Is this a recurring payment?';
+
+  @override
+  String get patternAskFood => 'Do you often order food in?';
+
+  @override
+  String get patternAskQuick => 'Do you often order groceries in?';
+
+  @override
+  String get patternAskDayParts => 'Is this how your days go?';
+
+  @override
+  String get splitsRecordPayment => 'Record a payment';
+
+  @override
+  String get splitsShareBalance => 'Share the balance';
+
+  @override
+  String splitsShareOwesMe(String name, String amount) {
+    return '$name, our balance on Fincy: you owe me $amount.';
+  }
+
+  @override
+  String splitsShareIOwe(String name, String amount) {
+    return '$name, our balance on Fincy: I owe you $amount.';
+  }
+
+  @override
+  String get splitsGroupNameFirst => 'Name the group first';
+
+  @override
+  String budgetsUsually(String amount) {
+    return 'Usually about $amount';
   }
 }

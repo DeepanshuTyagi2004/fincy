@@ -269,8 +269,8 @@ class _CodeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dark digits on a light plate.
-    final digit = FincyType.n32.copyWith(color: context.fincyColors.ask);
+    // Light digits on a dark box.
+    final digit = FincyType.n32.copyWith(color: FirstRunSilkCard.ink);
     final clear = digit.color!.withValues(alpha: 0);
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -278,7 +278,7 @@ class _CodeField extends StatelessWidget {
         vertical: Space.s8,
       ),
       decoration: BoxDecoration(
-        color: FirstRunSilkCard.ink,
+        color: context.fincyColors.ask,
         borderRadius: BorderRadius.circular(Radii.tile),
       ),
       child: Stack(

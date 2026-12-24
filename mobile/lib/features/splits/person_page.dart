@@ -30,6 +30,7 @@ import 'remove_pending_person.dart';
 import 'history_merge.dart';
 import 'person_view.dart';
 import 'settlement_detail_sheet.dart';
+import 'share_text.dart';
 import 'split_receipt.dart' show splitDay;
 import 'split_drawer.dart';
 import 'split_form.dart' show SplitNewArgs;
@@ -124,6 +125,32 @@ class PersonPage extends ConsumerWidget {
               showSplitDrawer(context, SplitNewArgs(groupId: groupId));
             },
           ),
+          // Nothing to record or share when nothing is owed.
+          if (person.net != 0 || person.cancelsOut)
+            ListRow(
+              key: const ValueKey('person-record'),
+              icon: Icons.account_balance_wallet_outlined,
+              title: l10n.splitsRecordPayment,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                context.push(Routes.settleOf(person.id, groupId: groupId));
+              },
+            ),
+          if (person.net != 0)
+            ListRow(
+              key: const ValueKey('person-share'),
+              icon: Icons.ios_share,
+              title: l10n.splitsShareBalance,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                final amount = plainRupees(person.net);
+                ref.read(inviteSharerProvider)(
+                  person.net > 0
+                      ? l10n.splitsShareOwesMe(person.name, amount)
+                      : l10n.splitsShareIOwe(person.name, amount),
+                );
+              },
+            ),
           // Someone kept only on this phone can be removed with their
           // entries (#191).
           if (person.pending)

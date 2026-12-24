@@ -39,6 +39,8 @@ import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
 import 'payment_detail_parts.dart';
+import '../sorting/asks.dart';
+import '../sorting/sorting_providers.dart';
 import 'same_payment_sheet.dart';
 import 'swipe_to_split.dart';
 import 'transaction_row.dart';
@@ -112,6 +114,11 @@ class TransactionPage extends ConsumerWidget {
           onOpenSplit: () => startSplit(context, entry),
           clubbed: entry.groupStatus == GroupStatus.clubbed,
           onChangeCategory: () => _changeCategory(context, ref, entry),
+          // One tap, like Home's Yes: every payment of a payee it can name.
+          onTakeGuess: (guess) => _saveCategory(context, ref, entry, (
+            category: guess,
+            always: _rulePattern(entry) != null,
+          )),
           onLooksRight: () => _looksRight(context, ref, entry),
           onNotPayment: (excluded) =>
               _setExcluded(context, ref, entry, excluded),
@@ -442,16 +449,29 @@ Future<void> _changeCategory(
   WidgetRef ref,
   LedgerEntry entry,
 ) async {
-  final pattern = _rulePattern(entry);
-  final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
   final choice = await showCategorySheet(
     context,
     entry,
-    guess: entry.creditGuess,
+    guess:
+        entry.creditGuess ??
+        (_unsorted(entry)
+            ? ref.read(spendGuessProvider(entry.id)).value
+            : null),
     onItsPage: true,
   );
-  if (choice == null) return;
+  if (choice == null || !context.mounted) return;
+  await _saveCategory(context, ref, entry, choice);
+}
+
+Future<void> _saveCategory(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+  CategoryChoice choice,
+) async {
+  final pattern = _rulePattern(entry);
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
   final String message;
   final AnswerState before;
   final engine = ref.read(engineProvider);
@@ -609,12 +629,14 @@ class _Detail extends ConsumerWidget {
     required this.onOpenSplit,
     required this.clubbed,
     required this.onChangeCategory,
+    required this.onTakeGuess,
     required this.onLooksRight,
     required this.onNotPayment,
     required this.onEditEntry,
   });
 
   final VoidCallback onChangeCategory;
+  final ValueChanged<String> onTakeGuess;
   final VoidCallback onLooksRight;
   final VoidCallback onEditEntry;
 
@@ -687,6 +709,7 @@ class _Detail extends ConsumerWidget {
                       splitLabel: splitLabel,
                       onOpenSplit: onOpenSplit,
                       onChoose: onChangeCategory,
+                      onTakeGuess: onTakeGuess,
                     )
                   : PaymentHero(
                       entry: entry,
@@ -868,6 +891,7 @@ class _Ask extends ConsumerWidget {
     required this.splitLabel,
     required this.onOpenSplit,
     required this.onChoose,
+    required this.onTakeGuess,
   });
 
   final LedgerEntry entry;
@@ -875,12 +899,15 @@ class _Ask extends ConsumerWidget {
   final String? splitLabel;
   final VoidCallback onOpenSplit;
   final VoidCallback onChoose;
+  final ValueChanged<String> onTakeGuess;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final last4 = entry.accountLast4;
+    final guess = ref.watch(spendGuessProvider(entry.id)).value;
+    final name = guess == null ? null : categoryLabel(l10n, guess);
     return AskingCard(
       header: Semantics(
         customSemanticsActions: customSemanticsActions,
@@ -893,10 +920,14 @@ class _Ask extends ConsumerWidget {
           ).textTheme.titleLarge!.copyWith(color: colors.askInk),
         ),
       ),
-      title: l10n.txnUnsortedTitle(formatRupees(entry.amount)),
+      title: name == null
+          ? l10n.txnUnsortedTitle(formatRupees(entry.amount))
+          : l10n.askTitle(formatRupees(entry.amount), name.toLowerCase()),
       figure: AskFigure(
         amount: formatRupees(entry.amount),
-        line: l10n.askNoGuess,
+        line: name == null
+            ? l10n.askNoGuess
+            : l10n.justPaidCategoryQuestion(name),
       ),
       body: l10n.txnUnsortedBody(
         l10n.txnWhenValue(
@@ -905,11 +936,19 @@ class _Ask extends ConsumerWidget {
         ),
         last4 == null ? entry.bank : l10n.txnBankAccount(entry.bank, last4),
       ),
+      oneRow: name != null,
       actions: [
+        if (name != null)
+          AskingButton(
+            key: const ValueKey('txn-guess'),
+            label: askYes(l10n, guess!),
+            filled: true,
+            onPressed: () => onTakeGuess(guess),
+          ),
         AskingButton(
           key: const ValueKey('txn-category'),
-          label: l10n.txnChooseCategory,
-          filled: true,
+          label: name == null ? l10n.txnChooseCategory : l10n.justPaidChange,
+          filled: name == null,
           onPressed: onChoose,
         ),
         if (splitLabel != null)
