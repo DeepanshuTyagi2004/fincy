@@ -16,7 +16,6 @@ import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -34,7 +33,6 @@ import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
-import '../../widgets/silk.dart';
 
 /// A short note under a section's rows. Announced when it changes.
 class _Note extends StatelessWidget {
@@ -359,8 +357,6 @@ class ImportSection extends ConsumerWidget {
       children: [
         if (android) ...[
           SilkPanel(
-            pigment: Pigments.plain,
-            flow: SilkFlow.ribbon,
             child: Builder(
               builder: (context) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

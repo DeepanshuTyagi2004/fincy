@@ -18,9 +18,10 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
+import '../calendar/day_payments.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
-import '../../widgets/silk.dart';
 import '../../widgets/states.dart';
 import '../../widgets/silk_panel.dart';
 import '../calendar/calendar_providers.dart';
@@ -189,6 +190,22 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       for (final e in today)
         if (!openIds.contains(e.id)) e,
     ];
+    final lines = <({LedgerEntry entry, Widget row})>[
+      for (final p in unsorted) (entry: p.entry, row: _row(context, p, now)),
+      for (final p in sorted)
+        (entry: p.entry, row: _sortedRow(context, p, now)),
+      for (final e in rest)
+        (
+          entry: e,
+          row: TransactionRow(
+            key: ValueKey('today-${e.id}'),
+            entry: e,
+            now: now,
+            linkedCount: linked[e.groupId],
+            underDay: true,
+          ),
+        ),
+    ];
     // The card sits closer to the edges than the rows under it.
     const rows = EdgeInsets.symmetric(horizontal: Space.s8);
     return ListView(
@@ -202,21 +219,22 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           padding: rows,
           child: SectionHeader(title: l10n.askPayments(today.length)),
         ),
-        for (final p in unsorted)
-          Padding(padding: rows, child: _row(context, p, now)),
-        for (final p in sorted)
-          Padding(padding: rows, child: _sortedRow(context, p, now)),
-        for (final e in rest)
-          Padding(
-            padding: rows,
-            child: TransactionRow(
-              key: ValueKey('today-${e.id}'),
-              entry: e,
-              now: now,
-              linkedCount: linked[e.groupId],
-              underDay: true,
+        Padding(
+          padding: rows,
+          child: ListSearch<({LedgerEntry entry, Widget row})>(
+            items: lines,
+            text: (line) => paymentSearchText(
+              l10n,
+              line.entry,
+              masked: AmountMask.of(context),
+              linkedCount: linked[line.entry.groupId],
+            ),
+            builder: (context, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final line in shown) line.row],
             ),
           ),
+        ),
         if (sorted.isNotEmpty)
           Padding(
             padding: rows.copyWith(top: Space.s16),
@@ -461,7 +479,6 @@ class _DayCard extends StatelessWidget {
     );
     return SilkPanel(
       pigment: Pigments.of('shopping'),
-      flow: SilkFlow.ribbon,
       child: Builder(
         builder: (context) {
           final colors = context.fincyColors;

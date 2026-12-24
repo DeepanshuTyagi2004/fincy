@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../support/list_search_checks.dart';
 import '../support/fake_host_api.dart';
 import '../support/flow_harness.dart';
 import '../support/memory_key_store.dart';
@@ -115,6 +116,30 @@ Future<_Rig> _pumpSection(
 
 void main() {
   group('openUpiPayment', () {
+    testWidgets('eight or more apps can be searched', (tester) async {
+      final rig = await _pump(
+        tester,
+        apps: [for (var i = 1; i <= 8; i++) _app('com.$i', 'Pay app $i')],
+      );
+      await _tapPay(tester);
+      await expectSearches(
+        tester,
+        'app 3',
+        kept: find.text('Pay app 3'),
+        gone: find.text('Pay app 4'),
+      );
+      await searchList(tester, 'app 3');
+      await tester.tap(find.text('Pay app 3'));
+      await tester.pumpAndSettle();
+      expect(rig.host.upiPackages, ['com.3']);
+    });
+
+    testWidgets('a few apps have no search', (tester) async {
+      await _pump(tester);
+      await _tapPay(tester);
+      expect(find.byKey(const ValueKey('list-search')), findsNothing);
+    });
+
     testWidgets('a saved default opens directly, no picker', (tester) async {
       final rig = await _pump(tester, saved: 'com.b');
       await _tapPay(tester);

@@ -5,7 +5,6 @@ import '../../app/theme/frame_tokens.dart';
 import '../../app/tab_order.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -14,7 +13,6 @@ import '../../widgets/list_row.dart';
 import '../../widgets/silk_panel.dart';
 import '../shell/fincy_nav_bar.dart' show tabIcons, tabLabels;
 import 'profile_frame.dart';
-import '../../widgets/silk.dart';
 
 /// Settings › Tab order (#181): move the four bottom tabs up and down. A change
 /// applies at once; the first tab is where the app opens.
@@ -37,8 +35,6 @@ class TabOrderPage extends ConsumerWidget {
       title: l10n.settingsTabOrder,
       children: [
         SilkPanel(
-          pigment: Pigments.plain,
-          flow: SilkFlow.strands,
           child: Builder(
             builder: (context) {
               final ink = context.fincyColors.text;

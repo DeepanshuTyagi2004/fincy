@@ -30,6 +30,7 @@ import '../splits/split_form_popup.dart'
     show SplitChipPlaceholder, SplitPinnedBar;
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
+import '../../widgets/silk_panel.dart';
 import 'popup_category.dart';
 
 /// What a payment notification's button asked for.
@@ -339,18 +340,13 @@ class _SaveFailed extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          child: Container(
-            padding: const EdgeInsets.all(Space.screen),
-            decoration: BoxDecoration(
-              color: colors.ask,
-              borderRadius: BorderRadius.circular(Radii.card),
-            ),
+          child: SilkPanel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l10n.popupFailedTitle,
-                  style: FincyType.say26.copyWith(color: colors.askInk),
+                  style: FincyType.askTitle.copyWith(color: colors.askInk),
                 ),
                 const SizedBox(height: Space.s8),
                 Text(
@@ -578,7 +574,6 @@ class _SignedOut extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PopupSilk(
-          pigment: Pigments.plain,
           children: [
             const Align(
               alignment: AlignmentDirectional.centerStart,
@@ -589,12 +584,12 @@ class _SignedOut extends StatelessWidget {
               header: true,
               child: Text(
                 message,
-                style: FincyType.say26.copyWith(color: Pigments.onBright),
+                style: FincyType.say26.copyWith(color: Pigments.onBrass),
               ),
             ),
             if (why != null) ...[
               const SizedBox(height: Space.s8),
-              Text(why, style: FincyType.p.copyWith(color: Pigments.onBright)),
+              Text(why, style: FincyType.p.copyWith(color: Pigments.onBrass)),
             ],
           ],
         ),

@@ -1,7 +1,3 @@
-import 'dart:ui' show Color;
-
-import 'pigments.dart';
-
 /// First-run, sign-in and lock screens (docs/design/mono).
 abstract final class FirstRunTokens {
   /// The share of the screen height the bottom action block may take before it
@@ -11,10 +7,6 @@ abstract final class FirstRunTokens {
 
   /// The most of the content's height each soft scroll edge may cover.
   static const double edgeFadeMaxShare = .5;
-
-  /// The brass of a silk card. Its deep tone is lighter than the plain
-  /// pigment's so the dark words on it stay readable anywhere on the cloth.
-  static const Pigment silk = Pigment(Color(0xFFB39464), Color(0xFFE6CC9D));
 
   /// Alpha of the quieter words, and of the rules, on a silk card.
   static const double silkSoft = .8;

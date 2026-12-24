@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/alerts/alerts_harness.dart' show alertsNow, todaySms;
+import '../support/amount_field.dart';
 import '../support/fake_api.dart';
 import '../support/fake_host_api.dart';
 import '../support/shell_harness.dart';
@@ -169,11 +170,7 @@ void main() {
       await _resume(tester);
       await tester.tap(find.byKey(const ValueKey('split-edit-amount')));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '100',
-      );
-      await tester.pumpAndSettle();
+      await typeAmount(tester, '100');
       await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
       await tester.pumpAndSettle();
       final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');

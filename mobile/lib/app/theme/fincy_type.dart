@@ -30,6 +30,7 @@ abstract final class FincyType {
 
   static final TextStyle n74 = _num(74);
   static final TextStyle n60 = _num(60);
+  static final TextStyle n52 = _num(52);
   static final TextStyle n44 = _num(44);
   static final TextStyle n32 = _num(32);
   static final TextStyle n24 = _num(24);
@@ -55,9 +56,9 @@ abstract final class FincyType {
   /// amount to lead it.
   static const TextStyle askAmount = TextStyle(
     fontFamily: family,
-    fontSize: 52,
-    fontWeight: FontWeight.w400,
-    letterSpacing: -1.3,
+    fontSize: 64,
+    fontWeight: FontWeight.w300,
+    letterSpacing: -2.24,
     height: 1,
     leadingDistribution: TextLeadingDistribution.even,
   );
@@ -67,10 +68,10 @@ abstract final class FincyType {
     height: 1.25,
   ).copyWith(letterSpacing: -.3);
   static final TextStyle askTitle = _role(
-    28,
+    25,
     FontWeight.w500,
     height: 1.18,
-  ).copyWith(letterSpacing: -.56);
+  ).copyWith(letterSpacing: -.55);
 
   static final TextStyle say26 = _say(26, 1.14, -.035);
 

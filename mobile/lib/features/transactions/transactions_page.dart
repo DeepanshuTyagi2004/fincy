@@ -41,6 +41,7 @@ import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../widgets/silk_panel.dart';
 import '../../widgets/day_heading.dart';
+import '../../widgets/list_search.dart';
 import '../linked/linked_providers.dart';
 import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
@@ -136,14 +137,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         if (matchesDirection(e, shown)) e,
     ];
     final top = _topCategory(rows);
-    const ink = Pigments.onBright;
+    final pigment = top == null ? Pigments.plain : Pigments.of(top);
+    final ink = Pigments.onCover(pigment);
     return CoverCard(
       key: const ValueKey('date-summary'),
       padding: const EdgeInsets.symmetric(
         horizontal: Space.screen,
         vertical: Space.s12,
       ),
-      pigment: top == null ? Pigments.plain : Pigments.of(top),
+      pigment: pigment,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -918,24 +920,29 @@ class _FilterSheet extends StatelessWidget {
           ),
         ]),
         label(l10n.transactionsFilterCategory),
-        chips([
-          for (final c in [
+        ListSearch<String>(
+          items: [
             ...allCategories(),
             if (hasCredits || filter.direction == Direction.credit)
               ...kIncomeCategories.where((c) => c != 'other_income'),
             if (hasOtherIncome) 'other_income',
-          ])
-            FincyChip(
-              key: ValueKey('category-$c'),
-              label: categoryLabel(l10n, c),
-              category: c,
-              icon: categoryIcon(c),
-              selected: category == c,
-              single: true,
-              // A second tap takes the choice back.
-              onTap: () => onCategory(category == c ? null : c),
-            ),
-        ]),
+          ],
+          text: (c) => categoryLabel(l10n, c),
+          hint: l10n.categorySearchOnly,
+          builder: (context, shown) => chips([
+            for (final c in shown)
+              FincyChip(
+                key: ValueKey('category-$c'),
+                label: categoryLabel(l10n, c),
+                category: c,
+                icon: categoryIcon(c),
+                selected: category == c,
+                single: true,
+                // A second tap takes the choice back.
+                onTap: () => onCategory(category == c ? null : c),
+              ),
+          ]),
+        ),
         if (subcategories.isNotEmpty) ...[
           const SizedBox(height: Space.s12),
           chips([
@@ -1172,7 +1179,6 @@ class _NearMiss extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: Space.s16),
       child: SilkPanel(
-        pigment: Pigments.plain,
         // The colours inside come from the card, which is opposite the page.
         child: Builder(
           builder: (context) {

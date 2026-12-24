@@ -69,6 +69,20 @@ abstract final class Pigments {
   /// The silk of screens that are not about spending ("Brass").
   static const Pigment plain = Pigment(Color(0xFF7A5A2C), Color(0xFFD9BD8C));
 
+  /// The silk of the black and brass cards, dialogs and banners.
+  static const Pigment brass = Pigment(Color(0xFF6B4F25), Color(0xFFE6C88F));
+
+  /// The words on those cards, in both themes (`FincyColors.askInk`).
+  static const Color onBrass = Color(0xFFFBF3E3);
+
+  /// The words on a `CoverCard` of [pigment]: a plain one is black and brass.
+  static Color onCover(Pigment pigment) =>
+      pigment == plain ? onBrass : onBright;
+
+  /// A group's card: near black, with a little of its colour in it.
+  static Color groupGround(Pigment pigment) =>
+      Color.lerp(const Color(0xFF0C0907), pigment.deep, .16)!;
+
   static const Pigment _food = Pigment(Color(0xFFC92A06), Color(0xFFFF9A5C));
   static const Pigment _groceries = Pigment(
     Color(0xFFB84300),

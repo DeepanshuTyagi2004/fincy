@@ -20,17 +20,16 @@ Widget _banners() => Scaffold(
   body: SingleChildScrollView(
     child: Column(
       children: [
-        for (final style in FincyBannerStyle.values)
+        for (final dismiss in [true, false])
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s12),
             child: FincyBanner(
-              style: style,
               title: '₹480 came in without a message from your bank account',
               detail: 'slice account, 20 to 21 December.',
               actionLabel: 'Check it',
               onAction: _noop,
-              dismissLabel: 'Not now',
-              onDismiss: _noop,
+              dismissLabel: dismiss ? 'Not now' : null,
+              onDismiss: dismiss ? _noop : null,
             ),
           ),
         const FincyWave(),
@@ -53,11 +52,9 @@ void main() {
     testWidgets('banners and wave draw ($theme)', (tester) async {
       await pumpFincy(tester, _banners(), dark: dark, disableAnimations: true);
       expect(tester.takeException(), isNull);
-      expect(find.text('Check it'), findsNWidgets(4));
-      // The strip puts it away with a button, the others with the words.
-      expect(find.text('Not now'), findsNWidgets(3));
-      expect(find.byTooltip('Not now'), findsOneWidget);
-      expect(find.byType(Silk), findsOneWidget);
+      expect(find.text('Check it'), findsNWidgets(2));
+      expect(find.text('Not now'), findsOneWidget);
+      expect(find.byType(Silk), findsNWidgets(2));
       await shoot(tester, 'banners-$theme');
     });
 

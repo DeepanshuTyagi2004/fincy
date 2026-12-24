@@ -225,6 +225,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// The Payment step takes the amount first, so there it is not a field.
   late bool _editAmount = _startPaise == null && !_needsPayment;
 
+  /// The pencil was just tapped, so the field shows with its pad open.
+  bool _pencilTapped = false;
+
+  void _changeAmount() {
+    setState(() => _editAmount = _pencilTapped = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pencilTapped = false);
+  }
+
   /// Popup and sheet: the step showing. An edit opens on Details.
   late SplitStep _step = widget.editing != null
       ? SplitStep.details
@@ -1145,18 +1153,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final everyone = <_Who>[_Who('me', l10n.splitsYou, meHue), ...people];
     final howPeople = _howPeople(l10n, people, meHue);
 
-    final amountField = TextField(
+    final amountField = AmountField(
+      key: const ValueKey('split-amount'),
       controller: _amount,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(
-        labelText: l10n.splitsAmountLabel,
-        prefixText: '₹ ',
-        suffixIcon: AmountCalculatorButton(
-          key: const ValueKey('split-amount-calc'),
-          controller: _amount,
-          onChanged: (_) => setState(() => _error = null),
-        ),
-      ),
+      label: l10n.splitsAmountLabel,
+      autofocus: _pencilTapped,
       onChanged: (_) => setState(() => _error = null),
     );
 
@@ -1296,7 +1297,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             step == SplitStep.details || (_editAmount && step == SplitStep.who),
         canEditAmount: step == SplitStep.who,
         amountField: amountField,
-        onEdit: () => setState(() => _editAmount = true),
+        onEdit: _changeAmount,
         onClose: () => widget.onDone(SplitResult.cancelled),
         cover:
             widget.host == SplitFormHost.popup &&

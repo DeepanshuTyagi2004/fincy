@@ -18,6 +18,7 @@ import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import '../splits/share_text.dart' show inviteSharerProvider;
@@ -53,20 +54,28 @@ class BanksPage extends ConsumerWidget {
         ),
       );
     }
+    String name(BankAccount b) =>
+        b.last4 == null ? b.bank : l10n.txnBankAccount(b.bank, b.last4!);
     return ProfileFrame(
       title: l10n.banksTitle,
       children: [
-        RowGroup(
-          rows: [
-            for (final b in banks)
-              ListRow(
-                icon: Icons.account_balance_outlined,
-                title: b.last4 == null
-                    ? b.bank
-                    : l10n.txnBankAccount(b.bank, b.last4!),
-                subtitle: l10n.banksPayments(b.payments),
-              ),
-          ],
+        const SizedBox(height: Space.s24),
+        ListSearch<BankAccount>(
+          items: banks,
+          text: (b) => '${name(b)} ${l10n.banksPayments(b.payments)}',
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, b) in shown.indexed) ...[
+                if (i > 0) Divider(height: 1, color: context.fincyColors.line),
+                ListRow(
+                  icon: Icons.account_balance_outlined,
+                  title: name(b),
+                  subtitle: l10n.banksPayments(b.payments),
+                ),
+              ],
+            ],
+          ),
         ),
         RowGroup(
           rows: [

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/entries.dart';
 import '../../support/fake_host_api.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
 import '../../support/shell_harness.dart';
@@ -106,6 +107,9 @@ Future<void> _leave(WidgetTester tester) async {
 
 const _same = 'Same as another payment';
 const _notSame = 'Not the same payment';
+
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
 
 void main() {
   shellTest('linking counts once, and Undo counts both again', (tester) async {
@@ -525,6 +529,40 @@ void main() {
       await _more(tester, 'Delete entry');
 
       expect(find.text(message), findsOneWidget);
+    });
+  }
+
+  for (final count in [7, 8]) {
+    shellTest('$count candidates: a search field from 8 on', (tester) async {
+      final (engine, a, _) = await _pair(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/$a',
+        settle: false,
+        size: const Size(390, 2000),
+        overrides: [
+          samePaymentCandidatesProvider(a).overrideWith(
+            (ref) async => [
+              for (var i = 1; i <= count; i++)
+                entry(id: 100 + i, counterparty: 'Shop$i'),
+            ],
+          ),
+        ],
+      );
+      await _load(tester);
+      await _more(tester, _same);
+      if (count < 8) {
+        expect(_field, findsNothing);
+        return;
+      }
+      await tester.enterText(_field, 'shop3 486');
+      await _load(tester);
+      expect(find.byKey(const ValueKey('same-pick-103')), findsOneWidget);
+      expect(find.byKey(const ValueKey('same-pick-104')), findsNothing);
+      await tester.enterText(_field, 'zzzz');
+      await _load(tester);
+      expect(_none, findsOneWidget);
     });
   }
 }

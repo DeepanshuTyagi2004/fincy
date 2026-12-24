@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/dealt.dart';
-import '../../app/format.dart';
-import '../calendar/calendar_providers.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -24,7 +21,6 @@ import '../sorting/answer_question.dart';
 import '../sorting/asks.dart';
 import '../sorting/sorting_providers.dart';
 import '../transaction/entry_display.dart';
-import '../../widgets/silk.dart';
 import '../../app/theme/number_tokens.dart';
 import '../../app/categories.dart';
 
@@ -159,44 +155,12 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
       a is! PaymentAsk ||
       a.question.guess != null;
 
-  /// The shape the cards' silk follows: this month's daily spend in the
-  /// card's category when it has [_silkPayments] of them, else all spending.
-  List<double>? Function(String? category) _silkHeights() {
-    final ist = istNow(ref.watch(nowProvider));
-    final month = (year: ist.year, month: ist.month);
-    final all = ref.watch(monthSpendProvider(month)).value;
-    if (all == null || all.isEmpty) return (_) => null;
-    final days = <String, List<int>>{};
-    final counts = <String, int>{};
-    for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[]) {
-      if (e.ledgerClass != LedgerClass.spend || e.excluded) continue;
-      final at = istNow(e.occurredAt);
-      if (at.year != ist.year || at.month != ist.month || at.day > ist.day) {
-        continue;
-      }
-      (days[e.category] ??= List.filled(ist.day, 0))[at.day - 1] +=
-          e.amount.value;
-      counts[e.category] = (counts[e.category] ?? 0) + 1;
-    }
-    final total = spendingHeights([
-      for (var d = 1; d <= ist.day; d++) all[d]?.value ?? 0,
-    ]);
-    final shapes = <String, List<double>>{
-      for (final MapEntry(:key, :value) in days.entries)
-        if (counts[key]! >= _silkPayments) key: spendingHeights(value),
-    };
-    return (category) => shapes[category] ?? total;
-  }
-
-  static const int _silkPayments = 8;
-
   @override
   Widget build(BuildContext context) {
     final asks = watchAsks(ref);
     if (asks.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final byKey = {for (final a in asks) a.key: a};
-    final silk = _silkHeights();
     final items = [
       for (final a in asks)
         if (!_later.contains(a.key)) a,
@@ -229,8 +193,7 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
           }
         },
         onSwiped: _onSwiped,
-        cardBuilder: (context, a, deck) =>
-            _card(context, a, asks.length, deck, silk),
+        cardBuilder: (context, a, deck) => _card(context, a, asks.length, deck),
       ),
     );
   }
@@ -240,7 +203,6 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
     Ask ask,
     int left,
     SwipeDeckController deck,
-    List<double>? Function(String? category) silk,
   ) {
     final l10n = AppLocalizations.of(context);
     final now = ref.watch(nowProvider);
@@ -323,10 +285,6 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
         () => context.push(Routes.balanceChecks),
       ),
     };
-    final heights = silk(switch (ask) {
-      PaymentAsk(:final question) => question.guess?.split('/').first,
-      _ => null,
-    });
     final figure = switch (ask) {
       PaymentAsk(:final question) => AskFigure(
         amount: askMoney(context, question.shown.amount),
@@ -344,14 +302,13 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
     };
     return AskingCard(
       key: ValueKey('ask-card-${ask.key}'),
-      dealt: ref.dealt(ask.dealKey),
       header: _CardHeader(who: who, left: left, onOpen: open),
+      headerGap: Space.s8,
       title: title,
       figure: figure,
       body: body,
       actions: actions,
       oneRow: true,
-      heights: heights,
       onTap: open,
     );
   }

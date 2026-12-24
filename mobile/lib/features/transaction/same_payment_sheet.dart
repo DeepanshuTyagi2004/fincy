@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
 import '../linked/open_payment_body.dart';
 import 'entry_display.dart';
@@ -60,7 +61,19 @@ class _SamePayments extends ConsumerWidget {
                     color: context.fincyColors.text2,
                   ),
                 )
-              : Column(children: [for (final e in list) _Candidate(entry: e)]),
+              : ListSearch<LedgerEntry>(
+                  items: list,
+                  text: (e) => [
+                    e.payeeLabelText(l10n),
+                    formatIstDate(e.occurredAt),
+                    formatIstTime(e.occurredAt),
+                    e.shortSourceLabel(l10n),
+                    formatRupees(e.amount),
+                  ].join(' '),
+                  builder: (context, shown) => Column(
+                    children: [for (final e in shown) _Candidate(entry: e)],
+                  ),
+                ),
         );
   }
 }

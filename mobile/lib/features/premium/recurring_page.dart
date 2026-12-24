@@ -15,6 +15,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/list_row.dart';
@@ -180,41 +181,54 @@ class _RecurringData extends ConsumerWidget {
         Text(l10n.recurringFound(items.length), style: soft),
         const SizedBox(height: Space.s16),
         // Soonest first: each date over its payment.
-        for (final r in items)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: colors.line)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.only(top: Space.s12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    due(r.nextExpected),
-                    style: FincyType.s.copyWith(color: colors.soft),
+        ListSearch<RecurringPayment>(
+          items: items,
+          text: (r) =>
+              '${_nameOf(r)} ${due(r.nextExpected)} ${formatRupees(r.amount)}',
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final r in shown)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: colors.line)),
                   ),
-                  ListRow(
-                    key: ValueKey('recurring-${r.key}'),
-                    leading: ExcludeSemantics(
-                      child: TxnTile(entry: _tileEntry(r)),
-                    ),
-                    title: _nameOf(r),
-                    trailing: AmountText(r.amount, sign: AmountSign.spend),
-                    // Opens exactly this payee's payments, the group Top
-                    // spends opens.
-                    onTap: () => context.push(
-                      Routes.transactionsFiltered(
-                        merchantId: r.merchantId,
-                        payee: r.name,
-                        spentOnly: true,
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Space.s12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          due(r.nextExpected),
+                          style: FincyType.s.copyWith(color: colors.soft),
+                        ),
+                        ListRow(
+                          key: ValueKey('recurring-${r.key}'),
+                          leading: ExcludeSemantics(
+                            child: TxnTile(entry: _tileEntry(r)),
+                          ),
+                          title: _nameOf(r),
+                          trailing: AmountText(
+                            r.amount,
+                            sign: AmountSign.spend,
+                          ),
+                          // Opens exactly this payee's payments, the group Top
+                          // spends opens.
+                          onTap: () => context.push(
+                            Routes.transactionsFiltered(
+                              merchantId: r.merchantId,
+                              payee: r.name,
+                              spentOnly: true,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }

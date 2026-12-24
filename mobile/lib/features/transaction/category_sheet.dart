@@ -333,30 +333,39 @@ class _Guess extends StatelessWidget {
 }
 
 /// Lets the user pick one category when there is no payment to show, such as
-/// for a pattern with no suggested category. A pattern keeps a main category
+/// for a pattern with no suggested category or a new entry. A pattern keeps a main category
 /// only, so no subcategories are offered. Resolves with the category key,
 /// or null when dismissed.
 Future<String?> showCategoryPicker(BuildContext context) {
   final l10n = AppLocalizations.of(context);
+  var query = '';
   return showFincyBottomSheet<String>(
     context,
     title: l10n.splitsCategoryTitle,
     builder: (sheet) => OpenCategory(
       current: null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CustomCategoryPills(
-            current: null,
-            subcategories: false,
-            onPick: (category) => Navigator.of(sheet).pop(category),
-          ),
-          CategoryRows(
-            current: null,
-            subcategories: false,
-            onPick: (category) => Navigator.of(sheet).pop(category),
-          ),
-        ],
+      child: StatefulBuilder(
+        builder: (sheet, setState) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CategorySearchField(
+              onChanged: (value) => setState(() => query = value),
+            ),
+            const SizedBox(height: Space.s16),
+            CustomCategoryPills(
+              current: null,
+              query: query,
+              subcategories: false,
+              onPick: (category) => Navigator.of(sheet).pop(category),
+            ),
+            CategoryRows(
+              current: null,
+              query: query,
+              subcategories: false,
+              onPick: (category) => Navigator.of(sheet).pop(category),
+            ),
+          ],
+        ),
       ),
     ),
   );

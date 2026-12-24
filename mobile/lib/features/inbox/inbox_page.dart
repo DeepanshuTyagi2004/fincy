@@ -16,6 +16,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../transaction/entry_display.dart';
@@ -124,10 +125,30 @@ class InboxPage extends ConsumerWidget {
                           l10n.inboxNewCount(unread),
                           style: FincyType.s.copyWith(color: colors.soft),
                         ),
-                      ...section(l10n.transactionsToday, items.where(isToday)),
-                      ...section(
-                        l10n.inboxEarlier,
-                        items.where((i) => !isToday(i)),
+                      ListSearch<InboxItem>(
+                        items: items,
+                        text: (item) {
+                          final entry = current[item.entry?.id] ?? item.entry;
+                          return [
+                            _title(l10n, item, entry),
+                            _body(l10n, item) ?? '',
+                            formatIstDate(item.at),
+                            formatIstTime(item.at),
+                          ].join(' ');
+                        },
+                        builder: (context, shown) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ...section(
+                              l10n.transactionsToday,
+                              shown.where(isToday),
+                            ),
+                            ...section(
+                              l10n.inboxEarlier,
+                              shown.where((i) => !isToday(i)),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -222,6 +243,19 @@ String _paymentTitle(AppLocalizations l10n, LedgerEntry entry) {
   };
 }
 
+/// A notice's heading, and the line under it.
+String _title(AppLocalizations l10n, InboxItem item, LedgerEntry? entry) =>
+    switch (item.kind) {
+      InboxKind.payment => _paymentTitle(l10n, entry!),
+      InboxKind.pattern => l10n.inboxPatternTitle(
+        patternTitle(l10n, item.pattern!),
+      ),
+      _ => item.title!,
+    };
+
+String? _body(AppLocalizations l10n, InboxItem item) =>
+    item.pattern == null ? item.body : l10n.inboxPatternBody;
+
 class _InboxRow extends StatelessWidget {
   const _InboxRow({
     super.key,
@@ -241,14 +275,9 @@ class _InboxRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final entry = this.entry;
-    final pattern = item.pattern;
-    final title = switch (item.kind) {
-      InboxKind.payment => _paymentTitle(l10n, entry!),
-      InboxKind.pattern => l10n.inboxPatternTitle(patternTitle(l10n, pattern!)),
-      _ => item.title!,
-    };
+    final title = _title(l10n, item, entry);
     final when = '${formatIstDate(item.at)}, ${formatIstTime(item.at)}';
-    final body = pattern == null ? item.body : l10n.inboxPatternBody;
+    final body = _body(l10n, item);
     final icon = switch (item.kind) {
       // A payment shows its TxnTile instead of an icon.
       InboxKind.payment => Icons.payments_outlined,

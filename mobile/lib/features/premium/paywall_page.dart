@@ -10,7 +10,6 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -20,7 +19,6 @@ import '../../widgets/silk_panel.dart';
 import 'plan_facts.dart';
 import '../shell/fincy_snack.dart';
 import '../../widgets/fincy_scaffold.dart';
-import '../../widgets/silk.dart';
 
 /// The Premium offer as a full screen (decision #75): yearly and monthly
 /// plans with the store's prices, what Premium adds, the 7-day trial button
@@ -112,8 +110,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     ),
                   ),
                   SilkPanel(
-                    pigment: Pigments.plain,
-                    flow: SilkFlow.veils,
                     child: Builder(
                       builder: (context) {
                         final ink = context.fincyColors.text;

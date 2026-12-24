@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -20,6 +19,7 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'balance_rows.dart';
@@ -30,6 +30,7 @@ import 'remove_pending_person.dart';
 import 'history_merge.dart';
 import 'person_view.dart';
 import 'settlement_detail_sheet.dart';
+import 'split_receipt.dart' show splitDay;
 import 'split_drawer.dart';
 import 'split_form.dart' show SplitNewArgs;
 import 'split_detail_sheet.dart';
@@ -303,7 +304,11 @@ class _ContentState extends ConsumerState<_Content> {
 
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
-        if (first != null && n.metrics.extentAfter < 300 && !_pageFailed) {
+        // Depth 0 only: the search field scrolls its own text.
+        if (n.depth == 0 &&
+            first != null &&
+            n.metrics.extentAfter < 300 &&
+            !_pageFailed) {
           unawaited(_loadMore(first));
         }
         return false;
@@ -318,43 +323,7 @@ class _ContentState extends ConsumerState<_Content> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _card(context, line),
-              if (person.history.isNotEmpty) ...[
-                const SizedBox(height: Space.s24),
-                SectionHeader(title: l10n.splitsHistory),
-                const SizedBox(height: Space.s12),
-                for (final (e, title) in [
-                  for (final e in person.history)
-                    (
-                      e,
-                      e.settlement
-                          ? l10n.settleDetailTitle
-                          : e.note ?? l10n.splitsExpenseFallback,
-                    ),
-                ])
-                  _Moment(
-                    paidBack: e.settlement,
-                    child: SplitRowActions(
-                      key: ValueKey(
-                        'local-entry-${e.at.microsecondsSinceEpoch}',
-                      ),
-                      local: true,
-                      title: title,
-                      paise: e.paise,
-                      onDelete: () => deleteLocalEntry(ref, e),
-                      builder: (actions) => OrbRow(
-                        actions: actions,
-                        flush: true,
-                        title: title,
-                        subtitle: formatIstDate(e.at),
-                        trailing: BalanceAmount(e.paise),
-                      ),
-                    ),
-                  ),
-              ],
-              if (!person.pending) ..._splitsSection(context, first),
-            ],
+            children: [_card(context, line), ..._history(context, first)],
           ),
         ),
       ),
@@ -367,7 +336,6 @@ class _ContentState extends ConsumerState<_Content> {
     final net = person.net;
     final amount = net == 0 ? l10n.splitsSettledUp : plainRupees(net);
     return AskingCard(
-      dealt: ref.dealt('person:${person.id}'),
       minHeight: 0,
       header: Row(
         children: [
@@ -424,7 +392,100 @@ class _ContentState extends ConsumerState<_Content> {
     );
   }
 
-  List<Widget> _splitsSection(BuildContext context, ExpensePage? first) {
+  /// The entries kept on this phone.
+  List<_Line> _localLines() {
+    final l10n = AppLocalizations.of(context);
+    return [
+      for (final e in person.history)
+        () {
+          final title = e.settlement
+              ? l10n.settleDetailTitle
+              : e.note ?? l10n.splitsExpenseFallback;
+          return (
+            text: '$title ${formatIstDate(e.at)} ${signedRupees(e.paise)}',
+            local: true,
+            on: e.at,
+            at: e.at,
+            row: _Moment(
+              paidBack: e.settlement,
+              child: SplitRowActions(
+                key: ValueKey('local-entry-${e.at.microsecondsSinceEpoch}'),
+                local: true,
+                title: title,
+                paise: e.paise,
+                onDelete: () => deleteLocalEntry(ref, e),
+                builder: (actions) => OrbRow(
+                  actions: actions,
+                  flush: true,
+                  title: title,
+                  subtitle: formatIstDate(e.at),
+                  trailing: BalanceAmount(e.paise),
+                ),
+              ),
+            ),
+          );
+        }(),
+    ];
+  }
+
+  /// The history under its headings, with one search over all that is loaded.
+  List<Widget> _history(BuildContext context, ExpensePage? first) {
+    final l10n = AppLocalizations.of(context);
+    final local = _localLines();
+    final server = person.pending ? null : _serverHistory(context, first);
+    final lines = [...local, ...?server?.lines];
+    return [
+      if (lines.length >= ListSearch.defaultMinimum)
+        const SizedBox(height: Space.s16),
+      ListSearch<_Line>(
+        key: const ValueKey('person-search'),
+        items: lines,
+        text: (line) => line.text,
+        builder: (context, shown) {
+          // A search looks through everything loaded, held back or not.
+          final searching = !identical(shown, lines);
+          final mine = [
+            for (final line in shown)
+              if (line.local) line.row,
+          ];
+          final cutoff = server?.cutoff;
+          final shared = [
+            for (final line in shown)
+              if (!line.local &&
+                  (searching ||
+                      cutoff == null ||
+                      compareStamps((on: line.on, at: line.at), cutoff) <= 0))
+                line.row,
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (mine.isNotEmpty) ...[
+                const SizedBox(height: Space.s24),
+                SectionHeader(title: l10n.splitsHistory),
+                const SizedBox(height: Space.s12),
+                ...mine,
+              ],
+              if (server != null &&
+                  server.any &&
+                  (!searching || shared.isNotEmpty)) ...[
+                const SizedBox(height: Space.s24),
+                SectionHeader(title: l10n.splitsWithName(person.name)),
+                const SizedBox(height: Space.s12),
+                ...shared,
+              ],
+            ],
+          );
+        },
+      ),
+      ...?server?.after,
+    ];
+  }
+
+  /// The server's splits and settle-ups, newest day first, and what goes under
+  /// them: the next page's progress and errors.
+  ({List<_Line> lines, bool any, HistoryStamp? cutoff, List<Widget> after})
+  _serverHistory(BuildContext context, ExpensePage? first) {
     final l10n = AppLocalizations.of(context);
     final splits = [
       for (final e in [...?first?.items, ..._more])
@@ -454,7 +515,9 @@ class _ContentState extends ConsumerState<_Content> {
         ),
       ],
     ];
-    if (splits.isEmpty && settles.isEmpty && !_loading) return retry;
+    if (splits.isEmpty && settles.isEmpty && !_loading) {
+      return (lines: const [], any: false, cutoff: null, after: retry);
+    }
     final me = ref.watch(meIdProvider).value;
     // Only the other party is ever named: the user's own side reads "You".
     String settleName(String id) =>
@@ -484,17 +547,48 @@ class _ContentState extends ConsumerState<_Content> {
       settlesOldest: _settlesOldest(),
       settlesMore: _settlesNext() != null,
     );
+    String textOf(Expense e) {
+      final net = netOf(e);
+      return [
+        e.note ?? l10n.splitsExpenseFallback,
+        formatIstDate(
+          istDayStartUtc(
+            e.occurredOn.year,
+            e.occurredOn.month,
+            e.occurredOn.day,
+          ),
+        ),
+        tagOf(e),
+        plainRupees(e.paise),
+        if (net != null && net != 0) ...[
+          plainRupees(net),
+          net > 0 ? l10n.splitsRowLent : l10n.splitsRowBorrowed,
+        ],
+      ].join(' ');
+    }
+
     // Splits and settle-ups together, newest day first.
     final history =
-        <({DateTime on, DateTime at, Widget row})>[
+        <_Line>[
           for (final e in splits)
             (
+              text: textOf(e),
+              local: false,
               on: e.occurredOn,
               at: e.createdAt,
               row: _Moment(paidBack: false, child: _splitRow(e, netOf, tagOf)),
             ),
           for (final x in settles)
             (
+              text: [
+                l10n.settleRowTitle(
+                  plainRupees(x.paise),
+                  splitDay(x.occurredOn),
+                ),
+                settlementWho(l10n, x, settleName),
+                ?x.note,
+              ].join(' '),
+              local: false,
               on: x.occurredOn,
               at: x.createdAt,
               row: _Moment(
@@ -510,28 +604,27 @@ class _ContentState extends ConsumerState<_Content> {
           final c = b.on.compareTo(a.on);
           return c != 0 ? c : b.at.compareTo(a.at);
         });
-    return [
-      const SizedBox(height: Space.s24),
-      SectionHeader(title: l10n.splitsWithName(person.name)),
-      const SizedBox(height: Space.s12),
-      for (final h in history)
-        if (cutoff == null || compareStamps((on: h.on, at: h.at), cutoff) <= 0)
-          h.row,
-      if (_loading)
-        const Padding(
-          padding: EdgeInsets.only(top: Space.s16),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      if (_pageFailed && first != null)
-        Padding(
-          padding: const EdgeInsets.only(top: Space.s8),
-          child: TextButton(
-            onPressed: () => _loadMore(first),
-            child: Text(l10n.splitsErrorRetry),
+    return (
+      lines: history,
+      any: true,
+      cutoff: cutoff,
+      after: [
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.only(top: Space.s16),
+            child: Center(child: CircularProgressIndicator()),
           ),
-        ),
-      ...retry,
-    ];
+        if (_pageFailed && first != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s8),
+            child: TextButton(
+              onPressed: () => _loadMore(first),
+              child: Text(l10n.splitsErrorRetry),
+            ),
+          ),
+        ...retry,
+      ],
+    );
   }
 
   Widget _splitRow(
@@ -586,6 +679,15 @@ class _ContentState extends ConsumerState<_Content> {
     );
   }
 }
+
+/// One history entry: what a search matches, when it was, and its row.
+typedef _Line = ({
+  String text,
+  bool local,
+  DateTime on,
+  DateTime at,
+  Widget row,
+});
 
 /// A row on the line of moments: a square marks it, filled for money paid back.
 class _Moment extends StatelessWidget {

@@ -839,4 +839,42 @@ void main() {
       }
     });
   }
+
+  for (final count in [8, 2]) {
+    shellTest('$count subcategories: searched from 8 on', (tester) async {
+      final engine = await openEngine(tester);
+      for (var i = 0; i < count; i++) {
+        final made = (await tester.runAsync(
+          () => engine.createSubcategory(
+            category: count < 8 ? 'gifts' : 'food',
+            name: 'Sub $i',
+          ),
+        ))!;
+        CustomSubcategories.put(made);
+      }
+      await ProfileRig(FakeApi()).pump(
+        tester,
+        engine,
+        location: '/settings/categories',
+        size: const Size(390, 2400),
+      );
+      await _tap(tester, _open(count < 8 ? 'builtin-gifts' : 'builtin-food'));
+      final sheet = find.byType(BottomSheet);
+      final field = find.descendant(
+        of: sheet,
+        matching: find.byKey(const ValueKey('list-search')),
+      );
+      if (count < 8) {
+        expect(field, findsNothing);
+        return;
+      }
+      await tester.enterText(field, 'sub 3');
+      await tester.pumpAndSettle();
+      expect(find.text('Sub 3'), findsOneWidget);
+      expect(find.text('Sub 4'), findsNothing);
+      await tester.enterText(field, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('list-search-none')), findsOneWidget);
+    });
+  }
 }

@@ -113,7 +113,6 @@ void main() {
         tester.element(find.byType(GroupPage)),
       ).read(dealDeckProvider).value!.peek('group:g-new')!;
       expect(kept.pigment, picked.pigment);
-      expect(kept.flow, picked.flow);
     });
 
     shellTest('a group of only the user is allowed', (tester) async {

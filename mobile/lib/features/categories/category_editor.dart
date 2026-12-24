@@ -16,6 +16,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/poster_text.dart';
@@ -415,19 +416,31 @@ class _DeleteChoiceState extends State<_DeleteChoice> {
         ),
         const SizedBox(height: Space.s16),
         Text(l10n.categoryMoveToTitle, style: text.titleSmall),
-        for (final key in allCategories().where((c) => c != widget.category.id))
-          ListRow(
-            key: ValueKey('move-$key'),
-            icon: categoryIcon(key),
-            title: categoryLabel(l10n, key),
-            trailing: Icon(
-              key == _moveTo
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              color: key == _moveTo ? colors.accent : colors.text3,
-            ),
-            onTap: () => setState(() => _moveTo = key),
+        ListSearch<String>(
+          items: [
+            for (final c in allCategories())
+              if (c != widget.category.id) c,
+          ],
+          text: (key) => categoryLabel(l10n, key),
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final key in shown)
+                ListRow(
+                  key: ValueKey('move-$key'),
+                  icon: categoryIcon(key),
+                  title: categoryLabel(l10n, key),
+                  trailing: Icon(
+                    key == _moveTo
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    color: key == _moveTo ? colors.accent : colors.text3,
+                  ),
+                  onTap: () => setState(() => _moveTo = key),
+                ),
+            ],
           ),
+        ),
         const SizedBox(height: Space.s16),
         FincyButton(
           label: l10n.categoryDeleteAction,

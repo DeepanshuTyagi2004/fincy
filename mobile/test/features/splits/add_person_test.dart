@@ -7,6 +7,7 @@ import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
@@ -56,12 +57,8 @@ FakeApi _api({
   return api;
 }
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Future<void> _openFromGroup(
   WidgetTester tester,
@@ -290,10 +287,7 @@ void main() {
       // Close the invite sheet.
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '100',
-      );
+      await typeAmount(tester, '100');
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Save split'));
       expect(
@@ -406,10 +400,7 @@ void main() {
         // Not in the balances: shown from the pick itself, ticked.
         final chip = find.widgetWithText(FincyChip, 'Aditi Rao');
         expect(tester.widget<FincyChip>(chip).selected, isTrue);
-        await tester.enterText(
-          find.widgetWithText(TextField, 'Amount (₹)'),
-          '100',
-        );
+        await typeAmount(tester, '100');
         await tester.pumpAndSettle();
         // The "already connected" note covers the button until it goes.
         await tester.pump(const Duration(seconds: 6));

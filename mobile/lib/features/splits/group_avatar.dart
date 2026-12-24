@@ -7,6 +7,7 @@ import '../../app/dealt.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
+import '../../app/theme/silk_tokens.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/silk.dart';
@@ -38,40 +39,45 @@ class GroupAvatar extends ConsumerWidget {
     borderRadius: BorderRadius.circular(Radii.tile),
     child: SizedBox.square(
       dimension: size,
-      child: GroupArt(
-        groupId: groupId,
-        photoFileId: photoFileId,
-        animate: false,
-      ),
+      child: GroupArt(groupId: groupId, photoFileId: photoFileId, small: true),
     ),
   );
 }
 
-/// What a group is painted with, filling its box: see [GroupAvatar]. With
-/// [dealt] set that silk is drawn (a group not made yet).
+/// What a group's card is painted with, filling its box: its photo under a
+/// shade, else silk of its own colour flowing over near black. With [dealt] set
+/// that colour is drawn (a group not made yet). [small] is a tile, where the
+/// dark cloth would show no colour: bright silk covers it.
 class GroupArt extends ConsumerWidget {
   const GroupArt({
     super.key,
     required this.groupId,
     this.photoFileId,
     this.dealt,
-    this.animate,
+    this.small = false,
   });
 
   final String groupId;
   final String? photoFileId;
   final Dealt? dealt;
-  final bool? animate;
+  final bool small;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Dealt colour = dealt ?? ref.groupDealt('group:$groupId');
-    final silk = Silk(pigment: colour.pigment, cover: true, animate: animate);
+    final pigment = (dealt ?? ref.groupDealt('group:$groupId')).pigment;
+    final silk = small
+        ? Silk(pigment: pigment, cover: true, animate: false)
+        : Silk(
+            pigment: pigment,
+            flowing: true,
+            ground: Pigments.groupGround(pigment),
+            strength: SilkTokens.groupStrength,
+          );
     final file = photoFileId;
     if (file == null) return silk;
     final bytes = ref.watch(fileBytesProvider(file)).value;
     if (bytes == null) return silk;
-    return Image.memory(
+    final photo = Image.memory(
       bytes,
       key: const ValueKey('group-photo'),
       width: double.infinity,
@@ -81,11 +87,28 @@ class GroupArt extends ConsumerWidget {
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => silk,
     );
+    if (small) return photo;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            SplitsTokens.coverShade.withValues(
+              alpha: SplitsTokens.coverShadeTop,
+            ),
+            SplitsTokens.coverShade,
+          ],
+        ),
+      ),
+      child: photo,
+    );
   }
 }
 
-/// A group's art as a card with words on it. A shade under the words keeps the
-/// white ink readable on any photo or silk. At least [height] tall; it grows
+/// A group's art as a card with white words on it, readable on its dark silk
+/// and on a shaded photo. At least [height] tall; it grows
 /// with its content.
 class GroupCover extends StatelessWidget {
   const GroupCover({
@@ -119,22 +142,6 @@ class GroupCover extends StatelessWidget {
         alignment: Alignment.bottomLeft,
         children: [
           Positioned.fill(child: art),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    SplitsTokens.coverShade.withValues(
-                      alpha: SplitsTokens.coverShadeTop,
-                    ),
-                    SplitsTokens.coverShade,
-                  ],
-                ),
-              ),
-            ),
-          ),
           // The theme too: a Material under here sets its own text style from
           // it, which in paper is dark ink.
           Theme(

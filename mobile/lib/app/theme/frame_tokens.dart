@@ -1,5 +1,3 @@
-import 'dart:ui' show Color;
-
 /// Sizes of the Mono frames and notices (docs/design/mono: `studio/kit.css`,
 /// `studio/templates.js` and the picked options in `studio/parts-css.js`).
 abstract final class FrameTokens {
@@ -14,14 +12,9 @@ abstract final class FrameTokens {
   static const double grabHeight = 4;
   static const double grabTop = 9;
 
-  /// Dialog on a silk foot (`dlg-*` 2): gap to the edges and the silk left
-  /// above the question.
+  /// The dialog at the foot of the screen: gap to the edges and corner.
   static const double dialogMargin = 8;
   static const double dialogRadius = 28;
-  static const double dialogSilk = 40;
-
-  /// The column of "Goes" and "Stays" in a confirmation.
-  static const double dialogLabel = 52;
 
   /// Navigation bar (`c-nav` 4): the joined bar, the plus button and the line
   /// under the current tab.
@@ -73,16 +66,6 @@ abstract final class FrameTokens {
   static const double snackPadX = 20;
   static const double islandRadius = 26;
   static const double islandTop = 4;
-
-  /// Banners (`ban-*`): corner of the soft card and the strip's height.
-  static const double bannerRadius = 20;
-  static const double stripHeight = 56;
-
-  /// Silk banner: silk left above the words.
-  static const double bannerSilk = 26;
-
-  /// Words on a bright dye (the strip).
-  static const Color onDye = Color(0xFF140A04);
 
   /// One swipe action panel (`c-swipe` 1).
   static const double swipePanel = 84;

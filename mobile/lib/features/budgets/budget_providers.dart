@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
-import 'budget_amount.dart';
+
+/// The most a budget can be: 1,00,00,000 rupees, in paise.
+const int maxBudgetPaise = 1000000000;
 
 /// Budget usage for the current IST month. Re-read whenever the settled
 /// ledger changes; invalidate it after `setBudget`, which does not touch the

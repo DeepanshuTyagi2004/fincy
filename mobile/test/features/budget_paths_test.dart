@@ -5,7 +5,6 @@ import 'package:fincy/app/routes.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
-import 'package:fincy/widgets/amount_calculator.dart';
 import 'package:fincy/widgets/amount_pad.dart';
 import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy/widgets/list_row.dart';
@@ -159,31 +158,6 @@ void main() {
   });
 
   group('Changing a limit', () {
-    shellTest('digits are grouped as they are typed, the caret kept', (
-      tester,
-    ) async {
-      final engine = await openEngine(tester);
-      await tester.runAsync(
-        () => engine.setBudget(category: 'food', monthlyPaise: 500000),
-      );
-      await _open(tester, engine, Routes.budgetEdit('food'));
-      await tester.showKeyboard(find.byType(TextField));
-      // A 1 typed in front of 25000, the caret just after it.
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: '125000',
-          selection: TextSelection.collapsed(offset: 1),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text, '1,25,000');
-      expect(field.controller!.selection.baseOffset, 1);
-      await _tap(tester, find.text('Save budget'));
-      final saved = (await tester.runAsync(engine.budgets))!;
-      expect(saved.single.monthlyLimit, const Paise(12500000));
-    });
-
     shellTest('a budget that is gone leads back to the tab', (tester) async {
       final engine = await openEngine(tester);
       await _open(tester, engine, Routes.budgetEdit('food'));
@@ -191,18 +165,16 @@ void main() {
       expect(_where(tester), Routes.budgets);
     });
 
-    shellTest('the calculator\'s result is what the line reads, down to the '
+    shellTest('what is typed is what the line reads, down to the '
         'last rupee', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       final spent = await _spentOnFood(tester, engine);
       await _open(tester, engine, Routes.budgetEdit('food'));
-      await _tap(tester, find.byType(AmountCalculatorButton));
       // Clear, then type what was spent: nothing a day is left over.
       for (var i = 0; i < 9; i++) {
         await _key(tester, 'amount-key-${CalcKeys.backspace}');
       }
       await _type(tester, '${spent ~/ 100 + 1}');
-      await _key(tester, 'amount-done');
       expect(find.textContaining('a day'), findsNothing);
       expect(find.textContaining('left'), findsOneWidget);
     });

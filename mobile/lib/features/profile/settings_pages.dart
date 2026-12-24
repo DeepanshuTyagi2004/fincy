@@ -44,6 +44,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
 import 'categories_section.dart';
@@ -79,6 +80,9 @@ String _themeLabel(AppLocalizations l10n, ThemeChoice c) => switch (c) {
   ThemeChoice.auto => l10n.themeAuto,
 };
 
+/// One row of Settings and the words a search finds it by.
+typedef _Setting = ({String text, Widget row});
+
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -92,137 +96,134 @@ class SettingsPage extends ConsumerWidget {
     final android = ref.watch(platformProvider) == TargetPlatform.android;
     final version = ref.watch(appVersionProvider);
     final gmail = ref.watch(gmailStateProvider);
-    Widget nav(IconData icon, String title, String? sub, String section) =>
-        navRow(
-          context,
-          icon: icon,
-          title: title,
-          subtitle: sub,
-          route: Routes.settingsOf(section),
-        );
-    return ProfileFrame(
-      title: l10n.settingsTitle,
-      // Gmail stopped answering: the way back is on top of Settings.
-      banner: gmail is NeedsReconnect
-          ? FincyBanner(
-              style: FincyBannerStyle.strip,
-              title: l10n.gmailStoppedBanner,
-              actionLabel: l10n.gmailLinkAgain,
-              onAction: () =>
-                  context.push(Routes.settingsOf(SettingsSections.email)),
-            )
-          : null,
-      children: [
-        RowGroup(
-          title: l10n.settingsLook,
-          rows: [
-            nav(
-              Icons.palette_outlined,
-              l10n.settingsAppearance,
-              _themeLabel(l10n, ref.watch(themeChoiceProvider)),
-              SettingsSections.appearance,
-            ),
-            nav(
-              Icons.swap_vert_rounded,
-              l10n.settingsTabOrder,
-              [
-                for (final t in ref.watch(tabOrderProvider)) labels[t],
-              ].join(', '),
-              SettingsSections.tabOrder,
-            ),
-          ],
-        ),
-        RowGroup(
-          title: l10n.settingsAlertsAndSafety,
-          rows: [
-            nav(
-              Icons.chat_bubble_outline,
-              l10n.settingsPaymentAlerts,
-              l10n.settingsAlertsRowSub,
-              SettingsSections.alerts,
-            ),
-            nav(
-              Icons.notifications_outlined,
-              l10n.settingsNotifications,
-              l10n.settingsNotificationsSub,
-              SettingsSections.notifications,
-            ),
-            if (lock.available)
-              nav(
-                Icons.lock_outline,
-                l10n.settingsSecurity,
-                l10n.settingsAppLock,
-                SettingsSections.security,
-              ),
-            nav(
-              Icons.shield_outlined,
-              l10n.settingsPrivacy,
-              l10n.settingsPrivacySub,
-              SettingsSections.privacy,
-            ),
-          ],
-        ),
-        RowGroup(
-          title: l10n.settingsYourData,
-          rows: [
-            nav(
-              Icons.mail_outline,
-              l10n.settingsEmail,
-              // No state while the store is still being read.
-              switch (gmail) {
-                GmailLoading() => null,
-                NotLinked() => l10n.settingsEmailNotLinked,
-                NeedsReconnect() => l10n.emailReconnect,
-                _ => l10n.settingsEmailLinked,
-              },
-              SettingsSections.email,
-            ),
-            nav(
-              Icons.tag,
-              l10n.settingsCategories,
-              l10n.settingsCategoriesSub,
-              SettingsSections.categories,
-            ),
-            nav(
-              Icons.description_outlined,
-              android ? l10n.settingsData : l10n.settingsDataIos,
-              android ? l10n.settingsDataSub : l10n.settingsDataSubIos,
-              SettingsSections.statementImport,
-            ),
-            navRow(
-              context,
-              icon: Icons.add_rounded,
-              title: l10n.settingsAddPayment,
-              subtitle: l10n.settingsAddPaymentSub,
-              route: Routes.add,
-            ),
-          ],
-        ),
-        if (ref.watch(scanToPayAvailableProvider))
-          RowGroup(
-            title: l10n.settingsScan,
-            rows: [
-              nav(
-                Icons.qr_code_scanner,
-                l10n.settingsScan,
-                null,
-                SettingsSections.scan,
-              ),
-            ],
+    _Setting row(String title, String? sub, Widget child) =>
+        (text: '$title ${sub ?? ''}', row: child);
+    _Setting link(IconData icon, String title, String? sub, String route) =>
+        row(
+          title,
+          sub,
+          navRow(
+            context,
+            icon: icon,
+            title: title,
+            subtitle: sub,
+            route: route,
           ),
-        RowGroup(
-          title: l10n.settingsAccount,
+        );
+    _Setting nav(IconData icon, String title, String? sub, String section) =>
+        link(icon, title, sub, Routes.settingsOf(section));
+    final planName = entitlement.unconfirmed
+        ? l10n.paywallUnconfirmed
+        : entitlement.premium
+        ? l10n.planPremium
+        : l10n.planFree;
+    final groups = <({String title, List<_Setting> rows})>[
+      (
+        title: l10n.settingsLook,
+        rows: [
+          nav(
+            Icons.palette_outlined,
+            l10n.settingsAppearance,
+            _themeLabel(l10n, ref.watch(themeChoiceProvider)),
+            SettingsSections.appearance,
+          ),
+          nav(
+            Icons.swap_vert_rounded,
+            l10n.settingsTabOrder,
+            [for (final t in ref.watch(tabOrderProvider)) labels[t]].join(', '),
+            SettingsSections.tabOrder,
+          ),
+        ],
+      ),
+      (
+        title: l10n.settingsAlertsAndSafety,
+        rows: [
+          nav(
+            Icons.chat_bubble_outline,
+            l10n.settingsPaymentAlerts,
+            l10n.settingsAlertsRowSub,
+            SettingsSections.alerts,
+          ),
+          nav(
+            Icons.notifications_outlined,
+            l10n.settingsNotifications,
+            l10n.settingsNotificationsSub,
+            SettingsSections.notifications,
+          ),
+          if (lock.available)
+            nav(
+              Icons.lock_outline,
+              l10n.settingsSecurity,
+              l10n.settingsAppLock,
+              SettingsSections.security,
+            ),
+          nav(
+            Icons.shield_outlined,
+            l10n.settingsPrivacy,
+            l10n.settingsPrivacySub,
+            SettingsSections.privacy,
+          ),
+        ],
+      ),
+      (
+        title: l10n.settingsYourData,
+        rows: [
+          nav(
+            Icons.mail_outline,
+            l10n.settingsEmail,
+            // No state while the store is still being read.
+            switch (gmail) {
+              GmailLoading() => null,
+              NotLinked() => l10n.settingsEmailNotLinked,
+              NeedsReconnect() => l10n.emailReconnect,
+              _ => l10n.settingsEmailLinked,
+            },
+            SettingsSections.email,
+          ),
+          nav(
+            Icons.tag,
+            l10n.settingsCategories,
+            l10n.settingsCategoriesSub,
+            SettingsSections.categories,
+          ),
+          nav(
+            Icons.description_outlined,
+            android ? l10n.settingsData : l10n.settingsDataIos,
+            android ? l10n.settingsDataSub : l10n.settingsDataSubIos,
+            SettingsSections.statementImport,
+          ),
+          link(
+            Icons.add_rounded,
+            l10n.settingsAddPayment,
+            l10n.settingsAddPaymentSub,
+            Routes.add,
+          ),
+        ],
+      ),
+      if (ref.watch(scanToPayAvailableProvider))
+        (
+          title: l10n.settingsScan,
           rows: [
+            nav(
+              Icons.qr_code_scanner,
+              l10n.settingsScan,
+              null,
+              SettingsSections.scan,
+            ),
+          ],
+        ),
+      (
+        title: l10n.settingsAccount,
+        rows: [
+          row(
+            l10n.settingsPlan,
+            planName,
             ListRow(
               icon: Icons.star_outline,
               title: l10n.settingsPlan,
               chevron: true,
               footer: Text(
-                entitlement.unconfirmed
-                    ? l10n.paywallUnconfirmed
-                    : entitlement.premium
-                    ? l10n.planPremium
-                    : l10n.planFree,
+                planName,
                 key: entitlement.unconfirmed
                     ? const ValueKey('settings-plan-unconfirmed')
                     : null,
@@ -233,20 +234,56 @@ class SettingsPage extends ConsumerWidget {
               onTap: () =>
                   context.push(Routes.settingsOf(SettingsSections.plan)),
             ),
-            nav(
-              Icons.info_outline,
-              l10n.settingsAbout,
-              version.isEmpty ? null : '${l10n.aboutVersion} $version',
-              SettingsSections.about,
-            ),
-            const _SignOutRow(),
-            nav(
-              Icons.delete_outline,
-              l10n.settingsDelete,
-              null,
-              SettingsSections.deleteAccount,
-            ),
-          ],
+          ),
+          nav(
+            Icons.info_outline,
+            l10n.settingsAbout,
+            version.isEmpty ? null : '${l10n.aboutVersion} $version',
+            SettingsSections.about,
+          ),
+          row(l10n.settingsSignOut, null, const _SignOutRow()),
+          nav(
+            Icons.delete_outline,
+            l10n.settingsDelete,
+            null,
+            SettingsSections.deleteAccount,
+          ),
+        ],
+      ),
+    ];
+    final settings = [for (final g in groups) ...g.rows];
+    return ProfileFrame(
+      title: l10n.settingsTitle,
+      // Gmail stopped answering: the way back is on top of Settings.
+      banner: gmail is NeedsReconnect
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+              child: FincyBanner(
+                title: l10n.gmailStoppedBanner,
+                actionLabel: l10n.gmailLinkAgain,
+                onAction: () =>
+                    context.push(Routes.settingsOf(SettingsSections.email)),
+              ),
+            )
+          : null,
+      children: [
+        ListSearch<_Setting>(
+          items: settings,
+          text: (s) => s.text,
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final g in groups)
+                if (g.rows.any(shown.contains))
+                  RowGroup(
+                    title: g.title,
+                    rows: [
+                      for (final s in g.rows)
+                        if (shown.contains(s)) s.row,
+                    ],
+                  ),
+            ],
+          ),
         ),
       ],
     );

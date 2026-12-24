@@ -564,13 +564,19 @@ void main() {
     rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
     await rig.pump(tester, engine, location: '/settings/notifications');
     await see(tester, find.text('Split updates'));
-    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isTrue);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isTrue,
+    );
     await tester.tap(find.text('Split updates'));
     await settleReal(tester);
     final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
     expect(patch.path, '/v1/me');
     expect(patch.body, {'splitPush': false});
-    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isFalse);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isFalse,
+    );
   });
 
   shellTest('split updates switch goes back when the save fails', (
@@ -584,7 +590,10 @@ void main() {
     await tester.tap(find.text('Split updates'));
     await settleReal(tester);
     expect(api.requests.where((r) => r.method == 'PATCH'), isNotEmpty);
-    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isTrue);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isTrue,
+    );
     expect(find.byType(SnackBar), findsOneWidget);
   });
 

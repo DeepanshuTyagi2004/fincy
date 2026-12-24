@@ -23,6 +23,7 @@ import 'package:go_router/go_router.dart';
 import '../../support/premium_support.dart';
 import '../../support/pump_fincy.dart' show smallPhone;
 import '../../support/shell_harness.dart';
+import '../../support/list_search_checks.dart';
 
 const _premium = Entitlement(premium: true);
 
@@ -94,6 +95,17 @@ Future<void> _open(
     ],
   );
 }
+
+const _shops = [
+  'Alpha',
+  'Bravo',
+  'Charlie',
+  'Delta',
+  'Echo',
+  'Foxtrot',
+  'Golf',
+  'Hotel',
+];
 
 void main() {
   group('trends', () {
@@ -558,4 +570,33 @@ void main() {
       expect(find.text('No recurring payments yet'), findsOneWidget);
     });
   });
+
+  for (final count in [8, 2]) {
+    shellTest('$count recurring payments: searched from 8 on', (tester) async {
+      await _open(
+        tester,
+        '/recurring',
+        extra: [
+          recurringProvider.overrideWith(
+            (ref) async => [
+              for (var i = 0; i < count; i++)
+                _rec(_shops[i], 100 + i, DateTime.utc(2026, 12, 10 + i, 6)),
+            ],
+          ),
+        ],
+      );
+      if (count < 8) {
+        expect(find.byKey(const ValueKey('list-search')), findsNothing);
+        return;
+      }
+      await expectSearches(
+        tester,
+        'bravo 101',
+        kept: find.text('Bravo'),
+        gone: find.text('Alpha'),
+      );
+      // The total still covers every payment.
+      expect(find.text('8 recurring payments found'), findsOneWidget);
+    });
+  }
 }

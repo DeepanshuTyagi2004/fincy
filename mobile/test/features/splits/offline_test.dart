@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/settle_steps.dart';
@@ -39,12 +40,8 @@ Finder _group(String name) => find.ancestor(
 
 Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
@@ -237,10 +234,7 @@ void main() {
       // Server people and groups are not offered.
       expect(find.text('Rohan Mehta'), findsNothing);
       expect(find.text('Flat 302'), findsNothing);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '600',
-      );
+      await typeAmount(tester, '600');
       await tester.pumpAndSettle();
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, find.text('Save split'));

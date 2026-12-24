@@ -8,6 +8,8 @@ import '../../app/onboarding_flag.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/pigments.dart';
+import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/app_tile.dart';
@@ -105,7 +107,7 @@ class _Example extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: 0,
-          child: const Silk(pigment: FirstRunTokens.silk, cover: true),
+          child: const Silk(pigment: Pigments.brass, flowing: true),
         ),
         SingleChildScrollView(
           padding: const EdgeInsets.all(Space.screen),
@@ -160,7 +162,7 @@ class _Example extends StatelessWidget {
                       FincyAppTile.initial(
                         name,
                         background: ink,
-                        color: FirstRunTokens.silk.bright,
+                        color: context.fincyColors.ask,
                       ),
                       const SizedBox(width: Space.s12),
                       Expanded(

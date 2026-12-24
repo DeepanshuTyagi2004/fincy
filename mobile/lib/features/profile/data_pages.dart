@@ -27,6 +27,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/section_header.dart';
@@ -192,24 +193,33 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                 padding: const EdgeInsets.symmetric(vertical: Space.s24),
                 child: Text(l10n.rulesEmpty, style: text.bodyMedium),
               ),
-            for (final pick in {for (final r in rules) r.pick}) ...[
-              const SizedBox(height: Space.s24),
-              Semantics(
-                header: true,
-                child: Text(
-                  categoryLabel(l10n, pick),
-                  style: FincyType.heading.copyWith(
-                    color: categoryColor(context, pick),
-                  ),
-                ),
+            ListSearch<CategoryRule>(
+              items: rules,
+              text: (r) => '${r.pattern} ${categoryLabel(l10n, r.pick)}',
+              builder: (context, shown) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final pick in {for (final r in shown) r.pick}) ...[
+                    const SizedBox(height: Space.s24),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        categoryLabel(l10n, pick),
+                        style: FincyType.heading.copyWith(
+                          color: categoryColor(context, pick),
+                        ),
+                      ),
+                    ),
+                    for (final r in shown.where((r) => r.pick == pick))
+                      _RuleRow(
+                        rule: r,
+                        onEdit: () => _edit(r),
+                        onRemove: () => _forget(r),
+                      ),
+                  ],
+                ],
               ),
-              for (final r in rules.where((r) => r.pick == pick))
-                _RuleRow(
-                  rule: r,
-                  onEdit: () => _edit(r),
-                  onRemove: () => _forget(r),
-                ),
-            ],
+            ),
             const SizedBox(height: Space.s24),
             Semantics(
               header: true,
@@ -298,29 +308,34 @@ class _RuleEditSheetState extends ConsumerState<_RuleEditSheet> {
           ),
         ),
         const SizedBox(height: Space.s16),
-        LayoutBuilder(
-          builder: (context, box) {
-            // Five to a row; fewer when large text needs the room.
-            final large = MediaQuery.textScalerOf(context).scale(1) > 1;
-            final columns = large
-                ? ProfileTokens.ruleColumnsLarge
-                : ProfileTokens.ruleColumns;
-            return Wrap(
-              runSpacing: Space.s12,
-              children: [
-                for (final c in ref.watch(categoryOrderProvider))
-                  SizedBox(
-                    width: box.maxWidth / columns,
-                    child: _CategoryTile(
-                      key: ValueKey('rule-tile-$c'),
-                      category: c,
-                      selected: c == category,
-                      onTap: () => setState(() => _pick = c),
+        ListSearch<String>(
+          items: ref.watch(categoryOrderProvider),
+          text: (c) => categoryLabel(l10n, c),
+          hint: l10n.categorySearchOnly,
+          builder: (context, shown) => LayoutBuilder(
+            builder: (context, box) {
+              // Five to a row; fewer when large text needs the room.
+              final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+              final columns = large
+                  ? ProfileTokens.ruleColumnsLarge
+                  : ProfileTokens.ruleColumns;
+              return Wrap(
+                runSpacing: Space.s12,
+                children: [
+                  for (final c in shown)
+                    SizedBox(
+                      width: box.maxWidth / columns,
+                      child: _CategoryTile(
+                        key: ValueKey('rule-tile-$c'),
+                        category: c,
+                        selected: c == category,
+                        onTap: () => setState(() => _pick = c),
+                      ),
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
         if (subcategoriesOf(category).isNotEmpty) ...[
           const SizedBox(height: Space.s12),

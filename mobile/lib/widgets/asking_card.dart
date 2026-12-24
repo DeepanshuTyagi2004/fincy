@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../app/dealt.dart';
+import '../app/theme/silk_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/number_tokens.dart';
@@ -13,21 +13,20 @@ import 'swipe_deck.dart';
 import 'measure_height.dart';
 import 'poster_text.dart';
 
-/// The card that asks: dark brass with brass silk in its dealt flow, quiet
-/// enough for the words. It fills a bounded height (an
+/// The card that asks: black and brass, or a group's own [colour], with silk
+/// flowing under the words. It fills a bounded height (an
 /// [AskingStack] grows to fit it; elsewhere it scrolls when text needs more), else it is at least [AskingTokens.height].
 ///
-/// `AskingCard(dealt: ref.dealt('payment:$id'),
-///   header: Text(payee), title: '₹640 for groceries?',
+/// `AskingCard(header: Text(payee), title: '₹640 for groceries?',
 ///   figure: AskFigure(amount: '₹640', line: 'Groceries?'), body: why,
 ///   actions: [AskingButton(label: yes, filled: true, onPressed: answer)])`
 class AskingCard extends StatelessWidget {
   const AskingCard({
     super.key,
-    required this.dealt,
     required this.title,
-    this.heights,
+    this.colour,
     this.header,
+    this.headerGap = Space.screen,
     this.body,
     this.actions = const [],
     this.figure,
@@ -36,14 +35,15 @@ class AskingCard extends StatelessWidget {
     this.onTap,
   });
 
-  /// Only the flow of its silk shows here; the colour is always brass.
-  final Dealt dealt;
-
-  /// From `spendingHeights`: the shape the silk follows.
-  final List<double>? heights;
+  /// A group's pigment: the card is then in that colour, not in brass.
+  final Pigment? colour;
 
   /// Who or what is asked about, at the top.
   final Widget? header;
+
+  /// Between [header] and what is under it: less when the header is itself a
+  /// tall touch target.
+  final double headerGap;
 
   /// The question in words.
   final String title;
@@ -75,11 +75,12 @@ class AskingCard extends StatelessWidget {
     Widget measured(int end, Widget child) => need == null
         ? child
         : MeasureHeight(onHeight: (h) => need.report(end, h), child: child);
-    final bottom = Column(
+    // The words follow the header; spare height goes above the answers.
+    final top = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: Space.s32),
+        if (header case final header?) ...[header, SizedBox(height: headerGap)],
         Semantics(
           header: true,
           label: figure == null ? null : title,
@@ -92,17 +93,16 @@ class AskingCard extends StatelessWidget {
               ),
         ),
         if (body != null) ...[
-          const SizedBox(height: Space.s8),
+          const SizedBox(height: Space.s4),
           Text(body!, style: FincyType.p.copyWith(color: colors.askSoft)),
         ],
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: Space.s16),
-          if (oneRow)
-            _AnswerRow(actions)
-          else
-            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: actions),
-        ],
       ],
+    );
+    final bottom = Padding(
+      padding: const EdgeInsets.only(top: Space.screen),
+      child: oneRow
+          ? _AnswerRow(actions)
+          : Wrap(spacing: Space.s8, runSpacing: Space.s8, children: actions),
     );
     final card = LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
@@ -117,22 +117,27 @@ class AskingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                measured(0, header ?? const SizedBox.shrink()),
-                measured(1, bottom),
+                measured(0, top),
+                if (actions.isNotEmpty) measured(1, bottom),
               ],
             ),
           ),
         ),
       ),
     );
+    final colour = this.colour;
+    final ground = colour == null ? colors.ask : Pigments.groupGround(colour);
     final face = ClipRRect(
       borderRadius: BorderRadius.circular(Radii.card),
       child: ColoredBox(
-        color: colors.ask,
+        color: ground,
         child: Silk(
-          pigment: Pigments.plain,
-          flow: dealt.flow,
-          heights: heights,
+          pigment: colour ?? Pigments.brass,
+          flowing: true,
+          ground: ground,
+          strength: colour == null
+              ? SilkTokens.flowStrength
+              : SilkTokens.groupStrength,
           child: DefaultTextStyle.merge(
             style: FincyType.body.copyWith(color: colors.askInk),
             child: IconTheme.merge(

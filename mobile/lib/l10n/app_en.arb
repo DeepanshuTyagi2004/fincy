@@ -751,6 +751,7 @@
   },
   "confirmGoes": "Goes",
   "confirmStays": "Stays",
+  "confirmStaysNothing": "Nothing",
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."
@@ -9462,5 +9463,13 @@
   "splitNoShareMessage": "{count, plural, =1{{names} has no share: they were added after the amounts were set.} other{{names} have no share: they were added after the amounts were set.}}",
   "@splitNoShareMessage": {"placeholders": {"names": {"type": "String"}, "count": {"type": "int"}}},
   "splitNoShareSave": "Save without them",
-  "splitNoShareChange": "Change the split"
+  "splitNoShareChange": "Change the split",
+  "uncategorisedLineDismiss": "Hide until tomorrow",
+  "@uncategorisedLineDismiss": {"description": "Screen-reader label and tooltip of the cross on the 'left to categorise' line. It is back at 12 am."},
+  "trendsCategoryNone": "Nothing spent here in {month}.",
+  "@trendsCategoryNone": {"description": "A category's page in Trends, on a month without any.", "placeholders": {"month": {"type": "String"}}},
+  "listSearchHint": "Search",
+  "@listSearchHint": {"description": "The search field over any long list."},
+  "listSearchNone": "Nothing matches \"{query}\".",
+  "@listSearchNone": {"description": "A search over a list with no match.", "placeholders": {"query": {"type": "String"}}}
 }

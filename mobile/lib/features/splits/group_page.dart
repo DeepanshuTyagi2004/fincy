@@ -16,6 +16,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/day_heading.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/app_tile.dart';
@@ -789,46 +790,67 @@ class _ContentState extends ConsumerState<_Content> {
       context.push(route);
     }
 
+    String owed(int net, String otherwise) =>
+        net == 0 ? otherwise : _signed(net);
     return showFincyBottomSheet<void>(
       context,
       title: l10n.splitsBalancesButton,
-      builder: (sheet) => PersonGrid(
-        children: [
+      builder: (sheet) {
+        ({String text, Widget tile}) tile(
+          String id,
+          String name, {
+          Key? key,
+          String? note,
+          bool away = false,
+          VoidCallback? onTap,
+        }) => (
+          text: '$name ${note ?? ''}',
+          tile: PersonGridTile(
+            key: key,
+            id: id,
+            name: name,
+            note: note,
+            dimmed: away,
+            dashed: away,
+            onTap: onTap,
+          ),
+        );
+        final tiles = [
           // The user is a member too: listed first, as "You".
           for (final m in group.members.where((m) => m.userId == me))
-            PersonGridTile(id: m.userId, name: l10n.profileGroupYou),
+            tile(m.userId, l10n.profileGroupYou),
           for (final m in others)
-            PersonGridTile(
-              id: m.userId,
-              name: m.name,
-              note: netOf(m.userId) == 0
-                  ? l10n.splitsSettledUp
-                  : _signed(netOf(m.userId)),
+            tile(
+              m.userId,
+              m.name,
+              note: owed(netOf(m.userId), l10n.splitsSettledUp),
               onTap: () =>
                   open(sheet, Routes.personOf(m.userId, groupId: group.id)),
             ),
           for (final m in pending.inGroup(group.id))
-            PersonGridTile(
-              id: m.id,
-              name: m.name,
-              note: pending.net(m.id) == 0
-                  ? l10n.splitsNotOnFincy
-                  : _signed(pending.net(m.id)),
-              dimmed: true,
-              dashed: true,
+            tile(
+              m.id,
+              m.name,
+              note: owed(pending.net(m.id), l10n.splitsNotOnFincy),
+              away: true,
               onTap: () => open(sheet, Routes.personOf(m.id)),
             ),
           for (final p in group.pendingInvites)
-            PersonGridTile(
+            tile(
+              p.userId,
+              p.name,
               key: ValueKey('invited-${p.userId}'),
-              id: p.userId,
-              name: p.name,
               note: l10n.addPersonInvitedWaiting,
-              dimmed: true,
-              dashed: true,
+              away: true,
             ),
-        ],
-      ),
+        ];
+        return ListSearch<({String text, Widget tile})>(
+          items: tiles,
+          text: (t) => t.text,
+          builder: (context, shown) =>
+              PersonGrid(children: [for (final t in shown) t.tile]),
+        );
+      },
     );
   }
 }

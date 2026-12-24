@@ -107,7 +107,7 @@ class PacePill extends StatelessWidget {
     } else if (diff == 0) {
       label = l10n.insightsPaceSame(range);
     } else {
-      final amount = formatRupees(Paise(diff.abs()));
+      final amount = formatRupees(Paise(diff.abs()), paise: false);
       label = diff < 0
           ? l10n.insightsPaceLess(amount, range)
           : l10n.insightsPaceMore(amount, range);
@@ -222,6 +222,7 @@ class _TopSpendRow extends StatelessWidget {
       ),
       trailing: AmountText(
         spend.total,
+        paise: false,
         sign: AmountSign.spend,
         size: AmountSize.medium,
         color: tone,

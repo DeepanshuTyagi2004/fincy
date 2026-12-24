@@ -14,6 +14,7 @@ import '../../widgets/app_tile.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
 import 'people_repository.dart';
 import 'splits_models.dart';
@@ -81,38 +82,56 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
       key: const ValueKey('invites-card'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final i in invites) ...[
-          AskingCard(
-            key: ValueKey('invite-${i.id}'),
-            dealt: i.groupId == null
-                ? ref.dealt('person:${i.inviter.userId}')
-                : ref.groupDealt('group:${i.groupId}'),
-            minHeight: 0,
-            header: Text(
-              l10n.invitesByline(i.inviter.name, formatIstDate(i.createdAt)),
-              style: FincyType.body,
-            ),
-            title: i.groupName == null
+        ListSearch<Invite>(
+          items: invites,
+          text: (i) => [
+            i.inviter.name,
+            formatIstDate(i.createdAt),
+            i.groupName == null
                 ? l10n.invitesSplitWithMe
                 : l10n.invitesJoin(i.groupName!),
-            actions: [
-              AskingButton(
-                label: l10n.invitesAccept,
-                filled: true,
-                onPressed: _busy.contains(i.id)
-                    ? null
-                    : () => _answer(i, accept: true),
-              ),
-              AskingButton(
-                label: l10n.invitesReject,
-                onPressed: _busy.contains(i.id)
-                    ? null
-                    : () => _answer(i, accept: false),
-              ),
+          ].join(' '),
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final i in shown) ...[
+                AskingCard(
+                  key: ValueKey('invite-${i.id}'),
+                  colour: i.groupId == null
+                      ? null
+                      : ref.groupDealt('group:${i.groupId}').pigment,
+                  minHeight: 0,
+                  header: Text(
+                    l10n.invitesByline(
+                      i.inviter.name,
+                      formatIstDate(i.createdAt),
+                    ),
+                    style: FincyType.body,
+                  ),
+                  title: i.groupName == null
+                      ? l10n.invitesSplitWithMe
+                      : l10n.invitesJoin(i.groupName!),
+                  actions: [
+                    AskingButton(
+                      label: l10n.invitesAccept,
+                      filled: true,
+                      onPressed: _busy.contains(i.id)
+                          ? null
+                          : () => _answer(i, accept: true),
+                    ),
+                    AskingButton(
+                      label: l10n.invitesReject,
+                      onPressed: _busy.contains(i.id)
+                          ? null
+                          : () => _answer(i, accept: false),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.s12),
+              ],
             ],
           ),
-          const SizedBox(height: Space.s12),
-        ],
+        ),
         if (_failed)
           Semantics(
             liveRegion: true,

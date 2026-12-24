@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/import_controller.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
+import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../profile/profile_providers.dart';
@@ -268,7 +269,8 @@ class _CodeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final digit = FincyType.n32.copyWith(color: FirstRunTokens.silk.bright);
+    // Dark digits on a light plate.
+    final digit = FincyType.n32.copyWith(color: context.fincyColors.ask);
     final clear = digit.color!.withValues(alpha: 0);
     return Container(
       padding: const EdgeInsets.symmetric(

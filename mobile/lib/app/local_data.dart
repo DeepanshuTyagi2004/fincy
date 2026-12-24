@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/alerts/alerts_providers.dart';
 import '../features/alerts/notification_nudge.dart';
+import '../features/sorting/dismissed_today.dart';
 import '../features/alerts/receive_sms.dart';
 import '../features/inbox/inbox_store.dart';
 import '../features/splits/pending_people.dart';
@@ -132,6 +133,8 @@ Future<void> _wipe(Ref ref) async {
   // The next account to sign in on this phone starts with the nudge showing.
   await keys.write(notifNudgeDismissedKey, const []);
   ref.invalidate(notifNudgeDismissedProvider);
+  await keys.write(uncategorisedDismissedKey, const []);
+  ref.invalidate(uncategorisedDismissedProvider);
   await _wipeLegacyPendingSettle(keys);
   await _wipeSavedUserName(ref, keys);
   if (gmail != null) await _revokeGmail(ref, gmail);

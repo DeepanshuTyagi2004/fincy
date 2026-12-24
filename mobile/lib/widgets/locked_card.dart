@@ -6,14 +6,15 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/frame_tokens.dart';
 import '../app/theme/lock_tokens.dart';
+import '../app/theme/pigments.dart';
 import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'control_tap.dart';
 import 'fincy_button.dart';
 import 'silk.dart';
 
-/// A Premium feature teaser, the silk door: a dark brass card
-/// with silk at its top, the [title], the [benefit] and an unlock
+/// A Premium feature teaser, the silk door: a black and brass
+/// card with silk flowing in it, the [title], the [benefit] and an unlock
 /// button. A [preview] of the real thing shows faint and blurred behind; it is
 /// decoration and hidden from screen readers. [compare] is what Free and
 /// Premium each show.
@@ -42,8 +43,8 @@ class LockedCard extends StatelessWidget {
       child: ColoredBox(
         color: colors.ask,
         child: Silk(
-          // The silk fades into the card, not into the page behind it.
-          ground: colors.ask,
+          pigment: Pigments.brass,
+          flowing: true,
           child: Stack(
             children: [
               if (preview != null)
@@ -98,7 +99,6 @@ class LockedCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: Space.s48),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: ExcludeSemantics(

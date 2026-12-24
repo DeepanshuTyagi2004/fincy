@@ -115,7 +115,10 @@ void main() {
       await tester.tap(_key('6'));
       await tester.tap(_key('back'));
       await tester.tap(_key('6'));
-      await tester.tap(find.byKey(const ValueKey('add-cat-groceries')));
+      final groceries = find.byKey(const ValueKey('add-cat-groceries'));
+      await tester.ensureVisible(groceries);
+      await tester.pumpAndSettle();
+      await tester.tap(groceries);
       await tester.pump();
       await tester.tap(_save);
       await _settle(tester);
@@ -456,9 +459,12 @@ void main() {
       shellTest('the pad keys are on screen at ${size.width}', (tester) async {
         final engine = await openEngine(tester);
         await pumpApp(tester, engine, initialLocation: '/add', size: size);
-        // On the narrow phone the pad may have to be scrolled to.
-        if (size.width < 360) await tester.ensureVisible(_key('back'));
         await tester.pumpAndSettle();
+        // On the narrow phone the pad has opened in a sheet by itself.
+        expect(
+          find.byKey(const ValueKey('add-pad-sheet')),
+          size.width < 360 ? findsOneWidget : findsNothing,
+        );
         for (final key in ['1', 'back']) {
           expect(_key(key).hitTestable(), findsOneWidget);
         }
@@ -517,9 +523,7 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.byType(AddExpensePage), findsOneWidget);
           if (scale == 2) {
-            // The keys are below the fold, so the card opens them.
-            await tester.tap(find.byKey(const ValueKey('add-open-pad')));
-            await tester.pumpAndSettle();
+            // The keys are below the fold, so they opened with the page.
             final sheet = find.byKey(const ValueKey('add-pad-sheet'));
             final key = find.descendant(
               of: sheet,
@@ -539,6 +543,12 @@ void main() {
               '₹7',
             );
             expect(tester.takeException(), isNull);
+          }
+          final padDone = find.byKey(const ValueKey('add-pad-done'));
+          if (padDone.evaluate().isNotEmpty) {
+            await tester.ensureVisible(padDone);
+            await tester.tap(padDone);
+            await tester.pumpAndSettle();
           }
           // The longest name and note still fit, on the form and in the sheet.
           await tester.ensureVisible(find.byKey(const ValueKey('add-details')));

@@ -6,11 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_button.dart';
-import '../../widgets/states.dart';
+import '../../widgets/confirm_dialog.dart';
 import 'alerts_providers.dart';
 
 /// Set once the disclosure for the SMS receiver permission has been shown, so
@@ -77,44 +74,13 @@ final receiveSmsMissingProvider = FutureProvider.autoDispose<bool>((ref) {
 
 /// The disclosure before the system prompt for the SMS receiver permission.
 /// True on Continue.
-Future<bool> confirmReceiveSmsDisclosure(BuildContext context) async {
+Future<bool> confirmReceiveSmsDisclosure(BuildContext context) {
   final l10n = AppLocalizations.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) {
-      final text = Theme.of(context).textTheme;
-      return Dialog(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Space.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.settingsPaymentAlertsSmsTitle, style: text.titleLarge),
-              const SizedBox(height: Space.s8),
-              Text(
-                l10n.disclosureAlerts,
-                style: text.bodyMedium!.copyWith(
-                  color: context.fincyColors.text2,
-                ),
-              ),
-              const SizedBox(height: Space.s24),
-              ButtonPair(
-                secondary: FincyButton(
-                  label: l10n.disclosureNotNow,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => Navigator.pop(context, false),
-                ),
-                primary: FincyButton(
-                  label: l10n.settingsPaymentAlertsContinue,
-                  onPressed: () => Navigator.pop(context, true),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+  return askDialog(
+    context,
+    title: l10n.settingsPaymentAlertsSmsTitle,
+    message: l10n.disclosureAlerts,
+    confirmLabel: l10n.settingsPaymentAlertsContinue,
+    cancelLabel: l10n.disclosureNotNow,
   );
-  return ok ?? false;
 }

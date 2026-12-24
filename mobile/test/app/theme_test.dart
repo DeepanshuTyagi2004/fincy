@@ -5,6 +5,7 @@ import 'package:fincy/app/theme/fincy_motion.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/app/theme/fincy_type.dart';
 import 'package:fincy/app/theme/pigments.dart';
+import 'package:fincy/app/theme/silk_tokens.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'dart:io';
 
@@ -38,8 +39,8 @@ void main() {
       expect(c.line, const Color(0xFF262626));
       expect(c.raised, const Color(0xFF121212));
       expect(c.press, const Color(0xFF1C1C1C));
-      expect(c.ask, const Color(0xFF2C2110));
-      expect(c.askInk, const Color(0xFFF9EED9));
+      expect(c.ask, const Color(0xFF16130E));
+      expect(c.askInk, const Color(0xFFFBF3E3));
       expect(c.danger, const Color(0xFFFF6A5C));
     });
 
@@ -48,8 +49,8 @@ void main() {
       expect(c.page, const Color(0xFFF5EEDF));
       expect(c.text, const Color(0xFF1D1812));
       expect(c.danger, const Color(0xFFB3261E));
-      expect(c.ask, const Color(0xFF4D3819));
-      expect(c.askInk, const Color(0xFFF9EED9));
+      expect(c.ask, const Color(0xFF16130E));
+      expect(c.askInk, const Color(0xFFFBF3E3));
       // Raised is 45% white over the page.
       expect(c.raised, const Color(0xFFFAF6ED));
     });
@@ -95,12 +96,26 @@ void main() {
           expect(contrast(t.dye, c.page), greaterThanOrEqualTo(4.5));
           expect(contrast(t.onDye, t.dye), greaterThanOrEqualTo(4.5));
           expect(contrast(t.dye, t.tint), greaterThanOrEqualTo(3));
-          // Silk on a brass card: at most 40% colour, 31% on the lighter
-          // brass of the paper theme (silk.frag).
-          final most = c.brightness == Brightness.dark ? .4 : .31;
+          // A group's card: its silk over the dark of the same colour.
           for (final silk in [pigment.deep, pigment.bright]) {
             expect(
-              contrast(c.askInk, Color.lerp(c.ask, silk, most)!),
+              contrast(
+                Pigments.onDeep,
+                Color.lerp(
+                  Pigments.groupGround(pigment),
+                  silk,
+                  SilkTokens.groupStrength,
+                )!,
+              ),
+              greaterThanOrEqualTo(4.5),
+              reason: '$silk',
+            );
+          }
+        }
+        for (final silk in [Pigments.brass.deep, Pigments.brass.bright]) {
+          for (final ink in [c.askInk, c.askSoft]) {
+            expect(
+              contrast(ink, Color.lerp(c.ask, silk, SilkTokens.flowStrength)!),
               greaterThanOrEqualTo(4.5),
               reason: '$silk',
             );

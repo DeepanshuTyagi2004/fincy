@@ -6,11 +6,11 @@ abstract final class SilkTokens {
   static const double coverLift = .3;
   static const double coverLine = .27;
 
-  /// Spending heights the shader takes.
-  static const int heights = 8;
-
-  /// A card with no spending to follow lies flat.
-  static const double flatHeight = .5;
+  /// The most silk over a card's ground: on brass, on a group's dark colour,
+  /// and on a card that is all colour.
+  static const double flowStrength = .32;
+  static const double groupStrength = .45;
+  static const double coverStrength = .8;
 
   /// Shader time of the still frame, and where the motion starts from.
   static const double stillTime = 14;

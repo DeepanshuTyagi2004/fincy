@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/catch_up.dart';
-import '../../app/dealt.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -16,6 +15,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_segmented.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'balance_rows.dart';
@@ -169,6 +169,20 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
           ),
       ];
     }
+    return [
+      ListSearch<OpenPerson>(
+        items: people,
+        text: (p) => personSearchText(l10n, p),
+        builder: (context, shown) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _peopleRows(shown),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _peopleRows(List<OpenPerson> people) {
+    final l10n = AppLocalizations.of(context);
     final collect = [
       for (final p in people)
         if (p.net > 0) p,
@@ -211,7 +225,6 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
 
   List<Widget> _groups(List<Group> groups, List<BalanceBreakdown>? breakdown) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     if (groups.isEmpty) {
       return [
         const SizedBox(height: Space.s16),
@@ -223,6 +236,32 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
         ),
       ];
     }
+    return [
+      ListSearch<Group>(
+        items: groups,
+        text: (g) => [
+          g.name,
+          l10n.splitsMembersCount(g.memberCount),
+          if (breakdown != null) groupBalanceLabel(l10n, breakdown, g.id),
+          for (final b in breakdown ?? const <BalanceBreakdown>[])
+            for (final p in b.parts)
+              if (p.groupId == g.id && p.netPaise != 0)
+                '${b.name} ${plainRupees(p.netPaise)}',
+        ].join(' '),
+        builder: (context, shown) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _groupRows(shown, breakdown),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _groupRows(
+    List<Group> groups,
+    List<BalanceBreakdown>? breakdown,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     return [
       for (final g in groups) ...[
         const SizedBox(height: Space.s16),
@@ -355,7 +394,6 @@ class _Total extends ConsumerWidget {
     }
     return AskingCard(
       key: const ValueKey('splits-total'),
-      dealt: ref.dealt('splits:overview'),
       minHeight: 0,
       title: '$line $amount',
       figure: AskFigure(line: line, amount: amount),

@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/entries.dart';
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
@@ -56,12 +57,8 @@ BuildContext _context(WidgetTester tester) =>
 FincyEngine _engine(WidgetTester tester) =>
     ProviderScope.containerOf(_context(tester)).read(engineProvider);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Finder _row(int id) => find.byKey(ValueKey('split-pay-row-$id'));
 
@@ -105,6 +102,7 @@ Future<void> _drawer(
 }
 
 Future<void> _fill(WidgetTester tester, String label, String text) async {
+  if (label == 'Amount (₹)') return typeAmount(tester, text);
   await tester.enterText(find.widgetWithText(TextField, label), text);
   await tester.pumpAndSettle();
 }

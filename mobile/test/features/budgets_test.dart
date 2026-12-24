@@ -4,7 +4,6 @@ import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/features/budgets/budget_amount.dart';
 import 'package:fincy/features/budgets/budget_providers.dart';
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/widgets/amount_pad.dart';
@@ -64,40 +63,6 @@ String _where(WidgetTester tester) => GoRouter.of(
 Finder _card(Object key) => find.byKey(ValueKey('budget-card-$key'));
 
 void main() {
-  group('parseBudgetPaise', () {
-    test('parses whole rupees and paise with integer maths', () {
-      expect(parseBudgetPaise('1500'), 150000);
-      expect(parseBudgetPaise(' 1500.5 '), 150050);
-      expect(parseBudgetPaise('0.07'), 7);
-      expect(parseBudgetPaise('10000000'), maxBudgetPaise);
-      expect(parseBudgetPaise('5.'), 500);
-      expect(parseBudgetPaise('1500.'), 150000);
-      expect(parseBudgetPaise('.5'), 50);
-      expect(parseBudgetPaise('.05'), 5);
-    });
-
-    test('rejects blank, zero, negative, malformed and too large', () {
-      for (final bad in [
-        '',
-        '  ',
-        '0',
-        '0.00',
-        '-5',
-        '1e3',
-        '1,000',
-        '1.234',
-        '.',
-        '..5',
-        '5..',
-        'abc',
-        '10000000.01',
-        '123456789',
-      ]) {
-        expect(parseBudgetPaise(bad), isNull, reason: bad);
-      }
-    });
-  });
-
   group('Budgets tab', () {
     shellTest('the silk card says what may be spent a day', (tester) async {
       final engine = await openEngine(tester);
@@ -362,7 +327,10 @@ void main() {
       );
       expect(find.text('New budget'), findsNothing);
       expect(find.text('Food budget'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '2,000'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('amount-total'))).data,
+        '₹2,000',
+      );
     });
 
     shellTest('a category from a link is the picked chip', (tester) async {
@@ -733,7 +701,7 @@ void main() {
         reducedMotion: true,
       );
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(TextField)),
+        tester.element(find.text('Remove budget')),
       );
       // Profile and Year view read this one.
       container.listen(overallBudgetProvider, (_, _) {});
@@ -784,10 +752,9 @@ void main() {
           ),
         ],
       );
-      await tester.enterText(find.byType(TextField), '0');
-      await _tap(tester, find.text('Save budget'));
-      expect(find.textContaining('Enter an amount above zero'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '50');
+      await _tap(tester, find.byKey(const ValueKey('amount-key-0')));
+      expect(find.text('The total must be more than zero.'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('amount-key-5')));
       await _tap(tester, find.text('Save budget'));
       expect(
         find.text('Could not save the budget. Try again.'),

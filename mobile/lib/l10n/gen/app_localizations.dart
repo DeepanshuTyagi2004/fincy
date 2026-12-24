@@ -994,6 +994,12 @@ abstract class AppLocalizations {
   /// **'Stays'**
   String get confirmStays;
 
+  /// No description provided for @confirmStaysNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get confirmStaysNothing;
+
   /// Button that closes a confirm dialog without doing anything.
   ///
   /// In en, this message translates to:
@@ -14105,6 +14111,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change the split'**
   String get splitNoShareChange;
+
+  /// Screen-reader label and tooltip of the cross on the 'left to categorise' line. It is back at 12 am.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide until tomorrow'**
+  String get uncategorisedLineDismiss;
+
+  /// A category's page in Trends, on a month without any.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent here in {month}.'**
+  String trendsCategoryNone(String month);
+
+  /// The search field over any long list.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get listSearchHint;
+
+  /// A search over a list with no match.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches \"{query}\".'**
+  String listSearchNone(String query);
 }
 
 class _AppLocalizationsDelegate

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/categories.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart' show ledgerProvider, nowProvider;
 import '../../app/theme/fincy_colors.dart';
@@ -336,7 +335,6 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
         children: [
           if (month.isNotEmpty)
             AskingCard(
-              dealt: ref.dealt('settle-picker'),
               minHeight: 0,
               header: Text(
                 widget.receiving

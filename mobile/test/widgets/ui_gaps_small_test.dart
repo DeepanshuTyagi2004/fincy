@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:fincy/app/category_order.dart';
 import 'package:fincy/app/dealt.dart';
 import 'package:fincy/app/providers.dart';
@@ -22,7 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/entries.dart';
-import '../support/memory_key_store.dart';
 import '../support/pump_fincy.dart';
 
 void main() {
@@ -30,15 +27,6 @@ void main() {
     final a = Dealt.derived('payment:1');
     final b = Dealt.derived('payment:1');
     expect({a, b}, hasLength(1));
-  });
-
-  test('a deck full of groups still drops the oldest', () async {
-    final deck = await DealDeck.load(MemoryKeyStore(), random: Random(1));
-    for (var i = 0; i <= DealDeck.limit; i++) {
-      deck.of('group:$i', keep: true);
-    }
-    expect(deck.peek('group:0'), isNull);
-    expect(deck.peek('group:${DealDeck.limit}'), isNotNull);
   });
 
   test('a failed category ranking is not read again by itself', () async {

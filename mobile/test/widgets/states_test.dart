@@ -184,11 +184,9 @@ void main() {
     final title = tester.getRect(find.text('Nothing spent yet'));
     expect(title.left, Space.screen);
     expect(title.top, lessThan(200));
+    expect(tester.getRect(find.byType(FincyButton)).bottom, 844 - Space.s24);
     expect(
-      tester.getRect(find.byType(FincyButton)).bottom,
-      844 - Space.s24,
-    );
-    expect(tester.widget<Text>(find.text('Nothing spent yet')).style!.fontSize,
+      tester.widget<Text>(find.text('Nothing spent yet')).style!.fontSize,
       FrameTokens.posterSize,
     );
   });

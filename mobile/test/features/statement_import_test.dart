@@ -135,6 +135,19 @@ Future<List<_Row>> _ledger(WidgetTester tester, FincyEngine engine) async =>
 final _add4 = find.text('Add 4 payments');
 final _add5 = find.text('Add 5 payments');
 
+/// A Canara statement with [count] payments, all new.
+String _long(int count) => [
+  'Canara Bank',
+  'Account No : XXXXXXX1234',
+  'Opening Balance 25,000.00',
+  for (var i = 1; i <= count; i++)
+    '0$i-12-2026 UPI DEBIT to PAYEE$i 100.00 ${25000 - 100 * i}.00',
+  '',
+].join('\n');
+
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
+
 void main() {
   group('Statement import', () {
     shellTest('the first screen fits 320 x 568 at text scale 2', (
@@ -527,6 +540,49 @@ Opening Balance 25,000.00
 
     test('a file already gone is no error', () {
       discardPickedCopy('${cache.path}/x/gone.pdf', cacheDirs: [cache.path]);
+    });
+  });
+
+  group('search', () {
+    for (final count in [7, 8]) {
+      shellTest('$count rows: a search field from 8 on', (tester) async {
+        await _open(
+          tester,
+          _FakePdf([_long(count)]),
+          size: const Size(390, 2000),
+        );
+        await _choose(tester);
+        expect(find.byType(FincyCheck), findsNWidgets(count));
+        if (count < 8) {
+          expect(_field, findsNothing);
+          return;
+        }
+        await tester.enterText(_field, 'payee3');
+        await tester.pumpAndSettle();
+        expect(find.byType(FincyCheck), findsOneWidget);
+        expect(find.text('Add 8 payments'), findsOneWidget);
+        // Ticks cover the hidden rows too.
+        await tester.tap(find.byKey(const ValueKey('statement-tick-all')));
+        await tester.pumpAndSettle();
+        expect(find.text('Add 0 payments'), findsOneWidget);
+        await tester.enterText(_field, 'zzzz');
+        await tester.pumpAndSettle();
+        expect(find.byType(FincyCheck), findsNothing);
+        expect(_none, findsOneWidget);
+      });
+    }
+
+    shellTest('the bank list is searched', (tester) async {
+      await _open(tester, _FakePdf([_statement]));
+      await _choose(tester);
+      await _change(tester);
+      await tester.enterText(_field, 'kerala');
+      await tester.pumpAndSettle();
+      expect(find.text('Kerala Bank'), findsOneWidget);
+      expect(find.text('HDFC Bank'), findsNothing);
+      await tester.enterText(_field, 'zzzz');
+      await tester.pumpAndSettle();
+      expect(_none, findsOneWidget);
     });
   });
 }

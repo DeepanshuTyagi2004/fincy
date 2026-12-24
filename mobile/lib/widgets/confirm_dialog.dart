@@ -42,10 +42,10 @@ Future<T?> showFincyDialog<T>(
   );
 }
 
-/// The dialog on a silk foot: a brass card, quiet silk at its
-/// top, the question, what goes and what stays, and two buttons (the
+/// The app's one dialog: a black and brass card with silk flowing in it, the
+/// question, what goes beside what stays, and two buttons (the
 /// confirming one first). [destructive], for what cannot be taken back, fills
-/// the confirming button red. [message] says what the two lines cannot, and
+/// the confirming button red. [message] says what those two cannot, and
 /// [child] (a field, a list) goes between it and the buttons.
 class SilkDialog extends StatelessWidget {
   const SilkDialog({
@@ -88,15 +88,10 @@ class SilkDialog extends StatelessWidget {
         width: Sizes.maxContentWidth,
         child: SingleChildScrollView(
           child: Silk(
-            pigment: Pigments.plain,
-            flow: SilkFlow.ribbon,
+            pigment: Pigments.brass,
+            flowing: true,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.screen,
-                FrameTokens.dialogSilk,
-                Space.screen,
-                Space.screen,
-              ),
+              padding: const EdgeInsets.all(Space.screen),
               child: OnAskCard(
                 // The card is dark in both themes, so danger takes the red of
                 // the ink theme.
@@ -138,8 +133,13 @@ class SilkDialog extends StatelessWidget {
             style: FincyType.askTitle.copyWith(color: turned.text),
           ),
         ),
-        if (goes case final goes?) _Fact(l10n.confirmGoes, goes),
-        if (stays case final stays?) _Fact(l10n.confirmStays, stays),
+        if (goes case final goes?) ...[
+          const SizedBox(height: Space.s16),
+          _facts(context, [
+            _Fact(l10n.confirmGoes, goes),
+            _Fact(l10n.confirmStays, stays ?? l10n.confirmStaysNothing),
+          ]),
+        ],
         if (message case final message?) ...[
           const SizedBox(height: Space.s12),
           Text(message, style: FincyType.p.copyWith(color: turned.soft)),
@@ -159,6 +159,19 @@ class SilkDialog extends StatelessWidget {
   }
 }
 
+/// Side by side, or one under the other at large text.
+Widget _facts(BuildContext context, List<Widget> facts) => stackButtons(context)
+    ? Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.s12,
+        children: facts,
+      )
+    : Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.s16,
+        children: [for (final fact in facts) Expanded(child: fact)],
+      );
+
 /// "Goes" or "Stays", then what does.
 class _Fact extends StatelessWidget {
   const _Fact(this.label, this.what);
@@ -169,35 +182,21 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final name = Text(label, style: FincyType.p.copyWith(color: colors.soft));
-    final words = Text(what, style: FincyType.p.copyWith(color: colors.text));
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s12),
-      child: MergeSemantics(
-        // Large text: the words take the whole width under their label.
-        child: stackButtons(context)
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [name, words],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: FrameTokens.dialogLabel,
-                    ),
-                    child: name,
-                  ),
-                  Expanded(child: words),
-                ],
-              ),
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.s4,
+        children: [
+          Text(label, style: FincyType.s.copyWith(color: colors.soft)),
+          Text(what, style: FincyType.p.copyWith(color: colors.text)),
+        ],
       ),
     );
   }
 }
 
-/// Asks before something is removed: what [goes] and what [stays]. True only
+/// Asks before something is removed: what [goes] and what [stays] (nothing when
+/// null). True only
 /// when the user confirms; cancel, or a tap outside, is false. The confirm
 /// button is red unless the loss is not [permanent]; the two buttons stack at
 /// large text sizes.
@@ -226,4 +225,28 @@ Future<bool> confirmDestructive(
     ),
   );
   return confirmed ?? false;
+}
+
+/// Asks a question that removes nothing: true only on [confirmLabel].
+Future<bool> askDialog(
+  BuildContext context, {
+  required String title,
+  String? message,
+  Widget? child,
+  required String confirmLabel,
+  required String cancelLabel,
+}) async {
+  final yes = await showFincyDialog<bool>(
+    context,
+    builder: (context) => SilkDialog(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      onConfirm: () => Navigator.pop(context, true),
+      secondaryLabel: cancelLabel,
+      onSecondary: () => Navigator.pop(context, false),
+      child: child,
+    ),
+  );
+  return yes ?? false;
 }

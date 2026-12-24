@@ -11,6 +11,7 @@ import 'package:fincy/features/splits/split_receipt.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/widgets/list_row.dart';
+import '../../support/amount_field.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/split_steps.dart';
 import 'package:fincy/app/categories.dart';
@@ -66,12 +67,8 @@ class _Files extends FilesRepository {
   Future<Uint8List> bytes(String id) async => _png;
 }
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
@@ -798,10 +795,7 @@ void main() {
 
   group('split form', () {
     Future<void> fill(WidgetTester tester) async {
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '100',
-      );
+      await typeAmount(tester, '100');
       await tester.pumpAndSettle();
       await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
     }
@@ -956,7 +950,7 @@ void main() {
       await _tap(tester, find.text('Save split'));
       const error = 'Enter the bill amount first.';
       expect(find.textContaining(error), findsOneWidget);
-      await _tap(tester, _key('split-amount-calc'));
+      await _tap(tester, _key('split-amount'));
       await _tap(tester, _key('amount-key-5'));
       await _tap(tester, find.text('Done'));
       expect(find.textContaining(error), findsNothing);
@@ -1116,8 +1110,8 @@ void main() {
       tester,
     ) async {
       await how(tester);
+      // A way that is typed in opens the pad by itself.
       await _tap(tester, _key('split-how-tab-1'));
-      await _tap(tester, _key('split-how-amount-a'));
       expect(pad, findsOneWidget);
       await _tap(tester, _key('split-how-tab-2'));
       expect(pad, findsOneWidget);

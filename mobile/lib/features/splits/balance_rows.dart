@@ -112,6 +112,16 @@ List<OpenPerson> openPeople(
   return people..sort((a, b) => b.net.abs().compareTo(a.net.abs()));
 }
 
+/// What a search over [person]'s row matches: the name, the amount and where it
+/// comes from.
+String personSearchText(AppLocalizations l10n, OpenPerson person) => [
+  balanceSentence(l10n, person),
+  person.name,
+  plainRupees(person.net),
+  person.reason,
+  ...person.lines,
+].join(' ');
+
 /// What the balance with [person] reads as, in a sentence.
 String balanceSentence(AppLocalizations l10n, OpenPerson person) {
   final net = person.net;

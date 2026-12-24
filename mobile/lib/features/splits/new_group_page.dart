@@ -194,7 +194,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     final l10n = AppLocalizations.of(context);
     final enabled = !_busy && !_photoUploading;
     final deck = ref.watch(dealDeckProvider).value;
-    if (_colour == null && deck != null) _colour = deck.draw();
+    // Not a colour another of the user's groups has, while there are others.
+    final groups = ref.watch(groupsProvider).value ?? const <Group>[];
+    final used = [for (final g in groups) ref.groupDealt('group:${g.id}')];
+    if (_colour == null && deck != null) _colour = deck.draw(used: used);
     final colour = _colour ?? Dealt.derived('group:new');
     return GroupCover(
       art: GroupArt(groupId: 'new', photoFileId: _photoId, dealt: colour),
@@ -234,7 +237,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                       icon: Icons.refresh_rounded,
                       onPressed: enabled && deck != null
                           ? () => setState(
-                              () => _colour = deck.draw(avoid: _colour),
+                              () => _colour = deck.draw(
+                                avoid: _colour,
+                                used: used,
+                              ),
                             )
                           : null,
                     )

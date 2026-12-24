@@ -9,7 +9,7 @@ import '../app/theme/fincy_type.dart';
 import '../l10n/gen/app_localizations.dart';
 
 /// Text roles for money. Each maps to a theme role, never a raw size.
-enum AmountSize { small, medium, large, hero }
+enum AmountSize { small, medium, large, hero, lead }
 
 /// Money in Geist with tabular figures: medium 500 in a row, Light 300 and
 /// tight when large, with the paise small. The sign is printed (U+2212 for
@@ -56,6 +56,7 @@ class AmountText extends StatelessWidget {
     AmountSize.medium => FincyType.amount,
     AmountSize.large => FincyType.n32,
     AmountSize.hero => t.displayLarge!,
+    AmountSize.lead => FincyType.n52,
   };
 
   @override
@@ -114,7 +115,9 @@ class AmountText extends StatelessWidget {
                     text: fraction,
                     // The large figures carry their paise small.
                     style: switch (size) {
-                      AmountSize.large || AmountSize.hero => FincyType.sized(
+                      AmountSize.large ||
+                      AmountSize.hero ||
+                      AmountSize.lead => FincyType.sized(
                         FincyType.body,
                         style.fontSize! * _paiseShare,
                       ).copyWith(color: colors.soft, letterSpacing: 0),

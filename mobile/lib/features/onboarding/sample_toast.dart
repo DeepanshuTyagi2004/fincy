@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 
 /// A drawing of a notification: a title and a line, dark on a silk card
@@ -25,7 +24,7 @@ class SampleToast extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final fill = onSilk ?? colors.raised;
-    final ink = onSilk == null ? colors.text : Pigments.onDeep;
+    final ink = onSilk == null ? colors.text : colors.ask;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(Space.s12),

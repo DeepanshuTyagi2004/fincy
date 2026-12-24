@@ -14,11 +14,13 @@ Future<void> _padTap(WidgetTester tester, String key) async {
 /// Types [text] as [id]'s amount on the How step's pad, then closes the pad.
 /// A leading `-` picks "less than a share" (adjust only).
 Future<void> splitPadType(WidgetTester tester, String id, String text) async {
-  await _padTap(tester, 'split-how-amount-$id');
-  if (find
-      .byKey(const ValueKey('split-pad-sign-1'))
-      .evaluate()
-      .isNotEmpty) {
+  // The pad opens by itself with a way that is typed in.
+  final open = find.byKey(ValueKey('split-pad-person-$id')).evaluate();
+  await _padTap(
+    tester,
+    open.isEmpty ? 'split-how-amount-$id' : 'split-pad-person-$id',
+  );
+  if (find.byKey(const ValueKey('split-pad-sign-1')).evaluate().isNotEmpty) {
     await _padTap(tester, 'split-pad-sign-${text.startsWith('-') ? 1 : 0}');
   }
   // A digit replaces what is there; a backspace clears it.
@@ -27,10 +29,7 @@ Future<void> splitPadType(WidgetTester tester, String id, String text) async {
   for (final c in text.replaceFirst('-', '').split('')) {
     await _padTap(tester, 'amount-key-$c');
   }
-  while (find
-      .byKey(const ValueKey('split-pad-next'))
-      .evaluate()
-      .isNotEmpty) {
+  while (find.byKey(const ValueKey('split-pad-next')).evaluate().isNotEmpty) {
     await _padTap(tester, 'split-pad-next');
   }
 }

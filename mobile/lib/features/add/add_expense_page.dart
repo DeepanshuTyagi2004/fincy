@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart'
     show Direction, Paise, splitPick;
 import 'package:flutter/material.dart';
@@ -31,6 +33,7 @@ import '../categories/category_editor.dart';
 import '../categories/subcategory_chips.dart';
 import '../categories/subcategory_editor.dart';
 import '../shell/fincy_snack.dart';
+import '../transaction/category_sheet.dart';
 import 'entry_details_form.dart';
 
 /// Hours past an IST midnight: the time of day an entry dated by picking a day
@@ -230,6 +233,17 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     );
   }
 
+  bool _padShown = false;
+
+  /// The pad opens with the page where the fixed one is out of view.
+  void _openPadOnce() {
+    if (_padShown) return;
+    _padShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _calc.isEmpty) unawaited(_openPad());
+    });
+  }
+
   /// The number pad in a sheet, with the amount it makes above it.
   Future<void> _openPad() {
     final l10n = AppLocalizations.of(context);
@@ -399,6 +413,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                     for (final choice in choices) inset(choice),
                   ];
                   if (!pin) {
+                    _openPadOnce();
                     return SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -639,6 +654,16 @@ class _CategoryChips extends ConsumerWidget {
         child: Row(
           spacing: Space.s8,
           children: [
+            if (fixed == null)
+              FincyChip(
+                key: const ValueKey('add-cat-search'),
+                label: l10n.listSearchHint,
+                icon: Icons.search_rounded,
+                onTap: () async {
+                  final picked = await showCategoryPicker(context);
+                  if (picked != null && context.mounted) onChanged(picked);
+                },
+              ),
             for (final category in categories)
               FincyChip(
                 key: ValueKey('add-cat-$category'),

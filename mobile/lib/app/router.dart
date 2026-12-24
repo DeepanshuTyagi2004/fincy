@@ -48,6 +48,7 @@ import '../features/scan/gesture_guide_page.dart';
 import '../features/scan/scan_page.dart';
 import '../features/premium/terms_page.dart';
 import '../features/premium/recurring_page.dart';
+import '../features/premium/trends_category_page.dart';
 import '../features/premium/trends_page.dart';
 import '../features/profile/data_pages.dart';
 import '../features/profile/edit_profile_page.dart';
@@ -206,6 +207,13 @@ GoRouter createRouter({
           CategoryPage(sliceKey: state.uri.queryParameters['key'] ?? ''),
     ),
     GoRoute(path: Routes.trends, builder: (_, _) => const TrendsPage()),
+    GoRoute(
+      path: Routes.trendsCategory,
+      builder: (_, state) => TrendsCategoryPage(
+        category: state.uri.queryParameters['key'] ?? '',
+        month: int.tryParse(state.uri.queryParameters['month'] ?? ''),
+      ),
+    ),
     GoRoute(path: Routes.recurring, builder: (_, _) => const RecurringPage()),
     GoRoute(path: Routes.terms, builder: (_, _) => const TermsPage()),
     StatefulShellRoute(

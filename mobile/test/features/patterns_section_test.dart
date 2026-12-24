@@ -114,6 +114,7 @@ Future<void> _pump(
       habitsProvider.overrideWith((ref) async => null),
       // patternsProvider follows the settled snapshot (#115): settled here.
       settledProvider.overrideWith((ref) => Stream.value(true)),
+      ambientMotionProvider.overrideWithValue(false),
       ...overrides,
     ],
     child: Scaffold(

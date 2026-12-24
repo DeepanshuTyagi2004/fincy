@@ -13,6 +13,7 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../profile/profile_frame.dart' show runGuarded;
 import 'category_editor.dart';
 
@@ -100,26 +101,40 @@ class _SubcategoryList extends ConsumerWidget {
               context,
             ).textTheme.bodyMedium!.copyWith(color: colors.text2),
           ),
-        for (final id in subs)
-          if (CustomSubcategories.of(id) case final own?)
-            Row(
-              children: [
-                Expanded(child: ListRow(title: own.name)),
-                FincyIconButton(
-                  label: l10n.categoryEditTooltip(own.name),
-                  icon: Icons.edit_outlined,
-                  onPressed: () =>
-                      showSubcategoryEditor(context, category, existing: own),
-                ),
-                FincyIconButton(
-                  label: l10n.categoryDeleteTooltip(own.name),
-                  icon: Icons.delete_outline_rounded,
-                  onPressed: () => _delete(context, ref, own),
-                ),
-              ],
-            )
-          else
-            ListRow(title: subcategoryLabel(l10n, category, id)),
+        ListSearch<String>(
+          items: subs,
+          text: (id) =>
+              CustomSubcategories.of(id)?.name ??
+              subcategoryLabel(l10n, category, id),
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final id in shown)
+                if (CustomSubcategories.of(id) case final own?)
+                  Row(
+                    children: [
+                      Expanded(child: ListRow(title: own.name)),
+                      FincyIconButton(
+                        label: l10n.categoryEditTooltip(own.name),
+                        icon: Icons.edit_outlined,
+                        onPressed: () => showSubcategoryEditor(
+                          context,
+                          category,
+                          existing: own,
+                        ),
+                      ),
+                      FincyIconButton(
+                        label: l10n.categoryDeleteTooltip(own.name),
+                        icon: Icons.delete_outline_rounded,
+                        onPressed: () => _delete(context, ref, own),
+                      ),
+                    ],
+                  )
+                else
+                  ListRow(title: subcategoryLabel(l10n, category, id)),
+            ],
+          ),
+        ),
         const SizedBox(height: Space.s16),
         FincyButton(
           key: const ValueKey('subcategory-add'),

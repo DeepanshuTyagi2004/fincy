@@ -12,6 +12,7 @@ import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
+import '../../support/amount_field.dart';
 
 const _allowance = '/v1/splits/allowance';
 const _ticket = '/v1/splits/ticket';
@@ -70,9 +71,8 @@ void main() {
       expect(tester.widget<FincyButton>(_continue).onPressed, isNull);
       await tester.pump(const Duration(seconds: 10));
       await _tap(tester, _continue);
+      await typeAmount(tester, '100');
       await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
-      await tester.enterText(_amount, '100');
-      await tester.pumpAndSettle();
       await _tap(tester, find.text('Save split'));
 
       final post = api.requests.singleWhere(

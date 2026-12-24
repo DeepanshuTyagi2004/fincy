@@ -15,7 +15,6 @@ import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../app/dealt.dart';
 import '../../widgets/asking_card.dart';
 import '../../platform/contract.g.dart' show FincyHostApi;
 import '../../widgets/confirm_dialog.dart';
@@ -389,46 +388,15 @@ Future<void> _dropAlert(FincyHostApi host, PaymentAlerts alerts, int id) async {
   }
 }
 
-Future<bool> _askOpenSplit(BuildContext context) async {
+Future<bool> _askOpenSplit(BuildContext context) {
   final l10n = AppLocalizations.of(context);
-  final open = await showDialog<bool>(
-    context: context,
-    builder: (context) {
-      final text = Theme.of(context).textTheme;
-      return Dialog(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Space.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.txnDeleteSplitFirstTitle, style: text.titleLarge),
-              const SizedBox(height: Space.s8),
-              Text(
-                l10n.txnDeleteSplitFirstMessage,
-                style: text.bodyMedium!.copyWith(
-                  color: context.fincyColors.text2,
-                ),
-              ),
-              const SizedBox(height: Space.s24),
-              ButtonPair(
-                secondary: FincyButton(
-                  label: l10n.cancel,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => Navigator.pop(context, false),
-                ),
-                primary: FincyButton(
-                  label: l10n.txnOpenSplit,
-                  onPressed: () => Navigator.pop(context, true),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
+  return askDialog(
+    context,
+    title: l10n.txnDeleteSplitFirstTitle,
+    message: l10n.txnDeleteSplitFirstMessage,
+    confirmLabel: l10n.txnOpenSplit,
+    cancelLabel: l10n.cancel,
   );
-  return open ?? false;
 }
 
 /// What a rule for [entry] is keyed on. None for a hand-added entry: its payee
@@ -914,7 +882,6 @@ class _Ask extends ConsumerWidget {
     final colors = context.fincyColors;
     final last4 = entry.accountLast4;
     return AskingCard(
-      dealt: ref.dealt('payment:${entry.id}'),
       header: Semantics(
         customSemanticsActions: customSemanticsActions,
         child: Text(

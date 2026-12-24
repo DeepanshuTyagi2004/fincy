@@ -105,9 +105,8 @@ void main() {
         ],
       ),
     );
-    Color label(String text) => DefaultTextStyle.of(
-      tester.element(find.text(text)),
-    ).style.color!;
+    Color label(String text) =>
+        DefaultTextStyle.of(tester.element(find.text(text))).style.color!;
     await pumpFincy(tester, page());
     expect(label('On').toARGB32(), FincyColors.dark.page.toARGB32());
     expect(label('Off').toARGB32(), FincyColors.dark.text.toARGB32());
@@ -122,7 +121,11 @@ void main() {
     Widget page() => Scaffold(
       body: Column(
         children: [
-          FilterChip(label: const Text('A'), selected: true, onSelected: (_) {}),
+          FilterChip(
+            label: const Text('A'),
+            selected: true,
+            onSelected: (_) {},
+          ),
           FilterChip(label: const Text('B'), onSelected: (_) {}),
           Checkbox(value: true, onChanged: (_) {}),
           Checkbox(value: false, onChanged: (_) {}),
@@ -199,7 +202,9 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.byType(FincyIconButton)).flagsCollection
+      tester
+          .getSemantics(find.byType(FincyIconButton))
+          .flagsCollection
           .isEnabled,
       Tristate.isFalse,
     );
@@ -343,7 +348,9 @@ void main() {
     expect(tone('Spent'), FincyColors.dark.text);
     expect(tone('Received'), isNot(FincyColors.dark.text));
     expect(
-      tester.getSemantics(find.byKey(const ValueKey('tab-0'))).flagsCollection
+      tester
+          .getSemantics(find.byKey(const ValueKey('tab-0')))
+          .flagsCollection
           .isSelected,
       Tristate.isTrue,
     );

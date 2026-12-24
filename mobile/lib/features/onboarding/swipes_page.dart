@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
-import '../../app/dealt.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -86,7 +85,6 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
             ),
           ),
           cardBuilder: (context, _, _) => AskingCard(
-            dealt: Dealt.derived('practice'),
             header: Text(l10n.practiceWho),
             title: l10n.practiceQuestion,
             figure: AskFigure(

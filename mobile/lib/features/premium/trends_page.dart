@@ -312,7 +312,8 @@ AmountSign _signOf(Paise amount, AmountSign sign) =>
     amount.value == 0 ? AmountSign.none : sign;
 
 /// The chosen month's categories, each with its own line over the twelve
-/// months and a dashed one for a usual month. Left out until it has loaded.
+/// months and a dashed one for a usual month; a tap opens its own page. Left
+/// out until it has loaded.
 class _ByCategory extends ConsumerWidget {
   const _ByCategory({required this.months, required this.at});
 
@@ -372,6 +373,13 @@ class _ByCategory extends ConsumerWidget {
                                 ) ~/
                                 past.length,
                       at: at,
+                      onTap: () => context.push(
+                        Routes.trendsCategoryOf(
+                          category,
+                          year: months[at].year,
+                          month: months[at].month,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -395,8 +403,10 @@ class _CategoryLine extends StatelessWidget {
     required this.values,
     required this.usual,
     required this.at,
+    required this.onTap,
   });
 
+  final VoidCallback onTap;
   final String category;
   final Paise amount;
   final List<ChartPoint> values;
@@ -414,10 +424,23 @@ class _CategoryLine extends StatelessWidget {
     return FincyCard(
       key: ValueKey('trends-category-$category'),
       padding: FincyCard.inset,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(name, style: FincyType.body.copyWith(color: colors.text)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: FincyType.body.copyWith(color: colors.text),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Icon(Icons.chevron_right_rounded, color: colors.soft),
+              ),
+            ],
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,

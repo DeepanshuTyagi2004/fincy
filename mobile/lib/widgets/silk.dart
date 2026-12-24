@@ -11,26 +11,31 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/pigments.dart';
 import '../app/theme/silk_tokens.dart';
 
-/// How the cloth lies. [plain] is the silk of a screen or a tile; the other
-/// four belong to the card that asks and follow the month's spending. The
-/// order is the shader's.
-enum SilkFlow { plain, ribbon, drape, veils, strands }
+/// How the cloth lies: [plain] is the silk of a page or a tile, the others are
+/// the seven flows of a card. The order is the shader's.
+enum SilkFlow {
+  plain,
+  river,
+  light,
+  molten,
+  ribbon,
+  strands,
+  curtain,
+  smoke;
 
-/// The eight heights of [daily] spending (paise per day, oldest first, up to
-/// today): 0 to 1, on a compressed scale so one rent does not flatten the rest.
-List<double> spendingHeights(List<int> daily) {
-  final sums = List.generate(SilkTokens.heights, (i) {
-    final from = i * daily.length ~/ SilkTokens.heights;
-    final to = (i + 1) * daily.length ~/ SilkTokens.heights;
-    var sum = 0;
-    for (var d = from; d < to; d++) {
-      sum += daily[d];
-    }
-    return math.sqrt(math.max(sum, 0));
-  });
-  final low = sums.reduce(math.min);
-  final span = sums.reduce(math.max) - low;
-  return [for (final v in sums) span == 0 ? 0 : (v - low) / span];
+  /// Picks the next flow; tests set a seeded one.
+  @visibleForTesting
+  static math.Random random = math.Random();
+  static SilkFlow _last = plain;
+
+  /// A flow at random, never the one handed out last.
+  static SilkFlow next() {
+    final rest = [
+      for (final flow in values)
+        if (flow != plain && flow != _last) flow,
+    ];
+    return _last = rest[random.nextInt(rest.length)];
+  }
 }
 
 /// Loads the silk program. Replaced in tests.
@@ -55,29 +60,32 @@ abstract final class SilkShader {
   static void reset() => _program = null;
 }
 
-/// Moving silk, behind [child] or filling its parent. It holds still under
-/// reduced motion, when a sheet, dialog or page covers it and while it is
-/// scrolled off screen. Decoration only: screen readers skip it. Clip it to
+/// Moving silk, behind [child] or filling its parent. With [flowing] it is the
+/// silk of a card: one of the seven flows, picked anew each time the card
+/// appears or the app comes back to the front, and kept while it is on screen.
+/// It holds still under reduced motion, when a sheet, dialog or page covers it
+/// and while it is scrolled off screen. Decoration only: screen readers skip it. Clip it to
 /// the card's corners from outside.
 class Silk extends StatefulWidget {
   const Silk({
     super.key,
     this.pigment = Pigments.plain,
-    this.flow = SilkFlow.plain,
-    this.heights,
+    this.flowing = false,
+    this.strength = SilkTokens.flowStrength,
     this.ground,
     this.cover = false,
     this.animate,
     this.child,
-  }) : assert(heights == null || heights.length == SilkTokens.heights);
+  });
 
   final Pigment pigment;
-  final SilkFlow flow;
+  final bool flowing;
 
-  /// From [spendingHeights]; only the asking flows use them.
-  final List<double>? heights;
+  /// The most silk a flow lays over [ground], 0 to 1: as strong as the words
+  /// over it allow.
+  final double strength;
 
-  /// What the silk fades into: the asking card's colour for an asking flow,
+  /// What the silk fades into. Null is the asking card's colour for a flow,
   /// else the page.
   final Color? ground;
 
@@ -93,7 +101,8 @@ class Silk extends StatefulWidget {
   State<Silk> createState() => _SilkState();
 }
 
-class _SilkState extends State<Silk> with SingleTickerProviderStateMixin {
+class _SilkState extends State<Silk>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _time = ValueNotifier<double>(SilkTokens.stillTime);
   final List<ScrollPosition> _scrolls = [];
   late final Ticker _ticker = createTicker(_tick);
@@ -101,15 +110,25 @@ class _SilkState extends State<Silk> with SingleTickerProviderStateMixin {
   Duration _last = Duration.zero;
   double _from = SilkTokens.stillTime;
   bool _moving = false;
+  SilkFlow _flow = SilkFlow.next();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     SilkShader.program().then((program) {
       if (mounted && program != null) {
         setState(() => _shader = program.fragmentShader());
       }
     });
+  }
+
+  /// A new flow while nobody looks: never a change in front of the user.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) {
+      setState(() => _flow = SilkFlow.next());
+    }
   }
 
   @override
@@ -185,6 +204,7 @@ class _SilkState extends State<Silk> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _unlisten();
     _ticker.dispose();
     _shader?.dispose();
@@ -195,7 +215,6 @@ class _SilkState extends State<Silk> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final asking = widget.flow != SilkFlow.plain;
     final paint = ExcludeSemantics(
       child: RepaintBoundary(
         child: CustomPaint(
@@ -204,9 +223,10 @@ class _SilkState extends State<Silk> with SingleTickerProviderStateMixin {
             time: _time,
             shader: _shader,
             pigment: widget.pigment,
-            flow: widget.flow,
-            heights: widget.heights,
-            ground: widget.ground ?? (asking ? colors.ask : colors.page),
+            flow: widget.flowing ? _flow : SilkFlow.plain,
+            strength: widget.strength,
+            ground:
+                widget.ground ?? (widget.flowing ? colors.ask : colors.page),
             cover: widget.cover,
           ),
         ),
@@ -229,7 +249,7 @@ class SilkPainter extends CustomPainter {
     required this.shader,
     required this.pigment,
     required this.flow,
-    required this.heights,
+    required this.strength,
     required this.ground,
     required this.cover,
   }) : super(repaint: time);
@@ -238,7 +258,7 @@ class SilkPainter extends CustomPainter {
   final ui.FragmentShader? shader;
   final Pigment pigment;
   final SilkFlow flow;
-  final List<double>? heights;
+  final double strength;
   final Color ground;
   final bool cover;
 
@@ -267,9 +287,7 @@ class SilkPainter extends CustomPainter {
     );
     set(cover ? 1 : 0);
     set(flow.index.toDouble());
-    for (var i = 0; i < SilkTokens.heights; i++) {
-      set(heights?[i] ?? SilkTokens.flatHeight);
-    }
+    set(strength);
     colour(pigment.deep);
     colour(pigment.bright);
     colour(ground);
@@ -294,7 +312,7 @@ class SilkPainter extends CustomPainter {
       old.shader != shader ||
       old.pigment != pigment ||
       old.flow != flow ||
-      !listEquals(old.heights, heights) ||
+      old.strength != strength ||
       old.ground != ground ||
       old.cover != cover;
 }

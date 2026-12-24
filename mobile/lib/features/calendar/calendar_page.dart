@@ -25,7 +25,6 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/month_grid.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/silk.dart';
 import '../../widgets/states.dart';
 import '../../widgets/silk_panel.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
@@ -403,7 +402,6 @@ class _MonthSilk extends StatelessWidget {
           );
     return SilkPanel(
       pigment: Pigments.of('food'),
-      flow: SilkFlow.ribbon,
       child: Builder(
         builder: (context) {
           final turned = context.fincyColors;

@@ -20,8 +20,20 @@ import '../../support/fake_api.dart';
 import '../../support/profile_harness.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
+import '../../support/list_search_checks.dart';
 
 Future<ProfileRig> _rig() async => ProfileRig(FakeApi());
+
+const _shops = [
+  'Alpha',
+  'Bravo',
+  'Charlie',
+  'Delta',
+  'Echo',
+  'Foxtrot',
+  'Golf',
+  'Hotel',
+];
 
 void main() {
   group('profile', () {
@@ -495,5 +507,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getRect(find.text('Save')), save);
     });
+  });
+
+  group('search', () {
+    for (final count in [8, 2]) {
+      shellTest('$count accounts: searched from 8 on', (tester) async {
+        final rig = await _rig();
+        final engine = await openEngine(tester);
+        await rig.pump(
+          tester,
+          engine,
+          location: '/banks',
+          overrides: [
+            ledgerOf([
+              for (var i = 0; i < count; i++)
+                entry(id: i + 1, bank: _shops[i], last4: null),
+            ]),
+          ],
+        );
+        if (count < 8) {
+          expect(find.byKey(const ValueKey('list-search')), findsNothing);
+          return;
+        }
+        await expectSearches(
+          tester,
+          'bravo',
+          kept: find.text('Bravo'),
+          gone: find.text('Alpha'),
+        );
+      });
+
+      shellTest('$count rules: searched from 8 on', (tester) async {
+        final rig = await _rig();
+        final engine = await openEngine(tester);
+        await tester.runAsync(() async {
+          for (var i = 0; i < count; i++) {
+            await engine.upsertRule(_shops[i], i == 1 ? 'food' : 'groceries');
+          }
+        });
+        await rig.pump(
+          tester,
+          engine,
+          location: '/rules',
+          size: const Size(390, 2400),
+        );
+        if (count < 8) {
+          expect(find.byKey(const ValueKey('list-search')), findsNothing);
+          return;
+        }
+        // The group with no match goes with its rules.
+        await searchList(tester, 'food');
+        expect(find.text('bravo'), findsOneWidget);
+        expect(find.text('alpha'), findsNothing);
+        await searchList(tester, '');
+        await expectSearches(
+          tester,
+          'bravo',
+          kept: find.text('bravo'),
+          gone: find.text('alpha'),
+        );
+      });
+    }
   });
 }

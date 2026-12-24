@@ -50,6 +50,9 @@ class _Read extends Notifier<int> {
   void next() => state++;
 }
 
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
+
 void main() {
   group('store', () {
     test('adds notices newest first and counts the unread', () {
@@ -497,6 +500,55 @@ void main() {
             );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('search', () {
+    for (final count in [7, 8]) {
+      shellTest('$count notices: a search field from 8 on', (tester) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          reducedMotion: true,
+          initialLocation: '/inbox',
+          now: _now,
+          size: const Size(390, 3000),
+          overrides: [_ledger(Stream.value(const []))],
+        );
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(InboxPage)),
+        );
+        final inbox = container.read(inboxProvider.notifier);
+        for (var i = 1; i <= count; i++) {
+          inbox.add(
+            kind: InboxKind.budget,
+            at: i == 1 ? DateTime.utc(2026, 12, 1, 5) : _now,
+            title: 'Notice$i',
+            body: 'body',
+          );
+        }
+        await tester.pumpAndSettle();
+        if (count < 8) {
+          expect(_field, findsNothing);
+          return;
+        }
+        await tester.enterText(_field, 'notice1');
+        await tester.pumpAndSettle();
+        expect(find.text('Notice1'), findsOneWidget);
+        expect(find.text('Notice2'), findsNothing);
+        // Only the matching day is headed.
+        expect(find.text('Today'), findsNothing);
+        expect(find.text('Earlier'), findsOneWidget);
+        await tester.enterText(_field, 'zzzz');
+        await tester.pumpAndSettle();
+        expect(_none, findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('inbox-clear')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Clear all'));
+        await tester.pumpAndSettle();
+        expect(container.read(inboxProvider), isEmpty);
       });
     }
   });

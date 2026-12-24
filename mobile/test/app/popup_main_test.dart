@@ -219,6 +219,7 @@ void main() {
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
           hostApiProvider.overrideWithValue(host),
           clockSourceProvider.overrideWithValue(() => alertsNow),
+          ambientMotionProvider.overrideWithValue(false),
           initialAuthStateProvider.overrideWithValue(const SignedOut()),
         ],
       );

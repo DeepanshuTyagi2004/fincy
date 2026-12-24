@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/categories.dart';
+import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -17,6 +18,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../balance/balance_gaps.dart';
@@ -61,6 +64,41 @@ String _placeOf(Ask ask) => switch (ask) {
 class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   /// The places shown, in order; null until the questions first load.
   List<String>? _order;
+
+  /// Narrows the rows shown; the count and "all done" cover them all.
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// What a row shows, to search by. A hidden amount is not searchable.
+  String _rowText(AppLocalizations l10n, Ask ask) {
+    final masked = ref.read(maskAmountsProvider);
+    String money(Paise amount) => masked ? '' : formatRupees(amount);
+    final now = ref.read(nowProvider);
+    return switch (ask) {
+      PaymentAsk(:final question) => [
+        question.shown.payeeLabelText(l10n),
+        questionWhen(l10n, question.shown.occurredAt, now),
+        if (question.count > 1) l10n.askPayments(question.count),
+        money(question.shown.amount),
+        if (question.guess case final guess?) categoryLabel(l10n, guess),
+      ],
+      LinkAsk(:final suggestion) => [
+        suggestion.counterparty,
+        l10n.askPayments(suggestion.members.length),
+        money(suggestion.net),
+      ],
+      GapAsk(:final gap) => [
+        l10n.askGapAccount(gap.bank, gap.accountLast4),
+        balanceGapWindow(context, gap, now),
+        money(gap.amount),
+      ],
+    }.join(' ');
+  }
 
   /// Payment questions answered here, with what was chosen. They do not come
   /// back (a just-once answer leaves older payments of the payee behind)
@@ -322,6 +360,13 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
     final colors = context.fincyColors;
     final inset = FincyContentInset.of(context);
     final period = widget.period;
+    final query = _search.text.trim();
+    final shown = query.isEmpty
+        ? open
+        : [
+            for (final ask in open)
+              if (matchesSearch(_rowText(l10n, ask), query)) ask,
+          ];
     return Column(
       children: [
         FincyScreenHeader(title: l10n.justPaidTitle),
@@ -356,7 +401,30 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                   l10n.justPaidOpenCount(open.length),
                   style: FincyType.p.copyWith(color: colors.soft),
                 ),
-                for (final ask in open)
+                if (open.length >= ListSearch.defaultMinimum ||
+                    query.isNotEmpty) ...[
+                  const SizedBox(height: Space.s12),
+                  FincySearchField(
+                    fieldKey: const ValueKey('list-search'),
+                    controller: _search,
+                    hint: l10n.listSearchHint,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                if (shown.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.s24),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.listSearchNone(query),
+                        key: const ValueKey('list-search-none'),
+                        textAlign: TextAlign.center,
+                        style: FincyType.p.copyWith(color: colors.soft),
+                      ),
+                    ),
+                  ),
+                for (final ask in shown)
                   PeekMask(
                     key: ValueKey('peek-${_placeOf(ask)}'),
                     child: Builder(builder: (context) => _row(context, ask)),

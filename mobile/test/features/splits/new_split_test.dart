@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/legacy.dart' show StateProvider;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/split_pad.dart';
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
@@ -45,12 +46,8 @@ FakeApi _api({List<FakeReply>? posts}) {
   return api;
 }
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 /// The group to pick, by name (the picked one also shows on its own card).
 Finder _group(String name) => find.ancestor(
@@ -63,6 +60,7 @@ Finder _group(String name) => find.ancestor(
 Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
 Future<void> _fill(WidgetTester tester, String label, String value) async {
+  if (label == 'Amount (₹)') return typeAmount(tester, value);
   await tester.enterText(find.widgetWithText(TextField, label), value);
   await tester.pumpAndSettle();
 }

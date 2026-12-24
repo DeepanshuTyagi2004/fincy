@@ -108,6 +108,9 @@ Future<FincyEngine> _open(
   return engine;
 }
 
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
+
 void main() {
   group('Home notice', () {
     shellTest('shows the newest gap with Add it and Not now', (tester) async {
@@ -331,5 +334,49 @@ void main() {
       final page = tester.widget<AddExpensePage>(find.byType(AddExpensePage));
       expect(page.prefill.amount, const Paise(100));
     });
+  });
+
+  group('search', () {
+    for (final count in [7, 8]) {
+      shellTest('$count gaps: a search field from 8 on', (tester) async {
+        final engine = await openEngine(tester);
+        await pumpApp(
+          tester,
+          engine,
+          now: _now,
+          size: const Size(390, 6000),
+          initialLocation: '/balance-checks',
+          overrides: [
+            balanceGapsProvider.overrideWith(
+              (ref) => [
+                for (var i = 1; i <= count; i++)
+                  BalanceGap(
+                    bank: 'Canara',
+                    accountLast4: '000$i',
+                    amount: Paise(i * 10000),
+                    direction: i.isEven ? Direction.credit : Direction.debit,
+                    from: _first,
+                    to: _second,
+                    fromEventId: i,
+                    toEventId: i + 100,
+                  ),
+              ],
+            ),
+          ],
+        );
+        await settleReal(tester);
+        if (count < 8) {
+          expect(_field, findsNothing);
+          return;
+        }
+        await tester.enterText(_field, '0003');
+        await settleReal(tester);
+        expect(find.byKey(const ValueKey('gap-3-103')), findsOneWidget);
+        expect(find.byKey(const ValueKey('gap-4-104')), findsNothing);
+        await tester.enterText(_field, 'zzzz');
+        await settleReal(tester);
+        expect(_none, findsOneWidget);
+      });
+    }
   });
 }

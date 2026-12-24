@@ -573,6 +573,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmStays => 'Stays';
 
   @override
+  String get confirmStaysNothing => 'Nothing';
+
+  @override
   String get cancel => 'Cancel';
 
   @override
@@ -8902,4 +8905,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitNoShareChange => 'Change the split';
+
+  @override
+  String get uncategorisedLineDismiss => 'Hide until tomorrow';
+
+  @override
+  String trendsCategoryNone(String month) {
+    return 'Nothing spent here in $month.';
+  }
+
+  @override
+  String get listSearchHint => 'Search';
+
+  @override
+  String listSearchNone(String query) {
+    return 'Nothing matches \"$query\".';
+  }
 }

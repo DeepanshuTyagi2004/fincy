@@ -146,7 +146,7 @@ abstract final class ArcTokens {
 
 /// The card that asks, and its stack.
 abstract final class AskingTokens {
-  static const double height = 296;
+  static const double height = 264;
 
   /// The stack grows with large text up to this factor, then the card scrolls.
   static const double maxGrowth = 1.5;
