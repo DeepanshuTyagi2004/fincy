@@ -939,7 +939,8 @@ class _FlakyKeys extends MemoryKeyStore {
 }
 
 Future<void> _untilSignIn(WidgetTester tester) async {
-  for (var i = 0; i < 100 && find.byType(SignInPage).evaluate().isEmpty; i++) {
+  // The start takes 6 to 9 s of real time here, and more on a busy machine.
+  for (var i = 0; i < 300 && find.byType(SignInPage).evaluate().isEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
