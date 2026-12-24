@@ -83,6 +83,19 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets("a tap on Fincy's guess picks it", (tester) async {
+    final answers = <CategoryChoice?>[];
+    await _open(
+      tester,
+      entry(category: 'other'),
+      guess: 'food',
+      answers: answers,
+    );
+    await tester.tap(find.byKey(const ValueKey('cat-guess')));
+    await tester.pumpAndSettle();
+    expect(answers.single!.category, 'food');
+  });
+
   group('category search', () {
     late AppLocalizations l10n;
     setUp(() => l10n = lookupAppLocalizations(const Locale('en')));

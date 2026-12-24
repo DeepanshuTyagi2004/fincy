@@ -9,6 +9,8 @@ import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/day_heading.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/fincy_chip.dart';
+import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_segmented.dart';
@@ -17,30 +19,30 @@ import '../transaction/txn_tile.dart';
 import 'payment_suggestions.dart' show canSplitOrSettle;
 import 'split_date_row.dart' show splitDateText;
 import '../../widgets/fincy_button.dart';
+import '../../widgets/reveal.dart';
 import '../linked/open_payment_body.dart';
 
-/// How far back the Payment step looks, in days.
-const int splitPaymentDays = 30;
+/// Payments drawn at first, and added each time the list is scrolled near its
+/// end. The search and the dates always cover all of them.
+const int splitPaymentPage = 30;
 
-/// The most payments the list draws; the search still covers all of them.
-const int _maxRows = 30;
+/// How near the end of the list the next page is added.
+const double _pageAhead = 800;
 
-/// The payments the user can still split: debits of the last
-/// [splitPaymentDays] days that count as spending (no transfer, nothing the
-/// user excluded) and are not in a split, a settle-up or a linked group yet,
-/// newest first.
-List<LedgerEntry> splittablePayments(List<LedgerEntry> ledger, DateTime now) {
-  final since = now.subtract(const Duration(days: splitPaymentDays));
+/// Every payment the user can still split, however old: debits that count as
+/// spending (no transfer, nothing the user excluded) and are not in a split, a
+/// settle-up or a linked group yet, newest first.
+List<LedgerEntry> splittablePayments(List<LedgerEntry> ledger) {
   return [
     for (final e in ledger)
       if (canSplitOrSettle(e, direction: Direction.debit) &&
-          e.ledgerClass == LedgerClass.spend &&
-          !e.occurredAt.isBefore(since))
+          e.ledgerClass == LedgerClass.spend)
         e,
   ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
 }
 
-/// The Payment step: search and pick a recent payment (one tap), or switch to
+/// The Payment step: find a payment by payee or dates and pick it (one tap),
+/// or switch to
 /// typing an amount and an optional note by hand. [payments] is null while the
 /// ledger loads. [amountField] and [noteField] belong to the form.
 class SplitPaymentStep extends StatefulWidget {
@@ -75,11 +77,56 @@ class SplitPaymentStep extends StatefulWidget {
 
 class _SplitPaymentStepState extends State<SplitPaymentStep> {
   final _query = TextEditingController();
+  DateTimeRange? _range;
+  int _rows = splitPaymentPage;
+
+  /// The sheet this list scrolls in.
+  ScrollPosition? _scroll;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (identical(scroll, _scroll)) return;
+    _scroll?.removeListener(_more);
+    _scroll = scroll?..addListener(_more);
+  }
 
   @override
   void dispose() {
+    _scroll?.removeListener(_more);
     _query.dispose();
     super.dispose();
+  }
+
+  void _more() {
+    if (_rows < _matches && _scroll!.extentAfter < _pageAhead) {
+      setState(() => _rows += splitPaymentPage);
+    }
+  }
+
+  /// How many payments the search and the dates leave.
+  int _matches = 0;
+
+  Future<void> _pickDates() async {
+    final range = await showFincyDateRangePicker(
+      context,
+      today: widget.today,
+      initial: _range,
+    );
+    if (range != null && mounted) {
+      setState(() {
+        _range = range;
+        _rows = splitPaymentPage;
+      });
+    }
+  }
+
+  bool _inRange(LedgerEntry e) {
+    final range = _range;
+    if (range == null) return true;
+    final day = istDay(e.occurredAt);
+    return !day.isBefore(range.start) && !day.isAfter(range.end);
   }
 
   @override
@@ -111,14 +158,17 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
     }
     final query = _query.text.trim().toLowerCase();
     final all = widget.payments;
-    final shown = all == null
-        ? const <LedgerEntry>[]
-        : [
-            for (final e in all)
-              if (query.isEmpty ||
-                  e.payeeLabelText(l10n).toLowerCase().contains(query))
-                e,
-          ].take(_maxRows).toList();
+    final matches = [
+      for (final e in all ?? const <LedgerEntry>[])
+        if (_inRange(e) &&
+            (query.isEmpty ||
+                e.payeeLabelText(l10n).toLowerCase().contains(query)))
+          e,
+    ];
+    _matches = matches.length;
+    final days = _byDay(matches);
+    final range = _range;
+    String day(DateTime d) => splitDateText(l10n, d, widget.today);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -127,22 +177,67 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
         const SizedBox(height: Space.s16),
         Padding(
           padding: const EdgeInsets.only(bottom: Space.s12),
-          child: FincySearchField(
-            fieldKey: const ValueKey('split-pay-search'),
-            controller: _query,
-            hint: l10n.splitPaySearch,
-            onChanged: (_) => setState(() {}),
+          child: Row(
+            children: [
+              Expanded(
+                child: FincySearchField(
+                  fieldKey: const ValueKey('split-pay-search'),
+                  controller: _query,
+                  hint: l10n.splitPaySearch,
+                  onChanged: (_) => setState(() => _rows = splitPaymentPage),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('split-pay-dates'),
+                tooltip: l10n.settleDates,
+                isSelected: range != null,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: Space.minTarget,
+                  height: Space.minTarget,
+                ),
+                alignment: AlignmentDirectional.centerEnd,
+                icon: const Icon(Icons.calendar_today_outlined),
+                onPressed: _pickDates,
+              ),
+            ],
           ),
         ),
-        if (all != null && shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s8),
-            child: Text(
-              all.isEmpty ? l10n.splitPayNone : l10n.splitSearchNoMatch,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-          ),
-        for (final entries in _byDay(shown)) ...[
+        Reveal(
+          child: range == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FincyChip(
+                      key: const ValueKey('split-pay-dates-clear'),
+                      icon: Icons.close_rounded,
+                      label: DateUtils.isSameDay(range.start, range.end)
+                          ? day(range.start)
+                          : '${day(range.start)} – ${day(range.end)}',
+                      semanticsLabel: l10n.splitPayClearDates,
+                      selected: true,
+                      onTap: () => setState(() {
+                        _range = null;
+                        _rows = splitPaymentPage;
+                      }),
+                    ),
+                  ),
+                ),
+        ),
+        Reveal(
+          child: all == null || matches.isNotEmpty
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s8),
+                  child: Text(
+                    all.isEmpty ? l10n.splitPayNone : l10n.splitSearchNoMatch,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                ),
+        ),
+        for (final entries in _page(days, _rows)) ...[
           FincyCard(
             padding: FincyCard.inset,
             // A shade up from the sheet it lies on.
@@ -182,6 +277,20 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
         ],
       ],
     );
+  }
+}
+
+/// The first of [days] that hold [rows] payments. A day is never cut, so its
+/// total is always the whole day's.
+Iterable<List<LedgerEntry>> _page(
+  List<List<LedgerEntry>> days,
+  int rows,
+) sync* {
+  var drawn = 0;
+  for (final day in days) {
+    if (drawn >= rows) return;
+    yield day;
+    drawn += day.length;
   }
 }
 

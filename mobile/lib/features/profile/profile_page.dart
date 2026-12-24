@@ -16,6 +16,8 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/states.dart';
 import 'ledger_insights.dart';
 import 'profile_frame.dart';
@@ -102,109 +104,145 @@ class ProfilePage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  if (entitlement.unconfirmed)
-                    Text(
-                      l10n.paywallUnconfirmed,
-                      key: const ValueKey('profile-plan-unconfirmed'),
-                      style: small,
-                    ),
+                  Reveal(
+                    child: entitlement.unconfirmed
+                        ? Text(
+                            l10n.paywallUnconfirmed,
+                            key: const ValueKey('profile-plan-unconfirmed'),
+                            style: small,
+                          )
+                        : null,
+                  ),
                   const SizedBox(height: Space.s48),
-                  if (user != null) ...[
-                    Semantics(
-                      header: true,
-                      child: MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: FrameTokens.posterMaxScale,
-                        child: Text(
-                          user.name,
-                          style: FincyType.say34.copyWith(color: ink),
-                        ),
-                      ),
-                    ),
-                    if (user.phone != null)
-                      Text(displayPhone(user.phone!), style: small),
-                  ],
-                  if (ready) ...[
-                    const SizedBox(height: Space.s12),
-                    Divider(height: 1, color: context.fincyColors.line),
-                    const SizedBox(height: Space.s12),
-                    Text(
-                      moodLine(
-                        l10n,
-                        entries: entries,
-                        budget: budget,
-                        now: now,
-                        personality: personality,
-                      ),
-                      key: const ValueKey('profile-mood'),
-                      style: FincyType.p.copyWith(color: ink),
-                    ),
-                    const SizedBox(height: Space.s8),
-                    Text(personalityLabel(l10n, personality), style: small),
-                    Text(
-                      l10n.profileCardStats(stats.months, stats.payments),
-                      style: small,
-                    ),
-                    if (percent != null)
-                      Text(l10n.profileCardSaved(percent), style: small),
-                  ],
+                  Reveal(
+                    loading: profile.isLoading && !profile.hasValue,
+                    child: user == null
+                        ? null
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: MediaQuery.withClampedTextScaling(
+                                  maxScaleFactor: FrameTokens.posterMaxScale,
+                                  child: Text(
+                                    user.name,
+                                    style: FincyType.say34.copyWith(color: ink),
+                                  ),
+                                ),
+                              ),
+                              if (user.phone != null)
+                                Text(displayPhone(user.phone!), style: small),
+                            ],
+                          ),
+                  ),
+                  Reveal(
+                    child: !ready
+                        ? null
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: Space.s12),
+                              Divider(
+                                height: 1,
+                                color: context.fincyColors.line,
+                              ),
+                              const SizedBox(height: Space.s12),
+                              Text(
+                                moodLine(
+                                  l10n,
+                                  entries: entries,
+                                  budget: budget,
+                                  now: now,
+                                  personality: personality,
+                                ),
+                                key: const ValueKey('profile-mood'),
+                                style: FincyType.p.copyWith(color: ink),
+                              ),
+                              const SizedBox(height: Space.s8),
+                              Text(
+                                personalityLabel(l10n, personality),
+                                style: small,
+                              ),
+                              Text(
+                                l10n.profileCardStats(
+                                  stats.months,
+                                  stats.payments,
+                                ),
+                                style: small,
+                              ),
+                              if (percent != null)
+                                Text(
+                                  l10n.profileCardSaved(percent),
+                                  style: small,
+                                ),
+                            ],
+                          ),
+                  ),
                 ],
               );
             },
           ),
         ),
-        if (profile.hasError)
-          networkErrorStateFor(
-            profile.error!,
-            onRetry: () => ref.invalidate(profileProvider),
-            fallbackTitle: l10n.profileLoadErrorTitle,
-            fallbackMessage: l10n.profileLoadErrorMessage,
-          ),
+        Reveal(
+          child: profile.hasError
+              ? networkErrorStateFor(
+                  profile.error!,
+                  onRetry: () => ref.invalidate(profileProvider),
+                  fallbackTitle: l10n.profileLoadErrorTitle,
+                  fallbackMessage: l10n.profileLoadErrorMessage,
+                )
+              : null,
+        ),
         const SizedBox(height: Space.s16),
-        ?wait,
-        _Doors(
-          doors: [
-            (
-              icon: Icons.account_balance_outlined,
-              title: l10n.banksTitle,
-              note: ready ? l10n.profileBanksNote(banks.length) : null,
-              route: Routes.banks,
-            ),
-            (
-              icon: Icons.flag_outlined,
-              title: l10n.milestonesTitle,
-              note: ready
-                  ? l10n.milestonesDone(
-                      marks.where((m) => m.done).length,
-                      marks.length,
-                    )
-                  : null,
-              route: Routes.milestones,
-            ),
-            (
-              icon: Icons.repeat,
-              title: l10n.profileRecurring,
-              note: l10n.profileRecurringNote,
-              route: Routes.recurring,
-            ),
-            (
-              icon: Icons.tag,
-              title: l10n.rulesTitle,
-              note: l10n.rulesCount(rules),
-              route: Routes.rules,
-            ),
-            (
-              icon: Icons.link,
-              title: l10n.profileLinked,
-              note: l10n.profileLinkedNote,
-              route: Routes.linked,
-            ),
-            (
-              icon: Icons.group_add_outlined,
-              title: l10n.inviteTitle,
-              note: joined == null ? null : l10n.inviteJoined(joined),
-              route: Routes.invite,
-            ),
-          ],
+        Reveal(child: wait),
+        // The notes under the tiles arrive with the ledger.
+        MorphSize(
+          child: _Doors(
+            doors: [
+              (
+                icon: Icons.account_balance_outlined,
+                title: l10n.banksTitle,
+                note: ready ? l10n.profileBanksNote(banks.length) : null,
+                route: Routes.banks,
+              ),
+              (
+                icon: Icons.flag_outlined,
+                title: l10n.milestonesTitle,
+                note: ready
+                    ? l10n.milestonesDone(
+                        marks.where((m) => m.done).length,
+                        marks.length,
+                      )
+                    : null,
+                route: Routes.milestones,
+              ),
+              (
+                icon: Icons.repeat,
+                title: l10n.profileRecurring,
+                note: l10n.profileRecurringNote,
+                route: Routes.recurring,
+              ),
+              (
+                icon: Icons.tag,
+                title: l10n.rulesTitle,
+                note: l10n.rulesCount(rules),
+                route: Routes.rules,
+              ),
+              (
+                icon: Icons.link,
+                title: l10n.profileLinked,
+                note: l10n.profileLinkedNote,
+                route: Routes.linked,
+              ),
+              (
+                icon: Icons.group_add_outlined,
+                title: l10n.inviteTitle,
+                note: joined == null ? null : l10n.inviteJoined(joined),
+                route: Routes.invite,
+              ),
+            ],
+          ),
         ),
         RowGroup(
           rows: [

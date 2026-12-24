@@ -18,6 +18,7 @@ import '../../widgets/fincy_check.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
@@ -99,10 +100,14 @@ class _SupportedBanksPageState extends ConsumerState<SupportedBanksPage> {
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: Space.s16),
-      if (unread != null && unread > 0) ...[
-        _UnreadCard(count: unread, onRequest: _request),
-        const SizedBox(height: Space.s16),
-      ],
+      Reveal(
+        child: unread != null && unread > 0
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: Space.s16),
+                child: _UnreadCard(count: unread, onRequest: _request),
+              )
+            : null,
+      ),
       if (shown.isEmpty)
         EmptyState(
           icon: Icons.search_off,

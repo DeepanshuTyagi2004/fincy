@@ -12,6 +12,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/reveal.dart';
 import 'notification_access_copy.dart';
 import 'onboarding_flow.dart';
 
@@ -94,10 +95,17 @@ class _NotifAccessPageState extends ConsumerState<NotifAccessPage> {
       ),
       body: [
         const NotificationAccessCopy(),
-        if (_opened) ...[
-          const SizedBox(height: Space.s12),
-          FirstRunText(l10n.notifAccessOpenNote, liveRegion: true),
-        ],
+        Reveal(
+          child: _opened
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s12),
+                  child: FirstRunText(
+                    l10n.notifAccessOpenNote,
+                    liveRegion: true,
+                  ),
+                )
+              : null,
+        ),
       ],
       actions: [
         FincyButton(label: l10n.notifAccessAllow, onPressed: _allow),

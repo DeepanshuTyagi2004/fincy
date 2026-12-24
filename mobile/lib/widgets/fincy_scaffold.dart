@@ -75,6 +75,7 @@ class FincyScaffold extends StatefulWidget {
     this.bottomNav,
     this.floating,
     this.background,
+    this.bleed = false,
   });
 
   final Widget body;
@@ -88,6 +89,23 @@ class FincyScaffold extends StatefulWidget {
   /// Drawn full-bleed behind everything, under the status bar too (the Home
   /// hero art).
   final Widget? background;
+
+  /// The body runs under the status bar and pads itself
+  /// ([FincyContentInset.topOf]).
+  final bool bleed;
+
+  /// The system bars over a [dark] or a light page.
+  static SystemUiOverlayStyle barsOver(Color bg, {required bool dark}) =>
+      SystemUiOverlayStyle(
+        statusBarColor: bg.withValues(alpha: 0),
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: bg.withValues(alpha: 0),
+        systemNavigationBarIconBrightness: dark
+            ? Brightness.light
+            : Brightness.dark,
+        systemNavigationBarContrastEnforced: false,
+      );
 
   @override
   State<FincyScaffold> createState() => _FincyScaffoldState();
@@ -141,7 +159,9 @@ class _FincyScaffoldState extends State<FincyScaffold> {
         ?widget.background,
         centred(
           Padding(
-            padding: EdgeInsets.only(top: media.padding.top),
+            padding: widget.bleed
+                ? EdgeInsets.zero
+                : EdgeInsets.only(top: media.padding.top),
             child: FincyContentInset(
               bottom: covered,
               top: media.padding.top,
@@ -191,16 +211,7 @@ class _FincyScaffoldState extends State<FincyScaffold> {
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: colors.bg.withValues(alpha: 0),
-        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: colors.bg.withValues(alpha: 0),
-        systemNavigationBarIconBrightness: dark
-            ? Brightness.light
-            : Brightness.dark,
-        systemNavigationBarContrastEnforced: false,
-      ),
+      value: FincyScaffold.barsOver(colors.bg, dark: dark),
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),

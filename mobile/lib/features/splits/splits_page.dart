@@ -18,6 +18,8 @@ import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -99,15 +101,21 @@ class SplitsPage extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: body is _Content
-              ? ScrollEdgeFade(child: body)
-              // Centred in what the floating nav bar leaves visible.
-              : Padding(
-                  padding: EdgeInsets.only(
-                    bottom: FincyContentInset.of(context),
-                  ),
-                  child: body,
-                ),
+          child: Morph(
+            fill: true,
+            child: KeyedSubtree(
+              key: ValueKey(body.runtimeType),
+              child: body is _Content
+                  ? ScrollEdgeFade(child: body)
+                  // Centred in what the floating nav bar leaves visible.
+                  : Padding(
+                      padding: EdgeInsets.only(
+                        bottom: FincyContentInset.of(context),
+                      ),
+                      child: body,
+                    ),
+            ),
+          ),
         ),
       ],
     );
@@ -173,73 +181,106 @@ class _Content extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const InvitesRow(),
-            if (deviceOnly) ...[
-              Text(
-                data.serverError == null
-                    ? l10n.splitsLoading
-                    : l10n.splitsDeviceOnlyNote,
-                style: text.bodyMedium!.copyWith(color: colors.text2),
-              ),
-              if (data.serverError != null) ...[
-                const SizedBox(height: Space.s16),
-                ServerPartNotice(
-                  error: data.serverError!,
-                  onRetry: () => refreshSplits(ref),
-                ),
-              ],
-              const SizedBox(height: Space.s16),
-            ] else if (data.breakdown.hasError) ...[
-              ServerPartNotice(
-                error: data.breakdown.error!,
-                onRetry: () => refreshSplits(ref),
-              ),
-              const SizedBox(height: Space.s16),
-            ],
-            if (empty)
-              const _Empty()
-            else ...[
-              if (lead != null) _Lead(person: lead),
-              if (entries.length >= ListSearch.defaultMinimum)
-                const SizedBox(height: Space.s16),
-              ListSearch<Object>(
-                key: const ValueKey('splits-search'),
-                items: entries,
-                text: searchText,
-                builder: (context, shown) {
-                  final searching = !identical(shown, entries);
-                  final shownGroups = shown.whereType<Group>().toList();
-                  final shownPeople = shown.whereType<OpenPerson>().toList();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (groups != null &&
-                          (!searching || shownGroups.isNotEmpty))
-                        ..._groupSection(context, shownGroups),
-                      if (!searching || shownPeople.isNotEmpty) ...[
-                        const SizedBox(height: Space.s24),
-                        SectionHeader(
-                          title: l10n.splitsEveryoneElse,
-                          actionLabel: l10n.splitsOverview,
-                          onAction: () => context.push(Routes.splitsOverview),
+            Reveal(
+              child: !deviceOnly && !data.breakdown.hasError
+                  ? null
+                  : Morph(
+                      child: KeyedSubtree(
+                        key: ValueKey(deviceOnly),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (deviceOnly) ...[
+                              Text(
+                                data.serverError == null
+                                    ? l10n.splitsLoading
+                                    : l10n.splitsDeviceOnlyNote,
+                                style: text.bodyMedium!.copyWith(
+                                  color: colors.text2,
+                                ),
+                              ),
+                              if (data.serverError != null) ...[
+                                const SizedBox(height: Space.s16),
+                                ServerPartNotice(
+                                  error: data.serverError!,
+                                  onRetry: () => refreshSplits(ref),
+                                ),
+                              ],
+                              const SizedBox(height: Space.s16),
+                            ] else if (data.breakdown.hasError) ...[
+                              ServerPartNotice(
+                                error: data.breakdown.error!,
+                                onRetry: () => refreshSplits(ref),
+                              ),
+                              const SizedBox(height: Space.s16),
+                            ],
+                          ],
                         ),
-                        if (others.isEmpty && lead == null && !deviceOnly)
-                          Text(
-                            l10n.splitsOverviewEmpty,
-                            style: text.bodyMedium!.copyWith(
-                              color: colors.text2,
-                            ),
+                      ),
+                    ),
+            ),
+            Morph(
+              child: KeyedSubtree(
+                key: ValueKey(empty),
+                child: empty
+                    ? const _Empty()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Reveal(
+                            child: lead == null ? null : _Lead(person: lead),
                           ),
-                        for (final p in shownPeople)
-                          PersonBalanceRow(
-                            key: ValueKey('balance-row-${p.id}'),
-                            person: p,
+                          if (entries.length >= ListSearch.defaultMinimum)
+                            const SizedBox(height: Space.s16),
+                          ListSearch<Object>(
+                            key: const ValueKey('splits-search'),
+                            items: entries,
+                            text: searchText,
+                            builder: (context, shown) {
+                              final searching = !identical(shown, entries);
+                              final shownGroups = shown
+                                  .whereType<Group>()
+                                  .toList();
+                              final shownPeople = shown
+                                  .whereType<OpenPerson>()
+                                  .toList();
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (groups != null &&
+                                      (!searching || shownGroups.isNotEmpty))
+                                    ..._groupSection(context, shownGroups),
+                                  if (!searching || shownPeople.isNotEmpty) ...[
+                                    const SizedBox(height: Space.s24),
+                                    SectionHeader(
+                                      title: l10n.splitsEveryoneElse,
+                                      actionLabel: l10n.splitsOverview,
+                                      onAction: () =>
+                                          context.push(Routes.splitsOverview),
+                                    ),
+                                    if (others.isEmpty &&
+                                        lead == null &&
+                                        !deviceOnly)
+                                      Text(
+                                        l10n.splitsOverviewEmpty,
+                                        style: text.bodyMedium!.copyWith(
+                                          color: colors.text2,
+                                        ),
+                                      ),
+                                    for (final p in shownPeople)
+                                      PersonBalanceRow(
+                                        key: ValueKey('balance-row-${p.id}'),
+                                        person: p,
+                                      ),
+                                  ],
+                                ],
+                              );
+                            },
                           ),
-                      ],
-                    ],
-                  );
-                },
+                        ],
+                      ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -317,7 +358,7 @@ class _GroupCard extends StatelessWidget {
       child: GroupCover(
         key: ValueKey('group-card-${group.id}'),
         art: GroupArt(groupId: group.id, photoFileId: group.photoFileId),
-        width: _coverWidth * scale.clamp(1, 1.4),
+        width: _coverWidth * scale.clamp(1, SplitsTokens.coverMaxScale),
         height: _coverHeight,
         child: Material(
           type: MaterialType.transparency,

@@ -111,6 +111,7 @@ Scan to pay is switched off (#92, #94). Check the items below only if you turn i
 - [ ] A list that can pass 8 entries has search (`ListSearch`), and totals above it still count the whole list. A typed amount uses `AmountField` or `AmountPad`, never the phone's keyboard.
 - [ ] Anything that shows one payment opens its details on tap (#236); where it can also be chosen, a separate tick or button does that.
 - [ ] Both themes (ink and paper), 320 dp, text scale 2.0, reduced motion, 48 dp targets; the screen was rendered with `test/support/shoot.dart` and compared with its pick in `docs/design/mono/picks/`.
+- [ ] Nothing changes size or content in one frame (#251): `Morph`, `Reveal` or the sheet's own motion. On a pad, the amount being typed stays in view.
 - [ ] A widget test with a `ProviderScope` sets `ambientMotionProvider` to false.
 
 ## Consistency across screens (owner rule, 2026-12-09)
@@ -171,6 +172,7 @@ Check this in every final review, not only for the screens a change touches.
 
 ## Splits full (#175-#181)
 - [ ] Every split entry (swipe, transaction page, + chooser, Just paid, Today, group page, popup) opens the same drawer; the amount agrees on the row, the page, Home and Insights.
+- [ ] A change to a payment's page was looked at in both themes for a spend, a payment with no category, money received, a transfer, a split payment and one left out of totals; words on the silk use the asking card's ink, which `OnAskCard` swaps with the page's.
 - [ ] A payment the user split counts only their share in the month, budgets and Insights; edit relinks the share and delete clears it; a payment paid by someone else links nothing.
 - [ ] Swipe: a leftward drag past 30% or a fling opens the drawer; a vertical drag scrolls; a rightward drag does nothing; credits, linked and excluded rows are not swipeable; screen readers get a "Split" action.
 - [ ] Removing a member, leaving or deleting a group with an unsettled balance is refused with a clear message.

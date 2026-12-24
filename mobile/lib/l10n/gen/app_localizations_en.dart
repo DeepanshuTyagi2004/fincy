@@ -2248,9 +2248,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsPickPeople => 'People';
 
   @override
-  String get splitsAddPerson => 'Add person';
-
-  @override
   String get splitsNameLabel => 'Name';
 
   @override
@@ -4800,7 +4797,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitMoreWays => 'More ways';
+  String get splitMoreOptions => 'Show more options';
 
   @override
   String get splitEditTitle => 'Edit split';
@@ -4831,8 +4828,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitAddNote => 'Add note';
 
   @override
-  String get splitPayerNotOnFincy =>
-      'People need to join Fincy before you can split with them.';
+  String splitPayerNotOnFincy(String name) {
+    return '$name is not on Fincy yet. You can save this once they join.';
+  }
 
   @override
   String splitShareCount(int count) {
@@ -5382,10 +5380,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitStepPayment => 'Payment';
 
   @override
+  String get splitPayClearDates => 'Show payments of all dates';
+
+  @override
+  String get splitContacts => 'Choose from contacts';
+
+  @override
+  String get splitContactsHint => 'Opens your phone\'s contact list';
+
+  @override
   String get splitPaySearch => 'Search payments';
 
   @override
-  String get splitPayNone => 'No recent payments to split.';
+  String get splitPayNone => 'No payments to split.';
 
   @override
   String get splitsWhosIn => 'Who\'s in?';
@@ -6965,26 +6972,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compareThenBar => 'Before';
 
   @override
-  String get txnTitleReceived => 'Money received';
-
-  @override
-  String get txnTitleUnsorted => 'Not sorted';
-
-  @override
   String get txnCountInTotals => 'Count in totals';
 
   @override
-  String get txnCountsAsIncome => 'Counts as income';
+  String get txnActCategory => 'Category';
 
   @override
-  String txnUnsortedTitle(String amount) {
-    return 'What was $amount for?';
-  }
+  String get txnActSpending => 'Spending';
 
   @override
-  String txnUnsortedBody(String when, String account) {
-    return '$when, from $account.';
-  }
+  String get txnActLink => 'Link';
+
+  @override
+  String get txnActSms => 'SMS';
+
+  @override
+  String get txnType => 'Type';
+
+  @override
+  String get txnGuessNote => 'Fincy\'s guess. You decide.';
+
+  @override
+  String get txnNoteFailed => 'Could not save the note. Try again.';
 
   @override
   String get txnChooseCategory => 'Choose category';
@@ -6998,9 +7007,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txnAddNote => 'Add a note';
-
-  @override
-  String get txnOriginalSms => 'Original SMS';
 
   @override
   String txnMonthReceived(String month) {

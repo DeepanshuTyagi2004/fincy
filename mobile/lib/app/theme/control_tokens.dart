@@ -44,14 +44,10 @@ abstract final class ControlTokens {
   static const double rowHeight = 68;
   static const double rowGap = 14;
 
-  /// App tile (`.tile`, `.tile.lg`, `.tile.xs`) and its initial.
+  /// App tile (`.tile`, `.tile.xs`) and its initial.
   static const double tile = 44;
-  static const double tileLarge = 72;
   static const double tileSmall = 28;
   static const double tileText = 17;
-
-  /// A large tile's corner, as a multiple of the normal one.
-  static const double tileLargeRound = 1.6;
 
   /// A padded logo takes this share of its tile (`.tile.fit img`).
   static const double logoShare = .66;

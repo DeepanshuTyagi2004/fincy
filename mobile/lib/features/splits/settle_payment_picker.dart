@@ -21,6 +21,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_check.dart';
 import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/thread_meter.dart';
 import '../transaction/entry_display.dart';
@@ -381,33 +382,44 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
               ),
             ],
           ),
-          if (suggested.isNotEmpty) ...[
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              key: const ValueKey('settle-suggested'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l10n.settleSuggested, style: soft),
-                  for (final e in suggested)
-                    _row(
-                      l10n,
-                      e,
-                      subtitle: why(e),
-                      keyPrefix: 'settle-suggest',
+          Reveal(
+            child: suggested.isEmpty
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s12),
+                      FincyCard(
+                        key: const ValueKey('settle-suggested'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(l10n.settleSuggested, style: soft),
+                            for (final e in suggested)
+                              _row(
+                                l10n,
+                                e,
+                                subtitle: why(e),
+                                keyPrefix: 'settle-suggest',
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          Reveal(
+            child: shown.isNotEmpty
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: Space.s16),
+                    child: Text(
+                      narrowed ? l10n.settleNoMatch : l10n.settleNoPayments,
+                      style: soft,
                     ),
-                ],
-              ),
-            ),
-          ],
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s16),
-              child: Text(
-                narrowed ? l10n.settleNoMatch : l10n.settleNoPayments,
-                style: soft,
-              ),
-            ),
+                  ),
+          ),
           for (final MapEntry(key: day, value: entries) in days.entries) ...[
             const SizedBox(height: Space.s12),
             FincyCard(

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/number_tokens.dart';
+import '../app/theme/tokens.dart';
 import '../l10n/gen/app_localizations.dart';
 
 /// One step of the line: [value] places it, [amount] is that value in words.
@@ -74,11 +75,11 @@ class DragLineChart extends StatefulWidget {
   /// A category's dye; else the ink.
   final Color? color;
 
-  /// Tint the space under the line.
-  /// An earlier period's values for the same slots, drawn dashed behind the
-  /// line; empty for none. It is not picked.
-  final List<int> past;
+  /// An earlier period's points for the same slots, drawn dashed behind the
+  /// line; empty for none. Its amount shows beside the picked point's.
+  final List<ChartPoint> past;
 
+  /// Tint the space under the line.
   final bool area;
   final double height;
 
@@ -109,9 +110,15 @@ class _DragLineChartState extends State<DragLineChart> {
     _pick((dx / width * math.max(1, _slots - 1)).round());
   }
 
-  String _says(int i) => AppLocalizations.of(
-    context,
-  ).chartPoint(widget.points[i].label, widget.points[i].amount);
+  ChartPoint? _pastAt(int i) => widget.past.elementAtOrNull(i);
+
+  String _says(int i) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      for (final p in [widget.points[i], ?_pastAt(i)])
+        l10n.chartPoint(p.label, p.amount),
+    ].join('. ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +157,7 @@ class _DragLineChartState extends State<DragLineChart> {
                       ? null
                       : CustomSingleChildLayout(
                           delegate: _Over(_x(at)),
-                          child: _tip(points[at], colors),
+                          child: _tip(points[at], _pastAt(at), colors),
                         ),
                 ),
                 RepaintBoundary(
@@ -165,8 +172,8 @@ class _DragLineChartState extends State<DragLineChart> {
                       colors: colors,
                       area: widget.area,
                       past: [
-                        for (final (i, v) in widget.past.indexed)
-                          (x: _x(i), value: v),
+                        for (final (i, p) in widget.past.indexed)
+                          (x: _x(i), value: p.value),
                       ],
                       textScaler: MediaQuery.textScalerOf(context),
                     ),
@@ -200,24 +207,35 @@ class _DragLineChartState extends State<DragLineChart> {
     );
   }
 
-  Widget _tip(ChartPoint point, FincyColors colors) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Column(
+  /// The picked point's amount and, beside it, the earlier period's.
+  Widget _tip(ChartPoint point, ChartPoint? past, FincyColors colors) {
+    Widget words(ChartPoint p, String key, Color color) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          point.amount,
-          key: const ValueKey('chart-tip-amount'),
-          style: FincyType.amount.copyWith(color: colors.text),
+          p.amount,
+          key: ValueKey(key),
+          style: FincyType.amount.copyWith(color: color),
         ),
         Text(
-          [point.label, ?point.note].join(' · '),
+          [p.label, ?p.note].join(' · '),
           style: FincyType.s.copyWith(color: colors.soft),
         ),
       ],
-    ),
-  );
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.s24,
+        children: [
+          words(point, 'chart-tip-amount', colors.text),
+          if (past != null) words(past, 'chart-tip-past', colors.soft),
+        ],
+      ),
+    );
+  }
 }
 
 /// Centres the child over the share [x] of the width, kept inside it.
@@ -356,10 +374,10 @@ class _LinePainter extends CustomPainter {
         gap: CurveTokens.stopGap,
       );
     }
-    canvas.drawRRect(
+    void stop(Offset center, Color color) => canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
-          center: mark,
+          center: center,
           width: CurveTokens.markWidth,
           height: CurveTokens.markHeight,
         ),
@@ -367,6 +385,10 @@ class _LinePainter extends CustomPainter {
       ),
       Paint()..color = color,
     );
+    if (picked != null && picked < past.length) {
+      stop(Offset(mark.dx, y(past[picked].value)), colors.soft);
+    }
+    stop(mark, color);
   }
 
   /// Through every point without overshooting one (monotone cubic).

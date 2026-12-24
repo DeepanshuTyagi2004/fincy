@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:fincy/features/splits/split_math.dart';
 import 'package:fincy/features/splits/split_plan.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -319,9 +319,10 @@ void main() {
       final api = splitsApi()..reply('POST', '/v1/splits', const [splitSaved]);
       await openSplits(tester, api, location: '/split/new');
       await typeAmount(tester, '1000');
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
-      await _tap(tester, find.widgetWithText(FincyChip, 'Priya Nair'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Priya Nair'));
       await _tap(tester, find.byType(SplitHowRow));
+      await showWays(tester);
       await _tap(tester, _key('split-how-tab-1'));
       await splitPadType(tester, rohanId, '500');
       await _tap(tester, _key('split-how-done'));

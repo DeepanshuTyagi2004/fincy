@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/app/local_data.dart';
 import 'package:fincy/features/splits/pending_people.dart';
 import 'package:fincy/platform/contract.g.dart' show FincyHostApi;
@@ -30,6 +32,7 @@ Future<MemoryKeyStore> openSplits(
   bool offline = false,
   DateTime Function()? clock,
   FincyHostApi? host,
+  bool cancelContacts = false,
 }) async {
   final engine = await openEngine(tester, messages: messages);
   keys ??= MemoryKeyStore();
@@ -52,9 +55,27 @@ Future<MemoryKeyStore> openSplits(
           ? MockClient((_) async => throw const SocketException('off'))
           : null,
     ).client,
-    overrides: overrides,
+    overrides: [
+      ...overrides,
+      if (cancelContacts)
+        contactPickerProvider.overrideWithValue(() async => null),
+    ],
   );
   return keys;
+}
+
+/// Picks someone saved as not on Fincy, who is never offered in the People
+/// row: through the contacts (open the app with `cancelContacts`).
+Future<void> pickSaved(WidgetTester tester, String name) async {
+  for (final target in [
+    find.byKey(const ValueKey('split-contacts')),
+    find.widgetWithText(ListRow, name),
+  ]) {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
 }
 
 /// A key store that already holds Kabir (not on Fincy) owing 810.

@@ -9,8 +9,7 @@ import '../app/theme/tokens.dart';
 
 enum AppTileSize {
   small(ControlTokens.tileSmall),
-  normal(ControlTokens.tile),
-  large(ControlTokens.tileLarge);
+  normal(ControlTokens.tile);
 
   const AppTileSize(this.side);
 
@@ -105,13 +104,7 @@ class FincyAppTile extends StatelessWidget {
     final colors = context.fincyColors;
     final tones = category == null ? null : colors.category(category!);
     final side = size.side;
-    final radius = BorderRadius.circular(
-      face
-          ? Radii.pill
-          : size == AppTileSize.large
-          ? Radii.tile * ControlTokens.tileLargeRound
-          : Radii.tile,
-    );
+    final radius = BorderRadius.circular(face ? Radii.pill : Radii.tile);
     final ink = tones?.dye ?? color ?? colors.text;
     final letter = initialsOf(name)?.characters.first;
     Widget initial(Color on) => Center(

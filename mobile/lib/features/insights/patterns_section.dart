@@ -8,6 +8,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'habit_card.dart';
@@ -34,35 +35,37 @@ class PatternsSection extends ConsumerWidget {
           style: FincyType.p.copyWith(color: context.fincyColors.soft),
         ),
         const SizedBox(height: Space.s24),
-        patterns.when(
-          // A re-read keeps the last patterns on screen (#115).
-          skipLoadingOnReload: true,
-          loading: () => SizedBox(
-            height: Sizes.emptyCardHeight,
-            child: LoadingState(message: l10n.patternsLoading),
-          ),
-          error: (_, _) => SizedBox(
-            height: FrameTokens.posterRoom,
-            child: ErrorState(
-              title: l10n.patternsErrorTitle,
-              message: l10n.patternsErrorMessage,
-              actionLabel: l10n.homeErrorRetry,
-              onAction: () => ref.invalidate(patternsProvider),
+        MorphSize(
+          child: patterns.when(
+            // A re-read keeps the last patterns on screen (#115).
+            skipLoadingOnReload: true,
+            loading: () => SizedBox(
+              height: Sizes.emptyCardHeight,
+              child: LoadingState(message: l10n.patternsLoading),
             ),
+            error: (_, _) => SizedBox(
+              height: FrameTokens.posterRoom,
+              child: ErrorState(
+                title: l10n.patternsErrorTitle,
+                message: l10n.patternsErrorMessage,
+                actionLabel: l10n.homeErrorRetry,
+                onAction: () => ref.invalidate(patternsProvider),
+              ),
+            ),
+            data: (list) {
+              if (list.isEmpty && habits.isEmpty) {
+                return SizedBox(
+                  height: Sizes.emptyCardHeight,
+                  child: EmptyState(
+                    icon: Icons.auto_awesome_outlined,
+                    title: l10n.patternsEmptyTitle,
+                    message: l10n.patternsEmptyMessage,
+                  ),
+                );
+              }
+              return _Groups(list: list, habits: habits);
+            },
           ),
-          data: (list) {
-            if (list.isEmpty && habits.isEmpty) {
-              return SizedBox(
-                height: Sizes.emptyCardHeight,
-                child: EmptyState(
-                  icon: Icons.auto_awesome_outlined,
-                  title: l10n.patternsEmptyTitle,
-                  message: l10n.patternsEmptyMessage,
-                ),
-              );
-            }
-            return _Groups(list: list, habits: habits);
-          },
         ),
       ],
     );

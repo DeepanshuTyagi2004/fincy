@@ -25,6 +25,8 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -127,37 +129,48 @@ class _TrendsBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // Every bar and figure is a total: none during the first read (#95).
     if (ref.watch(firstReadProvider)) {
-      return const SizedBox(
-        height: Sizes.emptyCardHeight,
-        child: ReadingState(),
+      return const Morph(
+        child: SizedBox(
+          key: ValueKey('reading'),
+          height: Sizes.emptyCardHeight,
+          child: ReadingState(),
+        ),
       );
     }
-    return ref
-        .watch(trendsProvider)
-        .whenKept(
-          loading: () => SizedBox(
-            height: Sizes.emptyCardHeight,
-            child: LoadingState(message: l10n.trendsLoading),
-          ),
-          error: (_, _) => SizedBox(
-            height: FrameTokens.posterRoom,
-            child: ErrorState(
-              title: l10n.trendsErrorTitle,
-              message: l10n.trendsErrorMessage,
-              actionLabel: l10n.homeErrorRetry,
-              onAction: () => ref.invalidate(trendsProvider),
+    return Morph(
+      child: ref
+          .watch(trendsProvider)
+          .whenKept(
+            loading: () => KeyedSubtree(
+              key: const ValueKey('loading'),
+              child: SizedBox(
+                height: Sizes.emptyCardHeight,
+                child: LoadingState(message: l10n.trendsLoading),
+              ),
             ),
+            error: (_, _) => KeyedSubtree(
+              key: const ValueKey('error'),
+              child: SizedBox(
+                height: FrameTokens.posterRoom,
+                child: ErrorState(
+                  title: l10n.trendsErrorTitle,
+                  message: l10n.trendsErrorMessage,
+                  actionLabel: l10n.homeErrorRetry,
+                  onAction: () => ref.invalidate(trendsProvider),
+                ),
+              ),
+            ),
+            data: (months) {
+              // Months before the first payment are unknown, not ₹0.
+              final first = months.indexWhere(
+                (m) => m.spend.value != 0 || m.income.value != 0,
+              );
+              return first < 0
+                  ? const _TrendsEmpty()
+                  : _TrendsData(months: months.sublist(first));
+            },
           ),
-          data: (months) {
-            // Months before the first payment are unknown, not ₹0.
-            final first = months.indexWhere(
-              (m) => m.spend.value != 0 || m.income.value != 0,
-            );
-            return first < 0
-                ? const _TrendsEmpty()
-                : _TrendsData(months: months.sublist(first));
-          },
-        );
+    );
   }
 }
 
@@ -332,10 +345,25 @@ class _ByCategory extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = _historyOf(ref, months.length);
-    if (history == null) return const SizedBox.shrink();
-    final picked = history[at].entries.where((e) => e.value.value > 0).toList()
-      ..sort((a, b) => b.value.value.compareTo(a.value.value));
-    if (picked.isEmpty) return const SizedBox.shrink();
+    final picked = [
+      if (history != null)
+        ...history[at].entries.where((e) => e.value.value > 0),
+    ]..sort((a, b) => b.value.value.compareTo(a.value.value));
+    return Reveal(
+      loading: ref.watch(
+        trendsCategoriesProvider.select((c) => c.isLoading && !c.hasValue),
+      ),
+      child: history == null || picked.isEmpty
+          ? null
+          : MorphSize(child: _categories(context, history, picked)),
+    );
+  }
+
+  Widget _categories(
+    BuildContext context,
+    List<Map<String, Paise>> history,
+    List<MapEntry<String, Paise>> picked,
+  ) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();

@@ -9,6 +9,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/reveal.dart';
 import '../auth/auth_widgets.dart';
 import '../auth/sign_in_controller.dart';
 import 'onboarding_flow.dart';
@@ -76,10 +77,14 @@ class _NamePageState extends ConsumerState<NamePage> {
           autofillHints: const [AutofillHints.givenName],
           onChanged: (_) => setState(() => _failed = false),
         ),
-        if (_failed) ...[
-          const SizedBox(height: Space.s8),
-          AuthError(l10n.nameSaveFailed),
-        ],
+        Reveal(
+          child: _failed
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: AuthError(l10n.nameSaveFailed),
+                )
+              : null,
+        ),
       ],
       actions: [
         FincyButton(

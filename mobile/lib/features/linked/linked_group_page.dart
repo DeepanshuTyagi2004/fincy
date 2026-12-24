@@ -10,6 +10,7 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/list_search.dart';
 import '../../widgets/amount_text.dart';
@@ -46,36 +47,42 @@ class LinkedGroupPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final group = ref.watch(linkedGroupProvider(id));
+    // A ledger change re-reads the group; keep the page (and its
+    // ticks) on screen meanwhile.
+    final body = group.when(
+      skipLoadingOnReload: true,
+      loading: () => LoadingState(message: l10n.homeLoading),
+      error: (_, _) => ErrorState(
+        title: l10n.homeErrorTitle,
+        message: l10n.homeErrorMessage,
+        actionLabel: l10n.homeErrorRetry,
+        onAction: () => ref.invalidate(linkedGroupProvider(id)),
+        pinAction: true,
+      ),
+      data: (g) => g == null
+          ? ErrorState(
+              title: l10n.linkedNotFoundTitle,
+              message: l10n.linkedNotFoundMessage,
+              actionLabel: l10n.notFoundAction,
+              onAction: () => context.go(Routes.home),
+              pinAction: true,
+            )
+          : switch (g.members.first.groupStatus) {
+              GroupStatus.clubbed => _ClubbedBody(group: g),
+              GroupStatus.suggested => _SuggestedBody(group: g),
+              null => _SeparateBody(group: g),
+            },
+    );
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.linkedGroupTitle),
+          // Loading, then the group; an answer turns one kind of group into
+          // another. Each fades into the next.
           Expanded(
-            // A ledger change re-reads the group; keep the page (and its
-            // ticks) on screen meanwhile.
-            child: group.when(
-              skipLoadingOnReload: true,
-              loading: () => LoadingState(message: l10n.homeLoading),
-              error: (_, _) => ErrorState(
-                title: l10n.homeErrorTitle,
-                message: l10n.homeErrorMessage,
-                actionLabel: l10n.homeErrorRetry,
-                onAction: () => ref.invalidate(linkedGroupProvider(id)),
-                pinAction: true,
-              ),
-              data: (g) => g == null
-                  ? ErrorState(
-                      title: l10n.linkedNotFoundTitle,
-                      message: l10n.linkedNotFoundMessage,
-                      actionLabel: l10n.notFoundAction,
-                      onAction: () => context.go(Routes.home),
-                      pinAction: true,
-                    )
-                  : switch (g.members.first.groupStatus) {
-                      GroupStatus.clubbed => _ClubbedBody(group: g),
-                      GroupStatus.suggested => _SuggestedBody(group: g),
-                      null => _SeparateBody(group: g),
-                    },
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
             ),
           ),
         ],
@@ -554,9 +561,21 @@ class _Candidates extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final candidates = ref.watch(groupCandidatesProvider(groupId));
+    final body = _list(context, ref, candidates);
+    // Loading, then the list: one fades into the other.
+    return Morph(
+      child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<LedgerEntry>> candidates,
+  ) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final candidates = ref.watch(groupCandidatesProvider(groupId));
     final list = candidates.value;
     if (list == null && !candidates.hasError) {
       return LoadingState(message: l10n.homeLoading);

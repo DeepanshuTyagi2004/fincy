@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_icon_button.dart';
@@ -42,7 +43,7 @@ class _SamePayments extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return ref
+    final state = ref
         .watch(samePaymentCandidatesProvider(txnId))
         .whenKept(
           loading: () => LoadingState(message: l10n.homeLoading),
@@ -75,6 +76,10 @@ class _SamePayments extends ConsumerWidget {
                   ),
                 ),
         );
+    // Loading, then the list: one fades into the other.
+    return Morph(
+      child: KeyedSubtree(key: ValueKey(state.runtimeType), child: state),
+    );
   }
 }
 

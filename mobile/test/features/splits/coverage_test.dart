@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../support/split_pad.dart';
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'dart:typed_data';
 
@@ -29,7 +31,6 @@ import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/fincy_check.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -834,7 +835,7 @@ void main() {
     Future<void> fill(WidgetTester tester) async {
       await typeAmount(tester, '100');
       await tester.pumpAndSettle();
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
     }
 
     FakeApi step(String step, [int today = 3]) => splitsApi()
@@ -894,7 +895,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await splitToDetails(tester);
       await _tap(tester, find.text('Save split'));
       await _tap(tester, _key('saved-view'));
@@ -983,7 +984,7 @@ void main() {
 
     shellTest('the calculator on the amount clears the error', (tester) async {
       await openSplits(tester, splitsApi(), location: '/split/new');
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await _tap(tester, find.text('Save split'));
       const error = 'Enter the bill amount first.';
       expect(find.textContaining(error), findsOneWidget);
@@ -1148,14 +1149,17 @@ void main() {
     ) async {
       await how(tester);
       // A way that is typed in opens the pad by itself.
+      await showWays(tester);
       await _tap(tester, _key('split-how-tab-1'));
       expect(pad, findsOneWidget);
+      await showWays(tester);
       await _tap(tester, _key('split-how-tab-2'));
       expect(pad, findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(pad, findsNothing);
       await _tap(tester, _key('split-how-amount-a'));
+      await showWays(tester);
       await _tap(tester, _key('split-how-tab-0'));
       expect(pad, findsNothing);
     });

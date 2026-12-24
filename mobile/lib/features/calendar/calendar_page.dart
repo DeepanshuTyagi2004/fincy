@@ -24,6 +24,8 @@ import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/month_grid.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../../widgets/silk_panel.dart';
@@ -207,81 +209,120 @@ class _MonthPage extends ConsumerWidget {
         ],
       );
     }
-    if (ref.watch(firstReadProvider)) return const ReadingState();
-    return ref
-        .watch(monthSpendProvider(month))
-        .whenKept(
-          loading: () => LoadingState(message: l10n.homeLoading),
-          error: (_, _) => ErrorState(
-            title: l10n.homeErrorTitle,
-            message: l10n.homeErrorMessage,
-            actionLabel: l10n.homeErrorRetry,
-            onAction: () => ref.invalidate(ledgerProvider),
-          ),
-          data: (spend) => FincyRefresh(
-            onRefresh: () => ref.read(catchUpProvider).pull(),
-            onHardRefresh: () => hardRefreshWithNote(context, ref),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                Space.s12,
-                Space.s8,
-                Space.s12,
-                FincyContentInset.of(context) + Space.s24,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _MonthSilk(
-                    month: month,
-                    spend: spend,
-                    onPrevious: onPrevious,
-                    onNext: onNext,
+    return Morph(
+      fill: true,
+      child: ref.watch(firstReadProvider)
+          ? KeyedSubtree(
+              key: const ValueKey('reading'),
+              child: const ReadingState(),
+            )
+          : ref
+                .watch(monthSpendProvider(month))
+                .whenKept(
+                  loading: () => KeyedSubtree(
+                    key: const ValueKey('loading'),
+                    child: LoadingState(message: l10n.homeLoading),
                   ),
-                  const SizedBox(height: Space.s16),
-                  FincyMonthGrid(
-                    month: DateTime.utc(month.year, month.month),
-                    today: istNow(now),
-                    days: _days(ref, spend),
-                    selected: selected,
-                    onSelected: onSelect,
-                    hideAmounts: AmountMask.of(context),
+                  error: (_, _) => KeyedSubtree(
+                    key: const ValueKey('error'),
+                    child: ErrorState(
+                      title: l10n.homeErrorTitle,
+                      message: l10n.homeErrorMessage,
+                      actionLabel: l10n.homeErrorRetry,
+                      onAction: () => ref.invalidate(ledgerProvider),
+                    ),
                   ),
-                  if (selected != null) ...[
-                    const SizedBox(height: Space.s16),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: context.fincyColors.raised,
-                        borderRadius: BorderRadius.circular(Radii.card),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(Space.s16),
-                        child: _DayList(
-                          month: month,
-                          day: selected!,
-                          spent: spend[selected] ?? const Paise(0),
-                          now: now,
+                  data: (spend) => KeyedSubtree(
+                    key: const ValueKey('data'),
+                    child: FincyRefresh(
+                      onRefresh: () => ref.read(catchUpProvider).pull(),
+                      onHardRefresh: () => hardRefreshWithNote(context, ref),
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          Space.s12,
+                          Space.s8,
+                          Space.s12,
+                          FincyContentInset.of(context) + Space.s24,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _MonthSilk(
+                              month: month,
+                              spend: spend,
+                              onPrevious: onPrevious,
+                              onNext: onNext,
+                            ),
+                            const SizedBox(height: Space.s16),
+                            FincyMonthGrid(
+                              month: DateTime.utc(month.year, month.month),
+                              today: istNow(now),
+                              days: _days(ref, spend),
+                              selected: selected,
+                              onSelected: onSelect,
+                              hideAmounts: AmountMask.of(context),
+                            ),
+                            Reveal(
+                              child: selected == null
+                                  ? null
+                                  : Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: Space.s16,
+                                      ),
+                                      // Another day fades over the last one.
+                                      child: Morph(
+                                        child: KeyedSubtree(
+                                          key: ValueKey(selected),
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: context.fincyColors.raised,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    Radii.card,
+                                                  ),
+                                            ),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(
+                                                Space.s16,
+                                              ),
+                                              child: _DayList(
+                                                month: month,
+                                                day: selected!,
+                                                spent:
+                                                    spend[selected] ??
+                                                    const Paise(0),
+                                                now: now,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                            const SizedBox(height: Space.s16),
+                            FincyButton(
+                              key: const ValueKey('calendar-compare'),
+                              label: l10n.calendarCompare(
+                                monthName(
+                                  DateTime.utc(
+                                    month.year,
+                                    month.month - 1,
+                                  ).month,
+                                  Localizations.localeOf(context).toString(),
+                                ),
+                              ),
+                              kind: FincyButtonKind.secondary,
+                              onPressed: () =>
+                                  context.push(Routes.insightsCompare),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                  const SizedBox(height: Space.s16),
-                  FincyButton(
-                    key: const ValueKey('calendar-compare'),
-                    label: l10n.calendarCompare(
-                      monthName(
-                        DateTime.utc(month.year, month.month - 1).month,
-                        Localizations.localeOf(context).toString(),
-                      ),
-                    ),
-                    kind: FincyButtonKind.secondary,
-                    onPressed: () => context.push(Routes.insightsCompare),
                   ),
-                ],
-              ),
-            ),
-          ),
-        );
+                ),
+    );
   }
 
   /// Each day's spend, with the colour of its biggest payment.

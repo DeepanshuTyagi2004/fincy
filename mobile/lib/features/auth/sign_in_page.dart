@@ -16,6 +16,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/google_mark.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/silk.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
@@ -189,12 +191,13 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
     return FirstRunScaffold(
       backdrop: const _Backdrop(),
-      hero: Padding(
-        padding: EdgeInsets.only(top: drop),
-        child: FirstRunHero(
-          title: l10n.signInTagline2,
-          titleStyle: FincyType.say48,
-        ),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The headline glides up when another way in turns up.
+          MorphSize(child: SizedBox(height: drop)),
+          FirstRunHero(title: l10n.signInTagline2, titleStyle: FincyType.say48),
+        ],
       ),
       body: [
         AuthField(
@@ -216,33 +219,48 @@ class _SignInPageState extends ConsumerState<SignInPage> {
           kind: FincyButtonKind.primary,
         ),
         const SizedBox(height: Space.s12),
-        for (final (i, w) in ways.indexed) ...[
-          if (i > 0) const SizedBox(height: Space.s8),
-          button(w.method, w.full, w.run, icon: w.icon, leading: w.mark),
-        ],
-        const SizedBox(height: Space.s8),
-        if (_referralShown)
-          AuthField(
-            controller: _referral,
-            hint: l10n.signInReferralField,
-            label: l10n.signInReferralField,
-            maxLength: 16,
-            formatters: [
-              FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+        MorphSize(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, w) in ways.indexed) ...[
+                if (i > 0) const SizedBox(height: Space.s8),
+                button(w.method, w.full, w.run, icon: w.icon, leading: w.mark),
+              ],
             ],
-            onChanged: ref.read(referralInputProvider.notifier).set,
-          )
-        else
-          FincyButton(
-            key: const ValueKey('signin-referral-toggle'),
-            label: l10n.signInReferralToggle,
-            kind: FincyButtonKind.text,
-            onPressed: () => setState(() => _referralShown = true),
           ),
-        if (error != null) ...[
-          const SizedBox(height: Space.s8),
-          AuthError(error),
-        ],
+        ),
+        const SizedBox(height: Space.s8),
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(_referralShown),
+            child: _referralShown
+                ? AuthField(
+                    controller: _referral,
+                    hint: l10n.signInReferralField,
+                    label: l10n.signInReferralField,
+                    maxLength: 16,
+                    formatters: [
+                      FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                    ],
+                    onChanged: ref.read(referralInputProvider.notifier).set,
+                  )
+                : FincyButton(
+                    key: const ValueKey('signin-referral-toggle'),
+                    label: l10n.signInReferralToggle,
+                    kind: FincyButtonKind.text,
+                    onPressed: () => setState(() => _referralShown = true),
+                  ),
+          ),
+        ),
+        Reveal(
+          child: error == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: AuthError(error),
+                ),
+        ),
       ],
       actions: [
         Text.rich(

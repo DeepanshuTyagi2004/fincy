@@ -3826,12 +3826,6 @@ abstract class AppLocalizations {
   /// **'People'**
   String get splitsPickPeople;
 
-  /// Splits: Add person
-  ///
-  /// In en, this message translates to:
-  /// **'Add person'**
-  String get splitsAddPerson;
-
   /// Splits: Name
   ///
   /// In en, this message translates to:
@@ -7693,11 +7687,11 @@ abstract class AppLocalizations {
   /// **'Adds up to {amount}'**
   String splitAddsUp(String amount);
 
-  /// Split step: divider between the quick choices and the full set of ways to split.
+  /// Split step: button under the four quick choices; shows who paid and every way to split.
   ///
   /// In en, this message translates to:
-  /// **'More ways'**
-  String get splitMoreWays;
+  /// **'Show more options'**
+  String get splitMoreOptions;
 
   /// Split drawer: title when an existing split is being edited.
   ///
@@ -7747,11 +7741,11 @@ abstract class AppLocalizations {
   /// **'Add note'**
   String get splitAddNote;
 
-  /// Split step: shown when someone not on Fincy has a share but another person is the payer.
+  /// How step: under Who paid, when the payer picked has not joined Fincy
   ///
   /// In en, this message translates to:
-  /// **'People need to join Fincy before you can split with them.'**
-  String get splitPayerNotOnFincy;
+  /// **'{name} is not on Fincy yet. You can save this once they join.'**
+  String splitPayerNotOnFincy(String name);
 
   /// No description provided for @splitShareCount.
   ///
@@ -8628,16 +8622,34 @@ abstract class AppLocalizations {
   /// **'Payment'**
   String get splitStepPayment;
 
+  /// Split drawer Payment step: screen reader label of the chip that clears the chosen dates
+  ///
+  /// In en, this message translates to:
+  /// **'Show payments of all dates'**
+  String get splitPayClearDates;
+
+  /// Split drawer Who step: opens the phone's own contact list
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from contacts'**
+  String get splitContacts;
+
+  /// Split drawer Who step: under Choose from contacts
+  ///
+  /// In en, this message translates to:
+  /// **'Opens your phone\'s contact list'**
+  String get splitContactsHint;
+
   /// Split drawer Payment step: search field hint
   ///
   /// In en, this message translates to:
   /// **'Search payments'**
   String get splitPaySearch;
 
-  /// Split drawer Payment step: no recent payment can be split
+  /// Split drawer Payment step: no payment can be split
   ///
   /// In en, this message translates to:
-  /// **'No recent payments to split.'**
+  /// **'No payments to split.'**
   String get splitPayNone;
 
   /// New group: section title for the people to start with
@@ -11136,41 +11148,53 @@ abstract class AppLocalizations {
   /// **'Before'**
   String get compareThenBar;
 
-  /// Title of the detail page of money that came in.
-  ///
-  /// In en, this message translates to:
-  /// **'Money received'**
-  String get txnTitleReceived;
-
-  /// Title of the detail page of a payment with no category.
-  ///
-  /// In en, this message translates to:
-  /// **'Not sorted'**
-  String get txnTitleUnsorted;
-
   /// Switch on the payment page: off leaves the payment out of every total.
   ///
   /// In en, this message translates to:
   /// **'Count in totals'**
   String get txnCountInTotals;
 
-  /// Beside the category of received money.
+  /// Payment page: label of the category row, and the round button that changes it.
   ///
   /// In en, this message translates to:
-  /// **'Counts as income'**
-  String get txnCountsAsIncome;
+  /// **'Category'**
+  String get txnActCategory;
 
-  /// Question on the card of a payment with no category.
+  /// Round button on a transfer: counts it as spending.
   ///
   /// In en, this message translates to:
-  /// **'What was {amount} for?'**
-  String txnUnsortedTitle(String amount);
+  /// **'Spending'**
+  String get txnActSpending;
 
-  /// Under the question: when the payment was made and from which account.
+  /// Round button: links another payment that is this same one.
   ///
   /// In en, this message translates to:
-  /// **'{when}, from {account}.'**
-  String txnUnsortedBody(String when, String account);
+  /// **'Link'**
+  String get txnActLink;
+
+  /// Round button: opens the original bank message.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get txnActSms;
+
+  /// Payment page: label of the row that says what a payment with no category is, such as Self-transfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get txnType;
+
+  /// Payment page: under the guessed category of a payment with none.
+  ///
+  /// In en, this message translates to:
+  /// **'Fincy\'s guess. You decide.'**
+  String get txnGuessNote;
+
+  /// Snack when a note was not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the note. Try again.'**
+  String get txnNoteFailed;
 
   /// Button on the card of a payment with no category.
   ///
@@ -11195,12 +11219,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a note'**
   String get txnAddNote;
-
-  /// Short button beside Split this that shows the bank message.
-  ///
-  /// In en, this message translates to:
-  /// **'Original SMS'**
-  String get txnOriginalSms;
 
   /// Heading over the other money received that month.
   ///

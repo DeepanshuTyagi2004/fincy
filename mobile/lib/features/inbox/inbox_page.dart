@@ -17,6 +17,8 @@ import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../transaction/entry_display.dart';
@@ -115,43 +117,50 @@ class InboxPage extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-            child: items.isEmpty
-                ? const _Empty(key: ValueKey('inbox-empty'))
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (unread > 0)
-                        Text(
-                          l10n.inboxNewCount(unread),
-                          style: FincyType.s.copyWith(color: colors.soft),
+            child: Morph(
+              child: items.isEmpty
+                  ? const _Empty(key: ValueKey('inbox-empty'))
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Reveal(
+                          child: unread > 0
+                              ? Text(
+                                  l10n.inboxNewCount(unread),
+                                  style: FincyType.s.copyWith(
+                                    color: colors.soft,
+                                  ),
+                                )
+                              : null,
                         ),
-                      ListSearch<InboxItem>(
-                        items: items,
-                        text: (item) {
-                          final entry = current[item.entry?.id] ?? item.entry;
-                          return [
-                            _title(l10n, item, entry),
-                            _body(l10n, item) ?? '',
-                            formatIstDate(item.at),
-                            formatIstTime(item.at),
-                          ].join(' ');
-                        },
-                        builder: (context, shown) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ...section(
-                              l10n.transactionsToday,
-                              shown.where(isToday),
-                            ),
-                            ...section(
-                              l10n.inboxEarlier,
-                              shown.where((i) => !isToday(i)),
-                            ),
-                          ],
+                        ListSearch<InboxItem>(
+                          items: items,
+                          text: (item) {
+                            final entry = current[item.entry?.id] ?? item.entry;
+                            return [
+                              _title(l10n, item, entry),
+                              _body(l10n, item) ?? '',
+                              formatIstDate(item.at),
+                              formatIstTime(item.at),
+                            ].join(' ');
+                          },
+                          builder: (context, shown) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ...section(
+                                l10n.transactionsToday,
+                                shown.where(isToday),
+                              ),
+                              ...section(
+                                l10n.inboxEarlier,
+                                shown.where((i) => !isToday(i)),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
         ],
       ),

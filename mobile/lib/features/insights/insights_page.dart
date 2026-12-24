@@ -27,6 +27,8 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/month_wave.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -109,24 +111,36 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             const SizedBox(height: Space.s24),
             Entrance(
               index: 2,
-              child: ledger.whenKept(
-                loading: () => SizedBox(
-                  height: Sizes.emptyCardHeight,
-                  child: LoadingState(message: l10n.insightsLoading),
-                ),
-                // Tall enough for the poster.
-                error: (_, _) => SizedBox(
-                  height: FrameTokens.posterRoom,
-                  child: ErrorState(
-                    title: l10n.insightsPageErrorTitle,
-                    message: l10n.insightsPageErrorMessage,
-                    actionLabel: l10n.homeErrorRetry,
-                    onAction: () => ref
-                      ..invalidate(ledgerProvider)
-                      ..invalidate(monthSummaryProvider),
+              child: Morph(
+                child: ledger.whenKept(
+                  loading: () => KeyedSubtree(
+                    key: const ValueKey('loading'),
+                    child: SizedBox(
+                      height: Sizes.emptyCardHeight,
+                      child: LoadingState(message: l10n.insightsLoading),
+                    ),
+                  ),
+                  // Tall enough for the poster.
+                  error: (_, _) => KeyedSubtree(
+                    key: const ValueKey('error'),
+                    child: SizedBox(
+                      height: FrameTokens.posterRoom,
+                      child: ErrorState(
+                        title: l10n.insightsPageErrorTitle,
+                        message: l10n.insightsPageErrorMessage,
+                        actionLabel: l10n.homeErrorRetry,
+                        onAction: () => ref
+                          ..invalidate(ledgerProvider)
+                          ..invalidate(monthSummaryProvider),
+                      ),
+                    ),
+                  ),
+                  data: (entries) => KeyedSubtree(
+                    // A new key for the first read and each tab: they fade over.
+                    key: ValueKey(ref.watch(firstReadProvider) ? null : _tab),
+                    child: _month(entries),
                   ),
                 ),
-                data: (entries) => _month(entries),
               ),
             ),
             // Free for everyone (#66); independent of the ledger totals above.
@@ -177,24 +191,35 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       ),
     );
 
-    final totals = summary.whenKept(
-      loading: () => SizedBox(
-        height: Sizes.emptyCardHeight,
-        child: LoadingState(message: l10n.insightsLoading),
-      ),
-      error: (_, _) => FincyCard(
-        child: ErrorState(
-          title: l10n.insightsErrorTitle,
-          message: l10n.insightsErrorMessage,
-          actionLabel: l10n.homeErrorRetry,
-          onAction: () => ref.invalidate(monthSummaryProvider),
+    final totals = Morph(
+      child: summary.whenKept(
+        loading: () => KeyedSubtree(
+          key: const ValueKey('loading'),
+          child: SizedBox(
+            height: Sizes.emptyCardHeight,
+            child: LoadingState(message: l10n.insightsLoading),
+          ),
+        ),
+        error: (_, _) => KeyedSubtree(
+          key: const ValueKey('error'),
+          child: FincyCard(
+            child: ErrorState(
+              title: l10n.insightsErrorTitle,
+              message: l10n.insightsErrorMessage,
+              actionLabel: l10n.homeErrorRetry,
+              onAction: () => ref.invalidate(monthSummaryProvider),
+            ),
+          ),
+        ),
+        data: (s) => KeyedSubtree(
+          key: ValueKey(!s.settled),
+          child: !s.settled
+              ? reading
+              : received
+              ? _StillWithYou(summary: s, month: monthName(ist.month, locale))
+              : _Spent(total: s.spend, month: monthName(ist.month, locale)),
         ),
       ),
-      data: (s) => !s.settled
-          ? reading
-          : received
-          ? _StillWithYou(summary: s, month: monthName(ist.month, locale))
-          : _Spent(total: s.spend, month: monthName(ist.month, locale)),
     );
 
     if (received) {
@@ -204,14 +229,18 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           children: [
             totals,
             const SizedBox(height: Space.s24),
-            if (slices.isEmpty)
-              empty
-            else
-              _CameIn(
-                slices: slices,
-                entries: entries,
-                total: summary.value?.income,
+            Morph(
+              child: KeyedSubtree(
+                key: ValueKey(slices.isEmpty),
+                child: slices.isEmpty
+                    ? empty
+                    : _CameIn(
+                        slices: slices,
+                        entries: entries,
+                        total: summary.value?.income,
+                      ),
               ),
+            ),
             const SizedBox(height: Space.s24),
             _WentOut(
               spent: summary.value?.spend,
@@ -239,24 +268,35 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 actionLabel: l10n.insightsCompareTile,
                 onAction: () => context.push(Routes.insightsCompare),
               ),
-              if (slices.isEmpty)
-                empty
-              else ...[
-                CategoryRows(
-                  slices: slices,
-                  lastMonth: monthShort(lastMonth, locale),
-                  onOpen: (slice) => context.push(
-                    Routes.insightsCategoryOf(slice.isOther ? '' : slice.key),
-                  ),
+              Morph(
+                child: KeyedSubtree(
+                  key: ValueKey(slices.isEmpty),
+                  child: slices.isEmpty
+                      ? empty
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            CategoryRows(
+                              slices: slices,
+                              lastMonth: monthShort(lastMonth, locale),
+                              onOpen: (slice) => context.push(
+                                Routes.insightsCategoryOf(
+                                  slice.isOther ? '' : slice.key,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Space.s8),
+                            FincyButton(
+                              key: const ValueKey('insights-all-payments'),
+                              label: l10n.insightsAllPayments,
+                              kind: FincyButtonKind.secondary,
+                              onPressed: () =>
+                                  context.push(periodListRoute(range)),
+                            ),
+                          ],
+                        ),
                 ),
-                const SizedBox(height: Space.s8),
-                FincyButton(
-                  key: const ValueKey('insights-all-payments'),
-                  label: l10n.insightsAllPayments,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => context.push(periodListRoute(range)),
-                ),
-              ],
+              ),
               const SizedBox(height: Space.s32),
               const SpendInsights(),
               // Directly below Top spends (owner feedback, #112).
@@ -348,22 +388,25 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             ),
           ),
         ),
-        if (picked != null)
-          _inset(
-            ListRow(
-              key: const ValueKey('insights-wave-day'),
-              title: says(picked),
-              subtitle: l10n.insightsWaveDaySee,
-              chevron: true,
-              onTap: () => context.push(
-                Routes.transactionsFiltered(
-                  from: DateTime.utc(ist.year, ist.month, picked),
-                  to: DateTime.utc(ist.year, ist.month, picked),
-                  spentOnly: true,
+        Reveal(
+          child: picked == null
+              ? null
+              : _inset(
+                  ListRow(
+                    key: const ValueKey('insights-wave-day'),
+                    title: says(picked),
+                    subtitle: l10n.insightsWaveDaySee,
+                    chevron: true,
+                    onTap: () => context.push(
+                      Routes.transactionsFiltered(
+                        from: DateTime.utc(ist.year, ist.month, picked),
+                        to: DateTime.utc(ist.year, ist.month, picked),
+                        spentOnly: true,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
+        ),
       ],
     );
   }
@@ -562,14 +605,20 @@ class _WentOut extends ConsumerWidget {
             chevron: true,
             onTap: () => context.push(Routes.calendarOf(ist.year, ist.month)),
           ),
-        if (save != null && save.settled && save.tips.isNotEmpty)
-          ListRow(
-            key: const ValueKey('insights-save-row'),
-            title: l10n.insightsSaveEyebrow,
-            subtitle: l10n.insightsSaveMonthly(formatRupees(save.totalMonthly)),
-            chevron: true,
-            onTap: () => context.push(Routes.saveMore),
-          ),
+        Reveal(
+          loading: save == null,
+          child: save != null && save.settled && save.tips.isNotEmpty
+              ? ListRow(
+                  key: const ValueKey('insights-save-row'),
+                  title: l10n.insightsSaveEyebrow,
+                  subtitle: l10n.insightsSaveMonthly(
+                    formatRupees(save.totalMonthly),
+                  ),
+                  chevron: true,
+                  onTap: () => context.push(Routes.saveMore),
+                )
+              : null,
+        ),
       ],
     );
   }

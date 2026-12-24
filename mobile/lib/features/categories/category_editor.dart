@@ -331,7 +331,7 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pigment = Pigments.custom[colour % Pigments.custom.length];
-    const ink = Pigments.onBright;
+    const ink = Pigments.onBrass;
     return ExcludeSemantics(
       child: CoverCard(
         pigment: pigment,

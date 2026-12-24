@@ -23,6 +23,8 @@ import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/states.dart';
 import 'group_avatar.dart';
@@ -96,18 +98,28 @@ class GroupPage extends ConsumerWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(
-            // The cover carries the name once the group is there.
-            title: detail.hasValue ? '' : l10n.splitsGroups,
-            trailing: detail.hasValue
-                ? FincyIconButton(
-                    icon: Icons.settings_outlined,
-                    label: l10n.splitsGroupSettings,
-                    onPressed: () => showGroupSettings(context, id),
-                  )
-                : null,
+          Morph(
+            child: KeyedSubtree(
+              key: ValueKey(detail.hasValue),
+              child: SplitsHeader(
+                // The cover carries the name once the group is there.
+                title: detail.hasValue ? '' : l10n.splitsGroups,
+                trailing: detail.hasValue
+                    ? FincyIconButton(
+                        icon: Icons.settings_outlined,
+                        label: l10n.splitsGroupSettings,
+                        onPressed: () => showGroupSettings(context, id),
+                      )
+                    : null,
+              ),
+            ),
           ),
-          Expanded(child: body),
+          Expanded(
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
+            ),
+          ),
         ],
       ),
     );
@@ -516,36 +528,54 @@ class _ContentState extends ConsumerState<_Content> {
             ),
             const SizedBox(height: Space.s12),
             ..._filterBar(context, today, settleName),
-            if (history.isEmpty && !filter.active)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s24),
-                child: Text(
-                  l10n.splitsNoExpenses,
-                  style: text.bodyMedium!.copyWith(color: colors.text3),
-                ),
-              ),
-            if (history.isEmpty && filter.active)
-              ..._noMatches(context, openWith.isEmpty),
+            Reveal(
+              child: !(history.isEmpty && !filter.active)
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.s24),
+                      child: Text(
+                        l10n.splitsNoExpenses,
+                        style: text.bodyMedium!.copyWith(color: colors.text3),
+                      ),
+                    ),
+            ),
+            Reveal(
+              child: history.isEmpty && filter.active
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _noMatches(context, openWith.isEmpty),
+                    )
+                  : null,
+            ),
             ..._days(context, history, today, cutoff),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: Space.s16),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            if (_pageFailed)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.s8),
-                child: TextButton(
-                  onPressed: _loadMore,
-                  child: Text(l10n.splitsErrorRetry),
-                ),
-              )
-            else if (filter.active && more && !_loading)
-              TextButton(
-                key: const ValueKey('group-search-older'),
-                onPressed: _loadMore,
-                child: Text(l10n.splitsSearchOlder),
-              ),
+            Reveal(
+              child: !_loading
+                  ? null
+                  : const Padding(
+                      padding: EdgeInsets.only(top: Space.s16),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+            ),
+            Reveal(
+              child: !_pageFailed
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(top: Space.s8),
+                      child: TextButton(
+                        onPressed: _loadMore,
+                        child: Text(l10n.splitsErrorRetry),
+                      ),
+                    ),
+            ),
+            Reveal(
+              child: !_pageFailed && filter.active && more && !_loading
+                  ? TextButton(
+                      key: const ValueKey('group-search-older'),
+                      onPressed: _loadMore,
+                      child: Text(l10n.splitsSearchOlder),
+                    )
+                  : null,
+            ),
           ],
         ),
         actions: FincyButton(
@@ -687,37 +717,52 @@ class _ContentState extends ConsumerState<_Content> {
       _ => const <Widget>[],
     };
     return [
-      Wrap(
-        spacing: Space.s8,
-        runSpacing: Space.s8,
-        children: [
-          toggle(
-            'who',
-            filter.payerId == null
-                ? l10n.splitsWhoPaid
-                : l10n.splitsWhoPaidNamed(call(filter.payerId!)),
-            filter.payerId != null,
-          ),
-          toggle('when', dateLabel(), filter.when != GroupWhen.any),
-          FincyChip(
-            key: const ValueKey('group-filter-unsettled'),
-            label: l10n.splitsUnsettled,
-            selected: filter.unsettled,
-            onTap: () => set(filter.copy(unsettled: !filter.unsettled)),
-          ),
-          if (filter.active)
-            FincyChip(
-              key: const ValueKey('group-filter-clear'),
-              label: l10n.splitsClearFilters,
-              icon: Icons.close_rounded,
-              onTap: _clear,
+      MorphSize(
+        child: Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            toggle(
+              'who',
+              filter.payerId == null
+                  ? l10n.splitsWhoPaid
+                  : l10n.splitsWhoPaidNamed(call(filter.payerId!)),
+              filter.payerId != null,
             ),
-        ],
+            toggle('when', dateLabel(), filter.when != GroupWhen.any),
+            FincyChip(
+              key: const ValueKey('group-filter-unsettled'),
+              label: l10n.splitsUnsettled,
+              selected: filter.unsettled,
+              onTap: () => set(filter.copy(unsettled: !filter.unsettled)),
+            ),
+            if (filter.active)
+              FincyChip(
+                key: const ValueKey('group-filter-clear'),
+                label: l10n.splitsClearFilters,
+                icon: Icons.close_rounded,
+                onTap: _clear,
+              ),
+          ],
+        ),
       ),
-      if (choices.isNotEmpty) ...[
-        const SizedBox(height: Space.s8),
-        Wrap(spacing: Space.s8, runSpacing: Space.s8, children: choices),
-      ],
+      Reveal(
+        child: choices.isEmpty
+            ? null
+            : Morph(
+                child: KeyedSubtree(
+                  key: ValueKey(_menu),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: Wrap(
+                      spacing: Space.s8,
+                      runSpacing: Space.s8,
+                      children: choices,
+                    ),
+                  ),
+                ),
+              ),
+      ),
     ];
   }
 

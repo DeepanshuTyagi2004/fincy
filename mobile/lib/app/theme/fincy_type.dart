@@ -64,6 +64,22 @@ abstract final class FincyType {
     height: 1,
     leadingDistribution: TextLeadingDistribution.even,
   );
+
+  /// On top of a payment's page: the payee, the amount, and an amount too long
+  /// for that size.
+  static final TextStyle silkPayee = _say(
+    26,
+    1.14,
+    -.03,
+  ).copyWith(fontWeight: FontWeight.w400);
+  static final TextStyle silkAmount = askAmount.copyWith(
+    fontSize: 88,
+    letterSpacing: -4.84,
+  );
+  static final TextStyle silkAmountLong = askAmount.copyWith(
+    fontSize: 66,
+    letterSpacing: -3.63,
+  );
   static final TextStyle askLine = _role(
     20,
     FontWeight.w500,

@@ -19,6 +19,8 @@ import '../../widgets/chart_tap.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -124,36 +126,56 @@ class SaveMorePage extends ConsumerWidget {
         sliver: SliverList.list(
           children: [
             const SizedBox(height: Space.s12),
-            if (biggest != null)
-              BiggestTipCard(
-                key: ValueKey(biggest.id),
-                tip: biggest,
-                onSeePayments: () => see(biggest),
-                onDismiss: () => _dismiss(ref, biggest),
-                onSetBudget: switch (tipPick(biggest)) {
-                  null => null,
-                  final pick => () => context.push(Routes.budgetNewFor(pick)),
-                },
-              )
-            else
-              Text(
-                l10n.saveNoFreeTips,
-                style: FincyType.p.copyWith(color: context.fincyColors.soft),
+            // A dismissed tip makes way for the next one.
+            Morph(
+              child: KeyedSubtree(
+                key: ValueKey(biggest?.id),
+                child: biggest != null
+                    ? BiggestTipCard(
+                        key: ValueKey(biggest.id),
+                        tip: biggest,
+                        onSeePayments: () => see(biggest),
+                        onDismiss: () => _dismiss(ref, biggest),
+                        onSetBudget: switch (tipPick(biggest)) {
+                          null => null,
+                          final pick => () => context.push(
+                            Routes.budgetNewFor(pick),
+                          ),
+                        },
+                      )
+                    : Text(
+                        l10n.saveNoFreeTips,
+                        style: FincyType.p.copyWith(
+                          color: context.fincyColors.soft,
+                        ),
+                      ),
               ),
-            if (rest.isNotEmpty) ...[
-              const SizedBox(height: Space.s24),
-              SectionHeader(
-                title: l10n.saveAlsoWorth,
-                total: l10n.saveAlsoTotal(formatRupees(combinedSaving(rest))),
-              ),
-              for (final tip in rest)
-                SaveTipCard(
-                  key: ValueKey(tip.id),
-                  tip: tip,
-                  onSeePayments: () => see(tip),
-                  onDismiss: () => _dismiss(ref, tip),
-                ),
-            ],
+            ),
+            Reveal(
+              child: rest.isEmpty
+                  ? null
+                  : MorphSize(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: Space.s24),
+                          SectionHeader(
+                            title: l10n.saveAlsoWorth,
+                            total: l10n.saveAlsoTotal(
+                              formatRupees(combinedSaving(rest)),
+                            ),
+                          ),
+                          for (final tip in rest)
+                            SaveTipCard(
+                              key: ValueKey(tip.id),
+                              tip: tip,
+                              onSeePayments: () => see(tip),
+                              onDismiss: () => _dismiss(ref, tip),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
             if (locked.isNotEmpty) ...[
               const SizedBox(height: Space.s24),
               _LockedTips(tips: locked),

@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/files_repository.dart';
 import 'package:fincy/features/splits/photo_picker.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_receipt.dart';
 import 'package:fincy/features/splits/splits_page.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy/app/theme/frame_tokens.dart';
 import 'package:fincy/features/splits/group_avatar.dart';
 import 'package:fincy/features/splits/split_form.dart';
@@ -48,7 +48,7 @@ Finder _key(String key) => find.byKey(ValueKey(key));
 /// The full-screen split with ₹100 shared with Rohan.
 Future<void> _fill(WidgetTester tester) async {
   await typeAmount(tester, '100');
-  await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+  await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
 }
 
 void main() {

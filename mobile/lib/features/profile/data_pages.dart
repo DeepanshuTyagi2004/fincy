@@ -31,6 +31,8 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/list_search.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/silk_columns.dart';
 import '../../widgets/states.dart';
@@ -189,43 +191,49 @@ class _RulesPageState extends ConsumerState<RulesPage> {
               l10n.rulesIntro,
               style: FincyType.p.copyWith(color: colors.soft),
             ),
-            if (rules.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s24),
-                child: Text(l10n.rulesEmpty, style: text.bodyMedium),
-              ),
-            ListSearch<CategoryRule>(
-              items: rules,
-              text: (r) => '${r.pattern} ${categoryLabel(l10n, r.pick)}',
-              builder: (context, shown) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final pick in {for (final r in shown) r.pick}) ...[
-                    const SizedBox(height: Space.s24),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        categoryLabel(l10n, pick),
-                        style: FincyType.heading.copyWith(
-                          color: context.fincyColors.category(pick).dye,
+            Reveal(
+              child: rules.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.s24),
+                      child: Text(l10n.rulesEmpty, style: text.bodyMedium),
+                    )
+                  : null,
+            ),
+            // A rule that goes, or a search, closes up.
+            MorphSize(
+              child: ListSearch<CategoryRule>(
+                items: rules,
+                text: (r) => '${r.pattern} ${categoryLabel(l10n, r.pick)}',
+                builder: (context, shown) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final pick in {for (final r in shown) r.pick}) ...[
+                      const SizedBox(height: Space.s24),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          categoryLabel(l10n, pick),
+                          style: FincyType.heading.copyWith(
+                            color: context.fincyColors.category(pick).dye,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: Space.s8),
-                    Wrap(
-                      spacing: Space.s8,
-                      runSpacing: Space.s8,
-                      children: [
-                        for (final r in shown.where((r) => r.pick == pick))
-                          _RuleChip(
-                            rule: r,
-                            onEdit: () => _edit(r),
-                            onRemove: () => _forget(r),
-                          ),
-                      ],
-                    ),
+                      const SizedBox(height: Space.s8),
+                      Wrap(
+                        spacing: Space.s8,
+                        runSpacing: Space.s8,
+                        children: [
+                          for (final r in shown.where((r) => r.pick == pick))
+                            _RuleChip(
+                              rule: r,
+                              onEdit: () => _edit(r),
+                              onRemove: () => _forget(r),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(height: Space.s24),
@@ -688,19 +696,22 @@ class _YearBodyState extends State<_YearBody> {
                 title: '${name(month)} ${month.year}',
                 trailing: AmountText(Paise(spent[at]), size: AmountSize.large),
               ),
-              if (usual != null && diff != 0)
-                Text(
-                  diff > 0
-                      ? l10n.yearAboveUsual(
-                          formatRupees(Paise(diff)),
-                          formatRupees(Paise(usual)),
-                        )
-                      : l10n.yearBelowUsual(
-                          formatRupees(Paise(-diff)),
-                          formatRupees(Paise(usual)),
-                        ),
-                  style: soft,
-                ),
+              Reveal(
+                child: usual != null && diff != 0
+                    ? Text(
+                        diff > 0
+                            ? l10n.yearAboveUsual(
+                                formatRupees(Paise(diff)),
+                                formatRupees(Paise(usual)),
+                              )
+                            : l10n.yearBelowUsual(
+                                formatRupees(Paise(-diff)),
+                                formatRupees(Paise(usual)),
+                              ),
+                        style: soft,
+                      )
+                    : null,
+              ),
             ],
           ),
         ),

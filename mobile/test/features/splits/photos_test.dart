@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/files_repository.dart';
 import 'package:fincy/features/splits/group_avatar.dart' show fileBytesProvider;
 import 'package:fincy/features/splits/photo_picker.dart';
 import 'package:fincy/features/splits/split_photos_row.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -81,7 +81,7 @@ final _add = find.byKey(const ValueKey('photo-add'));
 /// Amount 100 shared with Rohan, ready to Save.
 Future<void> _fillSplit(WidgetTester tester) async {
   await _fill(tester, 'Amount (₹)', '100');
-  await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+  await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
 }
 
 Map<String, Object?> _splitBody(FakeApi api) =>
@@ -238,7 +238,7 @@ void main() {
       await tester.pumpAndSettle();
       final people = find.byKey(const ValueKey('split-who-tab-1'));
       if (people.evaluate().isNotEmpty) await _tap(tester, people);
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await splitToDetails(tester);
       await tester.ensureVisible(_add);
       await tester.pumpAndSettle();

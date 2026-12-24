@@ -19,6 +19,8 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_check.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'profile_frame.dart';
@@ -135,73 +137,85 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
                 liveRegion: true,
                 container: true,
                 explicitChildNodes: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(switch (state) {
-                          NeedsReconnect() => Icons.sync_problem_outlined,
-                          Offline() => Icons.wifi_off_rounded,
-                          Unreachable() => Icons.cloud_off_outlined,
-                          _ => Icons.mail_outline,
-                        }, color: ink),
-                        const SizedBox(width: Space.s8),
-                        Expanded(
-                          child: Text(
-                            l10n.gmailLinked,
-                            style: FincyType.body.copyWith(color: ink),
-                          ),
-                        ),
-                        if (syncing)
-                          const SizedBox.square(
-                            dimension: Space.s24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: Sizes.spinnerStroke,
+                child: MorphSize(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(switch (state) {
+                            NeedsReconnect() => Icons.sync_problem_outlined,
+                            Offline() => Icons.wifi_off_rounded,
+                            Unreachable() => Icons.cloud_off_outlined,
+                            _ => Icons.mail_outline,
+                          }, color: ink),
+                          const SizedBox(width: Space.s8),
+                          Expanded(
+                            child: Text(
+                              l10n.gmailLinked,
+                              style: FincyType.body.copyWith(color: ink),
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: Space.s48),
-                    MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: FrameTokens.posterMaxScale,
-                      child: Text(
-                        status,
-                        style: FincyType.say34.copyWith(color: ink),
-                      ),
-                    ),
-                    const SizedBox(height: Space.s8),
-                    Text(
-                      l10n.emailLinkedAs(state.email),
-                      style: FincyType.p.copyWith(color: ink),
-                    ),
-                    const SizedBox(height: Space.s24),
-                    if (reconnect)
-                      FincyButton(label: l10n.emailReconnect, onPressed: _link)
-                    else
-                      FincyButton(
-                        label: l10n.emailSyncNow,
-                        icon: Icons.refresh_rounded,
-                        onPressed: syncing
-                            ? null
-                            : () => unawaited(
-                                ref.read(gmailSyncProvider).catchUp(),
+                          if (syncing)
+                            const SizedBox.square(
+                              dimension: Space.s24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: Sizes.spinnerStroke,
                               ),
+                            ),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: Space.s48),
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: FrameTokens.posterMaxScale,
+                        child: Text(
+                          status,
+                          style: FincyType.say34.copyWith(color: ink),
+                        ),
+                      ),
+                      const SizedBox(height: Space.s8),
+                      Text(
+                        l10n.emailLinkedAs(state.email),
+                        style: FincyType.p.copyWith(color: ink),
+                      ),
+                      const SizedBox(height: Space.s24),
+                      if (reconnect)
+                        FincyButton(
+                          label: l10n.emailReconnect,
+                          onPressed: _link,
+                        )
+                      else
+                        FincyButton(
+                          label: l10n.emailSyncNow,
+                          icon: Icons.refresh_rounded,
+                          onPressed: syncing
+                              ? null
+                              : () => unawaited(
+                                  ref.read(gmailSyncProvider).catchUp(),
+                                ),
+                        ),
+                    ],
+                  ),
                 ),
               );
             },
           ),
         ),
-        if (reconnect || state is Offline || state is Unreachable) ...[
-          const SizedBox(height: Space.s12),
-          Text(switch (state) {
-            NeedsReconnect() => l10n.emailReconnectNote,
-            Unreachable() => l10n.emailUnreachableNote,
-            _ => l10n.emailOfflineNote,
-          }, style: muted),
-        ],
+        Reveal(
+          child: reconnect || state is Offline || state is Unreachable
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s12),
+                    Text(switch (state) {
+                      NeedsReconnect() => l10n.emailReconnectNote,
+                      Unreachable() => l10n.emailUnreachableNote,
+                      _ => l10n.emailOfflineNote,
+                    }, style: muted),
+                  ],
+                )
+              : null,
+        ),
         RowGroup(
           rows: [
             ListRow(
@@ -218,32 +232,37 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
             ),
           ],
         ),
-        RowGroup(
-          title: l10n.emailSendersTitle,
-          rows: [
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s12, bottom: Space.s8),
-              child: Text(l10n.emailSendersNote, style: muted),
-            ),
-            if (senders.isEmpty)
-              Text(
-                l10n.emailSenderNone,
-                style: text.bodySmall!.copyWith(color: colors.text3),
+        MorphSize(
+          child: RowGroup(
+            title: l10n.emailSendersTitle,
+            rows: [
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: Space.s12,
+                  bottom: Space.s8,
+                ),
+                child: Text(l10n.emailSendersNote, style: muted),
               ),
-            for (final address in senders)
-              ListRow(
-                icon: Icons.alternate_email,
-                title: address,
-                titleMaxLines: null,
-                trailing: IconButton(
-                  tooltip: l10n.emailSenderRemove(address),
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => unawaited(
-                    ref.read(engineProvider).removeEmailSender(address),
+              if (senders.isEmpty)
+                Text(
+                  l10n.emailSenderNone,
+                  style: text.bodySmall!.copyWith(color: colors.text3),
+                ),
+              for (final address in senders)
+                ListRow(
+                  icon: Icons.alternate_email,
+                  title: address,
+                  titleMaxLines: null,
+                  trailing: IconButton(
+                    tooltip: l10n.emailSenderRemove(address),
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => unawaited(
+                      ref.read(engineProvider).removeEmailSender(address),
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: Space.s12),
         TextField(

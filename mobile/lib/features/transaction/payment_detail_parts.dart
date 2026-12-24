@@ -1,6 +1,5 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,123 +10,38 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/control_tokens.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/amount_text.dart';
-import '../../widgets/app_tile.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/control_tap.dart';
-import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
-import '../../widgets/cover_card.dart';
 import 'entry_display.dart';
 import 'income_guess.dart';
 import 'original_sms.dart';
-import 'txn_tile.dart';
 
-/// How a payment reads by class: the hero pill, its icon and the label of the
-/// account row.
-(String, IconData, String) _classLabels(
-  AppLocalizations l10n,
-  LedgerEntry entry,
-) => switch (entry.ledgerClass) {
-  LedgerClass.spend => (
-    l10n.txnDirectionSpent,
-    Icons.arrow_upward_rounded,
-    l10n.txnPaidFrom,
-  ),
-  LedgerClass.income => (
-    l10n.txnDirectionReceived,
-    Icons.arrow_downward_rounded,
-    l10n.txnReceivedIn,
-  ),
-  LedgerClass.transfer => (
-    entry.transferLabel(l10n),
-    Icons.swap_horiz_rounded,
-    l10n.txnAccount,
-  ),
-  LedgerClass.grouped => (
-    l10n.txnTypeLinkedPlain,
-    Icons.link_rounded,
-    l10n.txnAccount,
-  ),
-  LedgerClass.needsReview => (
-    entry.excluded ? l10n.txnNotPayment : l10n.txnDirectionReview,
-    Icons.help_outline_rounded,
-    l10n.txnAccount,
-  ),
-};
+/// What a payment is, in a word, and the label of its account row.
+(String, String) _classLabels(AppLocalizations l10n, LedgerEntry entry) =>
+    switch (entry.ledgerClass) {
+      LedgerClass.spend => (l10n.txnDirectionSpent, l10n.txnPaidFrom),
+      LedgerClass.income => (l10n.txnDirectionReceived, l10n.txnReceivedIn),
+      LedgerClass.transfer => (entry.transferLabel(l10n), l10n.txnAccount),
+      LedgerClass.grouped => (l10n.txnTypeLinkedPlain, l10n.txnAccount),
+      LedgerClass.needsReview => (
+        entry.excluded ? l10n.txnNotPayment : l10n.txnDirectionReview,
+        l10n.txnAccount,
+      ),
+    };
 
-/// The payment itself. With [showPills] (the detail page) it is the whole top
-/// of the page by class: a spend is a slip on its category's silk, money
-/// received and a transfer are laid open on the page. Without, only the tile,
-/// payee and hero amount.
-class PaymentHero extends ConsumerWidget {
-  const PaymentHero({
-    super.key,
-    required this.entry,
-    this.showPills = true,
-    this.customSemanticsActions,
-    this.onChangeCategory,
-  });
+/// The row above a payment's facts: its category, which a tap changes, and why
+/// it has it; or what the payment is when it has no category.
+class PaymentCategory extends ConsumerWidget {
+  const PaymentCategory({super.key, required this.entry, this.onChange});
 
   final LedgerEntry entry;
-  final bool showPills;
 
-  /// Screen reader actions, carried by the payee's own node.
-  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
-
-  /// What the category chip does; null draws it as a label only.
-  final VoidCallback? onChangeCategory;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!showPills) return _centred(context);
-    // Only the slip is a card; the open layouts keep the screen margin.
-    Widget open(Widget child) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-      child: child,
-    );
-    return switch (entry.ledgerClass) {
-      LedgerClass.income => open(_received(context, ref)),
-      LedgerClass.transfer => open(_moved(context)),
-      _ => _slip(context, ref),
-    };
-  }
-
-  Widget _payee(BuildContext context, {TextAlign? align, Color? color}) =>
-      Semantics(
-        customSemanticsActions: customSemanticsActions,
-        child: Text(
-          entry.payeeLabelText(AppLocalizations.of(context)),
-          textAlign: align,
-          maxLines: Sizes.payeeMaxLines,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(color: color),
-        ),
-      );
-
-  Widget _amount(AlignmentGeometry alignment) => AmountText(
-    entry.amount,
-    sign: entry.sign,
-    size: AmountSize.hero,
-    alignment: alignment,
-  );
-
-  Widget _centred(BuildContext context) => Column(
-    children: [
-      // The row's own tile, scaled up, so the payment looks the same in both
-      // places.
-      ExcludeSemantics(
-        child: TxnTile(entry: entry, size: AppTileSize.large),
-      ),
-      const SizedBox(height: Space.s12),
-      _payee(context, align: TextAlign.center),
-      const SizedBox(height: Space.s4),
-      _amount(Alignment.center),
-    ],
-  );
+  /// Null draws the category as a label only.
+  final VoidCallback? onChange;
 
   /// Why the row has its category, when there is something to say.
   String? _why(AppLocalizations l10n, WidgetRef ref) {
@@ -140,246 +54,95 @@ class PaymentHero extends ConsumerWidget {
     return entry.whyCategory(l10n, pattern: pattern);
   }
 
-  Widget _slip(BuildContext context, WidgetRef ref) {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final (directionLabel, _, _) = _classLabels(l10n, entry);
-    // Only a spend wears its category's colour.
-    final spend = entry.ledgerClass == LedgerClass.spend;
-    final shown = entry.shownCategory;
-    final tones = spend && shown != null
-        ? colors.category(entry.category)
-        : null;
-    // A spend sits on bright silk: dark ink in both themes (CoverCard).
-    final ink = tones == null ? colors.text : Pigments.onBright;
+    final text = Theme.of(context).textTheme;
+    final income = entry.ledgerClass == LedgerClass.income;
+    if (!income && entry.ledgerClass != LedgerClass.spend) {
+      return DetailRow(
+        label: l10n.txnType,
+        value: _classLabels(l10n, entry).$1,
+      );
+    }
+    final guess = income ? entry.incomeGuess : null;
+    final category =
+        entry.shownCategory ?? (income ? 'other_income' : entry.category);
     final why = _why(l10n, ref);
-    final page = Theme.of(context);
-    // The builder's context sees the card's ink.
-    final card = Builder(
-      builder: (context) => Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s12),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.s12,
+            runSpacing: Space.s8,
             children: [
-              // The tile keeps the page's colours, not the slip's ink.
-              Theme(
-                data: page,
-                child: ExcludeSemantics(child: TxnTile(entry: entry)),
-              ),
-              const SizedBox(width: Space.s12),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: tones != null
-                      ? _CategoryChip(
-                          category: entry.category,
-                          label: categoryLabel(l10n, shown!),
-                          fill: ink,
-                          ink: Pigments.of(entry.category).bright,
-                          onTap: onChangeCategory,
-                        )
-                      : Text(
-                          directionLabel,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelLarge!.copyWith(color: ink),
-                        ),
-                ),
+              Text(l10n.txnActCategory, style: text.titleMedium),
+              Wrap(
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  _CategoryChip(
+                    category: guess ?? category,
+                    label: guess != null
+                        ? l10n.txnLooksLike(categoryLabel(l10n, guess))
+                        : categoryLabel(l10n, category),
+                    onTap: onChange,
+                  ),
+                  if (guess != null)
+                    FincyChip(
+                      key: const ValueKey('guess-yes'),
+                      label: l10n.txnGuessYes,
+                      icon: Icons.check_rounded,
+                      onTap: () =>
+                          confirmIncomeGuess(context, ref, entry, guess),
+                    ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: Space.s24),
-          _payee(context, color: ink),
-          const SizedBox(height: Space.s8),
-          _amount(AlignmentDirectional.centerStart),
-          if (why != null) ...[
-            const SizedBox(height: Space.s8),
-            Text(
-              why,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall!.copyWith(color: ink),
-            ),
-          ],
-          const SizedBox(height: Space.s16),
-          PaymentDetailRows(entry: entry, ruled: false),
-        ],
-      ),
-    );
-    return tones == null
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.card),
-            child: ColoredBox(
-              color: colors.raised,
-              child: Padding(
-                padding: const EdgeInsets.all(Space.screen),
-                child: card,
-              ),
-            ),
-          )
-        : CoverCard(pigment: Pigments.of(entry.category), child: card);
-  }
-
-  Widget _received(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final shown = entry.shownCategory;
-    final guess = entry.incomeGuess;
-    final why = _why(l10n, ref);
-    final category = shown ?? 'other_income';
-    final tones = colors.category(category);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            ExcludeSemantics(child: TxnTile(entry: entry)),
-            const SizedBox(width: Space.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _payee(context),
-                  Text(
-                    l10n.txnWhenValue(
-                      formatIstDate(entry.occurredAt),
-                      formatIstTime(entry.occurredAt),
+          // The pattern's name may arrive after the row.
+          Reveal(
+            child: why == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: Space.s4),
+                    child: Text(
+                      why,
+                      style: text.bodySmall!.copyWith(color: colors.soft),
                     ),
-                    style: text.bodySmall!.copyWith(color: colors.soft),
                   ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.s16),
-        _amount(AlignmentDirectional.centerStart),
-        const SizedBox(height: Space.s16),
-        Wrap(
-          spacing: Space.s12,
-          runSpacing: Space.s8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _CategoryChip(
-              category: guess ?? category,
-              label: guess != null
-                  ? l10n.txnLooksLike(categoryLabel(l10n, guess))
-                  : categoryLabel(l10n, category),
-              fill: tones.tint,
-              ink: colors.text,
-              onTap: onChangeCategory,
-            ),
-            if (guess != null)
-              FincyChip(
-                key: const ValueKey('guess-yes'),
-                label: l10n.txnGuessYes,
-                icon: Icons.check_rounded,
-                onTap: () => confirmIncomeGuess(context, ref, entry, guess),
-              )
-            else
-              Text(
-                l10n.txnCountsAsIncome,
-                style: text.bodySmall!.copyWith(color: colors.soft),
-              ),
-          ],
-        ),
-        if (why != null) ...[
-          const SizedBox(height: Space.s8),
-          Text(why, style: text.bodySmall!.copyWith(color: colors.soft)),
-        ],
-        const SizedBox(height: Space.s16),
-        PaymentDetailRows(entry: entry, when: false),
-      ],
-    );
-  }
-
-  /// One tall path from where the money left to where it went.
-  Widget _moved(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
-    final text = Theme.of(context).textTheme;
-    final last4 = entry.accountLast4;
-    final account = last4 == null
-        ? entry.bank
-        : l10n.txnBankAccount(entry.bank, last4);
-    final other = entry.payeeLabelText(l10n);
-    final out = entry.direction != Direction.credit;
-    Widget end(IconData icon, String name) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FincyAppTile.icon(icon, size: AppTileSize.large),
-        const SizedBox(height: Space.s12),
-        Text(name, textAlign: TextAlign.center, style: text.titleMedium),
-      ],
-    );
-    final rail = Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s12),
-      child: SizedBox(
-        width: ControlTokens.underline,
-        height: Space.s48,
-        child: ColoredBox(color: colors.faint),
-      ),
-    );
-    final bank = end(Icons.account_balance_outlined, account);
-    final there = end(
-      entry.transfer == TransferKind.cardBill
-          ? Icons.credit_card_outlined
-          : Icons.swap_horiz_rounded,
-      other,
-    );
-    return Column(
-      children: [
-        Semantics(
-          customSemanticsActions: customSemanticsActions,
-          child: out ? bank : there,
-        ),
-        rail,
-        _amount(Alignment.center),
-        Text(
-          l10n.txnWhenValue(
-            formatIstDate(entry.occurredAt),
-            formatIstTime(entry.occurredAt),
           ),
-          style: text.bodySmall!.copyWith(color: colors.soft),
-        ),
-        rail,
-        out ? there : bank,
-        const SizedBox(height: Space.s12),
-        Text(
-          l10n.txnOwnMoney,
-          textAlign: TextAlign.center,
-          style: text.bodyMedium!.copyWith(color: colors.soft),
-        ),
-        const SizedBox(height: Space.s16),
-        PaymentDetailRows(entry: entry, when: false),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// The payment's category on the slip; a tap changes it.
+/// The payment's category; a tap changes it.
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.category,
     required this.label,
-    required this.fill,
-    required this.ink,
     required this.onTap,
   });
 
   final String category;
   final String label;
-  final Color fill;
-  final Color ink;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
+    final ink = colors.text;
     final chip = DecoratedBox(
       decoration: BoxDecoration(
-        color: fill,
+        border: Border.all(color: colors.line),
         borderRadius: BorderRadius.circular(Radii.control),
       ),
       child: ConstrainedBox(
@@ -396,7 +159,7 @@ class _CategoryChip extends StatelessWidget {
                 child: Icon(
                   categoryIcon(category),
                   size: ControlTokens.smallIcon,
-                  color: ink,
+                  color: colors.category(category).dye,
                 ),
               ),
               const SizedBox(width: Space.s8),
@@ -434,7 +197,6 @@ class PaymentDetailRows extends StatelessWidget {
     required this.entry,
     this.compact = false,
     this.when = true,
-    this.ruled = true,
   });
 
   final LedgerEntry entry;
@@ -443,13 +205,10 @@ class PaymentDetailRows extends StatelessWidget {
   /// False where the date already stands above.
   final bool when;
 
-  /// A hairline above each row; false on the slip, which has one above them.
-  final bool ruled;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (_, _, accountLabel) = _classLabels(l10n, entry);
+    final (_, accountLabel) = _classLabels(l10n, entry);
     final method = entry.methodLabel(l10n);
     final last4 = entry.accountLast4;
     final account = compact
@@ -476,31 +235,21 @@ class PaymentDetailRows extends StatelessWidget {
         compact ? entry.shortSourceLabel(l10n) : entry.sourceLabel(l10n),
       ),
     ];
-    final line = BorderSide(color: context.fincyColors.line);
-    return DecoratedBox(
-      decoration: BoxDecoration(border: ruled ? null : Border(top: line)),
-      child: Column(
-        children: [
-          for (final (label, value) in rows)
-            DetailRow(label: label, value: value, ruled: ruled),
-        ],
-      ),
+    return Column(
+      children: [
+        for (final (label, value) in rows)
+          DetailRow(label: label, value: value),
+      ],
     );
   }
 }
 
 /// One labelled line of a payment: what it is left, its value right.
 class DetailRow extends StatelessWidget {
-  const DetailRow({
-    super.key,
-    required this.label,
-    required this.value,
-    this.ruled = true,
-  });
+  const DetailRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;
-  final bool ruled;
 
   @override
   Widget build(BuildContext context) {
@@ -510,10 +259,10 @@ class DetailRow extends StatelessWidget {
       container: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: ruled ? Border(top: BorderSide(color: colors.line)) : null,
+          border: Border(top: BorderSide(color: colors.line)),
         ),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: ruled ? Space.s16 : Space.s4),
+          padding: const EdgeInsets.symmetric(vertical: Space.s16),
           child: LayoutBuilder(
             builder: (context, box) => Row(
               children: [
@@ -546,42 +295,12 @@ class DetailRow extends StatelessWidget {
   }
 }
 
-/// "View original SMS": Android only, and only for a payment that came from an
-/// inbox message. Hidden while that is still being looked up.
-class ViewOriginalSms extends ConsumerWidget {
-  const ViewOriginalSms({super.key, required this.entry, this.paired = false});
-
-  final LedgerEntry entry;
-
-  /// Beside another button: an outline with the short words.
-  final bool paired;
-
-  /// The message behind [entry], or null when there is none to show here.
-  static SourceSmsRef? sourceOf(WidgetRef ref, LedgerEntry entry) =>
-      entry.isManual || ref.watch(platformProvider) != TargetPlatform.android
-      ? null
-      : ref.watch(sourceSmsProvider(entry.id)).value;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final source = sourceOf(ref, entry);
-    if (source == null) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
-    final button = FincyButton(
-      key: const ValueKey('txn-view-sms'),
-      label: paired ? l10n.txnOriginalSms : l10n.smsViewOriginal,
-      icon: Icons.chat_bubble_outline_rounded,
-      kind: paired ? FincyButtonKind.secondary : FincyButtonKind.text,
-      onPressed: () => showOriginalSmsSheet(context, source),
-    );
-    return paired
-        ? button
-        : Padding(
-            padding: const EdgeInsets.only(top: Space.s12),
-            child: button,
-          );
-  }
-}
+/// The bank message behind [entry]: Android only, and only for a payment that
+/// came from an inbox message. Null while that is still being looked up.
+SourceSmsRef? sourceSmsOf(WidgetRef ref, LedgerEntry entry) =>
+    entry.isManual || ref.watch(platformProvider) != TargetPlatform.android
+    ? null
+    : ref.watch(sourceSmsProvider(entry.id)).value;
 
 /// Payments to the same payee (or from the same payer) in the transaction's
 /// month: count and total; a tap opens that day in the calendar (#106).
@@ -641,7 +360,6 @@ class PayeeMonth extends ConsumerWidget {
           title: title,
           titleMaxLines: 2,
           subtitle: l10n.txnPayeeSummary(formatRupees(total), count),
-          icon: Icons.schedule_rounded,
           chevron: true,
           onTap: () => context.push(
             Routes.calendarOf(when.year, when.month, day: when.day),

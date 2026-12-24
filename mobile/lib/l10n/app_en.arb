@@ -2549,10 +2549,6 @@
   "@splitsPickPeople": {
     "description": "Splits: People"
   },
-  "splitsAddPerson": "Add person",
-  "@splitsAddPerson": {
-    "description": "Splits: Add person"
-  },
   "splitsNameLabel": "Name",
   "@splitsNameLabel": {
     "description": "Splits: Name"
@@ -6075,9 +6071,9 @@
     "description": "Split step: the meter above Done when the split adds up to the total.",
     "placeholders": {"amount": {"type": "String"}}
   },
-  "splitMoreWays": "More ways",
-  "@splitMoreWays": {
-    "description": "Split step: divider between the quick choices and the full set of ways to split."
+  "splitMoreOptions": "Show more options",
+  "@splitMoreOptions": {
+    "description": "Split step: button under the four quick choices; shows who paid and every way to split."
   },
   "splitEditTitle": "Edit split",
   "@splitEditTitle": {
@@ -6110,9 +6106,10 @@
   "@splitAddNote": {
     "description": "Split drawer: the note row when there is no note yet; tapping it opens a text field."
   },
-  "splitPayerNotOnFincy": "People need to join Fincy before you can split with them.",
+  "splitPayerNotOnFincy": "{name} is not on Fincy yet. You can save this once they join.",
   "@splitPayerNotOnFincy": {
-    "description": "Split step: shown when someone not on Fincy has a share but another person is the payer."
+    "description": "How step: under Who paid, when the payer picked has not joined Fincy",
+    "placeholders": { "name": { "type": "String" } }
   },
   "splitShareCount": "{count, plural, =1{1 share} other{{count} shares}}",
   "@splitShareCount": {"placeholders": {"count": {"type": "int"}}},
@@ -6709,13 +6706,25 @@
   "@splitStepPayment": {
     "description": "Split drawer step header: pick the payment to split or enter an amount"
   },
+  "splitPayClearDates": "Show payments of all dates",
+  "@splitPayClearDates": {
+    "description": "Split drawer Payment step: screen reader label of the chip that clears the chosen dates"
+  },
+  "splitContacts": "Choose from contacts",
+  "@splitContacts": {
+    "description": "Split drawer Who step: opens the phone's own contact list"
+  },
+  "splitContactsHint": "Opens your phone's contact list",
+  "@splitContactsHint": {
+    "description": "Split drawer Who step: under Choose from contacts"
+  },
   "splitPaySearch": "Search payments",
   "@splitPaySearch": {
     "description": "Split drawer Payment step: search field hint"
   },
-  "splitPayNone": "No recent payments to split.",
+  "splitPayNone": "No payments to split.",
   "@splitPayNone": {
-    "description": "Split drawer Payment step: no recent payment can be split"
+    "description": "Split drawer Payment step: no payment can be split"
   },
   "splitsWhosIn": "Who's in?",
   "@splitsWhosIn": {
@@ -8149,42 +8158,37 @@
   "@compareNowBar": {},
   "compareThenBar": "Before",
   "@compareThenBar": {},
-  "txnTitleReceived": "Money received",
-  "@txnTitleReceived": {
-    "description": "Title of the detail page of money that came in."
-  },
-  "txnTitleUnsorted": "Not sorted",
-  "@txnTitleUnsorted": {
-    "description": "Title of the detail page of a payment with no category."
-  },
   "txnCountInTotals": "Count in totals",
   "@txnCountInTotals": {
     "description": "Switch on the payment page: off leaves the payment out of every total."
   },
-  "txnCountsAsIncome": "Counts as income",
-  "@txnCountsAsIncome": {
-    "description": "Beside the category of received money."
+  "txnActCategory": "Category",
+  "@txnActCategory": {
+    "description": "Payment page: label of the category row, and the round button that changes it."
   },
-  "txnUnsortedTitle": "What was {amount} for?",
-  "@txnUnsortedTitle": {
-    "description": "Question on the card of a payment with no category.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
+  "txnActSpending": "Spending",
+  "@txnActSpending": {
+    "description": "Round button on a transfer: counts it as spending."
   },
-  "txnUnsortedBody": "{when}, from {account}.",
-  "@txnUnsortedBody": {
-    "description": "Under the question: when the payment was made and from which account.",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      },
-      "account": {
-        "type": "String"
-      }
-    }
+  "txnActLink": "Link",
+  "@txnActLink": {
+    "description": "Round button: links another payment that is this same one."
+  },
+  "txnActSms": "SMS",
+  "@txnActSms": {
+    "description": "Round button: opens the original bank message."
+  },
+  "txnType": "Type",
+  "@txnType": {
+    "description": "Payment page: label of the row that says what a payment with no category is, such as Self-transfer."
+  },
+  "txnGuessNote": "Fincy's guess. You decide.",
+  "@txnGuessNote": {
+    "description": "Payment page: under the guessed category of a payment with none."
+  },
+  "txnNoteFailed": "Could not save the note. Try again.",
+  "@txnNoteFailed": {
+    "description": "Snack when a note was not saved."
   },
   "txnChooseCategory": "Choose category",
   "@txnChooseCategory": {
@@ -8201,10 +8205,6 @@
   "txnAddNote": "Add a note",
   "@txnAddNote": {
     "description": "Row on the page of a hand-added entry with no note."
-  },
-  "txnOriginalSms": "Original SMS",
-  "@txnOriginalSms": {
-    "description": "Short button beside Split this that shows the bank message."
   },
   "txnMonthReceived": "Received in {month}",
   "@txnMonthReceived": {

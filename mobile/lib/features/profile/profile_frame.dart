@@ -9,6 +9,7 @@ import '../../app/theme/control_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_scaffold.dart';
@@ -78,21 +79,29 @@ class ProfileFrame extends StatelessWidget {
           ?banner,
           Expanded(
             child:
-                state ??
-                _refreshable(
-                  ListView(
-                    physics: onRefresh == null
-                        ? null
-                        : const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      Space.s12,
-                      Space.s8,
-                      Space.s12,
-                      bottom == null
-                          ? FincyContentInset.of(context) + Space.s24
-                          : Space.s16,
-                    ),
-                    children: besideCards(children),
+                // Loading, an error and the list fade over each other.
+                Morph(
+                  fill: true,
+                  child: KeyedSubtree(
+                    key: ValueKey(state?.runtimeType ?? ListView),
+                    child:
+                        state ??
+                        _refreshable(
+                          ListView(
+                            physics: onRefresh == null
+                                ? null
+                                : const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              Space.s12,
+                              Space.s8,
+                              Space.s12,
+                              bottom == null
+                                  ? FincyContentInset.of(context) + Space.s24
+                                  : Space.s16,
+                            ),
+                            children: besideCards(children),
+                          ),
+                        ),
                   ),
                 ),
           ),

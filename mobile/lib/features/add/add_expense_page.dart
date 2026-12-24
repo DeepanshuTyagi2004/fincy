@@ -19,6 +19,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/amount_calc.dart';
 import '../../widgets/amount_pad.dart';
 import '../../widgets/control_tap.dart';
@@ -323,14 +324,17 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         categories: _received ? incomeChoices('from_people') : null,
         onChanged: choose,
       ),
-      if (!_received && subcategoriesOf(category).isNotEmpty)
-        SubcategoryChips(
-          category: category,
-          current: _category,
-          onPick: choose,
-          onAdd: () => addSubcategory(context, category, choose),
-          oneRow: true,
-        ),
+      Reveal(
+        child: !_received && subcategoriesOf(category).isNotEmpty
+            ? SubcategoryChips(
+                category: category,
+                current: _category,
+                onPick: choose,
+                onAdd: () => addSubcategory(context, category, choose),
+                oneRow: true,
+              )
+            : null,
+      ),
       Wrap(
         spacing: Space.s8,
         children: [
@@ -498,7 +502,7 @@ class _AmountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    const ink = Pigments.onBright;
+    const ink = Pigments.onBrass;
     final error = calc.isEmpty
         ? null
         : switch (calc.error) {
@@ -554,17 +558,20 @@ class _AmountCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (calc.hasSum)
-                  // Scrolls from the end, so the newest key is in view.
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Text(
-                      calc.sumText,
-                      key: const ValueKey('amount-sum'),
-                      style: FincyType.p.copyWith(color: ink),
-                    ),
-                  ),
+                // Scrolls from the end, so the newest key is in view.
+                Reveal(
+                  child: calc.hasSum
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          reverse: true,
+                          child: Text(
+                            calc.sumText,
+                            key: const ValueKey('amount-sum'),
+                            style: FincyType.p.copyWith(color: ink),
+                          ),
+                        )
+                      : null,
+                ),
                 ExcludeSemantics(
                   excluding: !calc.hasSum,
                   child: FittedBox(
@@ -578,14 +585,17 @@ class _AmountCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (error != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      error,
-                      style: text.bodySmall!.copyWith(color: ink),
-                    ),
-                  ),
+                Reveal(
+                  child: error == null
+                      ? null
+                      : Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            error,
+                            style: text.bodySmall!.copyWith(color: ink),
+                          ),
+                        ),
+                ),
               ],
             ),
           ),

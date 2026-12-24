@@ -15,6 +15,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../transaction/entry_display.dart';
@@ -30,13 +32,18 @@ class SpendInsights extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return Morph(child: _state(context, ref));
+  }
+
+  Widget _state(BuildContext context, WidgetRef ref) {
     if (ref.watch(firstReadProvider)) {
-      return const SizedBox.shrink();
+      return const SizedBox.shrink(key: ValueKey('reading'));
     }
     final l10n = AppLocalizations.of(context);
     final top = ref.watch(topSpendsProvider);
     if (top.hasError) {
       return FincyCard(
+        key: const ValueKey('error'),
         child: ErrorState(
           title: l10n.insightsErrorTitle,
           message: l10n.insightsErrorMessage,
@@ -48,11 +55,15 @@ class SpendInsights extends ConsumerWidget {
     final spends = top.value;
     if (spends == null) {
       return SizedBox(
+        key: const ValueKey('loading'),
         height: Sizes.emptyCardHeight,
         child: LoadingState(message: l10n.insightsLoading),
       );
     }
-    return _TopSpends(spends: spends, now: ref.watch(nowProvider));
+    return KeyedSubtree(
+      key: const ValueKey('data'),
+      child: _TopSpends(spends: spends, now: ref.watch(nowProvider)),
+    );
   }
 }
 
@@ -63,17 +74,24 @@ class PaceLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final compare = ref.watch(compareProvider(monthSoFarQuery)).value;
-    final spends = ref.watch(topSpendsProvider).value;
-    if (compare == null ||
-        !compare.comparison.a.settled ||
-        spends == null ||
-        spends.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return PacePill(
-      comparison: compare.comparison,
-      now: ref.watch(nowProvider),
+    final compareRead = ref.watch(compareProvider(monthSoFarQuery));
+    final spendsRead = ref.watch(topSpendsProvider);
+    final compare = compareRead.value;
+    final spends = spendsRead.value;
+    return Reveal(
+      loading:
+          compareRead.isLoading && !compareRead.hasValue ||
+          spendsRead.isLoading && !spendsRead.hasValue,
+      child:
+          compare == null ||
+              !compare.comparison.a.settled ||
+              spends == null ||
+              spends.isEmpty
+          ? null
+          : PacePill(
+              comparison: compare.comparison,
+              now: ref.watch(nowProvider),
+            ),
     );
   }
 }

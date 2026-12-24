@@ -3,9 +3,9 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/fincy_colors.dart';
-import '../../app/theme/fincy_motion.dart';
-import '../../app/theme/tokens.dart';
+import '../app/theme/fincy_colors.dart';
+import '../app/theme/fincy_motion.dart';
+import '../app/theme/tokens.dart';
 
 /// A page whose box grows from [origin] (the tapped row, in screen
 /// coordinates) to the full screen, then fades its content in; going back
@@ -25,11 +25,13 @@ CustomTransitionPage<void> containerTransformPage({
       ? Duration.zero
       : FincyDurations.containerClose,
   transitionsBuilder: (context, animation, secondary, child) =>
-      _ContainerTransform(animation: animation, origin: origin, child: child),
+      ContainerTransform(animation: animation, origin: origin, child: child),
 );
 
-class _ContainerTransform extends StatelessWidget {
-  const _ContainerTransform({
+/// [child], a page, growing from [origin] to its full size as [animation] runs.
+class ContainerTransform extends StatelessWidget {
+  const ContainerTransform({
+    super.key,
     required this.animation,
     required this.origin,
     required this.child,
@@ -42,7 +44,10 @@ class _ContainerTransform extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Read here, not when the page is built, so a change mid-transition counts.
-    if (MediaQuery.disableAnimationsOf(context)) return child;
+    // Arrived: the plain page, with nothing drawn or clipped round it.
+    if (animation.isCompleted || MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
     // Driven curves hold no listeners, so nothing needs disposing.
     final grow = animation.drive(CurveTween(curve: FincyCurves.emphasized));
     final from = origin;

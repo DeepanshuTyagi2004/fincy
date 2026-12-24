@@ -20,6 +20,8 @@ import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'balance_rows.dart';
@@ -87,21 +89,31 @@ class PersonPage extends ConsumerWidget {
     return FincyScaffold(
       body: Column(
         children: [
-          SplitsHeader(
-            // The card carries the name once the person is there.
-            title: shown == null || person.isLoading
-                ? l10n.splitsBalanceTitle
-                : '',
-            trailing: shown == null || person.isLoading
-                ? null
-                : FincyIconButton(
-                    key: const ValueKey('person-more'),
-                    icon: Icons.more_horiz_rounded,
-                    label: l10n.splitsMoreLabel,
-                    onPressed: () => _more(context, ref, shown),
-                  ),
+          Morph(
+            child: KeyedSubtree(
+              key: ValueKey(shown == null || person.isLoading),
+              child: SplitsHeader(
+                // The card carries the name once the person is there.
+                title: shown == null || person.isLoading
+                    ? l10n.splitsBalanceTitle
+                    : '',
+                trailing: shown == null || person.isLoading
+                    ? null
+                    : FincyIconButton(
+                        key: const ValueKey('person-more'),
+                        icon: Icons.more_horiz_rounded,
+                        label: l10n.splitsMoreLabel,
+                        onPressed: () => _more(context, ref, shown),
+                      ),
+              ),
+            ),
           ),
-          Expanded(child: body),
+          Expanded(
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
+            ),
+          ),
         ],
       ),
     );
@@ -529,21 +541,48 @@ class _ContentState extends ConsumerState<_Content> {
     final failed =
         ref.watch(personSplitsProvider(_key)).hasError ||
         ref.watch(personSettlementsProvider(_key)).hasError;
-    final retry = [
-      if (failed) ...[
-        const SizedBox(height: Space.s16),
-        Text(l10n.splitsHistoryFailed, textAlign: TextAlign.center),
-        TextButton(
-          key: const ValueKey('person-history-retry'),
-          onPressed: () => ref
-            ..invalidate(personSplitsProvider(_key))
-            ..invalidate(personSettlementsProvider(_key)),
-          child: Text(l10n.splitsErrorRetry),
-        ),
-      ],
+    // One shape, whatever the history holds, so each line grows and closes.
+    final after = <Widget>[
+      Reveal(
+        child: _loading
+            ? const Padding(
+                padding: EdgeInsets.only(top: Space.s16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : null,
+      ),
+      Reveal(
+        child: _pageFailed && first != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: Space.s8),
+                child: TextButton(
+                  onPressed: () => _loadMore(first),
+                  child: Text(l10n.splitsErrorRetry),
+                ),
+              )
+            : null,
+      ),
+      Reveal(
+        child: !failed
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: Space.s16),
+                  Text(l10n.splitsHistoryFailed, textAlign: TextAlign.center),
+                  TextButton(
+                    key: const ValueKey('person-history-retry'),
+                    onPressed: () => ref
+                      ..invalidate(personSplitsProvider(_key))
+                      ..invalidate(personSettlementsProvider(_key)),
+                    child: Text(l10n.splitsErrorRetry),
+                  ),
+                ],
+              ),
+      ),
     ];
     if (splits.isEmpty && settles.isEmpty && !_loading) {
-      return (lines: const [], any: false, cutoff: null, after: retry);
+      return (lines: const [], any: false, cutoff: null, after: after);
     }
     final me = ref.watch(meIdProvider).value;
     // Only the other party is ever named: the user's own side reads "You".
@@ -631,27 +670,7 @@ class _ContentState extends ConsumerState<_Content> {
           final c = b.on.compareTo(a.on);
           return c != 0 ? c : b.at.compareTo(a.at);
         });
-    return (
-      lines: history,
-      any: true,
-      cutoff: cutoff,
-      after: [
-        if (_loading)
-          const Padding(
-            padding: EdgeInsets.only(top: Space.s16),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        if (_pageFailed && first != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s8),
-            child: TextButton(
-              onPressed: () => _loadMore(first),
-              child: Text(l10n.splitsErrorRetry),
-            ),
-          ),
-        ...retry,
-      ],
-    );
+    return (lines: history, any: true, cutoff: cutoff, after: after);
   }
 
   Widget _splitRow(
@@ -749,12 +768,12 @@ class _Moment extends StatelessWidget {
               width: _mark,
               height: _mark,
               decoration: BoxDecoration(
-                color: paidBack ? colors.ink : colors.page,
+                color: paidBack ? colors.text : colors.page,
                 borderRadius: BorderRadius.circular(
                   SplitsTokens.historyMarkRadius,
                 ),
                 border: Border.all(
-                  color: colors.ink,
+                  color: colors.text,
                   width: SplitsTokens.historyMarkStroke,
                 ),
               ),

@@ -47,7 +47,7 @@ void main() {
         colors.litCard.bottom,
       ]);
       expect((box.border! as Border).top.color, colors.litCard.ring);
-      expect(box.boxShadow, isEmpty);
+      expect(box.boxShadow, isNull);
       final edge = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .map((p) => p.foregroundPainter)
@@ -62,7 +62,7 @@ void main() {
       await pumpFincy(tester, _card(selected: true), dark: dark);
       final box = _outer(tester);
       expect((box.border! as Border).top.color, colors.text);
-      expect(box.boxShadow, isEmpty);
+      expect(box.boxShadow, isNull);
       expect(
         tester
             .widgetList<DecoratedBox>(find.byType(DecoratedBox))

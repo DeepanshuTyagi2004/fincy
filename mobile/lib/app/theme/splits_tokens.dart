@@ -7,8 +7,6 @@ abstract final class SplitsTokens {
   static const double chipOrb = 24;
 
   /// A person chip's blank while the people load.
-  static const double placeholderChipWidth = 96;
-  static const double placeholderChipHeight = 32;
   static const int waitSeconds = 10;
 
   /// The narrowest row with room for its button on the right.
@@ -63,7 +61,11 @@ abstract final class SplitsTokens {
   static const Duration allowanceWait = Duration(seconds: 2);
 
   /// A group to pick on the Who step.
-  static const double groupCardWidth = 120;
+  static const double groupCardWidth = 156;
+  static const double groupPickHeight = 112;
+
+  /// A cover grows with the text up to this scale.
+  static const double coverMaxScale = 1.4;
 
   /// The shade under a group cover's words.
   static const Color coverShade = Color(0xB3000000);

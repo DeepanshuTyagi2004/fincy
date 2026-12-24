@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/features/splits/new_split_page.dart';
 import 'package:fincy/features/splits/split_gate.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -72,7 +72,7 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       await _tap(tester, _continue);
       await typeAmount(tester, '100');
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await _tap(tester, find.text('Save split'));
 
       final post = api.requests.singleWhere(

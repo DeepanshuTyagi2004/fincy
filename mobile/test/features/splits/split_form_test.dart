@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
@@ -18,7 +19,6 @@ import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/list_row.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -70,7 +70,7 @@ Future<void> _editAmount(WidgetTester tester) async {
 /// Amount 100 shared with Rohan, then Save.
 Future<void> _saveWithRohan(WidgetTester tester) async {
   await _fill(tester, 'Amount (₹)', '100');
-  await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+  await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
   await _details(tester);
   await _tap(tester, find.text('Save split'));
 }
@@ -119,9 +119,13 @@ Future<void> _howStep(
   await _details(tester);
   await _tap(tester, find.byType(SplitHowRow));
   if (payer != null) {
+    await showWays(tester);
     await _tap(tester, find.byKey(ValueKey('split-how-payer-$payer')));
   }
-  if (tab != null) await _tap(tester, _tab(tab));
+  if (tab != null) {
+    await showWays(tester);
+    await _tap(tester, _tab(tab));
+  }
   for (final e in amounts.entries) {
     await splitPadType(tester, e.key, e.value);
   }
@@ -167,7 +171,7 @@ List<Override> _hanging([Completer<List<Member>>? people]) => [
   ),
 ];
 
-Finder _chip(String name) => find.widgetWithText(FincyChip, name);
+Finder _chip(String name) => find.widgetWithText(PersonGridTile, name);
 
 Finder _digits(String t) => find.text(t);
 
@@ -296,10 +300,15 @@ void main() {
     ) async {
       final api = _api();
       final results = <SplitResult>[];
-      await openSplits(tester, api, keys: await keysWithKabir());
+      await openSplits(
+        tester,
+        api,
+        keys: await keysWithKabir(),
+        cancelContacts: true,
+      );
       await _openPopup(tester, results: results, opened: []);
       await _fill(tester, 'Amount (₹)', '100');
-      await _tap(tester, find.widgetWithText(FincyChip, 'Kabir Shah'));
+      await pickSaved(tester, 'Kabir Shah');
       await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(
@@ -515,7 +524,10 @@ void main() {
       );
       await _openPopup(tester, results: [], opened: []);
       await _tap(tester, _chip('Rohan Mehta'));
-      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(
+        tester.widget<PersonGridTile>(_chip('Rohan Mehta')).selected,
+        isTrue,
+      );
       first.complete(const [
         Member(userId: priyaId, name: 'Priya Nair', orbHue: 'azure'),
       ]);
@@ -523,7 +535,10 @@ void main() {
       expect(_chip('Rohan Mehta'), findsNothing);
       ProviderScope.containerOf(_context(tester)).invalidate(peopleProvider);
       await tester.pumpAndSettle();
-      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isFalse);
+      expect(
+        tester.widget<PersonGridTile>(_chip('Rohan Mehta')).selected,
+        isFalse,
+      );
     });
 
     shellTest('a person who leaves the split leaves its exact inputs', (
@@ -600,7 +615,7 @@ void main() {
         opened: [],
         args: const SplitNewArgs(groupId: flatId),
       );
-      expect(find.widgetWithText(FincyChip, 'Priya Nair'), findsOneWidget);
+      expect(find.widgetWithText(PersonGridTile, 'Priya Nair'), findsOneWidget);
     });
 
     shellTest(
@@ -632,7 +647,7 @@ void main() {
     );
 
     shellTest(
-      'no copy and network hanging shows three placeholder chips and pending people',
+      'no copy and network hanging shows three placeholder faces, and nobody not on Fincy',
       (tester) async {
         await openSplits(
           tester,
@@ -646,7 +661,7 @@ void main() {
           find.byKey(const Key('split-chip-placeholder')),
           findsNWidgets(3),
         );
-        expect(_chip('Kabir Shah'), findsOneWidget);
+        expect(_chip('Kabir Shah'), findsNothing);
         expect(find.text('Loading your splits'), findsNothing);
       },
     );
@@ -732,7 +747,7 @@ void main() {
     shellTest('Next with no amount asks for it', (tester) async {
       await openSplits(tester, _api());
       await _openPopup(tester, results: [], opened: []);
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await splitNext(tester);
       expect(find.text('Enter the bill amount first.'), findsOneWidget);
       expect(find.byType(SplitHow), findsNothing);
@@ -761,7 +776,10 @@ void main() {
       await _tap(tester, find.byType(SplitHowRow));
       await _tap(tester, find.byKey(const ValueKey('split-step-back')));
       // Back from How is Who, with Rohan still picked.
-      expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isTrue);
+      expect(
+        tester.widget<PersonGridTile>(_chip('Rohan Mehta')).selected,
+        isTrue,
+      );
       await splitToDetails(tester);
       expect(find.text('Paid by you · by exact amounts'), findsOneWidget);
       expect(find.text('Split ₹1,200 · Diya Gupta'), findsOneWidget);
@@ -831,6 +849,7 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       await _details(tester);
       await _tap(tester, find.byType(SplitHowRow));
+      await showWays(tester);
       await _tap(tester, find.byKey(const ValueKey('split-how-in-me')));
       await _tap(tester, find.byKey(const ValueKey('split-how-done')));
       expect(_pinnedLine('1 person · ₹1,200 each'), findsOneWidget);

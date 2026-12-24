@@ -1,3 +1,4 @@
+import 'package:fincy/features/splits/contact_picker.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,7 +11,6 @@ import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/states.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,8 +37,6 @@ Finder _group(String name) => find.ancestor(
     (w) => w is FincyCard && '${w.key}'.contains('split-group-'),
   ),
 );
-
-Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
 Future<void> _tap(WidgetTester tester, Finder finder) =>
     tapPastPad(tester, finder);
@@ -228,6 +226,7 @@ void main() {
         keys: keys,
         location: '/split/new',
         offline: true,
+        cancelContacts: true,
       );
       expect(find.byType(NewSplitPage), findsOneWidget);
       expect(find.byType(OfflineState), findsOneWidget);
@@ -236,7 +235,7 @@ void main() {
       expect(find.text('Flat 302'), findsNothing);
       await typeAmount(tester, '600');
       await tester.pumpAndSettle();
-      await _tap(tester, _chip('Kabir Shah'));
+      await pickSaved(tester, 'Kabir Shah');
       await _tap(tester, find.text('Save split'));
       expect(find.byType(CountdownPage), findsNothing);
       expect(
@@ -258,9 +257,10 @@ void main() {
         splitsApi(),
         keys: keys,
         location: '/split/new',
+        overrides: [contactPickerProvider.overrideWithValue(() async => null)],
         offline: true,
       );
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       await _tap(tester, find.text('Type a number'));
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Kabir');
       await tester.enterText(

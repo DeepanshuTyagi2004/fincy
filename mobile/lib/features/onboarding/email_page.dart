@@ -12,6 +12,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/reveal.dart';
 import 'onboarding_flow.dart';
 
 /// The prominent disclosure that comes right before Google's consent screen
@@ -79,10 +80,14 @@ class _EmailPageState extends ConsumerState<EmailPage> {
           main: [l10n.emailReads, l10n.emailStays],
           fine: [l10n.emailUnlinkNote],
         ),
-        if (note != null) ...[
-          const SizedBox(height: Space.s12),
-          FirstRunText(note, liveRegion: true),
-        ],
+        Reveal(
+          child: note != null
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s12),
+                  child: FirstRunText(note, liveRegion: true),
+                )
+              : null,
+        ),
       ],
       actions: [
         FincyButton(label: l10n.emailLink, busy: _busy, onPressed: _link),

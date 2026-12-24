@@ -14,6 +14,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../profile/profile_providers.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import 'auth_widgets.dart';
 import 'sign_in_controller.dart';
 import 'sign_in_service.dart';
@@ -99,15 +101,27 @@ class _OtpPageState extends ConsumerState<OtpPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(_provider);
-    final controller = ref.read(_provider.notifier);
     final error = signInErrorText(l10n, state.error);
     ref.listen(_provider.select((s) => s.verifiedToken), (_, token) {
       if (token != null) context.pop(token);
     });
+    final entry = widget.reverify && state.phone == null;
+    return Morph(
+      fill: true,
+      child: KeyedSubtree(
+        key: ValueKey(entry),
+
+        child: entry
+            ? _reverifyEntry(context, state, error)
+            : _codeScreen(context, state, error),
+      ),
+    );
+  }
+
+  Widget _codeScreen(BuildContext context, SignInState state, String? error) {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.read(_provider.notifier);
     final android = ref.watch(platformProvider) == TargetPlatform.android;
-    if (widget.reverify && state.phone == null) {
-      return _reverifyEntry(context, state, error);
-    }
     void changeNumber() {
       controller.changeNumber();
       if (widget.reverify) {
@@ -142,10 +156,18 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         ],
       ),
       body: [
-        if (error != null)
-          AuthError(error)
-        else if (android && !state.busy)
-          FirstRunText(l10n.otpAutoRead),
+        Reveal(
+          child: error == null && !(android && !state.busy)
+              ? null
+              : Morph(
+                  child: KeyedSubtree(
+                    key: ValueKey(error == null),
+                    child: error != null
+                        ? AuthError(error)
+                        : FirstRunText(l10n.otpAutoRead),
+                  ),
+                ),
+        ),
         const SizedBox(height: Space.s8),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -214,13 +236,17 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             subtitle: l10n.reverifyBody,
             color: ink,
           ),
-          if (masked != null) ...[
-            const SizedBox(height: Space.s16),
-            Text(
-              l10n.reverifyHint(_spaced(masked)),
-              style: FincyType.heading.copyWith(color: ink),
-            ),
-          ],
+          Reveal(
+            child: masked == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: Space.s16),
+                    child: Text(
+                      l10n.reverifyHint(_spaced(masked)),
+                      style: FincyType.heading.copyWith(color: ink),
+                    ),
+                  ),
+          ),
         ],
       ),
       body: [
@@ -234,10 +260,14 @@ class _OtpPageState extends ConsumerState<OtpPage> {
           keyboardType: TextInputType.phone,
           formatters: [FilteringTextInputFormatter.digitsOnly],
         ),
-        if (error != null) ...[
-          const SizedBox(height: Space.s8),
-          AuthError(error),
-        ],
+        Reveal(
+          child: error == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: AuthError(error),
+                ),
+        ),
       ],
       actions: [
         Semantics(

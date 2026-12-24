@@ -12,6 +12,8 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/amount_calc.dart';
 import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_pad.dart';
@@ -150,102 +152,129 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
         padding: const EdgeInsets.only(bottom: Space.s24),
         children: [
           FincyScreenHeader(title: l10n.budgetNamed(name), onBack: _leave),
-          if (view == null || calc == null)
-            ref.watch(budgetUsageProvider).hasValue
-                ? EmptyState(
-                    title: l10n.budgetGone,
-                    message: l10n.budgetGoneMessage,
-                    actionLabel: l10n.budgetGoneAction,
-                    onAction: () => context.go(Routes.budgets),
-                  )
-                : LoadingState(message: l10n.budgetsLoading)
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.budgetNewAmountLabel,
-                    textAlign: TextAlign.center,
-                    style: FincyType.s.copyWith(color: colors.soft),
-                  ),
-                  // The pad waits for a tap: there is an amount already
-                  // (#244).
-                  InkWell(
-                    key: const ValueKey('budget-amount'),
-                    onTap: () => setState(() => _padOpen = true),
-                    child: AmountReadout(calc: calc),
-                  ),
-                  if (!_padOpen)
-                    Center(
-                      child: FincyIconButton(
-                        key: const ValueKey('budget-amount-edit'),
-                        icon: Icons.edit_outlined,
-                        label: l10n.splitChangeAmount,
-                        onPressed: () => setState(() => _padOpen = true),
-                      ),
+          // Loading, gone or the form: one fades into the other.
+          Morph(
+            child: view == null || calc == null
+                ? ref.watch(budgetUsageProvider).hasValue
+                      ? EmptyState(
+                          key: const ValueKey('gone'),
+                          title: l10n.budgetGone,
+                          message: l10n.budgetGoneMessage,
+                          actionLabel: l10n.budgetGoneAction,
+                          onAction: () => context.go(Routes.budgets),
+                        )
+                      : LoadingState(
+                          key: const ValueKey('loading'),
+                          message: l10n.budgetsLoading,
+                        )
+                : Padding(
+                    key: const ValueKey('form'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.screen,
                     ),
-                  const SizedBox(height: Space.s12),
-                  Text(
-                    _means(l10n, view, typed),
-                    textAlign: TextAlign.center,
-                    style: FincyType.p.copyWith(color: colors.soft),
-                  ),
-                  const SizedBox(height: Space.s16),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: Space.s8,
-                    runSpacing: Space.s8,
-                    children: [
-                      for (final paise in [
-                        view.limit.value - _nudgePaise,
-                        view.limit.value,
-                        view.limit.value + _nudgePaise,
-                      ])
-                        if (paise > 0 && paise <= maxBudgetPaise)
-                          FincyChip(
-                            label: formatRupees(Paise(paise)),
-                            category: category,
-                            single: true,
-                            selected: typed == paise,
-                            onTap: () => _set(_start(paise)),
-                          ),
-                    ],
-                  ),
-                  if (_padOpen) ...[
-                    const SizedBox(height: Space.s16),
-                    AmountPad(
-                      key: const ValueKey('budget-pad'),
-                      onKey: (key) => _set(calc.press(key)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.budgetNewAmountLabel,
+                          textAlign: TextAlign.center,
+                          style: FincyType.s.copyWith(color: colors.soft),
+                        ),
+                        // The pad waits for a tap: there is an amount already
+                        // (#244).
+                        InkWell(
+                          key: const ValueKey('budget-amount'),
+                          onTap: () => setState(() => _padOpen = true),
+                          child: AmountReadout(calc: calc),
+                        ),
+                        Reveal(
+                          child: _padOpen
+                              ? null
+                              : Center(
+                                  child: FincyIconButton(
+                                    key: const ValueKey('budget-amount-edit'),
+                                    icon: Icons.edit_outlined,
+                                    label: l10n.splitChangeAmount,
+                                    onPressed: () =>
+                                        setState(() => _padOpen = true),
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(height: Space.s12),
+                        Text(
+                          _means(l10n, view, typed),
+                          textAlign: TextAlign.center,
+                          style: FincyType.p.copyWith(color: colors.soft),
+                        ),
+                        const SizedBox(height: Space.s16),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: Space.s8,
+                          runSpacing: Space.s8,
+                          children: [
+                            for (final paise in [
+                              view.limit.value - _nudgePaise,
+                              view.limit.value,
+                              view.limit.value + _nudgePaise,
+                            ])
+                              if (paise > 0 && paise <= maxBudgetPaise)
+                                FincyChip(
+                                  label: formatRupees(Paise(paise)),
+                                  category: category,
+                                  single: true,
+                                  selected: typed == paise,
+                                  onTap: () => _set(_start(paise)),
+                                ),
+                          ],
+                        ),
+                        Reveal(
+                          child: _padOpen
+                              ? Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: Space.s16,
+                                  ),
+                                  child: AmountPad(
+                                    key: const ValueKey('budget-pad'),
+                                    onKey: (key) => _set(calc.press(key)),
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: Space.s16),
+                        Reveal(
+                          child: _failed
+                              ? Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: Space.s8,
+                                  ),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      l10n.budgetNewFailed,
+                                      textAlign: TextAlign.center,
+                                      style: FincyType.s.copyWith(
+                                        color: colors.danger,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : null,
+                        ),
+                        FincyButton(
+                          label: l10n.budgetNewSave,
+                          onPressed: paise == null ? null : () => _save(paise),
+                          loading: _saving,
+                        ),
+                        const SizedBox(height: Space.s8),
+                        FincyButton(
+                          label: l10n.budgetRemove,
+                          kind: FincyButtonKind.destructive,
+                          onPressed: _saving ? null : () => _remove(name),
+                        ),
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: Space.s16),
-                  if (_failed) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l10n.budgetNewFailed,
-                        textAlign: TextAlign.center,
-                        style: FincyType.s.copyWith(color: colors.danger),
-                      ),
-                    ),
-                    const SizedBox(height: Space.s8),
-                  ],
-                  FincyButton(
-                    label: l10n.budgetNewSave,
-                    onPressed: paise == null ? null : () => _save(paise),
-                    loading: _saving,
                   ),
-                  const SizedBox(height: Space.s8),
-                  FincyButton(
-                    label: l10n.budgetRemove,
-                    kind: FincyButtonKind.destructive,
-                    onPressed: _saving ? null : () => _remove(name),
-                  ),
-                ],
-              ),
-            ),
+          ),
         ],
       ),
     );

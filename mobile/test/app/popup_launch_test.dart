@@ -1,9 +1,9 @@
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/alerts/payment_popup.dart';
 import 'package:fincy/features/balance/balance_checks_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -175,7 +175,7 @@ void main() {
       await typeAmount(tester, '100');
       await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
       await tester.pumpAndSettle();
-      final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');
+      final rohan = find.widgetWithText(PersonGridTile, 'Rohan Mehta');
       await tester.ensureVisible(rohan);
       await tester.pumpAndSettle();
       await tester.tap(rohan);

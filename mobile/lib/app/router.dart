@@ -69,7 +69,7 @@ import '../features/splits/new_split_page.dart';
 import '../features/splits/person_page.dart';
 import '../features/splits/settle_page.dart';
 import '../features/splits/splits_page.dart';
-import '../features/transaction/container_transform.dart';
+import '../widgets/container_transform.dart';
 import '../features/transaction/transaction_page.dart';
 import '../features/transactions/transaction_filter.dart';
 import '../features/transactions/transactions_page.dart';

@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/states.dart';
 import '../profile/profile_providers.dart';
 import '../shell/fincy_snack.dart';
@@ -58,7 +59,7 @@ class InviteToFincySheet extends ConsumerWidget {
     final profile = ref.watch(profileProvider);
     // The message is written once, so wait for both of its parts.
     if (referral.isLoading || profile.isLoading) {
-      return LoadingState(message: l10n.splitsLoading);
+      return Morph(child: LoadingState(message: l10n.splitsLoading));
     }
     final me = profile.value?.name.trim() ?? '';
     final link = fincyInviteLink(referral.value?.code);
@@ -67,12 +68,14 @@ class InviteToFincySheet extends ConsumerWidget {
       me.isEmpty ? l10n.inviteSenderFallback : me,
       link,
     );
-    return _InviteBody(
-      name: name,
-      phone: phone,
-      id: id,
-      message: text,
-      link: link,
+    return Morph(
+      child: _InviteBody(
+        name: name,
+        phone: phone,
+        id: id,
+        message: text,
+        link: link,
+      ),
     );
   }
 }

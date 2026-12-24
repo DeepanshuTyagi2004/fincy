@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/format.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -15,6 +16,7 @@ import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_segmented.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart' show ButtonPair;
 import '../../widgets/screen_header.dart';
@@ -36,7 +38,7 @@ class SplitHowPerson {
   final String name;
   final String? hue;
 
-  /// Only people on Fincy can be the payer.
+  /// A split saves only once everyone in it is on Fincy.
   final bool onFincy;
 }
 
@@ -114,7 +116,8 @@ String splitSummaryLine(
 }
 
 /// Who paid and how it is split: equally, by exact amounts, percentages,
-/// shares or adjustments, with four quick cards first for a split of two.
+/// shares or adjustments. A split of two starts as four statements and a
+/// button for the rest.
 /// An amount is typed on the pinned pad: a tap on a person's amount opens it
 /// with everyone in a strip above. Pure UI over its props; [onDone] returns the plan. It reads [plan] and
 /// [people] once: the host remounts it with a new key when they change.
@@ -153,6 +156,16 @@ class _SplitHowState extends State<SplitHow> {
 
   /// Inputs of the tabs left behind, so coming back restores them.
   late final _kept = <SplitType, (Map<String, int>, Set<String>)>{};
+
+  /// A split of two starts as four statements; the rest shows on "Show more
+  /// options", or at once when the plan is none of the four.
+  late var _more =
+      widget.people.length != 2 ||
+      (_plan.owedBy == null &&
+          (_plan.type != SplitType.equal || _plan.out.isNotEmpty));
+
+  /// The people on the pad's screen, brought into view with the amount.
+  final _padTop = GlobalKey();
 
   /// The person whose amount is on the pad, and what has been typed there.
   String? _padFor;
@@ -241,7 +254,24 @@ class _SplitHowState extends State<SplitHow> {
     );
   }
 
-  void _openPad(String id) => setState(() => _load(id));
+  void _openPad(String id) {
+    setState(() => _load(id));
+    _showPad();
+  }
+
+  /// The step may be scrolled down when the pad opens: brings the amount and
+  /// the pad under it into view.
+  void _showPad() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final top = _padTop.currentContext;
+    if (top == null) return;
+    Scrollable.ensureVisible(
+      top,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : FincyDurations.m,
+      curve: FincyCurves.standard,
+    );
+  });
 
   /// The first key typed over an equal split makes it an exact one, starting
   /// from what each had.
@@ -312,6 +342,7 @@ class _SplitHowState extends State<SplitHow> {
         _load(_padFor ?? _ids.first);
       }
     });
+    if (_padFor != null) _showPad();
   }
 
   /// Hands [plan] back, noting who it was chosen over.
@@ -429,6 +460,7 @@ class _SplitHowState extends State<SplitHow> {
         _typeTabs(l10n),
         const SizedBox(height: Space.s12),
         SingleChildScrollView(
+          key: _padTop,
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
@@ -509,134 +541,154 @@ class _SplitHowState extends State<SplitHow> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final people = widget.people;
     final calc = computeSplit(total: widget.total, ids: _ids, plan: _plan);
     final shares = calc.shares;
     final status = splitStatusText(l10n, calc, _plan.type);
-    final payerBlocked =
-        _plan.payerId != 'me' &&
-        shares != null &&
-        [
-          for (var i = 0; i < people.length; i++)
-            if (!people[i].onFincy && shares[i] > 0) i,
-        ].isNotEmpty;
-    final canDone = shares != null && !payerBlocked;
     final other = people.length == 2 ? people[1] : null;
     final meter = _Meter(
       key: const ValueKey('split-how-status'),
       ok: status == null,
       text: status ?? l10n.splitAddsUp(_rupees(widget.total)),
     );
-    final pad = _padFor;
-    if (pad != null && _ids.contains(pad)) {
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped) setState(() => _padFor = null);
-        },
-        child: SingleChildScrollView(child: _pad(context, pad, shares, meter)),
-      );
-    }
-
-    return SingleChildScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              if (widget.onBack != null)
-                IconButton(
-                  key: const ValueKey('split-how-back'),
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  icon: backChevron,
-                  onPressed: widget.onBack,
-                ),
-              Expanded(
-                child: Text(
-                  l10n.splitHowTitle,
-                  style: text.titleLarge,
-                  semanticsLabel: l10n.splitHowTitle,
-                ),
-              ),
-            ],
-          ),
-          if (other != null) ...[
-            const SizedBox(height: Space.s12),
-            SplitQuickCards(
-              other: other,
-              total: widget.total,
-              current: _plan,
-              onPick: _finish,
-            ),
-            const SizedBox(height: Space.s16),
-            SplitMoreWays(label: l10n.splitMoreWays),
-          ],
-          const SizedBox(height: Space.s12),
-          SectionHeader(title: l10n.splitWhoPaid),
-          const SizedBox(height: Space.s8),
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              for (final p in people)
-                if (p.onFincy)
-                  FincyChip(
-                    key: ValueKey('split-how-payer-${p.id}'),
-                    label: p.name,
-                    single: true,
-                    selected: _plan.payerId == p.id,
-                    onTap: () =>
-                        setState(() => _plan = _plan.copyWith(payerId: p.id)),
+    final pad = _ids.contains(_padFor) ? _padFor : null;
+    return PopScope(
+      canPop: pad == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) setState(() => _padFor = null);
+      },
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Morph(
+          child: KeyedSubtree(
+            key: ValueKey(pad != null),
+            child: pad != null
+                ? _pad(context, pad, shares, meter)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          if (widget.onBack != null)
+                            IconButton(
+                              key: const ValueKey('split-how-back'),
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).backButtonTooltip,
+                              icon: backChevron,
+                              onPressed: widget.onBack,
+                            ),
+                          Expanded(
+                            child: Text(
+                              l10n.splitHowTitle,
+                              style: text.titleLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (other != null) ...[
+                        const SizedBox(height: Space.s12),
+                        SplitQuickCards(
+                          other: other,
+                          total: widget.total,
+                          current: _plan,
+                          onPick: _finish,
+                        ),
+                        const SizedBox(height: Space.s16),
+                      ],
+                      Morph(
+                        child: _more
+                            ? _allWays(l10n, shares, meter)
+                            : FincyButton(
+                                key: const ValueKey('split-how-more'),
+                                kind: FincyButtonKind.outline,
+                                label: l10n.splitMoreOptions,
+                                onPressed: () => setState(() => _more = true),
+                              ),
+                      ),
+                      const SizedBox(height: Space.s16),
+                      FincyButton(
+                        key: const ValueKey('split-how-done'),
+                        label: l10n.splitDone,
+                        onPressed: shares != null ? () => _finish(_plan) : null,
+                      ),
+                    ],
                   ),
-            ],
           ),
-          if (payerBlocked) ...[
-            const SizedBox(height: Space.s8),
-            Text(
-              l10n.splitPayerNotOnFincy,
-              style: text.bodySmall!.copyWith(color: colors.danger),
-            ),
-          ],
-          const SizedBox(height: Space.s16),
-          _typeTabs(l10n),
-          const SizedBox(height: Space.s12),
-          FincyCard(
-            child: Column(
-              children: separated([
-                for (var i = 0; i < people.length; i++)
-                  _row(l10n, people[i], shares?[i]),
-              ]),
-            ),
-          ),
-          const SizedBox(height: Space.s8),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                l10n.splitPadHint,
-                style: text.bodySmall!.copyWith(color: colors.soft),
-              ),
-              if (_plan.typed.isNotEmpty)
-                TextButton(
-                  key: const ValueKey('split-pad-clear'),
-                  onPressed: _clearTyped,
-                  child: Text(l10n.splitPadClear),
-                ),
-            ],
-          ),
-          const SizedBox(height: Space.s12),
-          meter,
-          const SizedBox(height: Space.s16),
-          FincyButton(
-            key: const ValueKey('split-how-done'),
-            label: l10n.splitDone,
-            onPressed: canDone ? () => _finish(_plan) : null,
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  /// Who paid, and every way to divide the amount.
+  Widget _allWays(AppLocalizations l10n, List<int>? shares, Widget meter) {
+    final colors = context.fincyColors;
+    final text = Theme.of(context).textTheme;
+    final people = widget.people;
+    final payer = people.where((p) => p.id == _plan.payerId).firstOrNull;
+    return Column(
+      key: const ValueKey('split-how-all'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: l10n.splitWhoPaid),
+        const SizedBox(height: Space.s8),
+        Wrap(
+          spacing: Space.s8,
+          runSpacing: Space.s8,
+          children: [
+            for (final p in people)
+              FincyChip(
+                key: ValueKey('split-how-payer-${p.id}'),
+                label: p.name,
+                single: true,
+                selected: _plan.payerId == p.id,
+                onTap: () =>
+                    setState(() => _plan = _plan.copyWith(payerId: p.id)),
+              ),
+          ],
+        ),
+        MorphSize(
+          child: payer == null || payer.onFincy
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: Text(
+                    l10n.splitPayerNotOnFincy(payer.name),
+                    style: text.bodySmall!.copyWith(color: colors.soft),
+                  ),
+                ),
+        ),
+        const SizedBox(height: Space.s16),
+        _typeTabs(l10n),
+        const SizedBox(height: Space.s12),
+        FincyCard(
+          child: Column(
+            children: separated([
+              for (var i = 0; i < people.length; i++)
+                _row(l10n, people[i], shares?[i]),
+            ]),
+          ),
+        ),
+        const SizedBox(height: Space.s8),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              l10n.splitPadHint,
+              style: text.bodySmall!.copyWith(color: colors.soft),
+            ),
+            if (_plan.typed.isNotEmpty)
+              TextButton(
+                key: const ValueKey('split-pad-clear'),
+                onPressed: _clearTyped,
+                child: Text(l10n.splitPadClear),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.s12),
+        meter,
+      ],
     );
   }
 }

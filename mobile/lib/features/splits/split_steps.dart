@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/screen_header.dart';
 
 /// The steps of the split drawer. A split started without a payment begins
 /// with [payment]; the others are Who, How and Details, in that order.
@@ -12,8 +11,8 @@ enum SplitStep { payment, who, how, details }
 /// Height of the progress line's segments.
 const double _progressHeight = 3;
 
-/// The drawer's step header: a back button (from the second step on), the
-/// step names and a progress line under them. A name is tappable when
+/// The drawer's step header: each step's name over its own part of the
+/// progress line (the back button is in the drawer's title row). A name is tappable when
 /// [canGo] says its step can be entered; the current one never is.
 class SplitStepHeader extends StatelessWidget {
   const SplitStepHeader({
@@ -50,14 +49,8 @@ class SplitStepHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          spacing: Space.s8,
           children: [
-            if (at > 0)
-              IconButton(
-                key: const ValueKey('split-step-back'),
-                tooltip: l10n.splitStepBack,
-                icon: backChevron,
-                onPressed: () => onStep(steps[at - 1]),
-              ),
             for (final s in steps)
               Expanded(
                 child: Semantics(
@@ -70,7 +63,8 @@ class SplitStepHeader extends StatelessWidget {
                       constraints: const BoxConstraints(
                         minHeight: Space.minTarget,
                       ),
-                      child: Center(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
@@ -89,12 +83,12 @@ class SplitStepHeader extends StatelessWidget {
           ],
         ),
         Row(
+          spacing: Space.s8,
           children: [
             for (final s in steps)
               Expanded(
                 child: Container(
                   height: _progressHeight,
-                  margin: const EdgeInsets.symmetric(horizontal: Space.s4),
                   decoration: BoxDecoration(
                     color: steps.indexOf(s) <= at ? colors.text : colors.line,
                     borderRadius: BorderRadius.circular(_progressHeight),

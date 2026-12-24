@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment details, new layouts</title><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Geist; src: url(fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+:root { --page: #000; --ink: #fff; --soft: #a8a8a8; --line: #2c2c2c; --raised: #141414; --press: #1f1f1f; }
+[data-theme=paper] { --page: #f5eedf; --ink: #1d1812; --soft: #5e5850; --line: #d7d0c2; --raised: #fbf6ea; --press: #e8dfcc; }
+body { font: 400 16px/1.4 Geist, system-ui, sans-serif; background: var(--page); color: var(--ink); padding: 40px clamp(16px, 4vw, 56px) 80px; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; } button { cursor: pointer; } :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+h1 { font-size: 38px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; } .lead { color: var(--soft); max-width: 62ch; margin-top: 8px; }
+.wrap { max-width: 1640px; margin: auto; }
+.bar { position: sticky; top: 0; z-index: 9; background: var(--page); display: flex; flex-wrap: wrap; gap: 0 30px; margin-top: 18px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.set { display: flex; align-items: center; flex-wrap: wrap; } .set > span { color: var(--soft); margin-right: 4px; } .set button { min-height: 44px; padding: 0 9px; color: var(--soft); } .set button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 7px; }
+.copy { margin-left: auto; min-height: 44px; padding: 0 20px; border-radius: 22px; background: var(--ink); color: var(--page); font-weight: 500; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(372px, 1fr)); gap: 56px 32px; margin-top: 32px; justify-items: center; }
+.item { width: 372px; max-width: 100%; } .cap { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 16px; min-height: 84px; } .cap h2 { font-size: 20px; font-weight: 500; letter-spacing: -.015em; } .cap p { color: var(--soft); font-size: 14px; }
+.use { flex: none; align-self: start; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; } .use[aria-pressed=true] { background: var(--ink); color: var(--page); }
+/* phone */
+.phone { position: relative; height: 780px; border-radius: 44px; outline: 1px solid var(--line); outline-offset: 5px; overflow: hidden; background: var(--page); isolation: isolate; }
+.scroll { height: 100%; overflow: hidden auto; scrollbar-width: none; padding: 22px 20px 28px; } .scroll::-webkit-scrollbar { display: none; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; } svg.i.sm { width: 18px; height: 18px; }
+.head { display: flex; justify-content: space-between; margin: 0 -12px 8px; } .ib { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.title { font-size: 30px; font-weight: 400; letter-spacing: -.04em; margin: 2px 0 14px; }
+.amt { font-weight: 300; letter-spacing: -.055em; line-height: 1; font-size: 72px; white-space: nowrap; } .amt small { font-size: .72em; font-weight: 300; letter-spacing: 0; margin-right: .03em; } .amt.long { font-size: 60px; }
+.who { font-size: 20px; font-weight: 500; letter-spacing: -.015em; line-height: 1.25; } .s { font-size: 14px; color: var(--soft); }
+.tile { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 500; background: var(--press); color: var(--ink); flex: none; } .tile.swiggy { background: #ff5a00; color: #fff; }
+.row { display: flex; align-items: center; gap: 12px; } .row > .g { flex: 1; min-width: 0; }
+.silk .tile:not(.swiggy) { background: color-mix(in srgb, var(--t) 16%, var(--g)); color: var(--t); } .silk { position: relative; isolation: isolate; overflow: hidden; background: var(--g); color: var(--t); --soft: color-mix(in srgb, var(--t) 78%, var(--g)); --line: color-mix(in srgb, var(--t) 34%, transparent); --ink: var(--t); --page: var(--g); } .silk > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.flat { background: var(--raised); color: var(--ink); }
+.card { border-radius: 28px; margin: 0 -8px; padding: 20px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+.btn { min-height: 50px; border-radius: 25px; padding: 0 16px; font-weight: 500; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); flex: 1; } .btn.fill { background: var(--ink); color: var(--page); border-color: transparent; }
+.pair { display: flex; gap: 10px; }
+.icons { display: grid; grid-template-columns: repeat(4, 1fr); } .icons button { display: grid; justify-items: center; gap: 6px; font-size: 13px; padding: 4px 0; border-radius: 16px; } .icons span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--press); } .icons button:first-child span { background: var(--ink); color: var(--page); }
+.facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid var(--line); } .facts dt { color: var(--soft); } .facts dd, .two dd { margin: 0; font-weight: 500; text-align: right; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; } .two dt { color: var(--soft); font-size: 14px; } .two dd { text-align: left; }
+.fold { width: 100%; text-align: left; min-height: 56px; display: flex; align-items: center; gap: 12px; } .fold > span { flex: 1; } .fold svg { transform: rotate(90deg); } .fold[aria-expanded=true] svg { transform: rotate(-90deg); }
+.link { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; min-height: 60px; border-top: 1px solid var(--line); } .link > span { flex: 1; } .link b { font-weight: 500; display: block; }
+.tog { display: flex; align-items: center; min-height: 56px; border-top: 1px solid var(--line); } .tog > span { flex: 1; font-weight: 500; } .tog button { min-height: 48px; min-width: 44px; color: var(--soft); } .tog button[aria-checked=true] { color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 6px; }
+.ask b { display: block; font-weight: 500; font-size: 19px; letter-spacing: -.01em; } .ask .pair { margin-top: 14px; }
+.stack > * + * { margin-top: 18px; }
+/* sentence */
+.say { font-size: 33px; font-weight: 300; line-height: 1.24; letter-spacing: -.035em; } .say button { font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; text-align: left; } .say .sum { font-weight: 500; }
+/* month */
+.plot { position: relative; height: 132px; margin: 18px 0 30px; border-bottom: 1px solid var(--line); } .plot button { position: absolute; bottom: 0; width: 44px; margin-left: -22px; height: 100%; display: flex; align-items: flex-end; justify-content: center; } .plot i { width: 6px; border-radius: 3px 3px 0 0; background: var(--soft); opacity: .55; transition: height .4s cubic-bezier(.2, .8, .2, 1); } .plot [aria-pressed=true] i { background: var(--dye); opacity: 1; width: 12px; } .plot small { position: absolute; bottom: -26px; font-size: 13px; color: var(--soft); transform: translateX(-50%); } .plot small.on { color: var(--ink); font-weight: 500; }
+/* two ends */
+.ends { margin: 0 -8px; border-radius: 28px; overflow: hidden; } .end { padding: 20px; min-height: 148px; display: flex; flex-direction: column; } .end:first-child { justify-content: flex-start; } .end:last-child { min-height: 218px; justify-content: flex-end; } .end .amt { margin: 0 0 auto; }
+/* tall silk */
+.tall { margin: -22px -20px 0; padding: 22px 20px 58px; min-height: 400px; display: flex; flex-direction: column; } .tall .head { margin-bottom: auto; } .tall .amt { font-size: 88px; } .tall .amt.long { font-size: 66px; } .tall h3 { font-size: 26px; font-weight: 400; letter-spacing: -.03em; margin-bottom: 6px; }
+.over { position: relative; margin: -32px -20px 0; padding: 24px 20px 0; border-radius: 32px 32px 0 0; background: var(--page); }
+/* bank words */
+.sms { font-size: 21px; line-height: 1.62; letter-spacing: -.01em; color: var(--soft); } .sms button { color: var(--ink); font-weight: 500; border-bottom: 1px solid var(--soft); line-height: 1.25; } .sms button[aria-pressed=true] { background: var(--ink); color: var(--page); border-radius: 6px; box-shadow: 0 0 0 4px var(--ink); border-color: transparent; }
+.means { border-radius: 20px; background: var(--raised); padding: 14px 16px; min-height: 74px; }
+/* today */
+.old { background: var(--bright); color: #1d1208; --ink: #1d1208; --soft: #1d1208; --line: #1d120855; } .old .amt { font-size: 46px; } .old .facts > div { padding: 5px 0; border: 0; font-size: 14px; } .old .facts { border-top: 1px solid var(--line); padding-top: 8px; } .old .chip { background: #1d1208; color: var(--bright); border: 0; }
+/* sheet */
+.veil { position: absolute; inset: 0; background: #000a; z-index: 3; animation: fade .2s; } .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: 88%; overflow: auto; border-radius: 32px; background: var(--raised); padding: 16px 20px 20px; z-index: 4; animation: rise .42s cubic-bezier(.2, .85, .25, 1); } .sheet header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; } .sheet h3 { font-size: 19px; font-weight: 500; }
+.sheet input { width: 100%; min-height: 48px; border-bottom: 1px solid var(--soft); border-radius: 0; margin-bottom: 8px; }
+.cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .cats [hidden] { display: none !important; } .cats button { min-height: 84px; border-radius: 18px; font-size: 14px; display: grid; place-items: center; align-content: center; gap: 8px; } .cats [aria-pressed=true] { background: var(--press); }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 18px; z-index: 5; background: var(--ink); color: var(--page); border-radius: 20px; padding: 6px 8px 6px 18px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; animation: rise .35s cubic-bezier(.2, .85, .25, 1); } .toast button { min-height: 44px; padding: 0 12px; font-weight: 500; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } } @keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 460px) { .grid { grid-template-columns: minmax(0, 1fr); } .bar { position: static; } .copy { margin: 8px 0; width: 100%; } }
+</style>
+</head>
+<body><div class="wrap">
+<h1>Payment details, six new layouts</h1>
+<p class="lead">Every phone works: scroll it, tap the category, the message, Split or the three dots. Switch the payment on top to see all four kinds. All names and amounts are samples.</p>
+<div class="bar" id="bar"></div>
+<div class="grid" id="grid"></div>
+</div>
+<script src="flowing-silk.js"></script>
+<script>
+const PATHS = {"back": "M15 5l-7 7 7 7", "more": "M5 12h.01M12 12h.01M19 12h.01", "check": "M5 12.5l4.5 4.5L19 7.5", "split": "M6 4v4c0 5 6 4 6 9v3M18 4v4c0 5-6 4-6 9M3.5 6.5L6 4l2.5 2.5M15.5 6.5L18 4l2.5 2.5", "swap": "M7 4v16M3.5 7.5L7 4l3.5 3.5M17 20V4M13.5 16.5L17 20l3.5-3.5", "edit": "M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z", "message": "M4 5h16v11H9l-5 4z", "food": "M7 4v6a2 2 0 0 0 2 2v8M5 4v5M9 4v5M17 20v-7h-2.5c0-5 1-8 2.5-9z", "cart": "M3.5 5H6l2 10h9.5l2-7H7M9 19.5h.01M16.5 19.5h.01", "car": "M4 16v-3.5L6 7.5h12l2 5V16zM4 12.5h16M7 16v2.5M17 16v2.5M7.5 14.3h.01M16.5 14.3h.01", "bag": "M5.5 8h13l1 12h-15zM9 10.5V7a3 3 0 0 1 6 0v3.5", "heart": "M12 20C5 15 3.5 11.5 3.5 9A4.3 4.3 0 0 1 12 7.5 4.3 4.3 0 0 1 20.5 9c0 2.5-1.5 6-8.5 11z", "ticket": "M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3zM14 7v2M14 11v2M14 15v2", "bolt": "M13 3L5.5 13.5H12L11 21l7.5-10.5H12z", "person": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 20.5c0-4 3-6.5 7-6.5s7 2.5 7 6.5", "tag": "M4 4h8l8 8-8 8-8-8zM8 8h.01", "link": "M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1", "eyeoff": "M4 4l16 16M9.5 6A9 9 0 0 1 12 5.5c3.5 0 6.5 2 9 6.5a16 16 0 0 1-2.8 3.7M6 8c-1.1 1-2.1 2.4-3 4 2.5 4.5 5.5 6.5 9 6.5 1.3 0 2.5-.3 3.7-.8", "close": "M6 6l12 12M18 6L6 18", "next": "M9 5l7 7-7 7", "search": "M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4 4", "income": "M12 4v13M7 12.5l5 4.5 5-4.5M5 20h14", "bank": "M4 9.5L12 4l8 5.5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16", "clock": "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2", "note": "M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"};
+const icon = (n, s) => `<svg class="i${s ? ' sm' : ''}" viewBox="0 0 24 24" aria-hidden="true"${n === 'more' ? ' style="stroke-width:2.6"' : ''}><path d="${PATHS[n]}"/></svg>`;
+const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), css = c => `rgb(${c.map(Math.round)})`;
+// Name, icon, deep and bright: the app's own category colours.
+const CATS = { food: ['Food', 'food', 'c92a06', 'ff9a5c'], groceries: ['Groceries', 'cart', '8a5a00', 'ffb02e'], transport: ['Transport', 'car', '1f3dff', '8fb4ff'], shopping: ['Shopping', 'bag', 'c70f49', 'ff8fb0'], bills: ['Bills', 'bolt', '0b5fb0', '74c0ff'], health: ['Health', 'heart', '8c1420', 'f0606a'], fun: ['Entertainment', 'ticket', '8e14bb', 'f29bff'], personal: ['Personal transfer', 'person', '5b21e6', 'b79bff'], other: ['Other', 'tag', '7a5418', 'bf9444'], income: ['Other income', 'income', '2f6a35', '93d19a'], own: ['Own transfer', 'swap', '5a5148', 'b9ad9c'] };
+const BRASS = { ground: hex('16130e'), deep: hex('7a5418'), warm: hex('bf9444') }, METALS = {};
+const both = m => ({ ink: m, paper: m }); METALS.brass = both(BRASS);
+for (const k in CATS) METALS[k] = both({ ground: mix(hex('0c0907'), hex(CATS[k][2]), .16), deep: hex(CATS[k][2]), warm: hex(CATS[k][3]) });
+const KINDS = {
+  spent: { label: 'Spent', title: 'Payment', cat: 'food', who: 'Swiggy', tile: ['swiggy', icon('food')], amount: 387, sign: '−', day: 23, when: 'Wed 23 Dec 2026, 8:42 pm', say: 'Wednesday at 8:42\u00a0pm', bank: 'HDFC\u00a0••1234', dir: 'Paid from', method: 'UPI', past: [[2, 412], [9, 298], [16, 365], [23, 387]], month: '₹1,462 to Swiggy in December', from: 'VM-HDFCBK',
+    sms: [['Rs.387.00', 'Amount', '₹387'], ' ', ['debited', 'Kind', 'Money you spent'], ' from A/c ', ['XX1234', 'Paid from', 'HDFC ••1234'], ' on ', ['23-12-26', 'When', '23 Dec 2026, 8:42 pm'], ' to ', ['swiggy@icici', 'Paid to', 'Swiggy, so Food'], '. UPI Ref 635812940127. Not you? Call your bank.'] },
+  unsorted: { label: 'Not sorted', title: 'Not sorted', cat: null, guess: 'personal', who: 'Ramesh Kumar', tile: ['', 'R'], amount: 250, sign: '−', day: 22, when: 'Tue 22 Dec 2026, 11:30 am', say: 'Tuesday at 11:30\u00a0am', bank: 'ICICI\u00a0••9012', dir: 'Paid from', method: 'UPI', past: [[8, 180], [22, 250]], month: '₹430 to Ramesh Kumar in December', from: 'AX-ICICIB',
+    sms: ['ICICI Bank Acct ', ['XX9012', 'Paid from', 'ICICI ••9012'], ' ', ['debited', 'Kind', 'Money you spent'], ' for ', ['Rs 250.00', 'Amount', '₹250'], ' on ', ['22-Dec-26', 'When', '22 Dec 2026, 11:30 am'], '; ', ['RAMESH KUMAR', 'Paid to', 'A person, no category yet'], ' credited. UPI:635748203918.'] },
+  received: { label: 'Received', title: 'Money received', cat: 'income', who: 'Asha Traders', tile: ['', 'A'], amount: 18500, sign: '+', day: 21, when: 'Mon 21 Dec 2026, 10:05 am', say: 'Monday at 10:05\u00a0am', bank: 'HDFC\u00a0••1234', dir: 'Received in', method: 'NEFT', past: [[21, 18500]], month: '₹18,500 from Asha Traders in December', from: 'VM-HDFCBK',
+    sms: ['INR ', ['18,500.00', 'Amount', '₹18,500'], ' ', ['deposited', 'Kind', 'Money you received'], ' in A/c ', ['XX1234', 'Received in', 'HDFC ••1234'], ' on ', ['21-DEC-26', 'When', '21 Dec 2026, 10:05 am'], ' by NEFT from ', ['ASHA TRADERS', 'From', 'Asha Traders'], '.'] },
+  own: { label: 'Own transfer', title: 'Own transfer', cat: 'own', who: 'ICICI ••9012', tile: ['', icon('bank')], amount: 10000, sign: '', day: 20, when: 'Sun 20 Dec 2026, 9:15 pm', say: 'Sunday at 9:15\u00a0pm', bank: 'HDFC\u00a0••1234', dir: 'Moved from', method: 'IMPS', past: [[5, 6000], [20, 10000]], month: '₹16,000 moved to ICICI ••9012 in December', from: 'VM-HDFCBK',
+    sms: [['Rs.10000.00', 'Amount', '₹10,000'], ' ', ['transferred', 'Kind', 'Your own money, not spending'], ' from A/c ', ['XX1234', 'Moved from', 'HDFC ••1234'], ' to A/c ', ['XX9012', 'Moved to', 'ICICI ••9012'], ' on ', ['20-12-26', 'When', '20 Dec 2026, 9:15 pm'], ' via IMPS.'] },
+};
+const LAYOUTS = [
+  ['Today', 'The page as it is now.'],
+  ['Quiet card', 'Dark moving silk with a little of the category’s colour. Amount first, facts below.'],
+  ['One sentence', 'The payment told in plain words. Tap an underlined word to change or open it.'],
+  ['In the month', 'Every payment to the same place this month. Tap a bar to move to that payment.'],
+  ['Two ends', 'Where the money left on top, where it went below.'],
+  ['Tall silk', 'Silk fills the top of the screen with a very large amount. Facts slide over it.'],
+  ['The bank’s words', 'The message itself, with what Fincy read marked. Tap a word to see its meaning.'],
+];
+const SETS = { theme: ['Theme', [['ink', 'Black'], ['paper', 'Paper']]], kind: ['Payment', Object.entries(KINDS).map(([k, v]) => [k, v.label])], colour: ['Card colour', [['category', 'Category, dark'], ['brass', 'Brass'], ['none', 'Plain']]], facts: ['Facts', [['rows', 'Rows'], ['pairs', 'Side by side'], ['fold', 'Folded']]], acts: ['Buttons', [['icons', 'Four round'], ['pair', 'Two wide']]] };
+const st = { theme: 'ink', kind: 'spent', colour: 'category', facts: 'rows', acts: 'icons', pick: 1 };
+const cats = {}, count = {}, open = {}, pastAt = {}, word = {}, sheet = {}, toast = {}, flows = LAYOUTS.map((_, i) => 1 + (i * 3 + Math.floor(Math.random() * 7)) % 7);
+flow.power = .5; flow.speed = 1;
+const rupees = n => '₹' + n.toLocaleString('en-IN'), esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const data = () => { const k = KINDS[st.kind]; return { ...k, cat: cats[st.kind] || k.cat }; };
+const amount = (d, n = d.amount) => `<div class="amt${n > 9999 ? ' long' : ''}" aria-label="${rupees(n)}">${d.sign === '+' ? '+' : ''}<small>₹</small>${n.toLocaleString('en-IN')}</div>`;
+const tile = d => `<span class="tile ${d.tile[0]}" aria-hidden="true">${d.tile[1]}</span>`;
+const head = () => `<div class="head"><button class="ib" aria-label="Back" data-do="back">${icon('back')}</button><button class="ib" aria-label="More" data-do="more">${icon('more')}</button></div>`;
+const metal = d => !d.cat || st.colour === 'brass' ? 'brass' : d.cat;
+const silk = (i, d, cls, html) => { if (st.colour === 'none' && d.cat) return `<div class="${cls} flat">${html}</div>`; const m = metal(d); return `<div class="${cls} silk" style="--g:${css(METALS[m].ink.ground)};--t:#fbf3e3"><canvas aria-hidden="true" data-flow="${flows[i]}" data-metal="${m}" data-seed="${i}"></canvas>${html}</div>`; };
+const chip = d => d.cat ? `<button class="chip" data-do="category" aria-label="Change category, ${CATS[d.cat][0]}">${icon(CATS[d.cat][1], 1)}${CATS[d.cat][0]}</button>` : '';
+const ask = (d, only) => d.cat ? '' : `<div class="ask"><b>Personal transfer?</b><span class="s">Fincy’s guess. You decide.</span><div class="pair"><button class="btn fill" data-do="yes">Yes</button><button class="btn" data-do="category">Change</button></div></div>`;
+const items = d => [['When', d.when], [d.dir, d.bank], ['Method', d.method], ['Source', 'Bank SMS']];
+function facts(i, d, skip = []) {
+  const all = items(d).filter(x => !skip.includes(x[0])), rows = `<dl class="facts">${all.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`;
+  if (st.facts === 'pairs') return `<dl class="two">${all.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`;
+  if (st.facts === 'fold') return `<div><button class="fold" data-do="fold" aria-expanded="${!!open[i]}"><span>${skip.includes('When') ? 'More facts' : d.when}</span>${icon('next', 1)}</button>${open[i] ? rows : ''}</div>`;
+  return rows;
+}
+const canSplit = d => d.sign === '−';
+function acts(d) {
+  if (st.acts === 'pair') return `<div class="pair">${canSplit(d) ? `<button class="btn fill" data-do="split">${icon('split', 1)}Split this</button>` : `<button class="btn fill" data-do="${d.sign === '+' ? 'category' : 'spend'}">${d.sign === '+' ? 'Change category' : 'Count as spending'}</button>`}<button class="btn" data-do="sms">${icon('message', 1)}Original SMS</button></div>`;
+  const list = [canSplit(d) ? ['split', 'split', 'Split'] : d.sign === '+' ? ['link', 'link', 'Link'] : ['spend', 'swap', 'Spending'], ['category', 'tag', 'Category'], ['sms', 'message', 'SMS'], ['note', 'note', 'Note']];
+  return `<div class="icons">${list.map(a => `<button data-do="${a[0]}"><span>${icon(a[1])}</span>${a[2]}</button>`).join('')}</div>`;
+}
+const foot = (d, month = true) => `<div>${d.cat === 'own' ? `<div class="tog"><span>Your own money, so it is not counted</span></div>` : `<div class="tog" role="radiogroup" aria-label="Count in totals"><span>Count in totals</span>${['Off', 'On'].map(v => `<button role="radio" data-count="${v}" aria-checked="${(count[st.kind] || 'On') === v}">${v}</button>`).join('')}</div>`}${month ? `<button class="link" data-do="month"><span><b>${d.month}</b><span class="s">${d.past.length} payment${d.past.length > 1 ? 's' : ''}</span></span>${icon('next', 1)}</button>` : ''}</div>`;
+const draws = [
+  (d, i) => { const old = `<dl class="facts">${items(d).map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`, buttons = `<div class="pair" style="margin:14px 0 12px">${canSplit(d) ? `<button class="btn fill" data-do="split">${icon('split', 1)}Split this</button>` : ''}<button class="btn" data-do="sms">${icon('message', 1)}Original SMS</button></div>`;
+    const top = !d.cat ? `<div class="card silk" style="--g:${css(BRASS.ground)};--t:#fbf3e3"><canvas aria-hidden="true" data-flow="${flows[i]}" data-metal="brass"></canvas><span class="who">${d.who}</span><div style="height:12px"></div><div class="amt" style="font-size:52px">${amount(d).replace(/^<div[^>]*>|<\/div>$/g, '')}</div><div style="height:12px"></div>${ask(d)}</div>${old}`
+      : d.sign === '−' && d.cat !== 'own' ? `<div class="card old" style="--bright:#${CATS[d.cat][3]}"><div class="row">${tile(d)}<span class="g"></span>${chip(d)}</div><p style="margin:20px 0 4px;font-weight:500">${d.who.toUpperCase()}</p>${amount(d)}<div style="height:14px"></div>${old}</div>`
+      : `<div class="row">${tile(d)}<span class="g"><b style="font-weight:500">${d.who}</b><br><span class="s">${d.when}</span></span></div><div style="height:16px"></div><div class="amt" style="font-size:46px">${amount(d).replace(/^<div[^>]*>|<\/div>$/g, '')}</div><div style="height:16px"></div><div class="row">${chip(d)}<span class="s">${d.cat === 'own' ? 'Your own money' : 'Counts as income'}</span></div><div style="height:16px"></div>${old.replace(/<div><dt>When.*?<\/div>/, '')}`;
+    return `${head()}<h3 class="title">${d.title}</h3>${top}${buttons}${foot(d)}`; },
+  (d, i) => `${head()}<div class="stack">${silk(i, d, 'card', `<div class="row"><span class="g who">${d.who}</span>${tile(d)}</div><div style="height:64px"></div>${amount(d)}<div style="height:18px"></div>${d.cat ? `<div class="row">${chip(d)}</div>` : ask(d)}`)}${acts(d)}${facts(i, d)}${foot(d)}</div>`,
+  (d, i) => { const w = (a, t) => `<button data-do="${a}">${t}</button>`, sum = `<span class="sum">${rupees(d.amount)}</span>`, when = d.say; const say = st.kind === 'received' ? `${d.who} sent you ${sum} on ${when}. It is in ${w('month', d.bank)} and counts as ${w('category', CATS[d.cat][0].toLowerCase())}.` : st.kind === 'own' && d.cat === 'own' ? `You moved ${sum} from ${d.bank} to ${w('month', d.who)} on ${when}. It is your own money, so ${w('spend', 'it is not counted')}.` : `You paid ${w('month', d.who)} ${sum} ${d.cat ? `for ${w('category', CATS[d.cat][0].toLowerCase())}` : ''} on ${when}, from ${d.bank}.`; return `${head()}<div class="stack"><p class="say">${say}</p>${d.cat ? '' : silk(i, d, 'card', ask(d))}<div style="height:6px"></div>${acts(d)}${facts(i, d, ['When', d.dir])}${foot(d)}</div>`; },
+  (d, i) => { const at = Math.min(pastAt[st.kind] ?? d.past.length - 1, d.past.length - 1), [day, n] = d.past[at], top = Math.max(...d.past.map(p => p[1])), x = v => 4 + (v - 1) / 30 * 92, last = at === d.past.length - 1; return `${head()}<div class="row">${tile(d)}<span class="g"><span class="who">${d.who}</span><br><span class="s">${day} December 2026</span></span></div><div style="height:22px"></div>${amount(d, n)}<div class="plot" style="--dye:${d.cat && st.colour === 'category' ? '#' + CATS[d.cat][st.theme === 'ink' ? 3 : 2] : st.colour === 'none' ? 'var(--ink)' : st.theme === 'ink' ? '#bf9444' : '#7a5418'}">${d.past.map((p, k) => `<button data-past="${k}" aria-pressed="${k === at}" aria-label="${p[0]} December, ${rupees(p[1])}" style="left:${x(p[0])}%"><i style="height:${24 + p[1] / top * 96}px"></i></button><small class="${k === at ? 'on' : ''}" style="left:${x(p[0])}%">${p[0]}</small>`).join('')}</div><div class="stack"><p class="s">${d.month}, ${d.past.length} payment${d.past.length > 1 ? 's' : ''}</p>${last ? (d.cat ? `<div class="row">${chip(d)}</div>` : silk(i, d, 'card', ask(d))) : `<div class="row">${chip(d) || ''}</div>`}${acts(d)}${facts(i, last ? d : { ...d, when: `${day} Dec 2026` })}${foot(d, false)}</div>`; },
+  (d, i) => { const inn = d.sign === '+', own = `<span class="s">${d.dir}</span><span class="who">${d.bank}</span><span class="s">${d.method}</span>`; const there = `<span class="row" style="margin-top:26px"><span class="g"><span class="s">${inn ? 'From' : d.cat === 'own' ? 'Moved to' : 'Paid to'}</span><br><span class="who">${d.who}</span></span>${tile(d)}</span>`; const a = `<div class="end flat">${inn ? `<span class="s">From</span><span class="who">${d.who}</span><span class="s">${d.month.split(' in ')[1]}, ${d.past.length} payment</span>` : own}</div>`, b = silk(i, d, 'end', `${amount(d)}${inn ? `<span class="s" style="margin-top:26px">${d.dir}</span><span class="who">${d.bank}</span>` : there}`); return `${head()}<div class="stack"><div class="ends">${a}${b}</div>${d.cat ? `<div class="row">${chip(d)}<span class="s">${d.cat === 'own' ? 'Not counted' : inn ? 'Counts as income' : 'You can change this'}</span></div>` : silk(i, d, 'card', ask(d))}${acts(d)}${facts(i, d, [d.dir, 'Method'])}${foot(d)}</div>`; },
+  (d, i) => `${silk(i, d, 'tall', `${head()}<h3>${d.who}</h3>${amount(d)}<p class="s" style="margin-top:12px;font-size:16px">${d.when}</p>`)}<div class="over stack">${d.cat ? '' : `<div class="card flat">${ask(d)}</div>`}${acts(d)}${d.cat ? `<div class="row"><span class="g" style="font-weight:500">Category</span>${chip(d)}</div>` : ''}${facts(i, d, ['When'])}${foot(d)}</div>`,
+  (d, i) => { const w = word[st.kind] ?? 0, marks = d.sms.filter(Array.isArray), m = marks[w]; let k = -1; return `${head()}<div class="row"><span class="g who">${d.who}</span>${tile(d)}</div><div style="height:10px"></div>${amount(d)}<div class="stack" style="margin-top:26px"><p class="s">Message from ${d.from}</p><p class="sms">${d.sms.map(x => Array.isArray(x) ? (k++, `<button data-word="${k}" aria-pressed="${k === w}">${x[0]}</button>`) : esc(x)).join('')}</p><div class="means" aria-live="polite"><span class="s">${m[1]}</span><br><span style="font-weight:500">${m[2]}</span></div>${d.cat ? `<div class="row">${chip(d)}</div>` : silk(i, d, 'card', ask(d))}${acts(d).replace(/<button data-do="sms">.*?SMS<\/button>/, `<button data-do="wrong"><span>${icon('edit')}</span>Fix</button>`).replace(/<button class="btn" data-do="sms">.*?<\/button>/, `<button class="btn" data-do="wrong">${icon('edit', 1)}Fix a mistake</button>`)}${foot(d)}</div>`; },
+];
+const sheets = {
+  category: (d, i) => `<header><h3>Category</h3>${shut}</header><input aria-label="Search categories" placeholder="Search" data-find="${i}"><div class="cats">${Object.entries(CATS).filter(([k]) => d.sign === '+' ? k === 'income' || k === 'own' : k !== 'income' && k !== 'own').map(([k, c]) => `<button data-cat="${k}" aria-pressed="${k === d.cat}"><span style="color:#${c[st.theme === 'ink' ? 3 : 2]}">${icon(c[1])}</span>${c[0]}</button>`).join('')}</div>`,
+  sms: d => `<header><h3>Original SMS</h3>${shut}</header><p class="s">${d.from}, ${d.when}</p><p style="margin:12px 0 6px;font-size:18px;line-height:1.5">${d.sms.map(x => Array.isArray(x) ? x[0] : esc(x)).join('')}</p>`,
+  more: d => `<header><h3>More</h3>${shut}</header>${[['tag', 'Change category', 'category'], ...(canSplit(d) ? [['split', 'Split this', 'split']] : []), ['link', 'Same as another payment', 'link'], ['swap', d.cat === 'own' ? 'Count as spending' : 'Mark as own transfer', 'spend'], ['eyeoff', 'Not a payment', 'not']].map(x => `<button class="link" data-do="${x[2]}">${icon(x[0])}<span>${x[1]}</span></button>`).join('')}`,
+};
+const shut = `<button class="ib" aria-label="Close" data-do="close">${icon('close')}</button>`;
+function phone(i, keep = true) {
+  const el = document.getElementById('p' + i), was = el.querySelector('.scroll')?.scrollTop || 0, d = data();
+  el.innerHTML = `<div class="scroll" tabindex="-1">${draws[i](d, i)}</div>${sheet[i] ? `<div class="veil" data-do="close"></div><div class="sheet" role="dialog" aria-modal="true">${sheets[sheet[i]](d, i)}</div>` : ''}${toast[i] ? `<div class="toast" role="status"><span>${toast[i].text}</span>${toast[i].undo ? '<button data-do="undo">Undo</button>' : ''}</div>` : ''}`;
+  if (keep) el.querySelector('.scroll').scrollTop = was; flow.paint(true);
+}
+const phones = keep => LAYOUTS.forEach((_, i) => phone(i, keep));
+function bar() {
+  document.documentElement.dataset.theme = st.theme;
+  document.getElementById('bar').innerHTML = Object.entries(SETS).map(([k, [label, opts]]) => `<div class="set" role="group" aria-label="${label}"><span>${label}</span>${opts.map(o => `<button data-set="${k}" data-to="${o[0]}" aria-pressed="${st[k] === o[0]}">${o[1]}</button>`).join('')}</div>`).join('') + '<button class="copy" id="copy">Copy my pick</button>';
+  document.querySelectorAll('.use').forEach((b, i) => { b.setAttribute('aria-pressed', st.pick === i); b.textContent = st.pick === i ? 'Picked' : 'Use'; });
+}
+function say(i, text, undo) { clearTimeout(toast[i]?.t); toast[i] = { text, undo, t: setTimeout(() => { delete toast[i]; document.querySelector(`#p${i} .toast`)?.remove(); }, 4500) }; }
+function setCat(i, to) { const kind = st.kind, was = cats[kind]; cats[kind] = to; delete sheet[i]; say(i, to === 'own' ? 'Not counted now' : `Saved as ${CATS[to][0]}`, () => { cats[kind] = was; }); phones(true); }
+document.getElementById('grid').innerHTML = LAYOUTS.map((l, i) => `<section class="item"><div class="cap"><div><h2>${i ? i + '. ' : ''}${l[0]}</h2><p>${l[1]}</p></div><button class="use" data-use="${i}" aria-label="Use ${l[0]}"></button></div><div class="phone" id="p${i}"></div></section>`).join('');
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button, .veil'); if (!b) return; const t = b.dataset, el = b.closest('.phone'), i = el ? +el.id.slice(1) : -1;
+  if (t.set) { st[t.set] = t.to; if (t.set === 'kind') for (const k in sheet) delete sheet[k]; bar(); phones(t.set !== 'kind'); document.querySelector(`[data-set=${t.set}][data-to=${t.to}]`).focus(); }
+  else if (t.use) { st.pick = +t.use; bar(); }
+  else if (b.id === 'copy') { const n = (k) => SETS[k][1].findIndex(o => o[0] === st[k]), v = k => `${n(k) + 1} (${SETS[k][1][n(k)][1]})`, x = `Payment details: layout ${st.pick} (${LAYOUTS[st.pick][0]}), card colour ${v('colour')}, facts ${v('facts')}, buttons ${v('acts')}`; try { await navigator.clipboard.writeText(x); b.textContent = 'Copied. Paste it in the chat'; } catch { b.textContent = x; } }
+  else if (i < 0) return;
+  else if (t.cat) setCat(i, t.cat);
+  else if (t.count) { count[st.kind] = t.count; phones(true); el.querySelector(`[data-count=${t.count}]`).focus(); }
+  else if (t.past) { pastAt[st.kind] = +t.past; phone(i); el.querySelector(`[data-past="${t.past}"]`).focus(); }
+  else if (t.word) { word[st.kind] = +t.word; phone(i); el.querySelector(`[data-word="${t.word}"]`).focus(); }
+  else if (t.do === 'yes') setCat(i, 'personal');
+  else if (t.do === 'undo') { toast[i].undo(); clearTimeout(toast[i].t); delete toast[i]; phones(true); }
+  else if (t.do === 'close') { delete sheet[i]; phone(i); }
+  else if (t.do === 'fold') { open[i] = !open[i]; phone(i); el.querySelector('.fold').focus(); }
+  else if (sheets[t.do]) { sheet[i] = t.do; phone(i); el.querySelector('.sheet button').focus(); }
+  else if (t.do === 'spend') setCat(i, data().cat === 'own' ? 'other' : 'own');
+  else { const w = { split: 'Opens the split screen', link: 'Opens the list to choose from', note: 'Opens the note', month: 'Opens their payments', not: 'Asks first, then leaves it out', wrong: 'Opens the fields to correct', back: 'Goes back to the list' }[t.do]; if (w) { delete sheet[i]; say(i, w); phone(i); } }
+});
+document.addEventListener('input', e => { if (e.target.dataset.find) { const q = e.target.value.toLowerCase(); e.target.nextElementSibling.querySelectorAll('button').forEach(x => x.hidden = !x.textContent.toLowerCase().includes(q)); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const k in sheet) { delete sheet[k]; phone(+k); } });
+bar(); phones(false);
+</script>
+</body></html>

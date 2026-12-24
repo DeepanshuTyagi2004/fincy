@@ -11,6 +11,7 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/states.dart';
 import 'splits_widgets.dart' show TicketCountdown;
 
@@ -55,94 +56,104 @@ class SplitWaitView extends StatelessWidget {
             required failed,
             required reload,
           }) {
-            if (failed) {
-              return ErrorState(
-                title: l10n.splitsWaitErrorTitle,
-                message: l10n.splitsErrorMessage,
-                actionLabel: l10n.splitsErrorRetry,
-                onAction: reload,
-                secondaryLabel: l10n.splitsNotNow,
-                onSecondary: () => onResult(null),
-              );
-            }
-            if (ticket == null) {
-              return LoadingState(message: l10n.splitsWaitLoading);
-            }
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    today == null
-                        ? l10n.splitsWaitTitle
-                        : l10n.splitsWaitNth(today + 1),
-                    style: FincyType.say34,
-                  ),
-                ),
-                const SizedBox(height: Space.s12),
-                Text(l10n.splitsWaitBody, style: soft),
-                if (today != null) ...[
-                  const SizedBox(height: Space.s24),
-                  SplitUseBoxes(used: today, current: today),
-                ],
-                const SizedBox(height: Space.s32),
-                Semantics(
-                  liveRegion: true,
-                  label: l10n.splitsWaitSemantics(remaining),
-                  child: ExcludeSemantics(
-                    child: Column(
-                      children: [
-                        // Large text and narrow sheets shrink it to fit.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '$remaining',
-                            style: FincyType.n200,
-                            textScaler: TextScaler.noScaling,
-                          ),
-                        ),
-                        const SizedBox(height: Space.s8),
-                        Text(
-                          thenLabel,
-                          textAlign: TextAlign.center,
-                          style: soft,
-                        ),
-                        const SizedBox(height: Space.s16),
-                        SizedBox(
-                          width: SplitsTokens.drainWidth,
-                          child: LinearProgressIndicator(
-                            value: remaining / SplitsTokens.waitSeconds,
-                            color: colors.text,
-                            backgroundColor: colors.line,
-                          ),
-                        ),
-                      ],
+            Widget view() {
+              if (failed) {
+                return ErrorState(
+                  title: l10n.splitsWaitErrorTitle,
+                  message: l10n.splitsErrorMessage,
+                  actionLabel: l10n.splitsErrorRetry,
+                  onAction: reload,
+                  secondaryLabel: l10n.splitsNotNow,
+                  onSecondary: () => onResult(null),
+                );
+              }
+              if (ticket == null) {
+                return LoadingState(message: l10n.splitsWaitLoading);
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      today == null
+                          ? l10n.splitsWaitTitle
+                          : l10n.splitsWaitNth(today + 1),
+                      style: FincyType.say34,
                     ),
                   ),
-                ),
-                const SizedBox(height: Space.s32),
-                FincyButton(
-                  key: const ValueKey('split-wait-continue'),
-                  label: continueLabel,
-                  onPressed: remaining > 0 ? null : () => onResult(ticket),
-                ),
-                if (onPremium != null) ...[
+                  const SizedBox(height: Space.s12),
+                  Text(l10n.splitsWaitBody, style: soft),
+                  if (today != null) ...[
+                    const SizedBox(height: Space.s24),
+                    SplitUseBoxes(used: today, current: today),
+                  ],
+                  const SizedBox(height: Space.s32),
+                  Semantics(
+                    liveRegion: true,
+                    label: l10n.splitsWaitSemantics(remaining),
+                    child: ExcludeSemantics(
+                      child: Column(
+                        children: [
+                          // Large text and narrow sheets shrink it to fit.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '$remaining',
+                              style: FincyType.n200,
+                              textScaler: TextScaler.noScaling,
+                            ),
+                          ),
+                          const SizedBox(height: Space.s8),
+                          Text(
+                            thenLabel,
+                            textAlign: TextAlign.center,
+                            style: soft,
+                          ),
+                          const SizedBox(height: Space.s16),
+                          SizedBox(
+                            width: SplitsTokens.drainWidth,
+                            child: LinearProgressIndicator(
+                              value: remaining / SplitsTokens.waitSeconds,
+                              color: colors.text,
+                              backgroundColor: colors.line,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.s32),
+                  FincyButton(
+                    key: const ValueKey('split-wait-continue'),
+                    label: continueLabel,
+                    onPressed: remaining > 0 ? null : () => onResult(ticket),
+                  ),
+                  if (onPremium != null) ...[
+                    const SizedBox(height: Space.s8),
+                    FincyButton(
+                      kind: FincyButtonKind.secondary,
+                      label: l10n.splitsSkipWait,
+                      onPressed: onPremium,
+                    ),
+                  ],
                   const SizedBox(height: Space.s8),
                   FincyButton(
-                    kind: FincyButtonKind.secondary,
-                    label: l10n.splitsSkipWait,
-                    onPressed: onPremium,
+                    kind: FincyButtonKind.text,
+                    label: l10n.splitsNotNow,
+                    onPressed: () => onResult(null),
                   ),
                 ],
-                const SizedBox(height: Space.s8),
-                FincyButton(
-                  kind: FincyButtonKind.text,
-                  label: l10n.splitsNotNow,
-                  onPressed: () => onResult(null),
-                ),
-              ],
+              );
+            }
+
+            final shown = view();
+            return Morph(
+              child: KeyedSubtree(
+                key: ValueKey(shown.runtimeType),
+                child: shown,
+              ),
             );
           },
     );

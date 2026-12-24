@@ -16,6 +16,8 @@ import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import 'balance_rows.dart';
@@ -83,7 +85,12 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
       body: Column(
         children: [
           SplitsHeader(title: l10n.splitsOverview),
-          Expanded(child: body),
+          Expanded(
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
+            ),
+          ),
         ],
       ),
     );
@@ -99,9 +106,9 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
     final people = openPeople(l10n, breakdown, pending);
     final tab = deviceOnly ? 0 : _tab;
 
-    final Widget notice;
+    final Widget? notice;
     if (breakdown != null) {
-      notice = const SizedBox.shrink();
+      notice = null;
     } else if (deviceOnly) {
       notice = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,18 +144,38 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
       card: _Total(data: data),
       children: [
         const SizedBox(height: Space.s16),
-        notice,
-        if (!deviceOnly) ...[
-          FincySegmented(
-            keyPrefix: 'splits-tab',
-            labels: [l10n.splitsPeople, l10n.splitsGroups],
-            selected: tab,
-            onChanged: (i) => setState(() => _tab = i),
-          ),
-        ],
+        Reveal(
+          child: notice == null
+              ? null
+              : Morph(
+                  child: KeyedSubtree(
+                    key: ValueKey((deviceOnly, notice.runtimeType)),
+                    child: notice,
+                  ),
+                ),
+        ),
+        Reveal(
+          child: deviceOnly
+              ? null
+              : FincySegmented(
+                  keyPrefix: 'splits-tab',
+                  labels: [l10n.splitsPeople, l10n.splitsGroups],
+                  selected: tab,
+                  onChanged: (i) => setState(() => _tab = i),
+                ),
+        ),
         const SizedBox(height: Space.s8),
-        if (tab == 0) ..._people(people, loaded: breakdown != null),
-        if (tab == 1) ..._groups(groups!, breakdown),
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(tab),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: tab == 0
+                  ? _people(people, loaded: breakdown != null)
+                  : _groups(groups!, breakdown),
+            ),
+          ),
+        ),
       ],
     );
   }

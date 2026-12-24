@@ -27,6 +27,8 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_wave.dart';
 import '../../widgets/month_wave.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../auth/auth_widgets.dart';
 import '../banks/supported_banks_page.dart';
@@ -129,149 +131,182 @@ class _ImportPageState extends ConsumerState<ImportPage> {
         : unawaited(ref.read(onboardingFlowProvider).advance(step));
 
     return FirstRunScaffold(
-      top: welcome ? const SizedBox(height: Space.s48) : null,
-      hero: failed
-          ? Column(
+      top: Reveal(child: welcome ? const SizedBox(height: Space.s48) : null),
+      hero: Morph(
+        child: KeyedSubtree(
+          key: ValueKey(title),
+          child: failed
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height:
+                          MediaQuery.sizeOf(context).height *
+                          FirstRunTokens.brokenDrop,
+                    ),
+                    const _BrokenLine(),
+                    const SizedBox(height: Space.s32),
+                    hero,
+                  ],
+                )
+              : nothing
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [const _BigZero(), hero],
+                )
+              : hero,
+        ),
+      ),
+      body: [
+        // Each state of the read fades over the last one.
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(title),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  height:
-                      MediaQuery.sizeOf(context).height *
-                      FirstRunTokens.brokenDrop,
-                ),
-                const _BrokenLine(),
-                const SizedBox(height: Space.s32),
-                hero,
+                if (failed && failedAt != null)
+                  KeyedSubtree(
+                    key: ValueKey(failedAt),
+                    child: AuthError(
+                      l10n.importStillFailedAt(
+                        l10n.importStillFailed,
+                        MaterialLocalizations.of(
+                          context,
+                        ).formatTimeOfDay(TimeOfDay.fromDateTime(failedAt)),
+                      ),
+                    ),
+                  ),
+                if (!failed && denied) ...[
+                  SectionHeader(title: l10n.importStillWorks),
+                  for (final (icon, title, body) in [
+                    (Icons.add, l10n.importWorksAdd, l10n.importWorksAddBody),
+                    (
+                      Icons.group_outlined,
+                      l10n.importWorksSplit,
+                      l10n.importWorksSplitBody,
+                    ),
+                    (
+                      Icons.track_changes,
+                      l10n.importWorksBudgets,
+                      l10n.importWorksBudgetsBody,
+                    ),
+                  ])
+                    ListRow(
+                      icon: icon,
+                      title: title,
+                      subtitle: body,
+                      titleMaxLines: null,
+                    ),
+                ],
+                // The counts show from the first frame (at 0), so the screen does not
+                // jump when the first one arrives.
+                if (running) ...[
+                  FincyWave(
+                    height: FirstRunTokens.readingWaveHeight,
+                    bars: FirstRunTokens.readingWaveBars,
+                    animate: ref.watch(ambientMotionProvider),
+                  ),
+                  const SizedBox(height: Space.s24),
+                  _Count(
+                    progress?.scanned ?? 0,
+                    l10n.importMessagesRead(progress?.scanned ?? 0),
+                    style: FincyType.n74,
+                    stacked: true,
+                  ),
+                  const SizedBox(height: Space.s16),
+                  _Count(
+                    progress?.parsed ?? 0,
+                    l10n.importPaymentsFound(progress?.parsed ?? 0),
+                  ),
+                  _Count(progress?.duplicates ?? 0, l10n.importAlreadySaved),
+                  const SizedBox(height: Space.s16),
+                  FirstRunText(l10n.importHint),
+                ],
+                if (done && !nothing) ...[
+                  const _MonthSoFar(),
+                  _Count(
+                    progress!.parsed,
+                    l10n.importPaymentsFound(progress.parsed),
+                    row: true,
+                  ),
+                  _Count(
+                    progress.scanned,
+                    l10n.importMessagesRead(progress.scanned),
+                    row: true,
+                  ),
+                  _Count(
+                    progress.duplicates,
+                    l10n.importAlreadySaved,
+                    row: true,
+                  ),
+                  ..._foundBanks(l10n),
+                  if (unread > 0)
+                    FincyButton(
+                      label: l10n.importUnreadLine(unread),
+                      kind: FincyButtonKind.text,
+                      onPressed: () => unawaited(showBankRequest(context)),
+                    ),
+                ],
               ],
-            )
-          : nothing
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [const _BigZero(), hero],
-            )
-          : hero,
-      body: [
-        if (failed && failedAt != null)
-          KeyedSubtree(
-            key: ValueKey(failedAt),
-            child: AuthError(
-              l10n.importStillFailedAt(
-                l10n.importStillFailed,
-                MaterialLocalizations.of(
-                  context,
-                ).formatTimeOfDay(TimeOfDay.fromDateTime(failedAt)),
-              ),
             ),
           ),
-        if (!failed && denied) ...[
-          SectionHeader(title: l10n.importStillWorks),
-          for (final (icon, title, body) in [
-            (Icons.add, l10n.importWorksAdd, l10n.importWorksAddBody),
-            (
-              Icons.group_outlined,
-              l10n.importWorksSplit,
-              l10n.importWorksSplitBody,
-            ),
-            (
-              Icons.track_changes,
-              l10n.importWorksBudgets,
-              l10n.importWorksBudgetsBody,
-            ),
-          ])
-            ListRow(
-              icon: icon,
-              title: title,
-              subtitle: body,
-              titleMaxLines: null,
-            ),
-        ],
-        // The counts show from the first frame (at 0), so the screen does not
-        // jump when the first one arrives.
-        if (running) ...[
-          FincyWave(
-            height: FirstRunTokens.readingWaveHeight,
-            bars: FirstRunTokens.readingWaveBars,
-            animate: ref.watch(ambientMotionProvider),
-          ),
-          const SizedBox(height: Space.s24),
-          _Count(
-            progress?.scanned ?? 0,
-            l10n.importMessagesRead(progress?.scanned ?? 0),
-            style: FincyType.n74,
-            stacked: true,
-          ),
-          const SizedBox(height: Space.s16),
-          _Count(
-            progress?.parsed ?? 0,
-            l10n.importPaymentsFound(progress?.parsed ?? 0),
-          ),
-          _Count(progress?.duplicates ?? 0, l10n.importAlreadySaved),
-          const SizedBox(height: Space.s16),
-          FirstRunText(l10n.importHint),
-        ],
-        if (done && !nothing) ...[
-          const _MonthSoFar(),
-          _Count(
-            progress!.parsed,
-            l10n.importPaymentsFound(progress.parsed),
-            row: true,
-          ),
-          _Count(
-            progress.scanned,
-            l10n.importMessagesRead(progress.scanned),
-            row: true,
-          ),
-          _Count(progress.duplicates, l10n.importAlreadySaved, row: true),
-          ..._foundBanks(l10n),
-          if (unread > 0)
-            FincyButton(
-              label: l10n.importUnreadLine(unread),
-              kind: FincyButtonKind.text,
-              onPressed: () => unawaited(showBankRequest(context)),
-            ),
-        ],
+        ),
       ],
       actions: [
-        if (failed)
-          FincyButton(
-            label: _retrying ? l10n.importRetrying : l10n.importRetry,
-            busy: _retrying,
-            onPressed: () => unawaited(_retry()),
-          ),
-        // What to do when the import found nothing.
-        if (!failed && nothing) ...[
-          if (gmail is NotLinked)
-            FincyButton(
-              label: l10n.importNoneGmail,
-              onPressed: () =>
-                  unawaited(_open(Routes.settingsOf(SettingsSections.email))),
+        // Each state of the read fades over the last one.
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(title),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s8,
+              children: [
+                if (failed)
+                  FincyButton(
+                    label: _retrying ? l10n.importRetrying : l10n.importRetry,
+                    busy: _retrying,
+                    onPressed: () => unawaited(_retry()),
+                  ),
+                // What to do when the import found nothing.
+                if (!failed && nothing) ...[
+                  if (gmail is NotLinked)
+                    FincyButton(
+                      label: l10n.importNoneGmail,
+                      onPressed: () => unawaited(
+                        _open(Routes.settingsOf(SettingsSections.email)),
+                      ),
+                    ),
+                  if (unread > 0)
+                    FincyButton(
+                      label: l10n.importNoneBank,
+                      kind: FincyButtonKind.outline,
+                      onPressed: () => unawaited(showBankRequest(context)),
+                    ),
+                  FincyButton(
+                    label: l10n.importWorksAdd,
+                    kind: FincyButtonKind.outline,
+                    onPressed: () => unawaited(_open(Routes.add)),
+                  ),
+                ],
+                // In the sign-up flow the SMS step is behind us; the redirect would
+                // send this button straight back.
+                if (!failed && denied && step == null)
+                  FincyButton(
+                    label: l10n.disclosureAllow,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: () => context.go('/onboarding/sms'),
+                  ),
+                FincyButton(
+                  label: l10n.importContinue,
+                  kind: failed || nothing
+                      ? FincyButtonKind.text
+                      : FincyButtonKind.primary,
+                  onPressed: finish,
+                ),
+              ],
             ),
-          if (unread > 0)
-            FincyButton(
-              label: l10n.importNoneBank,
-              kind: FincyButtonKind.outline,
-              onPressed: () => unawaited(showBankRequest(context)),
-            ),
-          FincyButton(
-            label: l10n.importWorksAdd,
-            kind: FincyButtonKind.outline,
-            onPressed: () => unawaited(_open(Routes.add)),
           ),
-        ],
-        // In the sign-up flow the SMS step is behind us; the redirect would
-        // send this button straight back.
-        if (!failed && denied && step == null)
-          FincyButton(
-            label: l10n.disclosureAllow,
-            kind: FincyButtonKind.secondary,
-            onPressed: () => context.go('/onboarding/sms'),
-          ),
-        FincyButton(
-          label: l10n.importContinue,
-          kind: failed || nothing
-              ? FincyButtonKind.text
-              : FincyButtonKind.primary,
-          onPressed: finish,
         ),
       ],
     );

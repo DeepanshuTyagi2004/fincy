@@ -19,6 +19,8 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_search.dart';
 import '../calendar/day_payments.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -112,30 +114,40 @@ class _TodayPageState extends ConsumerState<TodayPage> {
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.transactionsToday),
-          Expanded(child: body),
+          Expanded(
+            // Loading gives way to the day, the day to its receipt.
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(
+                key: ValueKey(body.key ?? body.runtimeType),
+                child: body,
+              ),
+            ),
+          ),
         ],
       ),
     );
     final loading = LoadingState(message: l10n.homeLoading);
-    // The first read's empty list must not read as "all caught up".
-    if (ref.watch(firstReadProvider)) return frame(loading);
     // "Hide amounts on Home" covers Today too: it was a section of Home.
     return AmountMaskScope(
       child: Builder(
+        // The first read's empty list must not read as "all caught up".
         builder: (context) => frame(
-          ref
-              .watch(todayPaymentsProvider)
-              .whenKept(
-                loading: () => loading,
-                error: (_, _) => ErrorState(
-                  title: l10n.homeErrorTitle,
-                  message: l10n.homeErrorMessage,
-                  actionLabel: l10n.homeErrorRetry,
-                  onAction: () => ref.invalidate(todayPaymentsProvider),
-                  pinAction: true,
-                ),
-                data: (open) => _body(context, open),
-              ),
+          ref.watch(firstReadProvider)
+              ? loading
+              : ref
+                    .watch(todayPaymentsProvider)
+                    .whenKept(
+                      loading: () => loading,
+                      error: (_, _) => ErrorState(
+                        title: l10n.homeErrorTitle,
+                        message: l10n.homeErrorMessage,
+                        actionLabel: l10n.homeErrorRetry,
+                        onAction: () => ref.invalidate(todayPaymentsProvider),
+                        pinAction: true,
+                      ),
+                      data: (open) => _body(context, open),
+                    ),
         ),
       ),
     );
@@ -164,6 +176,7 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     );
     if (open.isEmpty) {
       return ListView(
+        key: const ValueKey('receipt'),
         padding: padding,
         children: _receipt(context, today, total, usual),
       );
@@ -220,29 +233,35 @@ class _TodayPageState extends ConsumerState<TodayPage> {
         ),
         Padding(
           padding: rows,
-          child: ListSearch<({LedgerEntry entry, Widget row})>(
-            items: lines,
-            text: (line) => paymentSearchText(
-              l10n,
-              line.entry,
-              masked: AmountMask.of(context),
-              linkedCount: linked[line.entry.groupId],
-            ),
-            builder: (context, shown) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [for (final line in shown) line.row],
+          child: // An answered row closes up.
+          MorphSize(
+            child: ListSearch<({LedgerEntry entry, Widget row})>(
+              items: lines,
+              text: (line) => paymentSearchText(
+                l10n,
+                line.entry,
+                masked: AmountMask.of(context),
+                linkedCount: linked[line.entry.groupId],
+              ),
+              builder: (context, shown) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final line in shown) line.row],
+              ),
             ),
           ),
         ),
-        if (sorted.isNotEmpty)
-          Padding(
-            padding: rows.copyWith(top: Space.s16),
-            child: FincyButton(
-              key: const ValueKey('today-looks-right'),
-              label: l10n.todayLooksRight,
-              onPressed: () => unawaited(_looksRight(sorted)),
-            ),
-          ),
+        Reveal(
+          child: sorted.isEmpty
+              ? null
+              : Padding(
+                  padding: rows.copyWith(top: Space.s16),
+                  child: FincyButton(
+                    key: const ValueKey('today-looks-right'),
+                    label: l10n.todayLooksRight,
+                    onPressed: () => unawaited(_looksRight(sorted)),
+                  ),
+                ),
+        ),
       ],
     );
   }
@@ -525,29 +544,43 @@ class _DayCard extends StatelessWidget {
                   style: FincyType.n74.copyWith(color: colors.text),
                 ),
               ),
-              if (usual != null && !masked) ...[
-                Text(
-                  total.value < usual.value
-                      ? l10n.todayLess(
-                          askMoney(context, Paise(usual.value - total.value)),
-                        )
-                      : total.value > usual.value
-                      ? l10n.todayMore(
-                          askMoney(context, Paise(total.value - usual.value)),
-                        )
-                      : l10n.todaySameAsUsual,
-                  style: soft,
-                ),
-                const SizedBox(height: Space.s8),
-                ExcludeSemantics(
-                  child: Column(
-                    children: [
-                      bar(l10n.todayBar, total.value),
-                      bar(l10n.todayUsualBar, usual.value),
-                    ],
-                  ),
-                ),
-              ],
+              // A peek at hidden amounts opens the comparison.
+              Reveal(
+                child: usual != null && !masked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            total.value < usual.value
+                                ? l10n.todayLess(
+                                    askMoney(
+                                      context,
+                                      Paise(usual.value - total.value),
+                                    ),
+                                  )
+                                : total.value > usual.value
+                                ? l10n.todayMore(
+                                    askMoney(
+                                      context,
+                                      Paise(total.value - usual.value),
+                                    ),
+                                  )
+                                : l10n.todaySameAsUsual,
+                            style: soft,
+                          ),
+                          const SizedBox(height: Space.s8),
+                          ExcludeSemantics(
+                            child: Column(
+                              children: [
+                                bar(l10n.todayBar, total.value),
+                                bar(l10n.todayUsualBar, usual.value),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
             ],
           );
         },

@@ -47,6 +47,8 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
 import 'categories_section.dart';
@@ -537,12 +539,14 @@ class _AlertsSectionState extends ConsumerState<_AlertsSection> {
         ),
         const SizedBox(height: Space.s12),
         const AlertSample(),
-        RowGroup(
-          rows: [
-            _PaymentAlertsRow(key: _row),
-            // Android only: iPhone has no notification listener.
-            if (android) const _NotificationAccessRow(),
-          ],
+        MorphSize(
+          child: RowGroup(
+            rows: [
+              _PaymentAlertsRow(key: _row),
+              // Android only: iPhone has no notification listener.
+              if (android) const _NotificationAccessRow(),
+            ],
+          ),
         ),
         const SizedBox(height: Space.s12),
         Text(
@@ -1149,36 +1153,54 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: Space.s48),
-                  if (entitlement.unconfirmed)
-                    Text(
-                      l10n.paywallUnconfirmed,
-                      key: const ValueKey('plan-unconfirmed'),
-                      style: soft,
-                    )
-                  else ...[
-                    MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: FrameTokens.posterMaxScale,
-                      child: Text(
-                        premium ? l10n.planPremium : l10n.planFree,
-                        style: FincyType.say34.copyWith(color: ink),
-                      ),
+                  Morph(
+                    child: KeyedSubtree(
+                      key: ValueKey(entitlement.unconfirmed),
+                      child: entitlement.unconfirmed
+                          ? Text(
+                              l10n.paywallUnconfirmed,
+                              key: const ValueKey('plan-unconfirmed'),
+                              style: soft,
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MediaQuery.withClampedTextScaling(
+                                  maxScaleFactor: FrameTokens.posterMaxScale,
+                                  child: Text(
+                                    premium ? l10n.planPremium : l10n.planFree,
+                                    style: FincyType.say34.copyWith(color: ink),
+                                  ),
+                                ),
+                                const SizedBox(height: Space.s8),
+                                Text(
+                                  premium
+                                      ? l10n.planPremiumBody
+                                      : l10n.planFreeBody,
+                                  style: soft,
+                                ),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: Space.s8),
-                    Text(
-                      premium ? l10n.planPremiumBody : l10n.planFreeBody,
-                      style: soft,
-                    ),
-                  ],
-                  if (!premium && !entitlement.unconfirmed) const _PlanUsage(),
+                  ),
+                  Reveal(
+                    child: !premium && !entitlement.unconfirmed
+                        ? const _PlanUsage()
+                        : null,
+                  ),
                 ],
               );
             },
           ),
         ),
-        if (!entitlement.unconfirmed) ...[
-          const SizedBox(height: Space.s24),
-          PlanTable(premium: premium),
-        ],
+        Reveal(
+          child: entitlement.unconfirmed
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s24),
+                  child: PlanTable(premium: premium),
+                ),
+        ),
         RowGroup(
           rows: [
             ListRow(
@@ -1202,19 +1224,22 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
             ),
           ],
         ),
-        if (note != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s16),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                note,
-                style: text.bodyMedium!.copyWith(
-                  color: isError ? colors.error : colors.text2,
+        Reveal(
+          child: note == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s16),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      note,
+                      style: text.bodyMedium!.copyWith(
+                        color: isError ? colors.error : colors.text2,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
+        ),
       ],
     );
   }
@@ -1256,41 +1281,43 @@ class _PlanUsage extends ConsumerWidget {
     );
     return Padding(
       padding: const EdgeInsets.only(top: Space.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (splits != null) ...[
-            row(
-              l10n.planUsageSplits,
-              l10n.planUsageOf(
-                splits,
-                splits <= freeDailySplits
-                    ? freeDailySplits
-                    : freeDailySplits + waitDailySplits,
+      child: MorphSize(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (splits != null) ...[
+              row(
+                l10n.planUsageSplits,
+                l10n.planUsageOf(
+                  splits,
+                  splits <= freeDailySplits
+                      ? freeDailySplits
+                      : freeDailySplits + waitDailySplits,
+                ),
               ),
-            ),
-            // The free three; the count above says the rest.
-            ExcludeSemantics(
-              child: Row(
-                children: [
-                  for (var i = 0; i < freeDailySplits; i++)
-                    Expanded(
-                      child: Container(
-                        height: Space.s4,
-                        margin: const EdgeInsets.only(
-                          right: Space.s4,
-                          bottom: Space.s8,
+              // The free three; the count above says the rest.
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < freeDailySplits; i++)
+                      Expanded(
+                        child: Container(
+                          height: Space.s4,
+                          margin: const EdgeInsets.only(
+                            right: Space.s4,
+                            bottom: Space.s8,
+                          ),
+                          color: i < splits ? colors.text : colors.line,
                         ),
-                        color: i < splits ? colors.text : colors.line,
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
+            row(l10n.planUsageHistory, l10n.planUsageLast(freeHistoryMonths)),
+            if (onlyOverall) row(l10n.planUsageBudgets, l10n.planUsageOne),
           ],
-          row(l10n.planUsageHistory, l10n.planUsageLast(freeHistoryMonths)),
-          if (onlyOverall) row(l10n.planUsageBudgets, l10n.planUsageOne),
-        ],
+        ),
       ),
     );
   }
@@ -1341,43 +1368,45 @@ class _OpenBalancesState extends ConsumerState<_OpenBalances> {
     final colors = context.fincyColors;
     final summary = _summary;
     final pending = _pending;
-    if (summary == null || pending == null) return const SizedBox.shrink();
+    if (summary == null || pending == null) return const Reveal();
     final owed = owedToYouTotal(summary, pending) ?? 0;
     final owe = pending.members
         .map((m) => pending.net(m.id))
         .where((n) => n < 0)
         .fold(summary.youOwe, (a, n) => a - n);
-    if (owed <= 0 && owe <= 0) return const SizedBox.shrink();
+    if (owed <= 0 && owe <= 0) return const Reveal();
     Widget line(String words) => Padding(
       padding: const EdgeInsets.only(top: Space.s12),
       child: Text(words, style: FincyType.p.copyWith(color: colors.soft)),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: Space.s12),
-        if (owed > 0) line(l10n.deleteOwed(formatRupees(Paise(owed)))),
-        if (owe > 0) line(l10n.deleteOwe(formatRupees(Paise(owe)))),
-        // Not a ListRow: this sits where the height is measured up front.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Space.s12,
-          children: [
-            Text(
-              l10n.deleteSettleFirst,
-              style: FincyType.p.copyWith(color: colors.soft),
-            ),
-            FincyButton(
-              key: const ValueKey('delete-settle-first'),
-              label: l10n.deleteOpenSplits,
-              kind: FincyButtonKind.text,
-              expand: false,
-              onPressed: () => context.push(Routes.splitsOverview),
-            ),
-          ],
-        ),
-      ],
+    return Reveal(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: Space.s12),
+          if (owed > 0) line(l10n.deleteOwed(formatRupees(Paise(owed)))),
+          if (owe > 0) line(l10n.deleteOwe(formatRupees(Paise(owe)))),
+          // Not a ListRow: this sits where the height is measured up front.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.s12,
+            children: [
+              Text(
+                l10n.deleteSettleFirst,
+                style: FincyType.p.copyWith(color: colors.soft),
+              ),
+              FincyButton(
+                key: const ValueKey('delete-settle-first'),
+                label: l10n.deleteOpenSplits,
+                kind: FincyButtonKind.text,
+                expand: false,
+                onPressed: () => context.push(Routes.splitsOverview),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1450,19 +1479,26 @@ class _ConfirmScreenState extends State<_ConfirmScreen> {
             ),
           ),
           ...widget.extra,
-          if (_error != null) ...[
-            const SizedBox(height: Space.s16),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _error!,
-                key: const ValueKey('confirm-error'),
-                style: text.bodyMedium!.copyWith(
-                  color: context.fincyColors.error,
-                ),
-              ),
-            ),
-          ],
+          Reveal(
+            child: _error == null
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s16),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          key: const ValueKey('confirm-error'),
+                          style: text.bodyMedium!.copyWith(
+                            color: context.fincyColors.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ],
         bottom: [
           FincyButton(
@@ -1554,6 +1590,13 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
 
   @override
   Widget build(BuildContext context) {
+    return Morph(
+      fill: true,
+      child: KeyedSubtree(key: ValueKey(_dataRemains), child: _body(context)),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_dataRemains) {
       final text = Theme.of(context).textTheme;

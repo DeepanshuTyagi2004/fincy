@@ -52,28 +52,24 @@ class SplitQuickCards extends StatelessWidget {
           owedBy: other.id,
         ),
       ),
-      // Only a person on Fincy can be the payer.
-      if (other.onFincy) ...[
-        (
-          'they-paid',
-          l10n.splitQuickTheyPaid(other.name),
-          l10n.splitQuickYouOwe(_money(half[0])),
-          SplitPlan(payerId: other.id),
+      (
+        'they-paid',
+        l10n.splitQuickTheyPaid(other.name),
+        l10n.splitQuickYouOwe(_money(half[0])),
+        SplitPlan(payerId: other.id),
+      ),
+      (
+        'they-owed',
+        l10n.splitQuickTheyOwed(other.name),
+        l10n.splitQuickYouOwe(_money(total)),
+        SplitPlan(
+          type: SplitType.exact,
+          payerId: other.id,
+          inputs: {'me': total, other.id: 0},
+          owedBy: 'me',
         ),
-        (
-          'they-owed',
-          l10n.splitQuickTheyOwed(other.name),
-          l10n.splitQuickYouOwe(_money(total)),
-          SplitPlan(
-            type: SplitType.exact,
-            payerId: other.id,
-            inputs: {'me': total, other.id: 0},
-            owedBy: 'me',
-          ),
-        ),
-      ],
+      ),
     ];
-    // Two cards (the other is not on Fincy) or four: rows are always full.
     Widget cell(int i) => _QuickCard(
       key: ValueKey('split-how-quick-${cards[i].$1}'),
       title: cards[i].$2,
@@ -153,33 +149,6 @@ class _QuickCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "More ways": the line between the quick cards and the full step.
-class SplitMoreWays extends StatelessWidget {
-  const SplitMoreWays({super.key, required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.fincyColors;
-    return Row(
-      children: [
-        Expanded(child: Divider(color: colors.surface3)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-          child: Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall!.copyWith(color: colors.text2),
-          ),
-        ),
-        Expanded(child: Divider(color: colors.surface3)),
-      ],
     );
   }
 }

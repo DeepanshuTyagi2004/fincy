@@ -472,7 +472,10 @@ void main() {
       settle: false,
     );
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byKey(const ValueKey('txn-your-share')));
+    final share = find.byKey(const ValueKey('txn-your-share'));
+    await tester.ensureVisible(share);
+    await tester.pump();
+    await tester.tap(share);
     await tester.pump(const Duration(seconds: 1));
     final sheet = tester.widget<SplitDetailSheet>(
       find.byType(SplitDetailSheet),
@@ -505,7 +508,7 @@ void main() {
       settle: false,
     );
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Open split'));
+    await tester.tap(find.byKey(const ValueKey('txn-split')));
     await tester.pump(const Duration(seconds: 1));
     expect(
       tester.widget<SplitDetailSheet>(find.byType(SplitDetailSheet)).splitId,

@@ -484,6 +484,44 @@ void main() {
     );
   }
 
+  test(
+    'setNote keeps, replaces and removes a note on a bank payment',
+    () async {
+      final at = DateTime.utc(2026, 12, 5, 6);
+      final sms = smsOf('Rs 90.00 debited from A/c XX1234 to RAMU KAKA.', at);
+      await engine.ingest([sms]);
+      Future<LedgerEntry> paid() async => (await engine.watchLedger().first)
+          .singleWhere((e) => e.counterparty == 'RAMU KAKA');
+      final id = (await paid()).id;
+      final woke = expectLater(
+        engine.watchLedger().map((l) => l.single.note),
+        emitsThrough('for tea'),
+      );
+      await engine.setNote(id, ' for tea ');
+      await woke;
+      // Reading the messages again leaves the user's words.
+      await engine.ingest([sms]);
+      expect((await paid()).note, 'for tea');
+      await engine.setNote(id, 'for milk');
+      expect((await paid()).note, 'for milk');
+      await engine.setNote(id, '  ');
+      expect((await paid()).note, isNull);
+      await expectLater(engine.setNote(999, 'x'), throwsArgumentError);
+
+      // The cash part of a split is not a payment of its own.
+      await engine.setSplitShare(
+        id,
+        splitId: 's1',
+        myShare: const Paise(10000),
+        splitAmount: const Paise(20000),
+      );
+      final all = await engine.watchLedger().first;
+      for (final part in all.where((e) => e.cashPartOf == id)) {
+        await expectLater(engine.setNote(part.id, 'x'), throwsArgumentError);
+      }
+    },
+  );
+
   group('editManualEntry', () {
     final at = DateTime.utc(2026, 12, 5, 6);
     Future<int> add({String? note}) => engine.addManualExpense(

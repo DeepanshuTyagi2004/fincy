@@ -17,6 +17,8 @@ import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -143,8 +145,9 @@ class GroupSettingsSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(groupDetailProvider(groupId));
     final me = ref.watch(meIdProvider);
+    final Widget body;
     if (detail.hasError || me.hasError) {
-      return groupErrorState(
+      body = groupErrorState(
         context,
         detail.error ?? me.error!,
         onRetry: () {
@@ -153,14 +156,17 @@ class GroupSettingsSheet extends ConsumerWidget {
             ..invalidate(meIdProvider);
         },
       );
+    } else if (!detail.hasValue || !me.hasValue) {
+      body = LoadingState(message: l10n.splitsLoading);
+    } else {
+      body = _SettingsBody(
+        group: detail.requireValue,
+        me: me.requireValue,
+        name: name,
+      );
     }
-    if (!detail.hasValue || !me.hasValue) {
-      return LoadingState(message: l10n.splitsLoading);
-    }
-    return _SettingsBody(
-      group: detail.requireValue,
-      me: me.requireValue,
-      name: name,
+    return Morph(
+      child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
     );
   }
 }
@@ -494,81 +500,110 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
           ),
           const SizedBox(height: Space.s12),
           // One search over members and the invites still open.
-          ListSearch<({String name, Member? member, PendingInvite? invite})>(
-            key: const ValueKey('group-people-search'),
-            items: people,
-            text: (p) => p.name,
-            builder: (context, shown) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: Space.s8,
-                  runSpacing: Space.s8,
-                  children: [
-                    for (final p in shown)
-                      if (p.member case final m?)
-                        _MemberFace(
-                          name: m.name,
-                          removeLabel: l10n.splitsRemoveMember(m.name),
-                          onRemove: _busy ? null : () => _removeMember(m),
-                        ),
-                    // Level with the faces, which leave room for their ×.
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        top: Space.s16 - Space.s4 - SplitsTokens.gridRingGap,
-                      ),
-                      child: PersonGridTile(
-                        key: const ValueKey('group-add-people'),
-                        id: 'add',
-                        name: l10n.addPersonAdd,
-                        semanticsLabel: l10n.splitsAddPeople,
-                        icon: Icons.add_rounded,
-                        dashed: true,
-                        onTap: _busy ? () {} : _addPeople,
-                      ),
-                    ),
-                  ],
-                ),
-                if (shown.any((p) => p.invite != null)) ...[
-                  const SizedBox(height: Space.s24),
-                  SectionHeader(title: l10n.splitsPendingInvites),
-                  const SizedBox(height: Space.s12),
-                  FincyCard(
-                    child: Column(
-                      children: separated([
-                        for (final p in shown)
-                          if (p.invite case final invite?)
-                            OrbRow(
-                              leading: PersonOrb(
-                                id: invite.userId,
-                                name: invite.name,
-                                size: SplitsTokens.rowOrb,
+          MorphSize(
+            child:
+                ListSearch<
+                  ({String name, Member? member, PendingInvite? invite})
+                >(
+                  key: const ValueKey('group-people-search'),
+                  items: people,
+                  text: (p) => p.name,
+                  builder: (context, shown) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        spacing: Space.s8,
+                        runSpacing: Space.s8,
+                        children: [
+                          for (final p in shown)
+                            if (p.member case final m?)
+                              _MemberFace(
+                                name: m.name,
+                                removeLabel: l10n.splitsRemoveMember(m.name),
+                                onRemove: _busy ? null : () => _removeMember(m),
                               ),
-                              title: invite.name,
-                              trailing: TextButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _cancelInvite(invite),
-                                child: Text(l10n.splitsCancelInvite),
-                              ),
+                          // Level with the faces, which leave room for their ×.
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top:
+                                  Space.s16 -
+                                  Space.s4 -
+                                  SplitsTokens.gridRingGap,
                             ),
-                      ]),
-                    ),
+                            child: PersonGridTile(
+                              key: const ValueKey('group-add-people'),
+                              id: 'add',
+                              name: l10n.addPersonAdd,
+                              semanticsLabel: l10n.splitsAddPeople,
+                              icon: Icons.add_rounded,
+                              dashed: true,
+                              onTap: _busy ? () {} : _addPeople,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Reveal(
+                        child: !shown.any((p) => p.invite != null)
+                            ? null
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SizedBox(height: Space.s24),
+                                  SectionHeader(
+                                    title: l10n.splitsPendingInvites,
+                                  ),
+                                  const SizedBox(height: Space.s12),
+                                  FincyCard(
+                                    child: Column(
+                                      children: separated([
+                                        for (final p in shown)
+                                          if (p.invite case final invite?)
+                                            OrbRow(
+                                              leading: PersonOrb(
+                                                id: invite.userId,
+                                                name: invite.name,
+                                                size: SplitsTokens.rowOrb,
+                                              ),
+                                              title: invite.name,
+                                              trailing: TextButton(
+                                                onPressed: _busy
+                                                    ? null
+                                                    : () =>
+                                                          _cancelInvite(invite),
+                                                child: Text(
+                                                  l10n.splitsCancelInvite,
+                                                ),
+                                              ),
+                                            ),
+                                      ]),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: Space.s16),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _error!,
-                style: text.bodyMedium!.copyWith(color: colors.error),
-              ),
-            ),
-          ],
+          Reveal(
+            child: _error == null
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s16),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          style: text.bodyMedium!.copyWith(color: colors.error),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
           const SizedBox(height: Space.s24),
           FincyButton(
             label: l10n.splitsLeaveGroup,

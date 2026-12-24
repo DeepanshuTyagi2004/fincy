@@ -19,6 +19,7 @@ import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../widgets/thread_meter.dart';
@@ -149,8 +150,24 @@ class _CompareBodyState extends State<CompareBody> {
       ];
     }
 
-    // Days past the period's end stay at its total, so each can be picked.
+    // Days past a period's end stay at its total, so each can be picked.
     final totals = running(now, columns);
+    final before = running(then, columns);
+    final start = istNow(result.b.first.fromUtc);
+    // The same day of the earlier period (its last, once it is over); an
+    // average has no days of its own.
+    String saysThen(int i) {
+      if (result.b.length > 1) return widget.thenLabel;
+      final day = DateTime.utc(
+        start.year,
+        start.month,
+        start.day + math.min(i, then.length - 1),
+      );
+      return day.year == istNow(result.a.fromUtc).year
+          ? says(day)
+          : DateFormat('d MMM y', locale).format(day);
+    }
+
     final picked = _day == null ? null : math.min(_day!, columns - 1);
     void openDay(int i) {
       final day = dayOf(i);
@@ -178,7 +195,14 @@ class _CompareBodyState extends State<CompareBody> {
                 amount: formatRupees(Paise(totals[i])),
               ),
           ],
-          past: running(then, then.length),
+          past: [
+            for (var i = 0; i < columns; i++)
+              ChartPoint(
+                label: saysThen(i),
+                value: before[i],
+                amount: formatRupees(Paise(before[i])),
+              ),
+          ],
           // Every week, and always the last day.
           ticks: {
             for (
@@ -191,16 +215,19 @@ class _CompareBodyState extends State<CompareBody> {
           },
           onPicked: (i) => setState(() => _day = i),
         ),
-        if (picked != null)
-          ListRow(
-            key: const ValueKey('compare-day'),
-            title: l10n.compareSeeDay(says(dayOf(picked))),
-            subtitle: widget.filters == null
-                ? l10n.chartOpensCalendar
-                : l10n.chartOpensPayments,
-            chevron: true,
-            onTap: () => openDay(picked),
-          ),
+        Reveal(
+          child: picked == null
+              ? null
+              : ListRow(
+                  key: const ValueKey('compare-day'),
+                  title: l10n.compareSeeDay(says(dayOf(picked))),
+                  subtitle: widget.filters == null
+                      ? l10n.chartOpensCalendar
+                      : l10n.chartOpensPayments,
+                  chevron: true,
+                  onTap: () => openDay(picked),
+                ),
+        ),
       ],
     );
   }

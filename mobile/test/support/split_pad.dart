@@ -11,6 +11,12 @@ Future<void> _padTap(WidgetTester tester, String key) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Opens "Show more options" on the How step of a split of two, if closed.
+Future<void> showWays(WidgetTester tester) async {
+  final more = find.byKey(const ValueKey('split-how-more'));
+  if (more.evaluate().isNotEmpty) await _padTap(tester, 'split-how-more');
+}
+
 /// Types [text] as [id]'s amount on the How step's pad, then closes the pad.
 /// A leading `-` picks "less than a share" (adjust only).
 Future<void> splitPadType(WidgetTester tester, String id, String text) async {

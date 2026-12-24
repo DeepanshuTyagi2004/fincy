@@ -13,6 +13,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart' show SmsPermissionStateMsg;
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
+import '../../widgets/reveal.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/first_run_tokens.dart';
@@ -159,10 +160,14 @@ class _SmsDisclosurePageState extends ConsumerState<SmsDisclosurePage> {
                 '${l10n.disclosureAlerts}',
           ],
         ),
-        if (note != null) ...[
-          const SizedBox(height: Space.s12),
-          FirstRunText(note, liveRegion: true),
-        ],
+        Reveal(
+          child: note != null
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s12),
+                  child: FirstRunText(note, liveRegion: true),
+                )
+              : null,
+        ),
       ],
       actions: [
         if (permanent)

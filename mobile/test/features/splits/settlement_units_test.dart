@@ -140,7 +140,7 @@ void main() {
         expect(canSettleWith(inGroup, receiving: false), isFalse);
         expect(canSplitOrSettle(inGroup, direction: Direction.debit), isFalse);
         expect(canSwipeToSplit(inGroup), isFalse);
-        expect(splittablePayments([inGroup], _now), isEmpty);
+        expect(splittablePayments([inGroup]), isEmpty);
         expect(
           suggestPayments([inGroup], receiving: false, name: 'x', now: _now),
           isEmpty,
@@ -355,6 +355,7 @@ void main() {
         ProviderScope(
           overrides: [
             ledgerOf([linked, entry(id: 8)]),
+            ambientMotionProvider.overrideWithValue(false),
           ],
           child: const TransactionPage(id: 7),
         ),

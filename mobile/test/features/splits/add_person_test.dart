@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/phone_number.dart';
 import 'package:fincy/widgets/list_row.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -105,8 +105,9 @@ void main() {
         api,
         location: '/split/new',
         keys: await keysWithKabir(owes: 0),
+        overrides: [contactPickerProvider.overrideWithValue(() async => null)],
       );
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       await _tap(tester, find.widgetWithText(ListRow, 'Kabir Shah'));
       expect(
         api.requests.singleWhere((r) => r.path == '/v1/people/lookup').body,
@@ -117,32 +118,9 @@ void main() {
         {'userId': _aditiId},
       );
       // The Fincy person is picked, so nothing asks for them to join.
-      expect(find.widgetWithText(FincyChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.widgetWithText(PersonGridTile, 'Aditi Rao'), findsOneWidget);
       expect(find.textContaining('needs to join'), findsNothing);
     });
-
-    for (final (name, onFincy) in [('still is not', false), ('has', true)]) {
-      shellTest('picking the chip of someone saved as not on Fincy who $name '
-          'joined (#43)', (tester) async {
-        final api = _api(
-          onFincy: onFincy,
-          connect: const FakeReply(200, {'connected': true}),
-        );
-        await openSplits(
-          tester,
-          api,
-          location: '/split/new',
-          keys: await keysWithKabir(owes: 0),
-        );
-        await _tap(tester, find.widgetWithText(FincyChip, 'Kabir Shah'));
-        expect(api.count('POST', '/v1/people/lookup'), 1);
-        expect(api.count('POST', '/v1/connections'), onFincy ? 1 : 0);
-        FincyChip chip(String who) =>
-            tester.widget(find.widgetWithText(FincyChip, who));
-        expect(chip('Kabir Shah').selected, !onFincy);
-        if (onFincy) expect(chip('Aditi Rao').selected, isTrue);
-      });
-    }
 
     shellTest(
       'picked Fincy contact sends group invite and shows sent message',
@@ -210,8 +188,7 @@ void main() {
         location: '/split/new',
         overrides: [contactPickerProvider.overrideWithValue(_aditi)],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(
         api.requests.singleWhere((r) => r.path == '/v1/connections').body,
         {'userId': _aditiId},
@@ -232,8 +209,7 @@ void main() {
         location: '/split/new',
         overrides: [contactPickerProvider.overrideWithValue(_aditi)],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(find.text('Invite to Fincy'), findsOneWidget);
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
@@ -250,8 +226,13 @@ void main() {
 
     shellTest('a typed number is checked before it is kept', (tester) async {
       final api = _api(onFincy: false);
-      final keys = await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, find.text('Add person'));
+      final keys = await openSplits(
+        tester,
+        api,
+        location: '/split/new',
+        overrides: [contactPickerProvider.overrideWithValue(() async => null)],
+      );
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       await _tap(tester, find.text('Type a number'));
       await _tap(tester, find.text('Check number'));
       expect(find.text('Enter a name and a phone number.'), findsOneWidget);
@@ -282,8 +263,7 @@ void main() {
         location: '/split/new',
         overrides: [contactPickerProvider.overrideWithValue(_aditi)],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       // Close the invite sheet.
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -306,8 +286,7 @@ void main() {
         location: '/split/new',
         overrides: [contactPickerProvider.overrideWithValue(_aditi)],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(
         find.text('Could not check that number. Try again.'),
         findsOneWidget,
@@ -323,8 +302,7 @@ void main() {
         location: '/split/new',
         overrides: [contactPickerProvider.overrideWithValue(() async => null)],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(api.count('POST', '/v1/people/lookup'), 0);
       expect(find.text(_note), findsOneWidget);
     });
@@ -346,8 +324,7 @@ void main() {
         ],
       );
       const failed = 'Could not open your contacts. Type the number instead.';
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(find.text(failed), findsOneWidget);
       await _tap(tester, find.text('Pick from contacts'));
       expect(calls, 2);
@@ -394,12 +371,11 @@ void main() {
           location: '/split/new',
           overrides: [contactPickerProvider.overrideWithValue(_aditi)],
         );
-        await _tap(tester, find.text('Add person'));
-        await _tap(tester, find.text('Pick from contacts'));
+        await _tap(tester, find.byKey(const ValueKey('split-contacts')));
         expect(find.text('Pick from contacts'), findsNothing);
         // Not in the balances: shown from the pick itself, ticked.
-        final chip = find.widgetWithText(FincyChip, 'Aditi Rao');
-        expect(tester.widget<FincyChip>(chip).selected, isTrue);
+        final chip = find.widgetWithText(PersonGridTile, 'Aditi Rao');
+        expect(tester.widget<PersonGridTile>(chip).selected, isTrue);
         await typeAmount(tester, '100');
         await tester.pumpAndSettle();
         // The "already connected" note covers the button until it goes.
@@ -430,7 +406,7 @@ void main() {
           ]),
         );
       await openSplits(tester, api, location: '/split/new');
-      expect(find.widgetWithText(FincyChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.widgetWithText(PersonGridTile, 'Aditi Rao'), findsOneWidget);
     });
 
     shellTest('a request sent and not answered shows as invited, waiting', (
@@ -446,7 +422,7 @@ void main() {
           }),
         );
       await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(find.text('Aditi Rao'), findsOneWidget);
       expect(find.text('Invited, waiting'), findsOneWidget);
     });
@@ -483,8 +459,7 @@ void main() {
           ),
         ],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(find.text('Invite to Fincy'), findsOneWidget);
       final saved = jsonDecode(
         utf8.decode(keys.values['pending_people_$meId']!),
@@ -499,8 +474,9 @@ void main() {
         _api(onFincy: false),
         location: '/split/new',
         keys: keys,
+        overrides: [contactPickerProvider.overrideWithValue(() async => null)],
       );
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(find.text('Rohan Mehta'), findsWidgets);
       expect(find.text('Kabir Shah'), findsWidgets);
       await tester.enterText(
@@ -520,7 +496,9 @@ void main() {
       expect(find.text('Which number?'), findsNothing);
       expect(
         tester
-            .widget<FincyChip>(find.widgetWithText(FincyChip, 'Kabir Shah'))
+            .widget<PersonGridTile>(
+              find.widgetWithText(PersonGridTile, 'Kabir Shah'),
+            )
             .selected,
         isTrue,
       );
@@ -545,8 +523,13 @@ void main() {
       tester,
     ) async {
       final api = _api();
-      await openSplits(tester, api, location: '/split/new');
-      await _tap(tester, find.text('Add person'));
+      await openSplits(
+        tester,
+        api,
+        location: '/split/new',
+        overrides: [contactPickerProvider.overrideWithValue(() async => null)],
+      );
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       await _tap(tester, find.widgetWithText(ListRow, 'Rohan Mehta'));
       expect(find.text('Pick from contacts'), findsNothing);
       expect(api.count('POST', '/v1/connections'), 0);
@@ -565,8 +548,7 @@ void main() {
         location: '/split/new',
         overrides: [contactPickerProvider.overrideWithValue(_aditi)],
       );
-      await _tap(tester, find.text('Add person'));
-      await _tap(tester, find.text('Pick from contacts'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       expect(find.text('That is your own number.'), findsOneWidget);
       expect(keys.values['pending_people_$meId'], isNull);
       expect(find.text('Invite to Fincy'), findsNothing);

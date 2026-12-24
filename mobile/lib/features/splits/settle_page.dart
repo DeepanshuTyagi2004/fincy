@@ -23,6 +23,8 @@ import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../../widgets/thread_meter.dart';
@@ -108,14 +110,20 @@ class _SettlePageState extends ConsumerState<SettlePage> {
             ),
           );
     return FincyScaffold(
-      body: held == null
-          ? Column(
-              children: [
-                SplitsHeader(title: l10n.splitsSettleUp),
-                Expanded(child: body),
-              ],
-            )
-          : body,
+      body: Morph(
+        fill: true,
+        child: KeyedSubtree(
+          key: ValueKey((held == null, body.runtimeType)),
+          child: held == null
+              ? Column(
+                  children: [
+                    SplitsHeader(title: l10n.splitsSettleUp),
+                    Expanded(child: body),
+                  ],
+                )
+              : body,
+        ),
+      ),
     );
   }
 }
@@ -660,36 +668,65 @@ class _FlowState extends ConsumerState<_Flow> {
             onBack: _back,
           ),
           Expanded(
-            child: PinnedBody(
-              key: ValueKey(step),
-              body: body,
-              actions: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_netChanged) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(_changedLine(l10n), style: _soft),
+            child: Morph(
+              fill: true,
+              child: PinnedBody(
+                key: ValueKey(step),
+                body: body,
+                actions: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Reveal(
+                      child: !_netChanged
+                          ? null
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(_changedLine(l10n), style: _soft),
+                                ),
+                                const SizedBox(height: Space.s12),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: Space.s12),
-                  ],
-                  if (_error != null) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _error!,
-                        style: FincyType.p.copyWith(color: colors.danger),
-                      ),
+                    Reveal(
+                      child: _error == null
+                          ? null
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _error!,
+                                    style: FincyType.p.copyWith(
+                                      color: colors.danger,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: Space.s12),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: Space.s12),
+                    Reveal(
+                      child: !_notConnected
+                          ? null
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const NotConnectedNotice(),
+                                const SizedBox(height: Space.s12),
+                              ],
+                            ),
+                    ),
+                    ...actions,
                   ],
-                  if (_notConnected) ...[
-                    const NotConnectedNotice(),
-                    const SizedBox(height: Space.s12),
-                  ],
-                  ...actions,
-                ],
+                ),
               ),
             ),
           ),
@@ -756,7 +793,9 @@ class _FlowState extends ConsumerState<_Flow> {
         const SizedBox(height: Space.s16),
         if (!cancelsOut) AmountReadout(calc: _calc),
         const SizedBox(height: Space.s12),
-        Text(state, textAlign: TextAlign.center, style: _small),
+        MorphSize(
+          child: Text(state, textAlign: TextAlign.center, style: _small),
+        ),
         if (!cancelsOut) ...[
           const SizedBox(height: Space.s24),
           AmountPad(
@@ -792,34 +831,47 @@ class _FlowState extends ConsumerState<_Flow> {
     return (
       body,
       [
-        if (quick) ...[
-          FincyButton(
-            key: const ValueKey('settle-quick'),
-            label: _iOwe ? l10n.splitsRecordPaid : l10n.splitsRecordReceived,
-            onPressed: _busy
-                ? null
-                : () {
-                    final paid = _iOwe;
-                    _parts = [];
-                    _over = null;
-                    _cutOff = null;
-                    _target = paise!;
-                    _paid = paid;
-                    _record(paise, paid: paid);
-                  },
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(quick),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (quick) ...[
+                  FincyButton(
+                    key: const ValueKey('settle-quick'),
+                    label: _iOwe
+                        ? l10n.splitsRecordPaid
+                        : l10n.splitsRecordReceived,
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            final paid = _iOwe;
+                            _parts = [];
+                            _over = null;
+                            _cutOff = null;
+                            _target = paise!;
+                            _paid = paid;
+                            _record(paise, paid: paid);
+                          },
+                  ),
+                  FincyButton(
+                    key: const ValueKey('settle-next'),
+                    kind: FincyButtonKind.text,
+                    label: l10n.settleSeveral,
+                    onPressed: _busy ? null : next,
+                  ),
+                ] else
+                  FincyButton(
+                    key: const ValueKey('settle-next'),
+                    label: label,
+                    onPressed: next,
+                  ),
+              ],
+            ),
           ),
-          FincyButton(
-            key: const ValueKey('settle-next'),
-            kind: FincyButtonKind.text,
-            label: l10n.settleSeveral,
-            onPressed: _busy ? null : next,
-          ),
-        ] else
-          FincyButton(
-            key: const ValueKey('settle-next'),
-            label: label,
-            onPressed: next,
-          ),
+        ),
       ],
     );
   }
@@ -934,26 +986,33 @@ class _FlowState extends ConsumerState<_Flow> {
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, p) in _parts.indexed)
-          ListRow(
-            key: ValueKey('settle-part-$i'),
-            leading: p.payment == null
-                ? FincyAppTile.icon(
-                    p.kind == PartKind.cash
-                        ? Icons.account_balance_wallet_outlined
-                        : Icons.edit_outlined,
-                  )
-                : TxnTile(entry: p.payment!),
-            title: _partTitle(l10n, p),
-            subtitle: _partSub(l10n, p),
-            onTap: p.payment == null
-                ? null
-                : () => context.push(Routes.txn(p.payment!.id)),
-            keepChildSemantics: true,
-            // At large text the figure takes its own line, never broken.
-            trailing: stackButtons(context) ? null : _partEnd(l10n, i, p),
-            footer: stackButtons(context) ? _partEnd(l10n, i, p) : null,
+        MorphSize(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, p) in _parts.indexed)
+                ListRow(
+                  key: ValueKey('settle-part-$i'),
+                  leading: p.payment == null
+                      ? FincyAppTile.icon(
+                          p.kind == PartKind.cash
+                              ? Icons.account_balance_wallet_outlined
+                              : Icons.edit_outlined,
+                        )
+                      : TxnTile(entry: p.payment!),
+                  title: _partTitle(l10n, p),
+                  subtitle: _partSub(l10n, p),
+                  onTap: p.payment == null
+                      ? null
+                      : () => context.push(Routes.txn(p.payment!.id)),
+                  keepChildSemantics: true,
+                  // At large text the figure takes its own line, never broken.
+                  trailing: stackButtons(context) ? null : _partEnd(l10n, i, p),
+                  footer: stackButtons(context) ? _partEnd(l10n, i, p) : null,
+                ),
+            ],
           ),
+        ),
         const SizedBox(height: Space.s16),
         ButtonPair(
           secondary: FincyButton(
@@ -998,21 +1057,26 @@ class _FlowState extends ConsumerState<_Flow> {
         ThreadMeter(value: _due == 0 ? 0 : sum / _due),
         const SizedBox(height: Space.s8),
         Semantics(liveRegion: true, child: Text(state, style: _small)),
-        if (short > 0 && over <= 0 && _parts.isNotEmpty)
-          FincyButton(
-            kind: FincyButtonKind.text,
-            label: l10n.settleRestAsCash(_money(short)),
-            onPressed: () => setState(() {
-              final cash = _parts.indexWhere((p) => p.kind == PartKind.cash);
-              _parts = cash < 0
-                  ? [..._parts, SettlePart(PartKind.cash, short)]
-                  : ([..._parts]
-                      ..[cash] = _parts[cash].withPaise(
-                        _parts[cash].paise + short,
-                      ));
-              _changed();
-            }),
-          ),
+        Reveal(
+          child: !(short > 0 && over <= 0 && _parts.isNotEmpty)
+              ? null
+              : FincyButton(
+                  kind: FincyButtonKind.text,
+                  label: l10n.settleRestAsCash(_money(short)),
+                  onPressed: () => setState(() {
+                    final cash = _parts.indexWhere(
+                      (p) => p.kind == PartKind.cash,
+                    );
+                    _parts = cash < 0
+                        ? [..._parts, SettlePart(PartKind.cash, short)]
+                        : ([..._parts]
+                            ..[cash] = _parts[cash].withPaise(
+                              _parts[cash].paise + short,
+                            ));
+                    _changed();
+                  }),
+                ),
+        ),
         const SizedBox(height: Space.s8),
         FincyButton(
           key: const ValueKey('settle-next'),
@@ -1057,12 +1121,15 @@ class _FlowState extends ConsumerState<_Flow> {
         ),
         const SizedBox(height: Space.s16),
         AmountReadout(calc: _partCalc),
-        if (left != null && paise != null && paise < left)
-          Text(
-            l10n.settleNotUsed(_money(left - paise)),
-            textAlign: TextAlign.center,
-            style: _small,
-          ),
+        Reveal(
+          child: !(left != null && paise != null && paise < left)
+              ? null
+              : Text(
+                  l10n.settleNotUsed(_money(left - paise)),
+                  textAlign: TextAlign.center,
+                  style: _small,
+                ),
+        ),
         const SizedBox(height: Space.s12),
         Wrap(
           alignment: WrapAlignment.center,
@@ -1180,17 +1247,20 @@ class _FlowState extends ConsumerState<_Flow> {
             l10n.settleElse,
             l10n.settleElseSub(_money(_due)),
           ),
-          if (_over == _Over.other)
-            TextField(
-              key: const ValueKey('settle-why'),
-              controller: _why,
-              maxLength: settleNoteMaxLength,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.settleElseField,
-                counterText: '',
-              ),
-            ),
+          Reveal(
+            child: _over != _Over.other
+                ? null
+                : TextField(
+                    key: const ValueKey('settle-why'),
+                    controller: _why,
+                    maxLength: settleNoteMaxLength,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.settleElseField,
+                      counterText: '',
+                    ),
+                  ),
+          ),
         ],
       ),
       [
