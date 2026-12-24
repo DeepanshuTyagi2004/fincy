@@ -351,14 +351,9 @@ class _Lead extends ConsumerWidget {
         ],
       ),
       title: balanceSentence(l10n, person),
-      figure: Semantics(
-        label: balanceSentence(l10n, person),
-        child: ExcludeSemantics(
-          child: AskFigure(
-            line: person.net > 0 ? l10n.splitsOwesYou : l10n.splitsYouOweThem,
-            amount: plainRupees(person.net),
-          ),
-        ),
+      figure: AskFigure(
+        line: person.net > 0 ? l10n.splitsOwesYou : l10n.splitsYouOweThem,
+        amount: plainRupees(person.net),
       ),
       body: person.reason,
       actions: [

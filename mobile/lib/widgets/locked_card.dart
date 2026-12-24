@@ -12,8 +12,8 @@ import 'control_tap.dart';
 import 'fincy_button.dart';
 import 'silk.dart';
 
-/// A Premium feature teaser, the silk door: a card in the opposite colour to
-/// the page with silk at its top, the [title], the [benefit] and an unlock
+/// A Premium feature teaser, the silk door: a dark brass card
+/// with silk at its top, the [title], the [benefit] and an unlock
 /// button. A [preview] of the real thing shows faint and blurred behind; it is
 /// decoration and hidden from screen readers. [compare] is what Free and
 /// Premium each show.

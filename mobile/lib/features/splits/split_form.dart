@@ -22,11 +22,11 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/user_name.dart';
 import '../profile/profile_providers.dart';
 import '../transaction/swipe_to_split.dart' show splitArgsFor;
+import '../../app/theme/pigments.dart';
 import 'add_person_sheet.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
@@ -1302,9 +1302,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             widget.host == SplitFormHost.popup &&
                 step == SplitStep.who &&
                 widget.editing == null
-            ? ref.dealt('payment:${_payment.txnId}').pigment
+            ? Pigments.plain
             : null,
         amount: amount,
+        onOpenPayment: switch (_payment.txnId) {
+          null => null,
+          final id when widget.host == SplitFormHost.popup =>
+            widget.onOpenApp == null
+                ? null
+                : () => widget.onOpenApp!(Routes.txn(id)),
+          final id => () => context.push(Routes.txn(id)),
+        },
       );
       final stepHeader = SplitStepHeader(
         step: step,

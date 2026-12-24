@@ -51,8 +51,8 @@ final _spent = [
   _debit(500, 9000, _second.add(const Duration(days: 1)), '5678'),
 ];
 
-const _receivedCopy = '₹480 came in without a message';
-const _spentCopy = '₹500 went out without a message';
+const _receivedCopy = 'Came in without a message';
+const _spentCopy = 'Went out without a message';
 const _window = 'Between 5 Dec, 3:10 pm and 6 Dec, 9:02 am';
 
 final _add = find.byKey(const ValueKey('ask-add'));
@@ -165,8 +165,14 @@ void main() {
       tester,
     ) async {
       await _open(tester, _credited, hideAmounts: true);
-      expect(find.text('₹ •••• came in without a message'), findsOneWidget);
-      expect(find.text(_receivedCopy), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AskFigure),
+          matching: find.text('₹ ••••').hitTestable(),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('₹480'), findsNothing);
       expect(_add, findsOneWidget);
     });
 

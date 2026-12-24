@@ -14,6 +14,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
 import 'group_avatar.dart' show CoverFaces;
+import '../linked/open_payment_body.dart';
 
 /// The popup sheet's top: "Split ₹1,200 · Diya Gupta", the payment's source
 /// line, an edit button for the amount and a close button. While [editing] the
@@ -31,7 +32,11 @@ class SplitPopupHeader extends StatelessWidget {
     this.payee,
     this.cover,
     this.amount = '',
+    this.onOpenPayment,
   });
+
+  /// Opens the payment being split; null when there is none.
+  final VoidCallback? onOpenPayment;
 
   /// The payment popup's Who step: the head is a card in this silk, asking
   /// "Who is in?" under [amount]; [title] is not shown.
@@ -48,6 +53,17 @@ class SplitPopupHeader extends StatelessWidget {
   final Widget amountField;
   final VoidCallback onEdit;
   final VoidCallback onClose;
+
+  /// [lines] about the payment, which open it.
+  Widget _payment(List<Widget> lines) => switch (onOpenPayment) {
+    final open? when lines.isNotEmpty => PaymentTap(
+      key: const ValueKey('split-open-payment'),
+      label: payee ?? title,
+      onTap: open,
+      children: lines,
+    ),
+    _ => Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines),
+  };
 
   Widget _asking(AppLocalizations l10n) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,9 +108,11 @@ class SplitPopupHeader extends StatelessWidget {
         ],
       ),
       // Who was paid, then how and when.
-      if (payee case final name? when name.isNotEmpty)
-        Text(name, style: FincyType.body),
-      if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
+      _payment([
+        if (payee case final name? when name.isNotEmpty)
+          Text(name, style: FincyType.body),
+        if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
+      ]),
     ],
   );
 
@@ -119,20 +137,17 @@ class SplitPopupHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(title, style: text.titleLarge),
+              child: _payment([
+                Semantics(
+                  header: true,
+                  child: Text(title, style: text.titleLarge),
+                ),
+                if (sourceLine != null)
+                  Text(
+                    sourceLine!,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
-                  if (sourceLine != null)
-                    Text(
-                      sourceLine!,
-                      style: text.bodySmall!.copyWith(color: colors.text2),
-                    ),
-                ],
-              ),
+              ]),
             ),
             if (!editing && canEditAmount)
               IconButton(

@@ -116,7 +116,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     final sure = await confirmDestructive(
       context,
       title: l10n.ruleForgetTitle,
-      message: l10n.ruleForgetMessage(rule.pattern),
+      goes: l10n.ruleForgetGoes(rule.pattern),
+      stays: l10n.ruleForgetStays,
+      permanent: false,
       confirmLabel: l10n.ruleForget,
       cancelLabel: l10n.ruleKeep,
     );

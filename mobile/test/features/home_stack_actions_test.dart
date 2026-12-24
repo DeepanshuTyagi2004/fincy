@@ -1,10 +1,10 @@
 import 'package:fincy/features/linked/linked_providers.dart';
 import 'package:fincy/features/linked/linked_group_page.dart';
-import 'package:fincy/features/linked/linked_suggestions_page.dart';
 import 'package:fincy/features/profile/profile_page.dart';
 import 'package:fincy/features/sorting/just_paid_page.dart';
 import 'package:fincy/features/sorting/sorting_providers.dart';
 import 'package:fincy/features/splits/split_form.dart';
+import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/features/balance/balance_checks_page.dart';
 import 'package:fincy/features/balance/balance_gaps.dart';
 import 'package:fincy/widgets/asking_card.dart';
@@ -105,7 +105,21 @@ void main() {
     await tester.binding.handlePopRoute();
     await _settle(tester);
     await _tap(tester, 'ask-open');
-    expect(find.byType(JustPaidPage), findsOneWidget);
+    expect(find.byType(TransactionPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    await _tap(tester, 'ask-change');
+    await tester.tap(find.byKey(const ValueKey('cat-open-payment')));
+    await _settle(tester);
+    expect(find.byType(TransactionPage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    // Anywhere on the card away from its answers does the same.
+    await tester.tap(find.byType(AskFigure).hitTestable().first);
+    await _settle(tester);
+    expect(find.byType(TransactionPage), findsOneWidget);
     await tester.binding.handlePopRoute();
     await _settle(tester);
     await _tap(tester, 'ask-count');
@@ -200,7 +214,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await _settle(tester);
     await _tap(tester, 'ask-open');
-    expect(find.byType(LinkedSuggestionsPage), findsOneWidget);
+    expect(find.byType(LinkedGroupPage), findsOneWidget);
   });
 
   for (final (key, words) in [

@@ -50,6 +50,28 @@ abstract final class FincyType {
 
   static final TextStyle say48 = _say(48, 1, -.05);
   static final TextStyle say34 = _say(34, 1.08, -.045);
+
+  /// On the card that asks: the amount, its question, and a sentence with no
+  /// amount to lead it.
+  static const TextStyle askAmount = TextStyle(
+    fontFamily: family,
+    fontSize: 52,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -1.3,
+    height: 1,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static final TextStyle askLine = _role(
+    20,
+    FontWeight.w500,
+    height: 1.25,
+  ).copyWith(letterSpacing: -.3);
+  static final TextStyle askTitle = _role(
+    28,
+    FontWeight.w500,
+    height: 1.18,
+  ).copyWith(letterSpacing: -.56);
+
   static final TextStyle say26 = _say(26, 1.14, -.035);
 
   static final TextStyle heading = _role(

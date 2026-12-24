@@ -260,29 +260,3 @@ class PersonBalanceRow extends ConsumerWidget {
     );
   }
 }
-
-/// The big figure of a balance card: what it means, then the amount. [amount]
-/// is already formatted; it shrinks rather than cut.
-class AskFigure extends StatelessWidget {
-  const AskFigure({super.key, required this.line, required this.amount});
-
-  final String line;
-  final String amount;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = context.fincyColors.askInk;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(line, style: FincyType.body.copyWith(color: ink)),
-        const SizedBox(height: Space.s4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(amount, style: FincyType.n60.copyWith(color: ink)),
-        ),
-      ],
-    );
-  }
-}

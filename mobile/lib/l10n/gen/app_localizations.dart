@@ -964,17 +964,35 @@ abstract class AppLocalizations {
   /// **'Start fresh?'**
   String get startFreshConfirmTitle;
 
-  /// Message of the dialog that confirms starting over with an empty ledger.
+  /// No description provided for @startFreshGoes.
   ///
   /// In en, this message translates to:
-  /// **'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.'**
-  String get startFreshConfirmMessage;
+  /// **'Your current data. It can\'t be opened again'**
+  String get startFreshGoes;
+
+  /// No description provided for @startFreshNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions from SMS are imported again where your phone allows it.'**
+  String get startFreshNote;
 
   /// Button on a locked card that opens the Premium offer.
   ///
   /// In en, this message translates to:
   /// **'Unlock with Premium'**
   String get lockedUnlock;
+
+  /// No description provided for @confirmGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes'**
+  String get confirmGoes;
+
+  /// No description provided for @confirmStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays'**
+  String get confirmStays;
 
   /// Button that closes a confirm dialog without doing anything.
   ///
@@ -1126,11 +1144,17 @@ abstract class AppLocalizations {
   /// **'Remove {name} budget?'**
   String budgetRemoveTitle(String name);
 
-  /// Confirm dialog body for removing a budget.
+  /// No description provided for @budgetRemoveGoes.
   ///
   /// In en, this message translates to:
-  /// **'Your payments stay. Only the limit goes.'**
-  String get budgetRemoveMessage;
+  /// **'The limit'**
+  String get budgetRemoveGoes;
+
+  /// No description provided for @budgetRemoveStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments'**
+  String get budgetRemoveStays;
 
   /// Confirm dialog button that removes the budget.
   ///
@@ -2158,17 +2182,29 @@ abstract class AppLocalizations {
   /// **'Sign out?'**
   String get signOutTitle;
 
-  /// No description provided for @signOutMessage.
+  /// No description provided for @signOutGoes.
   ///
   /// In en, this message translates to:
-  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.'**
-  String get signOutMessage;
+  /// **'Your Fincy data on this phone: payments, budgets, rules and settings'**
+  String get signOutGoes;
 
-  /// Sign-out warning on iPhone, which cannot read past messages.
+  /// No description provided for @signOutStays.
   ///
   /// In en, this message translates to:
-  /// **'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.'**
-  String get signOutMessageIos;
+  /// **'Your account and your splits, on our servers'**
+  String get signOutStays;
+
+  /// No description provided for @signOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.'**
+  String get signOutNote;
+
+  /// No description provided for @signOutNoteIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.'**
+  String get signOutNoteIos;
 
   /// No description provided for @signOutConfirm.
   ///
@@ -2188,11 +2224,23 @@ abstract class AppLocalizations {
   /// **'Delete your account?'**
   String get deleteTitle;
 
-  /// No description provided for @deleteMessage.
+  /// No description provided for @deleteGoes.
   ///
   /// In en, this message translates to:
-  /// **'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.'**
-  String get deleteMessage;
+  /// **'Your account, everything stored on our servers and the payments on this phone'**
+  String get deleteGoes;
+
+  /// No description provided for @deleteStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing. This cannot be undone'**
+  String get deleteStays;
+
+  /// No description provided for @deleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You will be asked to sign in again to confirm.'**
+  String get deleteNote;
 
   /// No description provided for @deleteConfirm.
   ///
@@ -6506,11 +6554,17 @@ abstract class AppLocalizations {
   /// **'Unlink Gmail?'**
   String get emailUnlinkTitle;
 
-  /// Settings: unlink confirmation text.
+  /// No description provided for @emailUnlinkGoes.
   ///
   /// In en, this message translates to:
-  /// **'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.'**
-  String get emailUnlinkMessage;
+  /// **'Fincy\'s access to your mail. Google is told to end it'**
+  String get emailUnlinkGoes;
+
+  /// No description provided for @emailUnlinkStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions already found, unless you choose to remove them'**
+  String get emailUnlinkStays;
 
   /// Settings: option to delete email-only transactions on unlink.
   ///
@@ -7873,11 +7927,11 @@ abstract class AppLocalizations {
   /// **'{note} · {amount}'**
   String splitRowMenuTitle(String note, String amount);
 
-  /// Confirmation text for deleting an amount kept on this phone for someone not on Fincy.
+  /// No description provided for @splitDeleteLocalGoes.
   ///
   /// In en, this message translates to:
-  /// **'It is removed from this phone only.'**
-  String get splitDeleteLocalMessage;
+  /// **'The split, from this phone only'**
+  String get splitDeleteLocalGoes;
 
   /// Shown when deleting a split from a list fails; the list is read again.
   ///
@@ -8005,11 +8059,17 @@ abstract class AppLocalizations {
   /// **'Remove {name}?'**
   String splitsRemoveMemberTitle(String name);
 
-  /// Splits: remove a member dialog text
+  /// No description provided for @memberRemoveGoes.
   ///
   /// In en, this message translates to:
-  /// **'{name} will no longer be in this group.'**
-  String splitsRemoveMemberMessage(String name);
+  /// **'{name}, from this group'**
+  String memberRemoveGoes(String name);
+
+  /// No description provided for @memberRemoveStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The group\'s expenses'**
+  String get memberRemoveStays;
 
   /// Splits: remove a member dialog confirm
   ///
@@ -8047,11 +8107,17 @@ abstract class AppLocalizations {
   /// **'Leave {group}?'**
   String splitsLeaveTitle(String group);
 
-  /// Splits: leave group dialog text
+  /// No description provided for @groupLeaveGoes.
   ///
   /// In en, this message translates to:
-  /// **'You will no longer see this group or its expenses.'**
-  String get splitsLeaveMessage;
+  /// **'The group and its expenses, for you'**
+  String get groupLeaveGoes;
+
+  /// No description provided for @groupLeaveStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The group, for everyone else'**
+  String get groupLeaveStays;
 
   /// Splits: leave group dialog confirm
   ///
@@ -8071,11 +8137,23 @@ abstract class AppLocalizations {
   /// **'Delete {group}?'**
   String splitsDeleteGroupTitle(String group);
 
-  /// Splits: delete group dialog text
+  /// No description provided for @groupDeleteGoes.
   ///
   /// In en, this message translates to:
-  /// **'The group and all its expenses are deleted for everyone. This cannot be undone.'**
-  String get splitsDeleteGroupMessage;
+  /// **'The group and all its expenses, for everyone'**
+  String get groupDeleteGoes;
+
+  /// No description provided for @groupDeleteStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own payments'**
+  String get groupDeleteStays;
+
+  /// No description provided for @groupDeleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get groupDeleteNote;
 
   /// Splits: delete dialog confirm
   ///
@@ -8131,11 +8209,17 @@ abstract class AppLocalizations {
   /// **'Delete this split?'**
   String get splitsDetailDeleteTitle;
 
-  /// Splits: delete split dialog text
+  /// No description provided for @splitDeleteGoes.
   ///
   /// In en, this message translates to:
-  /// **'It is removed for everyone in it.'**
-  String get splitsDetailDeleteMessage;
+  /// **'The split, for everyone in it'**
+  String get splitDeleteGoes;
+
+  /// No description provided for @splitDeleteStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own payments'**
+  String get splitDeleteStays;
 
   /// Splits: split detail, photo count
   ///
@@ -9348,17 +9432,23 @@ abstract class AppLocalizations {
   /// **'Delete this settle-up?'**
   String get settleDeleteTitle;
 
-  /// Confirm message.
+  /// No description provided for @settleDeleteGoes.
   ///
   /// In en, this message translates to:
-  /// **'It is removed for both of you and the balance changes back. A linked payment counts in full again.'**
-  String get settleDeleteMessage;
+  /// **'The settle-up, for both of you. The balance changes back'**
+  String get settleDeleteGoes;
 
-  /// Confirm message for a settle-up divided over groups.
+  /// No description provided for @settleDeleteStays.
   ///
   /// In en, this message translates to:
-  /// **'This removes the whole settle-up, in every group it covered, for both of you. The balances change back.'**
-  String get settleDeleteAllMessage;
+  /// **'Your payments. A linked one counts in full again'**
+  String get settleDeleteStays;
+
+  /// No description provided for @settleDeleteAllGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole settle-up, in every group it covered, for both of you. The balances change back'**
+  String get settleDeleteAllGoes;
 
   /// Settle-up row: no money moved, debts in different groups cancelled out.
   ///
@@ -9432,11 +9522,17 @@ abstract class AppLocalizations {
   /// **'Settle-up not found'**
   String get settleLinkMissingTitle;
 
-  /// Transaction page: message of that dialog.
+  /// No description provided for @settleLinkMissingGoes.
   ///
   /// In en, this message translates to:
-  /// **'This settle-up is no longer there. Remove the link so the payment counts in full again.'**
-  String get settleLinkMissingMessage;
+  /// **'The link to a settle-up that is no longer there'**
+  String get settleLinkMissingGoes;
+
+  /// No description provided for @settleLinkMissingStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment, counted in full again'**
+  String get settleLinkMissingStays;
 
   /// Transaction page: button that clears the link between a payment and a settle-up.
   ///
@@ -9474,11 +9570,17 @@ abstract class AppLocalizations {
   /// **'Remove {name}?'**
   String splitsRemovePersonTitle(String name);
 
-  /// Confirmation text for removing someone kept only on this phone.
+  /// No description provided for @personRemoveGoes.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Nothing else is kept for them on this phone. This can\'t be undone.} =1{Their 1 entry on this phone is deleted. This can\'t be undone.} other{Their {count} entries on this phone are deleted. This can\'t be undone.}}'**
-  String splitsRemovePersonMessage(int count);
+  /// **'{count, plural, =0{{name}, from this phone} =1{{name} and their 1 entry on this phone} other{{name} and their {count} entries on this phone}}'**
+  String personRemoveGoes(String name, int count);
+
+  /// No description provided for @personRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get personRemoveNote;
 
   /// Confirm button for removing someone kept only on this phone.
   ///
@@ -9702,17 +9804,23 @@ abstract class AppLocalizations {
   /// **'Delete this entry?'**
   String get txnDeleteEntryTitle;
 
-  /// Confirm dialog body for deleting a hand-added entry.
+  /// No description provided for @txnDeleteEntryGoes.
   ///
   /// In en, this message translates to:
-  /// **'It is removed from every screen and total.'**
-  String get txnDeleteEntryMessage;
+  /// **'This entry, from every screen and total'**
+  String get txnDeleteEntryGoes;
 
-  /// Confirm dialog body for deleting a hand-added entry that has copies linked to it.
+  /// No description provided for @txnDeleteEntryStays.
   ///
   /// In en, this message translates to:
-  /// **'It and the copies linked to it are removed from every screen and total.'**
-  String get txnDeleteEntryWithCopiesMessage;
+  /// **'All your other payments'**
+  String get txnDeleteEntryStays;
+
+  /// No description provided for @txnDeleteEntryWithCopiesGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry and the copies linked to it, from every screen and total'**
+  String get txnDeleteEntryWithCopiesGoes;
 
   /// Confirm dialog button that deletes the entry.
   ///
@@ -9894,11 +10002,17 @@ abstract class AppLocalizations {
   /// **'No subcategories yet.'**
   String get subcategoryEmpty;
 
-  /// Warning before a subcategory is deleted.
+  /// No description provided for @subcategoryDeleteGoes.
   ///
   /// In en, this message translates to:
-  /// **'Its payments and rules stay in {category}.'**
-  String subcategoryDeleteMessage(String category);
+  /// **'The subcategory {name}'**
+  String subcategoryDeleteGoes(String name);
+
+  /// No description provided for @subcategoryDeleteStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Its payments and rules, in {category}'**
+  String subcategoryDeleteStays(String category);
 
   /// Button that confirms deleting a subcategory.
   ///
@@ -11508,6 +11622,30 @@ abstract class AppLocalizations {
   /// **'{amount}, what was it?'**
   String askTitleNoGuess(String amount);
 
+  /// Under the amount on an asking card: the category Fincy guesses.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}?'**
+  String askQuestion(String category);
+
+  /// No description provided for @askNoGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'What was it?'**
+  String get askNoGuess;
+
+  /// No description provided for @askGapReceivedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Came in without a message'**
+  String get askGapReceivedLine;
+
+  /// No description provided for @askGapSpentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Went out without a message'**
+  String get askGapSpentLine;
+
   /// No description provided for @askYesCategory.
   ///
   /// In en, this message translates to:
@@ -11736,11 +11874,17 @@ abstract class AppLocalizations {
   /// **'Clear the inbox?'**
   String get inboxClearTitle;
 
-  /// No description provided for @inboxClearMessage.
+  /// No description provided for @inboxClearGoes.
   ///
   /// In en, this message translates to:
-  /// **'Your payments stay. Only these notices go.'**
-  String get inboxClearMessage;
+  /// **'All notices in the inbox'**
+  String get inboxClearGoes;
+
+  /// No description provided for @inboxClearStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payments'**
+  String get inboxClearStays;
 
   /// No description provided for @inboxClearCancel.
   ///
@@ -13272,11 +13416,11 @@ abstract class AppLocalizations {
   /// **'Sign out everywhere?'**
   String get signOutAllTitle;
 
-  /// No description provided for @signOutAllNote.
+  /// No description provided for @signOutAllGoes.
   ///
   /// In en, this message translates to:
-  /// **'Every device is signed out.'**
-  String get signOutAllNote;
+  /// **'Your sign-in on every device, and your Fincy data on this phone: payments, budgets, rules and settings'**
+  String get signOutAllGoes;
 
   /// No description provided for @deleteHeading.
   ///
@@ -13452,11 +13596,17 @@ abstract class AppLocalizations {
   /// **'Forget this rule?'**
   String get ruleForgetTitle;
 
-  /// No description provided for @ruleForgetMessage.
+  /// No description provided for @ruleForgetGoes.
   ///
   /// In en, this message translates to:
-  /// **'Payments to {name} may ask again. Ones you sorted one by one stay as they are.'**
-  String ruleForgetMessage(String name);
+  /// **'The rule for {name}. Its payments may ask again'**
+  String ruleForgetGoes(String name);
+
+  /// No description provided for @ruleForgetStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments you sorted one by one'**
+  String get ruleForgetStays;
 
   /// No description provided for @ruleForget.
   ///

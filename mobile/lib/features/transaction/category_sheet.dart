@@ -1,6 +1,9 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../linked/open_payment_body.dart';
+import '../../app/routes.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
@@ -42,6 +45,7 @@ Future<CategoryChoice?> showCategorySheet(
   bool? always,
   String? why,
   VoidCallback? onSplit,
+  bool onItsPage = false,
 }) {
   final l10n = AppLocalizations.of(context);
   final payee = entry.payeeLabelText(l10n);
@@ -76,7 +80,7 @@ Future<CategoryChoice?> showCategorySheet(
           void pick(String category) => Navigator.of(
             sheet,
           ).pop((category: category, always: scopeAlways));
-          final paid = Text(
+          final line = Text(
             l10n.categorySheetFor(
               payee,
               amount,
@@ -84,6 +88,17 @@ Future<CategoryChoice?> showCategorySheet(
             ),
             style: quiet,
           );
+          // The popup over other apps has no pages to open: its own head does.
+          final paid = GoRouter.maybeOf(sheet) == null
+              ? line
+              : PaymentTap(
+                  key: const ValueKey('cat-open-payment'),
+                  label: payee,
+                  onTap: () => onItsPage
+                      ? Navigator.of(sheet).pop()
+                      : sheet.push(Routes.txn(entry.id)),
+                  children: [line],
+                );
           final search = CategorySearchField(
             canCreate: !credit,
             onChanged: (value) => setState(() => query = value),

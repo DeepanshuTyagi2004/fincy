@@ -276,9 +276,10 @@ Future<void> _deleteEntry(
   final ok = await confirmDestructive(
     context,
     title: l10n.txnDeleteEntryTitle,
-    message: entry.copyIds.isEmpty
-        ? l10n.txnDeleteEntryMessage
-        : l10n.txnDeleteEntryWithCopiesMessage,
+    goes: entry.copyIds.isEmpty
+        ? l10n.txnDeleteEntryGoes
+        : l10n.txnDeleteEntryWithCopiesGoes,
+    stays: l10n.txnDeleteEntryStays,
     confirmLabel: l10n.txnDeleteEntryConfirm,
     cancelLabel: l10n.cancel,
   );
@@ -480,6 +481,7 @@ Future<void> _changeCategory(
     context,
     entry,
     guess: entry.creditGuess,
+    onItsPage: true,
   );
   if (choice == null) return;
   final String message;
@@ -925,6 +927,10 @@ class _Ask extends ConsumerWidget {
         ),
       ),
       title: l10n.txnUnsortedTitle(formatRupees(entry.amount)),
+      figure: AskFigure(
+        amount: formatRupees(entry.amount),
+        line: l10n.askNoGuess,
+      ),
       body: l10n.txnUnsortedBody(
         l10n.txnWhenValue(
           formatIstDate(entry.occurredAt),

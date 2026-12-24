@@ -123,7 +123,9 @@ Future<void> openLinkedSettlement(
     final remove = await confirmDestructive(
       navigator.context,
       title: l10n.settleLinkMissingTitle,
-      message: l10n.settleLinkMissingMessage,
+      goes: l10n.settleLinkMissingGoes,
+      stays: l10n.settleLinkMissingStays,
+      permanent: false,
       confirmLabel: l10n.settleRemoveLink,
       cancelLabel: l10n.cancel,
     );
@@ -243,9 +245,10 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
     final ok = await confirmDestructive(
       context,
       title: l10n.settleDeleteTitle,
-      message: widget.settlement.settleUpId == null
-          ? l10n.settleDeleteMessage
-          : l10n.settleDeleteAllMessage,
+      goes: widget.settlement.settleUpId == null
+          ? l10n.settleDeleteGoes
+          : l10n.settleDeleteAllGoes,
+      stays: l10n.settleDeleteStays,
       confirmLabel: l10n.splitsDeleteConfirm,
       cancelLabel: l10n.cancel,
     );

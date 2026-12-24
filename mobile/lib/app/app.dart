@@ -320,8 +320,8 @@ class _FincyAppState extends ConsumerState<FincyApp>
         action: launch.action,
         onClose: close,
         onOpenApp: (to) {
-          // Already in the app: only the paywall is somewhere else to go.
-          if (to == Routes.paywall) _router.push(to);
+          // Already in the app: Home is under the popup.
+          if (to != Routes.home) _router.push(to);
         },
       ),
     );

@@ -83,8 +83,8 @@ class _ControlTapState extends State<ControlTap> {
   }
 }
 
-/// Puts the controls under it on the inverted asking card: they read the same
-/// tokens, turned round (ink for page and page for ink).
+/// Puts the controls under it on the asking card: they read the same tokens,
+/// taken from the card (its ground for the page, its text for the ink).
 class OnAskCard extends StatelessWidget {
   const OnAskCard({super.key, required this.child});
 

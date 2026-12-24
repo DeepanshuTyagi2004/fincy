@@ -26,6 +26,7 @@ import '../sorting/sorting_providers.dart';
 import '../transaction/entry_display.dart';
 import '../../widgets/silk.dart';
 import '../../app/theme/number_tokens.dart';
+import '../../app/categories.dart';
 
 /// Home's one stack of asking cards ([watchAsks]). Right is yes, left is
 /// later: a payment question goes to the back in the engine (and stays there),
@@ -274,7 +275,7 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
             onPressed: () => splitFromQuestion(context, question),
           ),
         ],
-        () => context.push(Routes.justPaidOf(question.key)),
+        () => context.push(Routes.txn(question.shown.id)),
       ),
       LinkAsk(:final suggestion) => (
         suggestion.counterparty,
@@ -298,7 +299,7 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
             onPressed: () => context.push(Routes.linkedGroupOf(suggestion.id)),
           ),
         ],
-        () => context.push(Routes.linked),
+        () => context.push(Routes.linkedGroupOf(suggestion.id)),
       ),
       GapAsk(:final gap) => (
         l10n.askGapAccount(gap.bank, gap.accountLast4),
@@ -326,15 +327,32 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
       PaymentAsk(:final question) => question.guess?.split('/').first,
       _ => null,
     });
+    final figure = switch (ask) {
+      PaymentAsk(:final question) => AskFigure(
+        amount: askMoney(context, question.shown.amount),
+        line: question.guess == null
+            ? l10n.askNoGuess
+            : l10n.askQuestion(categoryLabel(l10n, question.guess!)),
+      ),
+      GapAsk(:final gap) => AskFigure(
+        amount: askMoney(context, gap.amount),
+        line: gap.direction == Direction.credit
+            ? l10n.askGapReceivedLine
+            : l10n.askGapSpentLine,
+      ),
+      LinkAsk() => null,
+    };
     return AskingCard(
       key: ValueKey('ask-card-${ask.key}'),
       dealt: ref.dealt(ask.dealKey),
       header: _CardHeader(who: who, left: left, onOpen: open),
       title: title,
+      figure: figure,
       body: body,
       actions: actions,
       oneRow: true,
       heights: heights,
+      onTap: open,
     );
   }
 }

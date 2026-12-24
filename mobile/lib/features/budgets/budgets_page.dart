@@ -36,6 +36,7 @@ import '../../widgets/thread_meter.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../shell/fincy_snack.dart';
 import '../profile/profile_frame.dart' show EdgeCard, besideCards;
+import '../../app/theme/pigments.dart';
 import 'budget_data.dart';
 import 'budget_providers.dart';
 
@@ -166,7 +167,7 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: besideCards([
           SilkPanel(
-            pigment: ref.dealt('budget:suggestion').pigment,
+            pigment: Pigments.plain,
             flow: SilkFlow.strands,
             child: Builder(
               builder: (context) {
@@ -323,7 +324,6 @@ class _Today extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final limit = formatRupees(view.limit);
     final daily = view.perDay;
     final (head, figure, body) = view.isOver
@@ -347,17 +347,7 @@ class _Today extends ConsumerWidget {
       dealt: ref.dealt('budget:month'),
       header: Text(head),
       title: figure,
-      figure: Semantics(
-        header: true,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            figure,
-            style: FincyType.n74.copyWith(color: colors.askInk),
-          ),
-        ),
-      ),
+      figure: AskFigure(amount: figure),
       body: body,
       minHeight: 0,
     );

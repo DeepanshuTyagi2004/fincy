@@ -397,7 +397,7 @@ class _ContentState extends ConsumerState<_Content> {
           ),
         ],
       ),
-      title: line,
+      title: '$line $amount',
       figure: AskFigure(line: line, amount: amount),
       actions: [
         // Nothing to settle when nothing is owed in any group.

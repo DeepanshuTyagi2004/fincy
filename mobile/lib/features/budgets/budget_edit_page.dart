@@ -124,7 +124,9 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
     final ok = await confirmDestructive(
       context,
       title: l10n.budgetRemoveTitle(name),
-      message: l10n.budgetRemoveMessage,
+      goes: l10n.budgetRemoveGoes,
+      stays: l10n.budgetRemoveStays,
+      permanent: false,
       confirmLabel: l10n.budgetRemoveConfirm,
       cancelLabel: l10n.budgetKeep,
     );

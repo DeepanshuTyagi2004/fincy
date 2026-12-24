@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart';
 import '../../app/category_order.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
@@ -27,6 +26,7 @@ import '../categories/category_search.dart';
 import '../sorting/question_when.dart';
 import '../transaction/category_sheet.dart';
 import '../transaction/entry_display.dart';
+import '../linked/open_payment_body.dart';
 
 /// The popup's header: still silk in [pigment] with [children] in dark ink.
 /// The popup must open fast, so it never moves.
@@ -77,6 +77,7 @@ class PopupCategory extends ConsumerStatefulWidget {
     required this.always,
     required this.onScope,
     required this.onClose,
+    required this.onOpen,
     required this.onAnswer,
   });
 
@@ -89,6 +90,9 @@ class PopupCategory extends ConsumerStatefulWidget {
   final bool always;
   final ValueChanged<bool> onScope;
   final VoidCallback onClose;
+
+  /// Opens the payment itself, in the app.
+  final VoidCallback onOpen;
   final void Function(String category, bool always) onAnswer;
 
   @override
@@ -158,9 +162,7 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PopupSilk(
-          // The payment card's own key, so both wear one colour: dealt here
-          // when the app has not dealt it yet.
-          pigment: ref.dealt('payment:${q.shown.id}').pigment,
+          pigment: Pigments.plain,
           children: [
             Row(
               children: [
@@ -179,30 +181,37 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
               ],
             ),
             const SizedBox(height: Space.s16),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                AmountMask.of(context)
-                    ? maskedAmount
-                    : formatRupees(q.shown.amount, sign: q.shown.sign),
-                style: FincyType.n60.copyWith(color: Pigments.onBright),
-              ),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.justPaidWhatWas(payee),
-                style: FincyType.heading.copyWith(color: Pigments.onBright),
-              ),
-            ),
-            Text(
-              questionWhen(l10n, q.shown.occurredAt, widget.now),
-              style: FincyType.s.copyWith(
-                color: Pigments.onBright.withValues(
-                  alpha: FirstRunTokens.silkSoft,
+            PaymentTap(
+              key: const ValueKey('popup-open-payment'),
+              label: payee,
+              onTap: widget.onOpen,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    AmountMask.of(context)
+                        ? maskedAmount
+                        : formatRupees(q.shown.amount, sign: q.shown.sign),
+                    style: FincyType.n60.copyWith(color: Pigments.onBright),
+                  ),
                 ),
-              ),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.justPaidWhatWas(payee),
+                    style: FincyType.heading.copyWith(color: Pigments.onBright),
+                  ),
+                ),
+                Text(
+                  questionWhen(l10n, q.shown.occurredAt, widget.now),
+                  style: FincyType.s.copyWith(
+                    color: Pigments.onBright.withValues(
+                      alpha: FirstRunTokens.silkSoft,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

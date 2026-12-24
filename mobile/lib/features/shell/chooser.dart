@@ -226,7 +226,7 @@ class _SplitCard extends StatelessWidget {
         child: ColoredBox(
           color: colors.ask,
           child: Silk(
-            pigment: Pigments.of('transport'),
+            pigment: Pigments.plain,
             flow: SilkFlow.ribbon,
             child: Material(
               type: MaterialType.transparency,

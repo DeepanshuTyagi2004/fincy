@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +13,8 @@ import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/swipe_deck.dart';
+import '../../app/categories.dart';
+import '../../app/format.dart';
 import 'onboarding_flow.dart';
 import 'step_top.dart';
 
@@ -86,6 +89,10 @@ class _SwipesPageState extends ConsumerState<SwipesPage> {
             dealt: Dealt.derived('practice'),
             header: Text(l10n.practiceWho),
             title: l10n.practiceQuestion,
+            figure: AskFigure(
+              amount: formatRupees(const Paise(64000)),
+              line: l10n.askQuestion(categoryLabel(l10n, 'groceries')),
+            ),
             body: l10n.practiceWhy,
           ),
         ),

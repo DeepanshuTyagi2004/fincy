@@ -78,6 +78,16 @@ void main() {
       expect(left, isEmpty);
     });
 
+    shellTest('the payment on the popup opens its details', (tester) async {
+      await open(tester);
+      host.launchRoute = 'fincy://popup/change/$id';
+      await _resume(tester);
+      await tester.tap(find.byKey(const ValueKey('popup-open-payment')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaymentPopup), findsNothing);
+      expect(find.byType(TransactionPage), findsOneWidget);
+    });
+
     shellTest('a resume with a payment route or the paywall opens it', (
       tester,
     ) async {

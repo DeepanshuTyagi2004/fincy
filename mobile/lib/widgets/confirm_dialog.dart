@@ -6,6 +6,7 @@ import '../app/theme/fincy_type.dart';
 import '../app/theme/frame_tokens.dart';
 import '../app/theme/pigments.dart';
 import '../app/theme/tokens.dart';
+import '../l10n/gen/app_localizations.dart';
 import 'control_tap.dart';
 import 'fincy_button.dart';
 import 'poster_text.dart';
@@ -41,16 +42,18 @@ Future<T?> showFincyDialog<T>(
   );
 }
 
-/// The dialog on a silk foot: a card in the opposite colour to the page, quiet
-/// silk at its top, a large question, what happens next and two buttons (the
-/// confirming one first). [destructive] turns the silk and the confirm label to
-/// the danger colour. [child]
-/// (a field, a list) goes between the message and the buttons.
+/// The dialog on a silk foot: a brass card, quiet silk at its
+/// top, the question, what goes and what stays, and two buttons (the
+/// confirming one first). [destructive], for what cannot be taken back, fills
+/// the confirming button red. [message] says what the two lines cannot, and
+/// [child] (a field, a list) goes between it and the buttons.
 class SilkDialog extends StatelessWidget {
   const SilkDialog({
     super.key,
     required this.title,
-    required this.message,
+    this.goes,
+    this.stays,
+    this.message,
     required this.confirmLabel,
     required this.onConfirm,
     required this.secondaryLabel,
@@ -60,7 +63,9 @@ class SilkDialog extends StatelessWidget {
   });
 
   final String title;
-  final String message;
+  final String? goes;
+  final String? stays;
+  final String? message;
   final String confirmLabel;
   final VoidCallback? onConfirm;
   final String secondaryLabel;
@@ -71,7 +76,6 @@ class SilkDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
       alignment: Alignment.bottomCenter,
       insetPadding: const EdgeInsets.all(FrameTokens.dialogMargin),
@@ -84,7 +88,7 @@ class SilkDialog extends StatelessWidget {
         width: Sizes.maxContentWidth,
         child: SingleChildScrollView(
           child: Silk(
-            pigment: Pigments.of(destructive ? 'rent' : 'personal_transfer'),
+            pigment: Pigments.plain,
             flow: SilkFlow.ribbon,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -94,18 +98,17 @@ class SilkDialog extends StatelessWidget {
                 Space.screen,
               ),
               child: OnAskCard(
-                // Danger must read on the inverted card: it takes the other
-                // theme's red.
+                // The card is dark in both themes, so danger takes the red of
+                // the ink theme.
                 child: Builder(
                   builder: (context) {
                     final theme = Theme.of(context);
                     final turned = context.fincyColors.copyWith(
-                      error:
-                          (dark ? FincyColors.light : FincyColors.dark).error,
+                      error: FincyColors.dark.error,
                     );
                     return Theme(
                       data: theme.copyWith(extensions: [turned]),
-                      child: _content(turned),
+                      child: _content(context, turned),
                     );
                   },
                 ),
@@ -117,10 +120,11 @@ class SilkDialog extends StatelessWidget {
     );
   }
 
-  Widget _content(FincyColors turned) {
+  Widget _content(BuildContext context, FincyColors turned) {
+    final l10n = AppLocalizations.of(context);
     final confirm = FincyButton(
       label: confirmLabel,
-      kind: destructive ? FincyButtonKind.destructive : FincyButtonKind.primary,
+      kind: destructive ? FincyButtonKind.danger : FincyButtonKind.primary,
       onPressed: onConfirm,
     );
     return Column(
@@ -131,11 +135,15 @@ class SilkDialog extends StatelessWidget {
           header: true,
           child: PosterText(
             title,
-            style: FincyType.say34.copyWith(color: turned.text),
+            style: FincyType.askTitle.copyWith(color: turned.text),
           ),
         ),
-        const SizedBox(height: Space.s12),
-        Text(message, style: FincyType.p.copyWith(color: turned.soft)),
+        if (goes case final goes?) _Fact(l10n.confirmGoes, goes),
+        if (stays case final stays?) _Fact(l10n.confirmStays, stays),
+        if (message case final message?) ...[
+          const SizedBox(height: Space.s12),
+          Text(message, style: FincyType.p.copyWith(color: turned.soft)),
+        ],
         if (child != null) ...[const SizedBox(height: Space.s16), child!],
         const SizedBox(height: Space.s24),
         ButtonPair(
@@ -151,23 +159,67 @@ class SilkDialog extends StatelessWidget {
   }
 }
 
-/// Asks before something that cannot be undone. True only when the user
-/// confirms; cancel, or a tap outside, is false. The confirm button is styled
-/// as destructive, and the two buttons stack at large text sizes.
+/// "Goes" or "Stays", then what does.
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.what);
+
+  final String label;
+  final String what;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final name = Text(label, style: FincyType.p.copyWith(color: colors.soft));
+    final words = Text(what, style: FincyType.p.copyWith(color: colors.text));
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s12),
+      child: MergeSemantics(
+        // Large text: the words take the whole width under their label.
+        child: stackButtons(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [name, words],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: FrameTokens.dialogLabel,
+                    ),
+                    child: name,
+                  ),
+                  Expanded(child: words),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Asks before something is removed: what [goes] and what [stays]. True only
+/// when the user confirms; cancel, or a tap outside, is false. The confirm
+/// button is red unless the loss is not [permanent]; the two buttons stack at
+/// large text sizes.
 Future<bool> confirmDestructive(
   BuildContext context, {
   required String title,
-  required String message,
+  required String goes,
+  String? stays,
+  String? note,
   required String confirmLabel,
   required String cancelLabel,
+  bool permanent = true,
 }) async {
   final confirmed = await showFincyDialog<bool>(
     context,
     builder: (context) => SilkDialog(
       title: title,
-      message: message,
+      goes: goes,
+      stays: stays,
+      message: note,
       confirmLabel: confirmLabel,
-      destructive: true,
+      destructive: permanent,
       onConfirm: () => Navigator.pop(context, true),
       secondaryLabel: cancelLabel,
       onSecondary: () => Navigator.pop(context, false),

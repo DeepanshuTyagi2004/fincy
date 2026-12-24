@@ -14,8 +14,7 @@ import '../../support/splits_harness.dart';
 
 const _row = 'Kabir Shah owes you ₹810';
 const _title = 'Remove Kabir Shah?';
-const _message =
-    "Their 1 entry on this phone is deleted. This can't be undone.";
+const _message = 'Kabir Shah and their 1 entry on this phone';
 
 Future<MemoryKeyStore> _overview(WidgetTester tester) async {
   final keys = await keysWithKabir();

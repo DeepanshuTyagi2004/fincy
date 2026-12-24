@@ -1,8 +1,10 @@
 import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../app/routes.dart';
 import '../../app/api/api_exception.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -944,6 +946,9 @@ class _FlowState extends ConsumerState<_Flow> {
                 : TxnTile(entry: p.payment!),
             title: _partTitle(l10n, p),
             subtitle: _partSub(l10n, p),
+            onTap: p.payment == null
+                ? null
+                : () => context.push(Routes.txn(p.payment!.id)),
             keepChildSemantics: true,
             // At large text the figure takes its own line, never broken.
             trailing: stackButtons(context) ? null : _partEnd(l10n, i, p),

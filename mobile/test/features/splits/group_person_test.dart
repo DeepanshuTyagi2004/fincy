@@ -604,7 +604,8 @@ void main() {
       // The name is on the card, and the line names who owes whom.
       expect(find.text('Rohan Mehta'), findsOneWidget);
       expect(find.text('Rohan Mehta owes you'), findsOneWidget);
-      expect(balanceRow('Rohan Mehta owes you ₹1,240'), findsNothing);
+      // The card says it, and no row under it repeats it.
+      expect(balanceRow('Rohan Mehta owes you ₹1,240'), findsOneWidget);
       expect(find.text('₹1,240'), findsOneWidget);
       await tester.tap(find.text('Settle up'));
       await tester.pumpAndSettle();
@@ -614,7 +615,7 @@ void main() {
     shellTest('shows what the user owes', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$priyaId');
       expect(find.text('You owe Priya Nair'), findsOneWidget);
-      expect(balanceRow('You owe Priya Nair ₹350'), findsNothing);
+      expect(balanceRow('You owe Priya Nair ₹350'), findsOneWidget);
       expect(find.text('₹350'), findsOneWidget);
     });
 
@@ -816,7 +817,7 @@ void main() {
       expect(find.text('Kabir Shah'), findsOneWidget);
       expect(find.text('Not on Fincy yet · +919811111111'), findsOneWidget);
       // Phone line only: the amount is not said in words too.
-      expect(balanceRow('Kabir Shah owes you ₹810'), findsNothing);
+      expect(balanceRow('Kabir Shah owes you ₹810'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
       expect(find.text('BESCOM electricity'), findsOneWidget);
     });

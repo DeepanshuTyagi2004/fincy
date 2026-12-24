@@ -430,7 +430,7 @@ void main() {
       );
       await tapText(tester, 'Sign out');
       expect(
-        find.textContaining('removes your Fincy data from this phone'),
+        find.textContaining('our Fincy data on this phone'),
         findsOneWidget,
       );
       expect(
@@ -485,7 +485,7 @@ void main() {
       await tester.pumpAndSettle();
       // Asked once more, with what it removes from this phone.
       expect(
-        find.textContaining('removes your Fincy data from this phone'),
+        find.textContaining('our Fincy data on this phone'),
         findsOneWidget,
       );
       await _tapDialog(tester, 'Sign out of all devices');
@@ -580,7 +580,10 @@ void main() {
       // Keeping the account deletes nothing and asks for no sign-in.
       await tester.tap(find.byKey(const ValueKey('delete-account')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('It cannot be undone'), findsOneWidget);
+      expect(
+        find.textContaining('Nothing. This cannot be undone'),
+        findsOneWidget,
+      );
       await _tapDialog(tester, 'Keep it');
       expect(reauth.calls, 0);
       expect(rig.api.count('DELETE', '/v1/me'), 0);

@@ -307,6 +307,7 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
         always: _always,
         onScope: (v) => setState(() => _always = v),
         onClose: _close,
+        onOpen: () => _openApp(Routes.txn(q.shown.id)),
         onAnswer: _answer,
       ),
     );

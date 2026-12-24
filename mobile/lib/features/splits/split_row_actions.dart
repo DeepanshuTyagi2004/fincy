@@ -103,9 +103,8 @@ class SplitRowActions extends StatelessWidget {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitDeleteRowTitle(title, formatRupees(Paise(paise.abs()))),
-      message: local
-          ? l10n.splitDeleteLocalMessage
-          : l10n.splitsDetailDeleteMessage,
+      goes: local ? l10n.splitDeleteLocalGoes : l10n.splitDeleteGoes,
+      stays: l10n.splitDeleteStays,
       confirmLabel: l10n.splitsDeleteConfirm,
       cancelLabel: l10n.cancel,
     );

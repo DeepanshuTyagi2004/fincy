@@ -331,9 +331,19 @@ void main() {
 
     shellTest('a tap on the popup itself does not close it', (tester) async {
       final rig = await _open(tester, PopupAction.change);
-      await tester.tap(find.textContaining('What was'));
+      await tester.tap(find.text('Fincy'));
       await tester.pumpAndSettle();
       expect(rig.closed, isEmpty);
+    });
+
+    shellTest('a tap on the payment opens its details in the app', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tester.tap(find.textContaining('What was'));
+      await tester.pumpAndSettle();
+      expect(rig.opened, [Routes.txn(rig.id)]);
+      expect(rig.closed, [rig.id]);
     });
 
     shellTest('back closes without writing, once', (tester) async {
@@ -493,6 +503,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(FincyBottomSheet), findsOneWidget);
+    });
+
+    shellTest('a tap on the payment opens its details in the app', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.split);
+      await tester.tap(find.byKey(const ValueKey('split-open-payment')));
+      await tester.pumpAndSettle();
+      expect(rig.opened, [Routes.txn(rig.id)]);
     });
 
     shellTest('the limit opens the paywall in the app', (tester) async {

@@ -325,7 +325,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsRemoveMemberTitle(m.name),
-      message: l10n.splitsRemoveMemberMessage(m.name),
+      goes: l10n.memberRemoveGoes(m.name),
+      stays: l10n.memberRemoveStays,
       confirmLabel: l10n.splitsRemoveConfirm,
       cancelLabel: l10n.cancel,
     );
@@ -355,7 +356,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsLeaveTitle(_group.name),
-      message: l10n.splitsLeaveMessage,
+      goes: l10n.groupLeaveGoes,
+      stays: l10n.groupLeaveStays,
       confirmLabel: l10n.splitsLeaveConfirm,
       cancelLabel: l10n.cancel,
     );
@@ -373,7 +375,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsDeleteGroupTitle(_group.name),
-      message: l10n.splitsDeleteGroupMessage,
+      goes: l10n.groupDeleteGoes,
+      stays: l10n.groupDeleteStays,
+      note: l10n.groupDeleteNote,
       confirmLabel: l10n.splitsDeleteConfirm,
       cancelLabel: l10n.cancel,
     );

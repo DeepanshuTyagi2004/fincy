@@ -72,8 +72,9 @@ vec3 flowing(vec2 uv) {
     }
     tone = .5 + .4 * sin(x * 3. + y * 5. + s * .2);
   }
+  // As strong as words over it allow: less on the lighter brass of paper.
   a = clamp(a, 0., 1.) * mix(.35, 1., smoothstep(0., .7, x)) *
-      smoothstep(.44, .64, y) * mix(.34, .36, uDark);
+      smoothstep(.44, .64, y) * mix(.4, .31, smoothstep(.18, .3, uGround.r));
   return mix(uGround, mix(uDeep, uWarm, clamp(tone, 0., 1.)), a);
 }
 

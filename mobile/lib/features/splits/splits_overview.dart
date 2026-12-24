@@ -357,7 +357,7 @@ class _Total extends ConsumerWidget {
       key: const ValueKey('splits-total'),
       dealt: ref.dealt('splits:overview'),
       minHeight: 0,
-      title: amount,
+      title: '$line $amount',
       figure: AskFigure(line: line, amount: amount),
       body: [
         l10n.splitsComingGoing(

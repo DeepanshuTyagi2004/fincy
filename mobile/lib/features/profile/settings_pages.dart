@@ -627,16 +627,19 @@ class _SignOutRowState extends ConsumerState<_SignOutRow> {
   Future<void> _ask() async {
     final l10n = AppLocalizations.of(context);
     // An iPhone has no inbox to read the payments back from.
-    final message = ref.read(platformProvider) == TargetPlatform.iOS
-        ? l10n.signOutMessageIos
-        : l10n.signOutMessage;
+    final note = ref.read(platformProvider) == TargetPlatform.iOS
+        ? l10n.signOutNoteIos
+        : l10n.signOutNote;
     final actions = ref.read(accountActionsProvider);
     final everywhere = await showFincyDialog<bool>(
       context,
       builder: (dialog) => SilkDialog(
         title: l10n.signOutTitle,
-        message: message,
+        goes: l10n.signOutGoes,
+        stays: l10n.signOutStays,
+        message: note,
         confirmLabel: l10n.signOutConfirm,
+        destructive: true,
         onConfirm: () => Navigator.pop(dialog, false),
         secondaryLabel: l10n.signOutStay,
         onSecondary: () => Navigator.pop(dialog),
@@ -654,8 +657,11 @@ class _SignOutRowState extends ConsumerState<_SignOutRow> {
         context,
         builder: (dialog) => SilkDialog(
           title: l10n.signOutAllTitle,
-          message: '${l10n.signOutAllNote} $message',
+          goes: l10n.signOutAllGoes,
+          stays: l10n.signOutStays,
+          message: note,
           confirmLabel: l10n.signOutAll,
+          destructive: true,
           onConfirm: () => Navigator.pop(dialog, true),
           secondaryLabel: l10n.signOutStay,
           onSecondary: () => Navigator.pop(dialog, false),
@@ -1512,7 +1518,9 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
           context,
           builder: (dialog) => SilkDialog(
             title: l10n.deleteTitle,
-            message: l10n.deleteMessage,
+            goes: l10n.deleteGoes,
+            stays: l10n.deleteStays,
+            message: l10n.deleteNote,
             confirmLabel: l10n.deleteConfirm,
             destructive: true,
             onConfirm: () => Navigator.pop(dialog, true),

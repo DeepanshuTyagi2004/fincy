@@ -52,7 +52,9 @@ class InboxPage extends ConsumerWidget {
       final sure = await confirmDestructive(
         context,
         title: l10n.inboxClearTitle,
-        message: l10n.inboxClearMessage,
+        goes: l10n.inboxClearGoes,
+        stays: l10n.inboxClearStays,
+        permanent: false,
         confirmLabel: l10n.inboxClear,
         cancelLabel: l10n.inboxClearCancel,
       );

@@ -20,7 +20,8 @@ Future<bool> removePendingPerson(
   final ok = await confirmDestructive(
     context,
     title: l10n.splitsRemovePersonTitle(name),
-    message: l10n.splitsRemovePersonMessage(count),
+    goes: l10n.personRemoveGoes(name, count),
+    note: l10n.personRemoveNote,
     confirmLabel: l10n.splitsRemovePersonConfirm,
     cancelLabel: l10n.cancel,
   );

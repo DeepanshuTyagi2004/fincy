@@ -501,11 +501,10 @@ void main() {
   });
 
   for (final (linked, message) in [
-    (false, 'It is removed from every screen and total.'),
+    (false, 'This entry, from every screen and total'),
     (
       true,
-      'It and the copies linked to it are removed from every screen and '
-          'total.',
+      'This entry and the copies linked to it, from every screen and total',
     ),
   ]) {
     shellTest('deleting an entry with copies: $linked says so', (tester) async {

@@ -71,7 +71,8 @@ class _SubcategoryList extends ConsumerWidget {
     final ok = await confirmDestructive(
       context,
       title: l10n.categoryDeleteTitle(sub.name),
-      message: l10n.subcategoryDeleteMessage(categoryLabel(l10n, category)),
+      goes: l10n.subcategoryDeleteGoes(sub.name),
+      stays: l10n.subcategoryDeleteStays(categoryLabel(l10n, category)),
       confirmLabel: l10n.subcategoryDeleteAction,
       cancelLabel: l10n.cancel,
     );

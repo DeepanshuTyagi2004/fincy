@@ -18,7 +18,10 @@ abstract final class FrameTokens {
   /// above the question.
   static const double dialogMargin = 8;
   static const double dialogRadius = 28;
-  static const double dialogSilk = 96;
+  static const double dialogSilk = 40;
+
+  /// The column of "Goes" and "Stays" in a confirmation.
+  static const double dialogLabel = 52;
 
   /// Navigation bar (`c-nav` 4): the joined bar, the plus button and the line
   /// under the current tab.

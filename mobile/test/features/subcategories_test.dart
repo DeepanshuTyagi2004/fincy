@@ -572,7 +572,7 @@ void main() {
     expect(categoryLabel(l10n, 'gifts/${made.id}'), 'Gifts · Wedding');
 
     await _tap(tester, find.byTooltip('Delete Wedding'));
-    expect(find.text(l10n.subcategoryDeleteMessage('Gifts')), findsOneWidget);
+    expect(find.text(l10n.subcategoryDeleteStays('Gifts')), findsOneWidget);
     await _tap(tester, find.text('Cancel'));
     expect(await tester.runAsync(engine.customSubcategories), hasLength(1));
     await _tap(tester, find.byTooltip('Delete Wedding'));

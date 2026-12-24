@@ -83,7 +83,8 @@ void main() {
           (context) async => answer = await confirmDestructive(
             context,
             title: 'Delete this payment?',
-            message: 'It leaves your totals. The bank message stays.',
+            goes: 'This payment, from your totals',
+            stays: 'The bank message',
             confirmLabel: 'Delete',
             cancelLabel: 'Keep',
           ),
@@ -109,11 +110,10 @@ void main() {
         tester.getCenter(find.text('Delete')).dx,
         lessThan(tester.getCenter(find.text('Keep')).dx),
       );
-      // The red reads on the inverted card: it is the other theme's.
-      final other = dark ? FincyColors.light : FincyColors.dark;
       expect(
         tester.widget<Text>(find.text('Delete')).style!.color,
-        other.error,
+        // Dark words on the red button.
+        FincyColors.dark.ink,
       );
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
@@ -130,9 +130,8 @@ void main() {
           (context) async => answer = await confirmDestructive(
             context,
             title: 'Delete your whole account?',
-            message:
-                'Your splits and groups go. Payments on this phone stay where '
-                'they are.',
+            goes: 'Your splits and groups',
+            stays: 'Payments on this phone, where they are',
             confirmLabel: 'Delete account',
             cancelLabel: 'Keep it',
           ),

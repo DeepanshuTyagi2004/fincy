@@ -184,22 +184,23 @@ Future<LedgerEntry> _payment(WidgetTester tester, String payee) async =>
 
 void main() {
   group('settle up, the less travelled paths', () {
-    shellTest('a balance that turns around leaves the parts and their direction', (
-      tester,
-    ) async {
-      final api = _settleApi();
-      await _openSettle(tester, api);
-      await settleTap(tester, 'settle-next');
-      await settleTap(tester, 'settle-how-cash');
-      _balances(tester, api, [balance(rohanId, 'Rohan Mehta', -5000)]);
-      await tester.pumpAndSettle();
-      expect(find.text('Rohan paid you'), findsOneWidget);
-      expect(
-        find.text('The balance changed: you now owe Rohan ₹50.'),
-        findsOneWidget,
-      );
-      expect(_key('settle-part-0'), findsOneWidget);
-    });
+    shellTest(
+      'a balance that turns around leaves the parts and their direction',
+      (tester) async {
+        final api = _settleApi();
+        await _openSettle(tester, api);
+        await settleTap(tester, 'settle-next');
+        await settleTap(tester, 'settle-how-cash');
+        _balances(tester, api, [balance(rohanId, 'Rohan Mehta', -5000)]);
+        await tester.pumpAndSettle();
+        expect(find.text('Rohan paid you'), findsOneWidget);
+        expect(
+          find.text('The balance changed: you now owe Rohan ₹50.'),
+          findsOneWidget,
+        );
+        expect(_key('settle-part-0'), findsOneWidget);
+      },
+    );
 
     shellTest('an extra that stops being one leaves its step', (tester) async {
       final api = _settleApi();
@@ -390,10 +391,7 @@ void main() {
       );
       await _pick(tester, chai.id);
       await _tap(tester, find.text('Add payment'));
-      final check = find.descendant(
-        of: _key('settle-pay-${chai.id}').first,
-        matching: find.byType(FincyCheck),
-      );
+      final check = _key('settle-pay-${chai.id}').first;
       await _tap(tester, check);
       await _tap(tester, find.text('Back to the parts'));
       expect(_key('settle-part-1'), findsNothing);

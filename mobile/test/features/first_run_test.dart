@@ -96,7 +96,7 @@ void main() {
     ) async {
       await pumpFlow(tester, initial: const Onboarding(OnboardingStep.swipes));
       expect(find.bySemanticsLabel('Step 2 of 7'), findsOneWidget);
-      expect(find.text('₹640 for groceries?'), findsOneWidget);
+      expect(find.text('₹640'), findsOneWidget);
       expect(find.textContaining('Example'), findsOneWidget);
       await _tap(tester, 'Next');
       expect(find.byType(SmsDisclosurePage), findsOneWidget);
@@ -126,11 +126,7 @@ void main() {
         initial: const Onboarding(OnboardingStep.swipes),
         reducedMotion: false,
       );
-      await tester.fling(
-        find.text('₹640 for groceries?'),
-        const Offset(400, 0),
-        1000,
-      );
+      await tester.fling(find.text('₹640'), const Offset(400, 0), 1000);
       await tester.pumpAndSettle();
       expect(find.textContaining('That is a yes'), findsOneWidget);
     });

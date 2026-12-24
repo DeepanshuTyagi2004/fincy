@@ -17,9 +17,10 @@ void main() {
       final caption = tester.getRect(find.text('Rohan Mehta owes you'));
       final amount = tester.getRect(find.text('₹1,240'));
       final button = tester.getRect(find.text('Settle up'));
-      expect(caption.top, lessThan(844 / 3));
-      expect(amount.top, greaterThanOrEqualTo(caption.bottom));
-      expect(amount.bottom, lessThan(button.top));
+      // The amount leads (#235), then what it means, then the button.
+      expect(amount.top, lessThan(844 / 3));
+      expect(caption.top, greaterThanOrEqualTo(amount.bottom));
+      expect(caption.bottom, lessThan(button.top));
     });
 
     shellTest('settle: the amount and the action sit at the bottom', (

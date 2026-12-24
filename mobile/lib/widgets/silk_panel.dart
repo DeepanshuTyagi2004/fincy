@@ -6,7 +6,7 @@ import '../app/theme/tokens.dart';
 import 'control_tap.dart';
 import 'silk.dart';
 
-/// One figure on colour: a card in the opposite colour to the page with
+/// One figure on colour: a dark brass card with
 /// [pigment]'s silk behind [child]. Text and controls inside turn with it, so
 /// read colours from a context below this widget.
 class SilkPanel extends StatelessWidget {

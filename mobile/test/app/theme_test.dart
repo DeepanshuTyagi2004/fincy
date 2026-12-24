@@ -38,8 +38,8 @@ void main() {
       expect(c.line, const Color(0xFF262626));
       expect(c.raised, const Color(0xFF121212));
       expect(c.press, const Color(0xFF1C1C1C));
-      expect(c.ask, const Color(0xFFF7F7F7));
-      expect(c.askInk, c.page);
+      expect(c.ask, const Color(0xFF2C2110));
+      expect(c.askInk, const Color(0xFFF9EED9));
       expect(c.danger, const Color(0xFFFF6A5C));
     });
 
@@ -48,7 +48,8 @@ void main() {
       expect(c.page, const Color(0xFFF5EEDF));
       expect(c.text, const Color(0xFF1D1812));
       expect(c.danger, const Color(0xFFB3261E));
-      expect(c.askInk, c.page);
+      expect(c.ask, const Color(0xFF4D3819));
+      expect(c.askInk, const Color(0xFFF9EED9));
       // Raised is 45% white over the page.
       expect(c.raised, const Color(0xFFFAF6ED));
     });
@@ -94,10 +95,12 @@ void main() {
           expect(contrast(t.dye, c.page), greaterThanOrEqualTo(4.5));
           expect(contrast(t.onDye, t.dye), greaterThanOrEqualTo(4.5));
           expect(contrast(t.dye, t.tint), greaterThanOrEqualTo(3));
-          // The asking card's silk is at most 36% colour (silk.frag).
+          // Silk on a brass card: at most 40% colour, 31% on the lighter
+          // brass of the paper theme (silk.frag).
+          final most = c.brightness == Brightness.dark ? .4 : .31;
           for (final silk in [pigment.deep, pigment.bright]) {
             expect(
-              contrast(c.askInk, Color.lerp(c.ask, silk, .36)!),
+              contrast(c.askInk, Color.lerp(c.ask, silk, most)!),
               greaterThanOrEqualTo(4.5),
               reason: '$silk',
             );

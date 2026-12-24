@@ -10,6 +10,7 @@ import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show Direction, FincyEngine, LedgerEntry, Paise;
+import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -164,6 +165,30 @@ void main() {
       for (final e in await _ledger(tester)) {
         if (!_credit(e)) expect(_pay(e.id), findsNothing);
       }
+    });
+
+    shellTest('a payment opens its details from the picker and the parts', (
+      tester,
+    ) async {
+      await _open(tester, _api(), '/settle/$rohanId');
+      final credit = await _idOf(tester, _credit);
+      await pick(tester);
+      await _tap(tester, find.byKey(ValueKey('settle-pay-open-$credit')));
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await use(tester, [credit]);
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('settle-part-0')),
+          matching: find.byType(TxnTile),
+        ),
+      );
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(partAmount(tester, 0), '₹1,240');
     });
 
     shellTest('picking fills the part; part of it can be used and linked', (

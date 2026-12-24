@@ -557,11 +557,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startFreshConfirmTitle => 'Start fresh?';
 
   @override
-  String get startFreshConfirmMessage =>
-      'Fincy will start with an empty ledger. Your current data can\'t be opened again. Transactions from SMS are imported again where your phone allows it.';
+  String get startFreshGoes => 'Your current data. It can\'t be opened again';
+
+  @override
+  String get startFreshNote =>
+      'Transactions from SMS are imported again where your phone allows it.';
 
   @override
   String get lockedUnlock => 'Unlock with Premium';
+
+  @override
+  String get confirmGoes => 'Goes';
+
+  @override
+  String get confirmStays => 'Stays';
 
   @override
   String get cancel => 'Cancel';
@@ -652,7 +661,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetRemoveMessage => 'Your payments stay. Only the limit goes.';
+  String get budgetRemoveGoes => 'The limit';
+
+  @override
+  String get budgetRemoveStays => 'Your payments';
 
   @override
   String get budgetRemoveConfirm => 'Remove';
@@ -1201,12 +1213,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutTitle => 'Sign out?';
 
   @override
-  String get signOutMessage =>
-      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.';
+  String get signOutGoes =>
+      'Your Fincy data on this phone: payments, budgets, rules and settings';
 
   @override
-  String get signOutMessageIos =>
-      'This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.';
+  String get signOutStays => 'Your account and your splits, on our servers';
+
+  @override
+  String get signOutNote =>
+      'Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.';
+
+  @override
+  String get signOutNoteIos =>
+      'Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.';
 
   @override
   String get signOutConfirm => 'Sign out';
@@ -1218,8 +1237,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteTitle => 'Delete your account?';
 
   @override
-  String get deleteMessage =>
-      'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.';
+  String get deleteGoes =>
+      'Your account, everything stored on our servers and the payments on this phone';
+
+  @override
+  String get deleteStays => 'Nothing. This cannot be undone';
+
+  @override
+  String get deleteNote => 'You will be asked to sign in again to confirm.';
 
   @override
   String get deleteConfirm => 'Verify and delete';
@@ -3986,8 +4011,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailUnlinkTitle => 'Unlink Gmail?';
 
   @override
-  String get emailUnlinkMessage =>
-      'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.';
+  String get emailUnlinkGoes =>
+      'Fincy\'s access to your mail. Google is told to end it';
+
+  @override
+  String get emailUnlinkStays =>
+      'Transactions already found, unless you choose to remove them';
 
   @override
   String get emailUnlinkRemove =>
@@ -4907,7 +4936,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitDeleteLocalMessage => 'It is removed from this phone only.';
+  String get splitDeleteLocalGoes => 'The split, from this phone only';
 
   @override
   String get splitDeleteFailed => 'Could not delete that split. Try again.';
@@ -5008,9 +5037,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String splitsRemoveMemberMessage(String name) {
-    return '$name will no longer be in this group.';
+  String memberRemoveGoes(String name) {
+    return '$name, from this group';
   }
+
+  @override
+  String get memberRemoveStays => 'The group\'s expenses';
 
   @override
   String get splitsRemoveConfirm => 'Remove';
@@ -5035,8 +5067,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitsLeaveMessage =>
-      'You will no longer see this group or its expenses.';
+  String get groupLeaveGoes => 'The group and its expenses, for you';
+
+  @override
+  String get groupLeaveStays => 'The group, for everyone else';
 
   @override
   String get splitsLeaveConfirm => 'Leave';
@@ -5050,8 +5084,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitsDeleteGroupMessage =>
-      'The group and all its expenses are deleted for everyone. This cannot be undone.';
+  String get groupDeleteGoes => 'The group and all its expenses, for everyone';
+
+  @override
+  String get groupDeleteStays => 'Your own payments';
+
+  @override
+  String get groupDeleteNote => 'This cannot be undone.';
 
   @override
   String get splitsDeleteConfirm => 'Delete';
@@ -5088,7 +5127,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsDetailDeleteTitle => 'Delete this split?';
 
   @override
-  String get splitsDetailDeleteMessage => 'It is removed for everyone in it.';
+  String get splitDeleteGoes => 'The split, for everyone in it';
+
+  @override
+  String get splitDeleteStays => 'Your own payments';
 
   @override
   String splitsDetailPhotos(int count) {
@@ -5886,12 +5928,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleDeleteTitle => 'Delete this settle-up?';
 
   @override
-  String get settleDeleteMessage =>
-      'It is removed for both of you and the balance changes back. A linked payment counts in full again.';
+  String get settleDeleteGoes =>
+      'The settle-up, for both of you. The balance changes back';
 
   @override
-  String get settleDeleteAllMessage =>
-      'This removes the whole settle-up, in every group it covered, for both of you. The balances change back.';
+  String get settleDeleteStays =>
+      'Your payments. A linked one counts in full again';
+
+  @override
+  String get settleDeleteAllGoes =>
+      'The whole settle-up, in every group it covered, for both of you. The balances change back';
 
   @override
   String get settleCancelledOut => 'Balances cancelled out';
@@ -5936,8 +5982,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settleLinkMissingTitle => 'Settle-up not found';
 
   @override
-  String get settleLinkMissingMessage =>
-      'This settle-up is no longer there. Remove the link so the payment counts in full again.';
+  String get settleLinkMissingGoes =>
+      'The link to a settle-up that is no longer there';
+
+  @override
+  String get settleLinkMissingStays => 'Your payment, counted in full again';
 
   @override
   String get settleRemoveLink => 'Remove link';
@@ -5962,18 +6011,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String splitsRemovePersonMessage(int count) {
+  String personRemoveGoes(String name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Their $count entries on this phone are deleted. This can\'t be undone.',
-      one: 'Their 1 entry on this phone is deleted. This can\'t be undone.',
-      zero:
-          'Nothing else is kept for them on this phone. This can\'t be undone.',
+      other: '$name and their $count entries on this phone',
+      one: '$name and their 1 entry on this phone',
+      zero: '$name, from this phone',
     );
     return '$_temp0';
   }
+
+  @override
+  String get personRemoveNote => 'This can\'t be undone.';
 
   @override
   String get splitsRemovePersonConfirm => 'Remove';
@@ -6122,12 +6172,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txnDeleteEntryTitle => 'Delete this entry?';
 
   @override
-  String get txnDeleteEntryMessage =>
-      'It is removed from every screen and total.';
+  String get txnDeleteEntryGoes => 'This entry, from every screen and total';
 
   @override
-  String get txnDeleteEntryWithCopiesMessage =>
-      'It and the copies linked to it are removed from every screen and total.';
+  String get txnDeleteEntryStays => 'All your other payments';
+
+  @override
+  String get txnDeleteEntryWithCopiesGoes =>
+      'This entry and the copies linked to it, from every screen and total';
 
   @override
   String get txnDeleteEntryConfirm => 'Delete';
@@ -6246,8 +6298,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subcategoryEmpty => 'No subcategories yet.';
 
   @override
-  String subcategoryDeleteMessage(String category) {
-    return 'Its payments and rules stay in $category.';
+  String subcategoryDeleteGoes(String name) {
+    return 'The subcategory $name';
+  }
+
+  @override
+  String subcategoryDeleteStays(String category) {
+    return 'Its payments and rules, in $category';
   }
 
   @override
@@ -7251,6 +7308,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String askQuestion(String category) {
+    return '$category?';
+  }
+
+  @override
+  String get askNoGuess => 'What was it?';
+
+  @override
+  String get askGapReceivedLine => 'Came in without a message';
+
+  @override
+  String get askGapSpentLine => 'Went out without a message';
+
+  @override
   String askYesCategory(String category) {
     return 'Yes, $category';
   }
@@ -7413,7 +7484,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxClearTitle => 'Clear the inbox?';
 
   @override
-  String get inboxClearMessage => 'Your payments stay. Only these notices go.';
+  String get inboxClearGoes => 'All notices in the inbox';
+
+  @override
+  String get inboxClearStays => 'Your payments';
 
   @override
   String get inboxClearCancel => 'Keep them';
@@ -8369,7 +8443,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutAllTitle => 'Sign out everywhere?';
 
   @override
-  String get signOutAllNote => 'Every device is signed out.';
+  String get signOutAllGoes =>
+      'Your sign-in on every device, and your Fincy data on this phone: payments, budgets, rules and settings';
 
   @override
   String get deleteHeading => 'This cannot be undone';
@@ -8464,9 +8539,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleForgetTitle => 'Forget this rule?';
 
   @override
-  String ruleForgetMessage(String name) {
-    return 'Payments to $name may ask again. Ones you sorted one by one stay as they are.';
+  String ruleForgetGoes(String name) {
+    return 'The rule for $name. Its payments may ask again';
   }
+
+  @override
+  String get ruleForgetStays => 'Payments you sorted one by one';
 
   @override
   String get ruleForget => 'Forget';

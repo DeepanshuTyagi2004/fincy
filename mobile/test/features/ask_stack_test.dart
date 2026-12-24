@@ -117,7 +117,7 @@ void main() {
     expect(find.text('Count as one'), findsWidgets);
     expect(find.text('Keep apart'), findsWidgets);
     await _fling(tester, -300);
-    expect(_onTop('₹480 came in without a message'), findsOneWidget);
+    expect(_onTop('Came in without a message'), findsOneWidget);
     expect(find.text('Add it'), findsWidgets);
     await _fling(tester, -300);
     expect(_onTop('2 payments with Ravi'), findsOneWidget);
@@ -169,7 +169,7 @@ void main() {
       await tester.tap(find.text('Undo'));
       await _settle(tester);
       expect(await open(), before);
-      expect(_onTop(card.title), findsOneWidget);
+      expect(find.bySemanticsLabel(card.title).hitTestable(), findsOneWidget);
     } else {
       expect(find.byKey(const ValueKey('ask-pick')), findsWidgets);
     }
@@ -221,7 +221,7 @@ void main() {
       context,
     ).read(maskAmountsProvider.notifier).set(true);
     await _settle(tester);
-    expect(_onTop('$maskedAmount for food?'), findsOneWidget);
+    expect(_onTop(maskedAmount), findsOneWidget);
     expect(
       find.textContaining(formatRupees(question().shown.amount)),
       findsNothing,

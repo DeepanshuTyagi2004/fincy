@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brass cards: backgrounds and confirmations</title><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Geist; src: url(fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+:root { --page: #000; --ink: #fff; --soft: #a8a8a8; --line: #2c2c2c; --bar: #1c1c1c; --g: #2c2110; --t: #f9eed9; --ts: #c8bda9; --tl: #5d5240; --red: #ff8a7c; }
+[data-theme=paper] { --page: #f5eedf; --ink: #1d1812; --soft: #5e5850; --line: #d7d0c2; --bar: #e6dfd1; --g: #4d3819; --ts: #d0c2ab; --tl: #766447; --red: #ffa79b; }
+body { font: 400 16px/1.4 Geist, system-ui, sans-serif; background: var(--page); color: var(--ink); padding: 40px clamp(16px, 4vw, 56px) 72px; -webkit-font-smoothing: antialiased; }
+h1 { font-size: 38px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; } h2 { font-size: 26px; font-weight: 400; letter-spacing: -.03em; } .lead { color: var(--soft); max-width: 62ch; margin-top: 8px; } section + section { margin-top: 72px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; } :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.wrap { max-width: 1240px; margin: auto; } .cols { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 56px; margin-top: 28px; align-items: start; }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); display: flex; flex-wrap: wrap; gap: 0 28px; padding: 10px 0; margin-top: 18px; border-bottom: 1px solid var(--line); }
+.set { display: flex; align-items: center; flex-wrap: wrap; } .set > span { color: var(--soft); margin-right: 6px; } .set button { min-height: 44px; padding: 0 10px; color: var(--soft); } .set button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 24px; margin-top: 24px; align-items: start; }
+.cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; } .cap b { font-weight: 500; } .cap p { color: var(--soft); font-size: 14px; } .pick { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; } .pick[aria-pressed=true] { background: var(--ink); color: var(--page); }
+.card { position: relative; isolation: isolate; border-radius: 28px; overflow: hidden; padding: 20px; display: flex; flex-direction: column; background: var(--g); color: var(--t); } .card canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; } .ask { height: 296px; }
+.head { display: flex; justify-content: space-between; align-items: center; min-height: 32px; gap: 12px; font-weight: 500; } .head span:last-child { font-size: 13px; color: var(--ts); font-weight: 400; } .fill { flex: 1; } .p { font-size: 15px; color: var(--ts); }
+.amt { font-size: 52px; line-height: 1; letter-spacing: -.025em; white-space: nowrap; } .amt i { font-style: normal; font-size: .72em; margin-right: .06em; vertical-align: .14em; } .amt small { font-size: .46em; letter-spacing: 0; color: var(--ts); margin-left: .06em; } .q { font-size: 20px; font-weight: 500; letter-spacing: -.015em; line-height: 1.25; }
+.acts { display: flex; gap: 8px; margin-top: 18px; } .b { min-height: 48px; border-radius: 24px; border: 1px solid var(--tl); display: grid; place-items: center; padding: 0 14px; font-size: 15px; font-weight: 500; flex: 1 1 auto; position: relative; overflow: hidden; text-align: center; } .b.yes { background: var(--t); color: var(--g); border-color: var(--t); flex-grow: 3; } .b.wide { flex: 1 1 0; } .b.red { color: var(--red); } .b.redfill { background: var(--red); border-color: var(--red); color: #2a0d08; }
+.b .hold { position: absolute; inset: 0; background: currentColor; opacity: .22; transform: scaleX(0); transform-origin: left; } .b.holding .hold { transform: scaleX(1); transition: transform .9s linear; }
+.t34 { font-size: 34px; font-weight: 300; letter-spacing: -.045em; line-height: 1.08; } .t26 { font-size: 26px; font-weight: 500; letter-spacing: -.02em; line-height: 1.18; text-wrap: balance; }
+.facts { display: grid; gap: 10px; margin-top: 16px; font-size: 15px; line-height: 1.35; } .facts div { display: grid; grid-template-columns: 52px 1fr; } .facts dt, .facts span:first-child { color: var(--ts); }
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.side { position: sticky; top: 130px; } .phone { width: 100%; max-width: 390px; height: 760px; border-radius: 48px; outline: 1px solid var(--line); outline-offset: 6px; overflow: hidden; position: relative; padding: 22px 20px; } .phone .card.ask { margin: 0 -8px; } .rows { margin-top: 14px; } .rows div { padding: 13px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; } .rows small { display: block; color: var(--soft); font-size: 13px; }
+.scrim { position: absolute; inset: 0; background: #0009; animation: in .2s; } .foot { position: absolute; left: 12px; right: 12px; bottom: 12px; animation: up .28s cubic-bezier(.2, .8, .2, 1); } @keyframes in { from { opacity: 0; } } @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.snack { position: absolute; left: 20px; right: 20px; bottom: 24px; background: var(--ink); color: var(--page); border-radius: 18px; padding: 14px 18px; display: flex; justify-content: space-between; } .open { min-height: 48px; width: 100%; border: 1px solid var(--line); border-radius: 24px; margin-top: 16px; }
+.copy { width: 100%; max-width: 390px; min-height: 52px; border-radius: 26px; background: var(--ink); color: var(--page); font-weight: 500; margin-top: 24px; }
+@media (max-width: 1020px) { .cols { grid-template-columns: minmax(0, 1fr); } .side { position: static; grid-row: 1; } .bar { position: static; } } @media (prefers-reduced-motion: reduce) { .scrim, .foot { animation: none; } }
+</style>
+</head>
+<body><div class="wrap">
+<h1>Brass cards</h1><p class="lead">First pick a quiet background. Then pick how a confirmation looks. Both use the same brass, so the whole app stays one family.</p>
+<div class="bar"><div class="set" id="theme"><span>Theme</span></div><div class="set" id="power"><span>Strength</span></div><div class="set" id="danger"><span>Permanent actions</span></div></div>
+<div class="cols"><main><section><h2>Backgrounds</h2><div class="grid" id="bgs"></div></section>
+<section><h2>Confirmation cards</h2><p class="lead">Choose an action to see every layout with its real words.</p><div class="set" id="what" style="margin:12px 0 0 -10px"></div><div class="grid" id="dialogs"></div></section></main>
+<aside class="side"><div class="set" id="view" style="margin:0 0 14px -10px"></div><div class="phone" id="phone"></div><button class="copy" id="copy">Copy my pick</button></aside></div></div>
+<script id="frag" type="x-shader">precision highp float;
+uniform vec2 uSize; uniform float uTime, uLook, uPower; uniform vec3 uGround;
+const vec3 DEEP = vec3(.478, .353, .173), WARM = vec3(.851, .741, .549);
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+void main() {
+  vec2 at = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), uv = at / uSize; float x = uv.x, y = uv.y, s = uTime * .25, a = 0., tone = .5;
+  float top = 1. - smoothstep(0., .6, y), px = at.x, py = at.y;
+  if (uLook < .5) { float c = .5 + .5 * sin(x * 5. + 1.), d = (y - .25 + .1 * (c - .5) - .02 * sin(x * 4. + s)) / .17; tone = .5 + .45 * sin(d * 1.6 + x * 4.5 - s); a = (1. - smoothstep(.1, 1.1, abs(d))) * mix(.35, 1., x); }
+  else if (uLook < 1.5) { a = 0.; }
+  else if (uLook < 2.5) { a = smoothstep(.15, 1.15, x * .75 + (1. - y) * .65) * .55; tone = .55; }
+  else if (uLook < 3.5) { float n = noise(vec2(px * .012, py * 1.1)) * .6 + noise(vec2(px * .03 + 40., py * 2.3)) * .4; a = n * .3 * (.55 + .45 * sin(x * 3.2 - .6 + .15 * sin(s))); tone = .7; }
+  else if (uLook < 4.5) { float w = x * 7. + .7 * sin(y * 2.2 + s * .5) + .35 * sin(y * 5. + 1.); float f = .5 + .5 * sin(w); a = (.12 + .38 * f * f) * mix(.55, 1., top); tone = .25 + .5 * f; }
+  else if (uLook < 5.5) { float u = .5 + .5 * sin(px * 1.57), v = .5 + .5 * sin(py * 1.57); float c = mod(floor(px / 4.) + floor(py / 4.), 2.); a = mix(u, v, c) * .2 * (.7 + .3 * noise(at * .02)); tone = .7; }
+  else if (uLook < 6.5) { float w = 0.; for (float i = 0.; i < 3.; i++) { float h = py + 13. * sin(px * .018 + i * 2.1 + s * .4) + 7. * sin(px * .041 - i + s * .3); w += (1. - smoothstep(.35, 1.1, abs(mod(h + i * 4.7, 14.) - 7.))) * .33; } a = w * .62 * (1. - smoothstep(.0, .75, y)) * mix(.4, 1., x); tone = .8; }
+  else if (uLook < 7.5) { float e = 1. - smoothstep(0., .22, y + .05 * sin(x * 3. + s)); a = e * e * .75 * smoothstep(-.1, .8, x); tone = .6; }
+  else if (uLook < 8.5) { float n = noise(uv * vec2(3.2, 2.4) + s * .15) * .6 + noise(uv * vec2(7., 6.) + 9.) * .28 + noise(uv * 17.) * .12; a = smoothstep(.3, .85, n) * .42; tone = .35 + .3 * n; }
+  else if (uLook < 9.5) { for (float i = 0.; i < 4.; i++) { float h = .10 + i * .1 + .045 * sin(x * (3. + i * .6) + i * 1.7 + s * (.5 + i * .1)); float d = h - y; a += smoothstep(-.004, .004, d) * exp(-max(d, 0.) * 16.) * .22; } tone = .55; }
+  else { float m = .30 + .13 * sin(x * 4.4 - .5 + .1 * sin(s)), d = (y - m) / .17; float body = 1. - smoothstep(.97, 1.03, abs(d)); tone = .5 + .5 * sin(x * 7. + .4); a = body * (.14 + .22 * tone) * mix(.5, 1., x); }
+  vec3 c = mix(uGround, mix(DEEP, WARM, clamp(tone, 0., 1.)), clamp(a, 0., 1.) * uPower);
+  gl_FragColor = vec4(c + (hash(at) - .5) * .014, 1.);
+}</script>
+<script>
+const LOOKS = [
+  ['Silk ribbon', 'One soft fold behind the name. In the app now.'], ['Plain', 'Just brass with a fine grain.'], ['Slanted light', 'Slightly lighter toward the top right.'], ['Brushed', 'Fine lines, like brushed metal.'],
+  ['Curtain', 'Wide, slow folds down the whole card.'], ['Linen', 'A small, even weave.'], ['Banknote', 'Thin engraved waves, fading downward.'], ['Lit edge', 'Light only along the top edge.'],
+  ['Patina', 'Soft uneven tone, like old brass.'], ['Layers', 'Four thin sheets, one over the other.'], ['Logo ribbon', 'The ribbon from your logo, large and faint.'],
+];
+/* Titles and messages are the app's own. stays / goes say the same in two lines. */
+const ACTS = [
+  { tab: 'Clear inbox', title: 'Clear the inbox?', msg: 'Your payments stay. Only these notices go.', yes: 'Clear all', no: 'Keep them', goes: 'All notices in the inbox', stays: 'Your payments', done: 'Inbox cleared', icon: 'M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5' },
+  { tab: 'Sign out', title: 'Sign out?', msg: 'This removes your Fincy data from this phone. Your account and your splits stay on our servers. Payments you added by hand or imported from a bank statement do not come back.', yes: 'Sign out', no: 'Stay signed in', goes: 'Fincy data on this phone. Payments added by hand or from a statement do not come back', stays: 'Your account and splits', done: 'Signed out', perm: 1, icon: 'M14 4h5v16h-5M4 12h11M11 8l4 4-4 4' },
+  { tab: 'Delete payment', title: 'Delete this entry?', msg: 'It is removed from every screen and total.', yes: 'Delete', no: 'Keep it', goes: 'This entry, from every screen and total', stays: 'All your other payments', done: 'Entry deleted', perm: 1, icon: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13' },
+  { tab: 'Delete split', title: 'Delete this split?', msg: 'It is removed for everyone in it.', yes: 'Delete', no: 'Keep it', goes: 'The split, for everyone in it', stays: 'Your own payment', done: 'Split deleted', perm: 1, icon: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13' },
+  { tab: 'Delete group', title: 'Delete Goa trip?', msg: 'The group and all its expenses are deleted for everyone. This cannot be undone.', yes: 'Delete', no: 'Keep it', goes: 'The group and all its expenses, for everyone', stays: 'Payments on your phone', done: 'Group deleted', perm: 1, icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M3 19c0-6 10-6 10 0M16 14c3 0 5 2 5 5' },
+  { tab: 'Unlink Gmail', title: 'Unlink Gmail?', msg: 'Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.', yes: 'Unlink', no: 'Keep it', goes: 'Fincy’s access to your mail', stays: 'Transactions already found', done: 'Gmail unlinked', icon: 'M4 6h16v12H4zM4 7l8 6 8-6' },
+  { tab: 'Delete account', title: 'Delete your account?', msg: 'This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.', yes: 'Verify and delete', no: 'Keep it', goes: 'Your account, everything on our servers and the payments on this phone', stays: 'Nothing. This cannot be undone', done: 'Account deleted', perm: 1, icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-8 16-8 16 0' },
+];
+const svg = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const st = { theme: 'ink', power: .6, danger: 'words', bg: 6, dialog: 1, what: 0, view: 'confirm', open: true, said: '' };
+const yes = (a, cls = '', attr = '') => { const red = a.perm ? { words: 'red', fill: 'redfill', none: 'yes' }[st.danger] : 'yes'; return `<button class="b ${red} ${cls}" data-do="yes" ${attr}><span class="hold"></span>${a.yes}</button>`; };
+const no = (a, cls = '') => `<button class="b ${a.perm && st.danger === 'words' ? 'yes' : ''} ${cls}" data-do="no">${a.no}</button>`;
+const facts = a => `<div class="facts"><div><span>Goes</span><span>${a.goes}</span></div><div><span>Stays</span><span>${a.stays}</span></div></div>`;
+const DIALOGS = [
+  ['Now', 'Thin large title, two equal buttons.', a => `<div style="height:44px"></div><div class="t34">${a.title}</div><p class="p" style="margin-top:12px">${a.msg}</p><div class="acts" style="margin-top:24px">${yes(a, 'wide')}${no(a, 'wide')}</div>`],
+  ['Goes and stays', 'Two short lines instead of a paragraph.', a => `<div style="height:20px"></div><div class="t26">${a.title}</div>${facts(a)}<div class="acts" style="margin-top:22px">${yes(a, 'wide')}${no(a, 'wide')}</div>`],
+  ['Steady', 'Firm title, one message, the safe choice below.', a => `<div style="height:20px"></div><div class="t26">${a.title}</div><p class="p" style="margin-top:8px">${a.msg}</p><div style="display:grid;gap:8px;margin-top:20px">${yes(a)}${no(a)}</div>`],
+  ['With icon', 'An icon says what it is about before you read.', a => `<div style="margin-bottom:28px">${svg(a.icon)}</div><div class="t26">${a.title}</div><p class="p" style="margin-top:8px">${a.msg}</p><div class="acts" style="margin-top:22px">${yes(a, 'wide')}${no(a, 'wide')}</div>`],
+  ['Centred', 'Everything on one axis, like the phone’s own alerts.', a => `<div style="text-align:center;padding-top:16px"><div class="t26">${a.title}</div><p class="p" style="margin-top:8px">${a.msg}</p></div><div class="acts" style="margin-top:24px">${yes(a, 'wide')}${no(a, 'wide')}</div>`],
+  ['Small bar', 'One low card for light actions. Long messages are cut to one line of facts.', a => `<div style="display:flex;gap:14px;align-items:flex-start">${svg(a.icon)}<div><div class="q">${a.title}</div><p class="p" style="margin-top:2px">Stays: ${a.stays.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}</p></div></div><div class="acts" style="margin-top:16px">${yes(a, 'wide')}${no(a, 'wide')}</div>`],
+  ['Press and hold', 'You hold the button for a second, so no accidents.', a => `<div style="height:20px"></div><div class="t26">${a.title}</div>${facts(a)}<div style="display:grid;gap:8px;margin-top:22px">${yes({ ...a, yes: `Hold to ${a.yes[0].toLowerCase() + a.yes.slice(1)}` }, '', 'data-hold')}${no(a)}</div>`],
+];
+const cloth = bg => `<canvas data-bg="${bg}"></canvas>`;
+const ask = bg => `<div class="card ask">${cloth(bg)}<div class="head"><span>Ramesh Kumar</span><span>4 to answer</span></div><div class="fill"></div><span class="amt"><i>₹</i>1,240<small>.50</small></span><div class="q" style="margin-top:12px">Groceries?</div><p class="p" style="margin-top:2px">Yesterday, 9:42 pm · Your last 4 payments to Ramesh were groceries</p><div class="acts"><span class="b yes">Yes, groceries</span><span class="b">Change</span><span class="b">Split</span></div></div>`;
+const dialog = (i, bg) => `<div class="card" role="group" aria-label="${ACTS[st.what].title}">${cloth(bg)}${DIALOGS[i][2](ACTS[st.what])}</div>`;
+const $ = id => document.getElementById(id);
+function phone() { const a = ACTS[st.what], home = st.view === 'home';
+  $('phone').innerHTML = `<div style="font-weight:600;font-size:15px">9:41</div>` + (home ? `<div style="font-size:26px;font-weight:300;letter-spacing:-.04em;margin-top:28px">Spent</div><div style="font-size:60px;font-weight:300;letter-spacing:-.05em;line-height:1.1;margin-bottom:120px">₹45,539</div>${ask(st.bg)}`
+    : `<div style="font-size:34px;font-weight:300;letter-spacing:-.045em;margin-top:28px">Inbox</div><div class="rows">${[['Imran Khan', '₹350', 'Today, 6:12 pm'], ['Swiggy', '₹243', 'Today, 1:12 pm'], ['Balance check', 'HDFC ••4821', 'Yesterday'], ['Netflix', '₹649', '21 Dec']].map(r => `<div><span>${r[0]}<small>${r[2]}</small></span><span>${r[1]}</span></div>`).join('')}</div><button class="open" data-do="open">${a.tab}</button>${st.open ? `<div class="scrim" data-do="no"></div><div class="foot">${dialog(st.dialog, st.bg)}</div>` : ''}${st.said ? `<div class="snack" role="status">${st.said}</div>` : ''}`); }
+function draw() { document.documentElement.dataset.theme = st.theme;
+  const set = (id, all) => { const e = $(id), h = e.querySelector('span'); e.innerHTML = (h ? h.outerHTML : '') + all.map(([v, l]) => `<button data-k="${id}" data-v="${v}" aria-pressed="${st[id] == v}">${l}</button>`).join(''); };
+  set('theme', [['ink', 'Black'], ['paper', 'Paper']]); set('power', [[.35, 'Faint'], [.6, 'Soft'], [.95, 'Clear']]); set('danger', [['words', 'Red words'], ['fill', 'Red button'], ['none', 'No red']]); set('what', ACTS.map((a, i) => [i, a.tab])); set('view', [['confirm', 'Confirmation'], ['home', 'Home card']]);
+  const fig = (k, i, o, html) => `<figure style="margin:0">${html}<figcaption class="cap"><div><b>${i ? i + '. ' : ''}${o[0]}</b><p>${o[1]}</p></div><button class="pick" data-k="${k}" data-v="${i}" aria-pressed="${st[k] === i}" aria-label="Use ${o[0]}">${st[k] === i ? 'Picked' : 'Use'}</button></figcaption></figure>`;
+  $('bgs').innerHTML = LOOKS.map((o, i) => fig('bg', i, o, ask(i))).join(''); $('dialogs').innerHTML = DIALOGS.map((o, i) => fig('dialog', i, o, dialog(i, st.bg))).join(''); phone(); paint(true); }
+const gc = document.createElement('canvas'), gl = gc.getContext('webgl', { preserveDrawingBuffer: true }), U = {};
+if (gl) { const pr = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); gl.attachShader(pr, x); };
+  sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'); sh(gl.FRAGMENT_SHADER, $('frag').textContent); gl.linkProgram(pr); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); for (const n of ['uSize', 'uTime', 'uLook', 'uPower', 'uGround']) U[n] = gl.getUniformLocation(pr, n); }
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let last = 0;
+function paint(all) { if (!gl) return; const g = st.theme === 'ink' ? [44, 33, 16] : [77, 56, 25];
+  for (const c of document.querySelectorAll('canvas[data-bg]')) { const w = c.offsetWidth, h = c.offsetHeight, r = c.getBoundingClientRect(); if (!w || (!all && (r.bottom < 0 || r.top > innerHeight))) continue;
+    if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; } if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } gl.viewport(0, 0, w, h);
+    gl.uniform2f(U.uSize, w, h); gl.uniform1f(U.uTime, still ? 8 : 8 + performance.now() / 1000); gl.uniform1f(U.uLook, +c.dataset.bg); gl.uniform1f(U.uPower, st.power); gl.uniform3f(U.uGround, ...g.map(v => v / 255)); gl.drawArrays(gl.TRIANGLES, 0, 3); c.getContext('2d').drawImage(gc, 0, 0); } }
+(function loop(n) { if (!still && n - last > 50) { last = n; paint(); } requestAnimationFrame(loop); })(0);
+let timer, hold; function act(what) { clearTimeout(timer); st.open = what === 'open'; st.said = what === 'yes' ? ACTS[st.what].done : ''; if (st.said) timer = setTimeout(() => { st.said = ''; phone(); paint(true); }, 2500); phone(); paint(true); }
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-hold]'); if (b) { b.classList.add('holding'); if (b.closest('#phone')) hold = setTimeout(() => act('yes'), 900); } }); for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { clearTimeout(hold); document.querySelectorAll('.holding').forEach(b => b.classList.remove('holding')); });
+document.addEventListener('click', e => { const d = e.target.closest('#phone [data-do]'); if (d) { if (!('hold' in d.dataset) || e.detail === 0) act(d.dataset.do); return; } const b = e.target.closest('[data-k]'); if (!b) return; const { k, v } = b.dataset; st[k] = isNaN(v) ? v : +v; if (k === 'bg') st.view = 'home'; if (k === 'dialog' || k === 'what') { st.view = 'confirm'; st.open = true; st.said = ''; } draw(); document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus({ preventScroll: true }); });
+$('copy').onclick = async e => { const b = e.currentTarget, x = `Brass cards: background ${st.bg} (${LOOKS[st.bg][0]}), strength ${{ .35: 'Faint', .6: 'Soft', .95: 'Clear' }[st.power]}, confirmation ${st.dialog} (${DIALOGS[st.dialog][0]}), permanent actions ${{ words: 'Red words', fill: 'Red button', none: 'No red' }[st.danger]}`; try { await navigator.clipboard.writeText(x); b.textContent = 'Copied. Paste it in the chat'; } catch { b.textContent = x; } setTimeout(() => { b.textContent = 'Copy my pick'; }, 4000); };
+draw();
+</script>
+</body>
+</html>
