@@ -30,7 +30,6 @@ import '../../app/theme/pigments.dart';
 import 'add_person_sheet.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
-import 'people_repository.dart';
 import 'split_date_row.dart';
 import 'split_gate.dart';
 import 'split_form_popup.dart';
@@ -314,9 +313,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         spacing: Space.s8,
         runSpacing: Space.s8,
         children: [
-          SplitChipPlaceholder(),
-          SplitChipPlaceholder(),
-          SplitChipPlaceholder(),
+          SplitFacePlaceholder(),
+          SplitFacePlaceholder(),
+          SplitFacePlaceholder(),
         ],
       ),
       _Gate.wait => SplitWaitView(
@@ -474,25 +473,6 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         _removed.remove(id);
       }
     });
-  }
-
-  /// The chip of someone saved as not on Fincy was picked: if they have joined
-  /// since, they are added as a Fincy person and the saved one comes off.
-  Future<void> _checkJoined(String id) async {
-    final saved = ref.read(pendingPeopleProvider).value?.member(id);
-    if (saved == null) return;
-    final joined = await lookupJoined(
-      ref.read(peopleRepositoryProvider),
-      saved,
-    );
-    if (joined == null || !mounted || !_picked.contains(id)) return;
-    final picked = await showAddPersonSheet(context, joined: joined);
-    if (!mounted || picked == null) return;
-    setState(() {
-      _picked.remove(id);
-      _needsJoin = null;
-    });
-    _onPicked(picked);
   }
 
   /// A group brings its own members, all in, and clears any individuals; no
@@ -966,7 +946,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 spacing: Space.s8,
                 runSpacing: Space.s8,
                 children: [
-                  for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
+                  for (var i = 0; i < 3; i++) const SplitFacePlaceholder(),
                 ],
               ),
             )
@@ -1190,6 +1170,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       leftGroup: leftIds.contains(w.id),
     );
     final whoPeople = <_Who>[
+      // Only people on Fincy are offered. Someone else shows once picked from
+      // the contacts, and never beside a group.
+      if (_groupId == null)
+        for (final m in state.members)
+          if (selectedIds.contains(m.id)) directory[m.id]!,
       if (!waiting)
         if (_groupId == null)
           ...orderByUsage(
@@ -1210,20 +1195,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
       // Someone who left the group stays while they are on the split.
       for (final id in leftIds) directory[id]!,
-      // People not on Fincy yet are individuals: never beside a group.
-      if (_groupId == null)
-        for (final m in state.members) directory[m.id]!,
     ];
     final whoStep = SplitWhoStep(
       groups: groups,
       groupId: _groupId,
       onGroup: _pickGroup,
       people: [for (final w in whoPeople) choice(w)],
-      onPerson: (id) {
-        final selected = selectedIds.contains(id);
-        _toggle(id, selected: selected);
-        if (!selected) unawaited(_checkJoined(id));
-      },
+      onPerson: (id) => _toggle(id, selected: selectedIds.contains(id)),
       onContacts: _groupId == null ? _addPerson : null,
       waiting: waiting,
       deviceOnly: serverError != null,
@@ -1337,6 +1315,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           : [const SizedBox(height: Space.s16), serverNotice];
       return switch (step) {
         SplitStep.payment => FincyBottomSheet(
+          page: step,
           pinned: _manual
               ? SplitPinnedBar(
                   line: null,
@@ -1367,6 +1346,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
         ),
         SplitStep.who => FincyBottomSheet(
+          page: step,
           pinned: SplitPinnedBar(
             line: null,
             lineIsError: false,
@@ -1389,6 +1369,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
         ),
         SplitStep.how => FincyBottomSheet(
+          page: step,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1409,6 +1390,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
         ),
         SplitStep.details => FincyBottomSheet(
+          page: step,
           pinned: SplitPinnedBar(
             line: line,
             lineIsError: lineIsError,

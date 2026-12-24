@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../page_morph.dart';
 import 'control_themes.dart';
 import 'fincy_colors.dart';
 import 'fincy_type.dart';
@@ -44,6 +45,12 @@ abstract final class FincyTheme {
       fontFamily: FincyType.family,
       textTheme: base,
       extensions: [c],
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PageMorph(),
+          TargetPlatform.iOS: PageMorph(swipeBack: true),
+        },
+      ),
       dividerColor: c.line,
       inputDecorationTheme: ControlThemes.field(c),
       switchTheme: ControlThemes.toggle(c),

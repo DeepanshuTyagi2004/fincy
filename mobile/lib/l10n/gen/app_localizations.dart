@@ -7687,11 +7687,11 @@ abstract class AppLocalizations {
   /// **'Adds up to {amount}'**
   String splitAddsUp(String amount);
 
-  /// Split step: divider between the quick choices and the full set of ways to split.
+  /// Split step: button under the four quick choices; shows who paid and every way to split.
   ///
   /// In en, this message translates to:
-  /// **'More ways'**
-  String get splitMoreWays;
+  /// **'Show more options'**
+  String get splitMoreOptions;
 
   /// Split drawer: title when an existing split is being edited.
   ///
@@ -7741,11 +7741,11 @@ abstract class AppLocalizations {
   /// **'Add note'**
   String get splitAddNote;
 
-  /// Split step: shown when someone not on Fincy has a share but another person is the payer.
+  /// How step: under Who paid, when the payer picked has not joined Fincy
   ///
   /// In en, this message translates to:
-  /// **'People need to join Fincy before you can split with them.'**
-  String get splitPayerNotOnFincy;
+  /// **'{name} is not on Fincy yet. You can save this once they join.'**
+  String splitPayerNotOnFincy(String name);
 
   /// No description provided for @splitShareCount.
   ///

@@ -14,49 +14,9 @@ import 'tip_copy.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/poster_text.dart';
+import '../../widgets/states.dart';
 
-/// A tip's buttons: side by side, or stacked at large text.
-class _TipActions extends StatelessWidget {
-  const _TipActions({
-    required this.kind,
-    required this.onSeePayments,
-    required this.onDismiss,
-    this.onSetBudget,
-  });
-
-  final FincyButtonKind kind;
-  final VoidCallback onSeePayments;
-  final VoidCallback onDismiss;
-  final VoidCallback? onSetBudget;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final stacked = stackButtons(context);
-    Widget button(String label, FincyButtonKind kind, VoidCallback onTap) =>
-        FincyButton(
-          label: label,
-          kind: kind,
-          expand: stacked,
-          onPressed: onTap,
-        );
-    final buttons = [
-      button(l10n.saveSeePayments, kind, onSeePayments),
-      if (onSetBudget != null) button(l10n.saveSetBudget, kind, onSetBudget!),
-      button(l10n.saveNotForMe, FincyButtonKind.text, onDismiss),
-    ];
-    if (stacked) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Space.s8,
-        children: buttons,
-      );
-    }
-    return Wrap(spacing: Space.s8, runSpacing: Space.s8, children: buttons);
-  }
-}
-
-/// The largest open tip, on the colour of its category.
+/// The largest open tip, on dark silk in the colour of its category.
 class BiggestTipCard extends StatelessWidget {
   const BiggestTipCard({
     super.key,
@@ -80,22 +40,27 @@ class BiggestTipCard extends StatelessWidget {
     final pick = tipPick(tip);
     return CoverCard(
       pigment: pick == null ? Pigments.plain : Pigments.of(pick),
-      // The colours inside come from the card's dark ink.
+      // The colours inside come from the card's light ink.
       child: Builder(
         builder: (context) {
           final colors = context.fincyColors;
+          final dismiss = FincyButton(
+            label: l10n.saveNotForMe,
+            kind: FincyButtonKind.secondary,
+            onPressed: onDismiss,
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 l10n.saveBiggest,
-                style: FincyType.body.copyWith(color: colors.text),
+                style: FincyType.body.copyWith(color: colors.soft),
               ),
-              const SizedBox(height: Space.s48),
+              const SizedBox(height: Space.s12),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  formatRupees(tip.monthlySaving),
+                  formatRupees(tip.monthlySaving, paise: false),
                   style: FincyType.say48.copyWith(color: colors.text),
                 ),
               ),
@@ -105,14 +70,24 @@ class BiggestTipCard extends StatelessWidget {
                 style: FincyType.say26.copyWith(color: colors.text),
               ),
               const SizedBox(height: Space.s8),
-              Text(copy.why, style: FincyType.p.copyWith(color: colors.text)),
-              const SizedBox(height: Space.s16),
-              _TipActions(
-                kind: FincyButtonKind.secondary,
-                onSeePayments: onSeePayments,
-                onSetBudget: onSetBudget,
-                onDismiss: onDismiss,
+              Text(copy.why, style: FincyType.p.copyWith(color: colors.soft)),
+              const SizedBox(height: Space.s24),
+              FincyButton(
+                label: l10n.saveSeePayments,
+                onPressed: onSeePayments,
               ),
+              const SizedBox(height: Space.s8),
+              if (onSetBudget == null)
+                dismiss
+              else
+                ButtonPair(
+                  secondary: dismiss,
+                  primary: FincyButton(
+                    label: l10n.saveSetBudget,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: onSetBudget,
+                  ),
+                ),
             ],
           );
         },
@@ -172,10 +147,21 @@ class SaveTipCard extends StatelessWidget {
                 ),
                 Text(copy.why, style: FincyType.s.copyWith(color: colors.soft)),
                 const SizedBox(height: Space.s8),
-                _TipActions(
-                  kind: FincyButtonKind.text,
-                  onSeePayments: onSeePayments,
-                  onDismiss: onDismiss,
+                Wrap(
+                  spacing: Space.s8,
+                  runSpacing: Space.s8,
+                  children: [
+                    for (final (label, onTap) in [
+                      (l10n.saveSeePayments, onSeePayments),
+                      (l10n.saveNotForMe, onDismiss),
+                    ])
+                      FincyButton(
+                        label: label,
+                        kind: FincyButtonKind.text,
+                        expand: stackButtons(context),
+                        onPressed: onTap,
+                      ),
+                  ],
                 ),
               ],
             ),

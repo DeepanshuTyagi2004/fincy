@@ -6071,9 +6071,9 @@
     "description": "Split step: the meter above Done when the split adds up to the total.",
     "placeholders": {"amount": {"type": "String"}}
   },
-  "splitMoreWays": "More ways",
-  "@splitMoreWays": {
-    "description": "Split step: divider between the quick choices and the full set of ways to split."
+  "splitMoreOptions": "Show more options",
+  "@splitMoreOptions": {
+    "description": "Split step: button under the four quick choices; shows who paid and every way to split."
   },
   "splitEditTitle": "Edit split",
   "@splitEditTitle": {
@@ -6106,9 +6106,10 @@
   "@splitAddNote": {
     "description": "Split drawer: the note row when there is no note yet; tapping it opens a text field."
   },
-  "splitPayerNotOnFincy": "People need to join Fincy before you can split with them.",
+  "splitPayerNotOnFincy": "{name} is not on Fincy yet. You can save this once they join.",
   "@splitPayerNotOnFincy": {
-    "description": "Split step: shown when someone not on Fincy has a share but another person is the payer."
+    "description": "How step: under Who paid, when the payer picked has not joined Fincy",
+    "placeholders": { "name": { "type": "String" } }
   },
   "splitShareCount": "{count, plural, =1{1 share} other{{count} shares}}",
   "@splitShareCount": {"placeholders": {"count": {"type": "int"}}},

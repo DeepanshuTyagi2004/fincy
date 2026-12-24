@@ -30,6 +30,7 @@ import 'import_lifecycle.dart';
 import 'key_store.dart';
 import 'providers.dart';
 import 'routes.dart';
+import 'page_morph.dart';
 import 'popup_launch.dart';
 import 'push.dart';
 import 'scan_to_pay.dart';
@@ -364,11 +365,13 @@ class _FincyAppState extends ConsumerState<FincyApp>
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, child) => PrivacyCover(
-      child: _FreshStartNotice(
-        show: widget.startedFresh,
-        child: PaperGrain(
-          child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+    builder: (context, child) => TapOrigin(
+      child: PrivacyCover(
+        child: _FreshStartNotice(
+          show: widget.startedFresh,
+          child: PaperGrain(
+            child: PremiumLifecycle(child: _ReadGlowLayer(child: child!)),
+          ),
         ),
       ),
     ),

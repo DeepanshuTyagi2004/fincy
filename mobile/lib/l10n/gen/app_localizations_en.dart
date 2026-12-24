@@ -4797,7 +4797,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitMoreWays => 'More ways';
+  String get splitMoreOptions => 'Show more options';
 
   @override
   String get splitEditTitle => 'Edit split';
@@ -4828,8 +4828,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitAddNote => 'Add note';
 
   @override
-  String get splitPayerNotOnFincy =>
-      'People need to join Fincy before you can split with them.';
+  String splitPayerNotOnFincy(String name) {
+    return '$name is not on Fincy yet. You can save this once they join.';
+  }
 
   @override
   String splitShareCount(int count) {

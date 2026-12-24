@@ -191,6 +191,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, people: const [_me, _a], total: 51700);
+      await showWays(tester);
       // 517 / 2 = 258.50 each, never rounded to 259.
       expect(find.text('₹258.50'), findsNWidgets(2));
       expect(find.text('₹259'), findsNothing);
@@ -579,41 +580,23 @@ void main() {
   });
 
   group('paid by', () {
-    testWidgets('lists you and Fincy people only', (tester) async {
-      await _pump(tester, people: const [_me, _a, _b]);
-      expect(find.byKey(const ValueKey('split-how-payer-me')), findsOneWidget);
-      expect(find.byKey(const ValueKey('split-how-payer-a')), findsOneWidget);
-      expect(find.byKey(const ValueKey('split-how-payer-b')), findsNothing);
-    });
-
-    testWidgets('a Fincy payer with a pending person blocks Done', (
-      tester,
-    ) async {
+    testWidgets('lists everyone in the split', (tester) async {
       final done = await _pump(tester, people: const [_me, _a, _b]);
-      expect(_doneEnabled(tester), isTrue);
+      for (final id in ['me', 'a', 'b']) {
+        expect(find.byKey(ValueKey('split-how-payer-$id')), findsOneWidget);
+      }
+      final notice = find.text(_l10n(tester).splitPayerNotOnFincy('Bala'));
+      expect(notice, findsNothing);
+      // Someone not on Fincy can be picked, with a word on saving.
+      await tester.tap(find.byKey(const ValueKey('split-how-payer-b')));
+      await tester.pump();
+      expect(notice, findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('split-how-payer-a')));
       await tester.pump();
-      expect(find.text(_l10n(tester).splitPayerNotOnFincy), findsOneWidget);
-      expect(_doneEnabled(tester), isFalse);
-      // Taking the pending person out of the split clears it.
-      await tester.tap(_in('b'));
-      await tester.pump();
-      expect(find.text(_l10n(tester).splitPayerNotOnFincy), findsNothing);
-      expect(_doneEnabled(tester), isTrue);
+      expect(notice, findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('split-how-done')));
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       expect(done.single.payerId, 'a');
-    });
-
-    testWidgets('choosing you again clears the notice', (tester) async {
-      await _pump(
-        tester,
-        people: const [_me, _a, _b],
-        plan: const SplitPlan(payerId: 'a'),
-      );
-      expect(find.text(_l10n(tester).splitPayerNotOnFincy), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('split-how-payer-me')));
-      await tester.pump();
-      expect(find.text(_l10n(tester).splitPayerNotOnFincy), findsNothing);
     });
   });
 
@@ -627,10 +610,10 @@ void main() {
         findsNothing,
       );
       expect(find.text('You paid, split equally'), findsNothing);
-      expect(find.text('More ways'), findsNothing);
+      expect(find.text('Show more options'), findsNothing);
     });
 
-    testWidgets('two people show four chips, then More ways and the tabs', (
+    testWidgets('two people show four cards, and the rest behind a button', (
       tester,
     ) async {
       await _pump(tester, people: const [_me, _a]);
@@ -638,7 +621,11 @@ void main() {
       expect(find.text('You are owed the full amount'), findsOneWidget);
       expect(find.text('Asha paid, split equally'), findsOneWidget);
       expect(find.text('Asha is owed the full amount'), findsOneWidget);
-      expect(find.text('More ways'), findsOneWidget);
+      expect(find.text('Who paid?'), findsNothing);
+      expect(_tab(0), findsNothing);
+      await showWays(tester);
+      expect(find.text('Show more options'), findsNothing);
+      expect(find.text('Who paid?'), findsOneWidget);
       expect(_tab(0), findsOneWidget);
     });
 
@@ -711,14 +698,25 @@ void main() {
       expect(selected('you-owed'), isFalse);
     });
 
-    testWidgets('only the two you-paid chips when the other is not on Fincy', (
+    testWidgets('all four also when the other is not on Fincy', (tester) async {
+      final done = await _pump(tester, people: const [_me, _b]);
+      for (final key in ['you-paid', 'you-owed', 'they-paid', 'they-owed']) {
+        expect(quick(key), findsOneWidget);
+      }
+      await tester.tap(quick('they-paid'));
+      expect(done.single.payerId, 'b');
+    });
+
+    testWidgets('a plan that is none of the four opens with every way', (
       tester,
     ) async {
-      await _pump(tester, people: const [_me, _b]);
-      expect(quick('you-paid'), findsOneWidget);
-      expect(quick('you-owed'), findsOneWidget);
-      expect(quick('they-paid'), findsNothing);
-      expect(quick('they-owed'), findsNothing);
+      await _pump(
+        tester,
+        people: const [_me, _a],
+        plan: const SplitPlan(type: SplitType.shares, inputs: {'me': 2}),
+      );
+      expect(find.text('Show more options'), findsNothing);
+      expect(_tab(3), findsOneWidget);
     });
   });
 
@@ -747,6 +745,7 @@ void main() {
         textScale: 1.5,
         size: const Size(320, 568),
       );
+      await showWays(tester);
       for (var i = 0; i < 5; i++) {
         await tester.ensureVisible(_tab(i));
         await tester.pump();

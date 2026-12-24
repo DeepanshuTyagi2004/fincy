@@ -12,6 +12,7 @@ import '../app/theme/frame_tokens.dart';
 import '../app/theme/tokens.dart';
 import 'fincy_card.dart';
 import 'fincy_icon_button.dart';
+import 'morph.dart';
 
 /// Opens a Fincy bottom sheet: rises on the spring curve (560 ms, 300 ms
 /// back), appears at once under reduced motion, and lifts above the keyboard.
@@ -89,7 +90,8 @@ class FincySheetDismiss extends InheritedWidget {
 
 /// The sheet surface: a card floating clear of the screen edges, rounded all
 /// round, with a drag handle, an optional title with a close button, and
-/// scrollable content that stays clear of the keyboard and home indicator. A
+/// scrollable content that stays clear of the keyboard and home indicator. It
+/// glides to a new height when its content changes. A
 /// [pinned] footer stays below the scrolling content, always in view.
 ///
 /// Swipe down always dismisses: from the handle or title, or by pulling down
@@ -104,8 +106,12 @@ class FincyBottomSheet extends StatefulWidget {
     required this.child,
     this.pinned,
     this.onDismiss,
+    this.page,
   });
 
+  /// Which of several contents shows ([child] changes with it): a new one
+  /// starts from its top.
+  final Object? page;
   final String? title;
   final Widget child;
   final Widget? pinned;
@@ -132,8 +138,26 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
   // Whether the current drag began on the handle or with the content at the top.
   bool _fromTop = true;
 
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(FincyBottomSheet old) {
+    super.didUpdateWidget(old);
+    if (old.page == widget.page || !_scroll.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+    } else {
+      _scroll.animateTo(
+        0,
+        duration: FincyDurations.s,
+        curve: FincyCurves.standard,
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _scroll.dispose();
     _offset.dispose();
     super.dispose();
   }
@@ -253,45 +277,48 @@ class _FincyBottomSheetState extends State<FincyBottomSheet>
               radius: FrameTokens.sheetRadius,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(FrameTokens.sheetRadius),
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: indicator),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Outside the scroll view, so a drag on it is always the
-                      // sheet's.
-                      _grab(colors, title),
-                      Flexible(
-                        child: NotificationListener<ScrollNotification>(
-                          onNotification: _onScroll,
-                          child: SingleChildScrollView(
-                            // Scrollable even when short, so a pull down at
-                            // the top always reaches the sheet.
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: ClampingScrollPhysics(),
+                child: MorphSize(
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: indicator),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Outside the scroll view, so a drag on it is always the
+                        // sheet's.
+                        _grab(colors, title),
+                        Flexible(
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: _onScroll,
+                            child: SingleChildScrollView(
+                              controller: _scroll,
+                              // Scrollable even when short, so a pull down at
+                              // the top always reaches the sheet.
+                              physics: const AlwaysScrollableScrollPhysics(
+                                parent: ClampingScrollPhysics(),
+                              ),
+                              padding: EdgeInsets.fromLTRB(
+                                side,
+                                Space.s12,
+                                side,
+                                pinned == null ? Space.s24 : Space.s8,
+                              ),
+                              child: widget.child,
                             ),
+                          ),
+                        ),
+                        if (pinned != null)
+                          Padding(
                             padding: EdgeInsets.fromLTRB(
                               side,
-                              Space.s12,
+                              Space.s8,
                               side,
-                              pinned == null ? Space.s24 : Space.s8,
+                              Space.s24,
                             ),
-                            child: widget.child,
+                            child: pinned,
                           ),
-                        ),
-                      ),
-                      if (pinned != null)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            side,
-                            Space.s8,
-                            side,
-                            Space.s24,
-                          ),
-                          child: pinned,
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

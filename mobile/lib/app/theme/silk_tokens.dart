@@ -1,16 +1,9 @@
 /// The silk and the paper grain (docs/design/mono).
 abstract final class SilkTokens {
-  /// A cover card: how far its silk leans to the deep colour and lifts toward
-  /// white, and its hairlines.
-  static const double coverShade = .25;
-  static const double coverLift = .3;
-  static const double coverLine = .27;
-
-  /// The most silk over a card's ground: on brass, on a group's dark colour,
-  /// and on a card that is all colour.
+  /// The most silk over a card's ground: on brass, and on the dark colour of a
+  /// category or group.
   static const double flowStrength = .5;
   static const double groupStrength = .45;
-  static const double coverStrength = .8;
 
   /// Shader time of the still frame, and where the motion starts from.
   static const double stillTime = 14;

@@ -1,3 +1,4 @@
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/split_drawer.dart';
@@ -8,7 +9,6 @@ import 'package:fincy_engine/fincy_engine.dart'
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/fincy_card.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -324,7 +324,7 @@ void main() {
       expect(find.textContaining('₹1,499'), findsWidgets);
       final form = tester.widget<SplitForm>(find.byType(SplitForm));
       expect(form.args.txnId, isNull);
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await splitNext(tester);
       await splitHowDone(tester);
       // Dated the payment's day (IST).
@@ -416,7 +416,7 @@ void main() {
         // The people added before are one row, over the way to the contacts.
         final row = find.byKey(const ValueKey('split-people-row'));
         final contacts = find.byKey(const ValueKey('split-contacts'));
-        final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');
+        final rohan = find.widgetWithText(PersonGridTile, 'Rohan Mehta');
         expect(find.descendant(of: row, matching: rohan), findsOneWidget);
         expect(
           tester.getBottomLeft(row).dy,
@@ -426,8 +426,8 @@ void main() {
         expect(find.text('Invite to Fincy'), findsOneWidget);
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
-        final chip = find.widgetWithText(FincyChip, 'Kabir Shah');
-        expect(tester.widget<FincyChip>(chip).selected, isTrue);
+        final chip = find.widgetWithText(PersonGridTile, 'Kabir Shah');
+        expect(tester.widget<PersonGridTile>(chip).selected, isTrue);
       },
     );
 
@@ -439,7 +439,7 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('split-step-back')));
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
       await _tap(tester, _row(2));
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await _details(tester);
       await _tap(tester, find.text('Save split'));
       expect(_body(api)['paise'], 12000);
@@ -460,7 +460,7 @@ void main() {
       await _fill(tester, 'What was it for?', 'Auto fare');
       await _tap(tester, find.text('Next'));
       expect(find.text('Split ₹250.50'), findsOneWidget);
-      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await splitNext(tester);
       await splitHowDone(tester);
       expect(find.text('Today'), findsOneWidget);
@@ -531,7 +531,10 @@ void main() {
       expect(splitStep('payment'), findsOneWidget);
       await _tap(tester, _row(2));
       expect(tester.widget<FincyCard>(_group('Flat 302')).selected, isTrue);
-      expect(find.widgetWithText(FincyChip, 'Rohan Mehta'), findsOneWidget);
+      expect(
+        find.widgetWithText(PersonGridTile, 'Rohan Mehta'),
+        findsOneWidget,
+      );
     });
 
     shellTest('fits 320 dp at 200% text', (tester) async {

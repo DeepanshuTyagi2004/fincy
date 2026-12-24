@@ -228,6 +228,39 @@ void main() {
     expect(isStill(tester), isTrue);
   });
 
+  testWidgets('the line chart shows the earlier period beside the picked day', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      const DragLineChart(
+        points: _points,
+        semanticsLabel: 'Compare',
+        initial: 0,
+        past: [
+          ChartPoint(label: '1 Nov', value: 500, amount: '₹5'),
+          ChartPoint(label: '2 Nov', value: 700, amount: '₹7'),
+        ],
+      ),
+    );
+    final past = find.byKey(const ValueKey('chart-tip-past'));
+    expect(tester.widget<Text>(past).data, '₹5');
+    expect(find.text('1 Nov'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(DragLineChart)).value,
+      endsWith('1 Nov, ₹5'),
+    );
+    // A day the earlier period does not have shows this period alone.
+    tester.semantics.increase(find.semantics.byLabel('Compare'));
+    await tester.pump();
+    expect(tester.widget<Text>(past).data, '₹7');
+    tester.semantics.increase(find.semantics.byLabel('Compare'));
+    await tester.pump();
+    expect(past, findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('the line chart: drag, tap and the screen reader', (
     tester,
   ) async {

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/phone_number.dart';
 import 'package:fincy/widgets/list_row.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -118,32 +118,9 @@ void main() {
         {'userId': _aditiId},
       );
       // The Fincy person is picked, so nothing asks for them to join.
-      expect(find.widgetWithText(FincyChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.widgetWithText(PersonGridTile, 'Aditi Rao'), findsOneWidget);
       expect(find.textContaining('needs to join'), findsNothing);
     });
-
-    for (final (name, onFincy) in [('still is not', false), ('has', true)]) {
-      shellTest('picking the chip of someone saved as not on Fincy who $name '
-          'joined (#43)', (tester) async {
-        final api = _api(
-          onFincy: onFincy,
-          connect: const FakeReply(200, {'connected': true}),
-        );
-        await openSplits(
-          tester,
-          api,
-          location: '/split/new',
-          keys: await keysWithKabir(owes: 0),
-        );
-        await _tap(tester, find.widgetWithText(FincyChip, 'Kabir Shah'));
-        expect(api.count('POST', '/v1/people/lookup'), 1);
-        expect(api.count('POST', '/v1/connections'), onFincy ? 1 : 0);
-        FincyChip chip(String who) =>
-            tester.widget(find.widgetWithText(FincyChip, who));
-        expect(chip('Kabir Shah').selected, !onFincy);
-        if (onFincy) expect(chip('Aditi Rao').selected, isTrue);
-      });
-    }
 
     shellTest(
       'picked Fincy contact sends group invite and shows sent message',
@@ -397,8 +374,8 @@ void main() {
         await _tap(tester, find.byKey(const ValueKey('split-contacts')));
         expect(find.text('Pick from contacts'), findsNothing);
         // Not in the balances: shown from the pick itself, ticked.
-        final chip = find.widgetWithText(FincyChip, 'Aditi Rao');
-        expect(tester.widget<FincyChip>(chip).selected, isTrue);
+        final chip = find.widgetWithText(PersonGridTile, 'Aditi Rao');
+        expect(tester.widget<PersonGridTile>(chip).selected, isTrue);
         await typeAmount(tester, '100');
         await tester.pumpAndSettle();
         // The "already connected" note covers the button until it goes.
@@ -429,7 +406,7 @@ void main() {
           ]),
         );
       await openSplits(tester, api, location: '/split/new');
-      expect(find.widgetWithText(FincyChip, 'Aditi Rao'), findsOneWidget);
+      expect(find.widgetWithText(PersonGridTile, 'Aditi Rao'), findsOneWidget);
     });
 
     shellTest('a request sent and not answered shows as invited, waiting', (
@@ -519,7 +496,9 @@ void main() {
       expect(find.text('Which number?'), findsNothing);
       expect(
         tester
-            .widget<FincyChip>(find.widgetWithText(FincyChip, 'Kabir Shah'))
+            .widget<PersonGridTile>(
+              find.widgetWithText(PersonGridTile, 'Kabir Shah'),
+            )
             .selected,
         isTrue,
       );

@@ -289,7 +289,7 @@ class _Guess extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    const ink = Pigments.onBright;
+    const ink = Pigments.onBrass;
     final name = categoryLabel(l10n, category);
     return Semantics(
       container: true,

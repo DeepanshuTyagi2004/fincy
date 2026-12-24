@@ -28,7 +28,7 @@ import '../lock/app_lock.dart';
 import '../sorting/question_when.dart';
 import '../splits/split_form.dart';
 import '../splits/split_form_popup.dart'
-    show SplitChipPlaceholder, SplitPinnedBar;
+    show SplitFacePlaceholder, SplitPinnedBar;
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
 import '../../widgets/silk_panel.dart';
@@ -619,9 +619,9 @@ class PopupShellSheet extends StatelessWidget {
             spacing: Space.s8,
             runSpacing: Space.s8,
             children: [
-              SplitChipPlaceholder(),
-              SplitChipPlaceholder(),
-              SplitChipPlaceholder(),
+              SplitFacePlaceholder(),
+              SplitFacePlaceholder(),
+              SplitFacePlaceholder(),
             ],
           ),
         ],

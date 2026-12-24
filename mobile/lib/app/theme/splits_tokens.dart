@@ -7,8 +7,6 @@ abstract final class SplitsTokens {
   static const double chipOrb = 24;
 
   /// A person chip's blank while the people load.
-  static const double placeholderChipWidth = 96;
-  static const double placeholderChipHeight = 32;
   static const int waitSeconds = 10;
 
   /// The narrowest row with room for its button on the right.

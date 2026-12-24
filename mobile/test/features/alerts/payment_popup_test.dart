@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/format.dart' show istDay;
 import 'package:fincy/app/providers.dart';
@@ -14,7 +15,6 @@ import 'package:fincy/features/transaction/entry_display.dart';
 import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/widgets/fincy_bottom_sheet.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -210,7 +210,7 @@ Future<void> _saveWithRohan(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
   await tester.pumpAndSettle();
   for (final f in [
-    find.widgetWithText(FincyChip, 'Rohan Mehta'),
+    find.widgetWithText(PersonGridTile, 'Rohan Mehta'),
     find.text('Next'),
     find.byKey(const ValueKey('split-how-done')),
     find.text('Save split'),

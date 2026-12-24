@@ -337,10 +337,10 @@ class SplitPinnedBar extends StatelessWidget {
   }
 }
 
-/// A chip-sized blank while the server's people load, so the form is drawn
+/// A face-sized blank while the server's people load, so the form is drawn
 /// at once and nothing jumps when they arrive.
-class SplitChipPlaceholder extends StatelessWidget {
-  const SplitChipPlaceholder({super.key});
+class SplitFacePlaceholder extends StatelessWidget {
+  const SplitFacePlaceholder({super.key});
 
   @override
   Widget build(BuildContext context) => const ExcludeSemantics(
@@ -348,8 +348,8 @@ class SplitChipPlaceholder extends StatelessWidget {
       key: Key('split-chip-placeholder'),
       radius: Radii.pill,
       child: SizedBox(
-        width: SplitsTokens.placeholderChipWidth,
-        height: SplitsTokens.placeholderChipHeight,
+        width: SplitsTokens.gridOrb,
+        height: SplitsTokens.gridOrb,
       ),
     ),
   );

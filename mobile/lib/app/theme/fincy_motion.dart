@@ -83,6 +83,13 @@ abstract final class FincyMotion {
   /// transform, once the box has mostly grown.
   static const double containerFadeStart = .35;
 
+  /// Share of a content change gone before the new content starts to show.
+  static const double morphHandover = .35;
+
+  /// A touched box taller than this is a list or a page, not a control for
+  /// the next page to grow from.
+  static const double originMaxHeight = 320;
+
   /// An eighth of a turn (45 degrees): the + becomes a close mark.
   static const double plusCloseTurns = .125;
 }

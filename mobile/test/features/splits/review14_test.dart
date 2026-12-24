@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/group_settings_sheet.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,7 +98,7 @@ Future<void> _open(
 FakeReply _list(List<Object?> items) =>
     FakeReply(200, {'items': items, 'nextBefore': null});
 
-Finder _chip(String name) => find.widgetWithText(FincyChip, name);
+Finder _chip(String name) => find.widgetWithText(PersonGridTile, name);
 
 Future<void> _fillSplit(WidgetTester tester) async {
   await typeAmount(tester, '100');
@@ -391,6 +391,7 @@ void main() {
     await openSplits(tester, api, location: '/split/new');
     await _fillSplit(tester);
     await _tap(tester, find.text('Paid by you · split equally'));
+    await showWays(tester);
     await _tap(tester, find.byKey(const ValueKey('split-how-tab-1')));
     // Every row typed: nothing is left to share with someone added.
     await splitPadType(tester, 'me', '60');

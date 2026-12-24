@@ -6,13 +6,13 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
 import 'group_avatar.dart';
-import 'split_form_popup.dart' show SplitChipPlaceholder;
+import 'person_grid.dart';
+import 'split_form_popup.dart' show SplitFacePlaceholder;
 import 'splits_models.dart';
 
 /// One person on the Who step. [selected] says whether they are in the split.
@@ -220,42 +220,25 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
       padding: const EdgeInsets.only(bottom: Space.s8),
       child: Text(l10n.splitSearchNoMatch, style: soft),
     );
-    // Someone not on Fincy yet, or gone from the group, says so under the chip.
-    String? status(SplitWhoPerson p) => p.pending
-        ? l10n.splitsNotOnFincy
-        : p.leftGroup
-        ? l10n.splitsLeftGroup
-        : null;
-    Widget person(SplitWhoPerson p) {
-      final says = status(p);
-      final chip = FincyChip(
-        key: ValueKey('split-person-${p.id}'),
-        label: p.name,
-        semanticsLabel: says == null ? p.name : '${p.name}, $says',
-        icon: p.selected ? Icons.check_rounded : null,
-        selected: p.selected,
-        onTap: () => widget.onPerson(p.id),
-      );
-      return says == null
-          ? chip
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                chip,
-                ExcludeSemantics(
-                  child: Text(
-                    says,
-                    style: FincyType.s.copyWith(color: colors.soft),
-                  ),
-                ),
-              ],
-            );
-    }
-
-    final chips = [
+    // A face with the name under it. Someone just picked who is not on Fincy
+    // yet, or gone from the group, says so.
+    Widget person(SplitWhoPerson p) => PersonGridTile(
+      key: ValueKey('split-person-${p.id}'),
+      id: p.id,
+      name: p.name,
+      hue: p.hue,
+      note: p.pending
+          ? l10n.splitsNotOnFincy
+          : p.leftGroup
+          ? l10n.splitsLeftGroup
+          : null,
+      dashed: p.pending,
+      selected: p.selected,
+      onTap: () => widget.onPerson(p.id),
+    );
+    final faces = [
       if (widget.waiting)
-        for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
+        for (var i = 0; i < 3; i++) const SplitFacePlaceholder(),
       for (final p in people) person(p),
     ];
 
@@ -358,7 +341,8 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
             ),
           if (!widget.waiting && people.isEmpty && widget.people.isNotEmpty)
             noMatch(),
-          // Everyone added before, in one row that slides sideways. A picked
+          // People on Fincy from earlier splits, in one row that slides
+          // sideways, with anyone just picked from the contacts. A picked
           // group's members all show, to be taken off the split.
           if (picked == null)
             SingleChildScrollView(
@@ -367,11 +351,11 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Space.s8,
-                children: chips,
+                children: faces,
               ),
             )
           else
-            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: chips),
+            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: faces),
           if (widget.onContacts != null) ...[
             const SizedBox(height: Space.s8),
             ListRow(
