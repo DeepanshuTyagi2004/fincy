@@ -321,6 +321,39 @@ void main() {
       expect(find.byType(BudgetsPage), findsOneWidget);
     });
 
+    shellTest('Done after a purchase with no page behind goes Home', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      final dev = await tester.runAsync(rig.deviceId);
+      rig.serverPremium(
+        (await tester.runAsync(
+          () => rig.minter.mint(
+            deviceId: dev!,
+            expiresAt: DateTime.utc(2026, 12, 10, 6),
+          ),
+        ))!,
+      );
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(200, {'premium': true}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paywall-done')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsNothing);
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
     shellTest('Done for someone already on Premium goes Home', (tester) async {
       await _open(tester, premium: true);
       final done = find.byKey(const ValueKey('paywall-done'));
