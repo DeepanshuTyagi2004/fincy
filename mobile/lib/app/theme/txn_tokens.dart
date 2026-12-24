@@ -12,7 +12,6 @@ abstract final class TxnTokens {
   static const double darkBrandLuminance = .05;
   static const double lightBrandLuminance = .85;
 
-  /// The rule across a slip, in its own ink at this strength.
   /// Lines of the name or note on the card of an entry being added, and of a
   /// category's name on its preview.
   static const int cardWordLines = 2;
@@ -21,5 +20,15 @@ abstract final class TxnTokens {
   static const double fileWidth = 168;
   static const double fileHeight = 216;
 
+  /// The rule across a slip, in its own ink at this strength.
   static const double onSilkLine = .35;
+
+  /// The silk on top of a payment's page: its height under the status bar, or
+  /// this share of a short screen, and how far the sheet rises over it.
+  static const double silkHeight = 392;
+  static const double silkShare = .46;
+  static const double sheetOverlap = 32;
+
+  /// An amount with more characters than this ("₹9,999") is set smaller.
+  static const int silkDigits = 6;
 }

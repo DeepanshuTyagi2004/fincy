@@ -13,6 +13,7 @@ import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/screen_header.dart';
 import 'group_avatar.dart' show CoverFaces;
 import '../linked/open_payment_body.dart';
 
@@ -33,7 +34,11 @@ class SplitPopupHeader extends StatelessWidget {
     this.cover,
     this.amount = '',
     this.onOpenPayment,
+    this.onBack,
   });
+
+  /// Back to the step before; null on the first one.
+  final VoidCallback? onBack;
 
   /// Opens the payment being split; null when there is none.
   final VoidCallback? onOpenPayment;
@@ -140,9 +145,23 @@ class SplitPopupHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The icons on the ends touch the margins, in line with the steps and
+        // everything under them.
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (onBack != null)
+              IconButton(
+                key: const ValueKey('split-step-back'),
+                tooltip: l10n.splitStepBack,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: Space.minTarget,
+                  height: Space.minTarget,
+                ),
+                alignment: AlignmentDirectional.centerStart,
+                icon: backChevron,
+                onPressed: onBack,
+              ),
             Expanded(
               child: _payment([
                 Semantics(
@@ -160,12 +179,24 @@ class SplitPopupHeader extends StatelessWidget {
               IconButton(
                 key: const ValueKey('split-edit-amount'),
                 tooltip: l10n.splitEditAmount,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: Space.minTarget,
+                  height: Space.minTarget,
+                ),
+                alignment: AlignmentDirectional.centerEnd,
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: onEdit,
               ),
             IconButton(
               key: const ValueKey('split-close'),
               tooltip: l10n.splitsClose,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: Space.minTarget,
+                height: Space.minTarget,
+              ),
+              alignment: AlignmentDirectional.centerEnd,
               icon: const Icon(Icons.close_rounded),
               onPressed: onClose,
             ),

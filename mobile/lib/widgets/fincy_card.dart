@@ -21,7 +21,6 @@ class FincyCard extends StatelessWidget {
     this.style,
     this.onTap,
     this.flatBottom = false,
-    this.raised = false,
   });
 
   /// Inner padding of a box that holds text: 20 across, 16 down (#80).
@@ -38,23 +37,10 @@ class FincyCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool flatBottom;
 
-  /// A card floating above the page (a snackbar): surface2 fading to surface
-  /// with a soft shadow, so it reads above the content under it.
-  final bool raised;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final lit =
-        style ??
-        (raised
-            ? LitStyle(
-                top: colors.surface2,
-                bottom: colors.surface,
-                ring: colors.litCard.ring,
-                edge: colors.litCard.edge,
-              )
-            : (selected ? colors.litSelected : colors.litCard));
+    final lit = style ?? (selected ? colors.litSelected : colors.litCard);
     final corner = Radius.circular(radius);
     final shape = flatBottom
         ? BorderRadius.vertical(top: corner)
@@ -81,14 +67,6 @@ class FincyCard extends StatelessWidget {
           color: lit.ring,
           strokeAlign: BorderSide.strokeAlignOutside,
         ),
-        boxShadow: [
-          if (raised && style == null)
-            BoxShadow(
-              color: colors.ink.withValues(alpha: LitTokens.raisedShadowAlpha),
-              blurRadius: LitTokens.raisedBlur,
-              offset: LitTokens.raisedOffset,
-            ),
-        ],
       ),
       child: CustomPaint(
         foregroundPainter: LitEdgePainter(color: lit.edge, shape: shape),

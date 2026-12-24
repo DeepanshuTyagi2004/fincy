@@ -160,16 +160,22 @@ class AskingCard extends StatelessWidget {
 /// What a card about money leads with: a big [amount] (with its ₹ and paise
 /// small) and the [line] that asks or says what it is.
 class AskFigure extends StatelessWidget {
-  const AskFigure({super.key, required this.amount, this.line});
+  const AskFigure({
+    super.key,
+    required this.amount,
+    this.line,
+    this.style = FincyType.askAmount,
+  });
 
   /// As printed, such as "₹1,240.50".
   final String amount;
   final String? line;
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final base = FincyType.askAmount.copyWith(color: colors.askInk);
+    final base = style.copyWith(color: colors.askInk);
     TextSpan small(String text, double share, [Color? color]) => TextSpan(
       text: text,
       style: base.apply(

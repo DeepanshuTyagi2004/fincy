@@ -80,6 +80,8 @@ void main() {
     await _load(tester);
 
     expect(find.text('Split this'), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('txn-category')));
+    await _load(tester);
     await tester.tap(find.byKey(const ValueKey('txn-category')));
     await _load(tester);
     expect(
@@ -94,7 +96,7 @@ void main() {
     await tester.tap(card);
     await _load(tester);
     // The payment itself: the bank's amount, with the share on it.
-    expect(find.text('−₹500', findRichText: true), findsOneWidget);
+    expect(find.text('₹500', findRichText: true), findsOneWidget);
   });
 
   shellTest('with no payee to follow, the row says it is the cash part', (

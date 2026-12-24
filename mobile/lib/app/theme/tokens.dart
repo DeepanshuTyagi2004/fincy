@@ -78,17 +78,12 @@ abstract final class Sizes {
 
   /// A third-party brand mark inside a button (the Google "G").
   static const double brandMark = 22;
-
-  /// Large icon tile on the detail screen.
-  static const double heroTile = 72;
 }
 
 /// Card values: the raised shadow and the inner padding.
 abstract final class LitTokens {
-  /// The soft shadow under a raised card (a snackbar): ink at this alpha.
-  static const double raisedShadowAlpha = .35;
+  /// How far a card's soft shadow spreads.
   static const double raisedBlur = 16;
-  static const Offset raisedOffset = Offset(0, 6);
 
   /// Inner padding of a box holding text: 20 across, 16 down (#80).
   static const double padX = Space.screen;

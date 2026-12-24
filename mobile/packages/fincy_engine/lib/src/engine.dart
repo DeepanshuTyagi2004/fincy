@@ -2449,11 +2449,34 @@ final class FincyEngine {
     return id;
   }
 
-  /// The user's own words on a hand-added entry, kept with their decisions so
-  /// they go when the entry does.
+  /// The user's own words on a payment, kept with their decisions so
+  /// they go when the payment does.
   Future<void> _storeNote(int txnId, String? note) async {
     final text = note?.trim() ?? '';
     if (text.isNotEmpty) await _storeDecision(txnId, decisionNote, text);
+  }
+
+  Future<void> _dropNote(int txnId) => (_db.delete(
+    _db.userDecisions,
+  )..where((d) => d.txnId.equals(txnId) & d.kind.equals(decisionNote))).go();
+
+  /// Replaces the user's note on any payment; an empty [note] removes it. For
+  /// a copy it is the kept payment's note. Throws [ArgumentError] for the cash
+  /// part of a split and for an unknown id.
+  Future<void> setNote(int txnId, String? note) async {
+    await _db.transaction(() async {
+      final id = rootOf(await sameCopies(_db), txnId);
+      await _requireOwnRow(id);
+      final row = await (_db.select(
+        _db.transactions,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (row == null) {
+        throw ArgumentError.value(txnId, 'txnId', 'not in the ledger');
+      }
+      await _dropNote(id);
+      await _storeNote(id, note);
+    });
+    await _classifySaved();
   }
 
   /// Classifies after a hand-added entry or a link was committed. Never inside
@@ -2493,9 +2516,7 @@ final class FincyEngine {
       if (renamed == 0) {
         throw ArgumentError.value(txnId, 'txnId', 'not a hand-added entry');
       }
-      await (_db.delete(_db.userDecisions)
-            ..where((d) => d.txnId.equals(txnId) & d.kind.equals(decisionNote)))
-          .go();
+      await _dropNote(txnId);
       await _storeNote(txnId, note);
     });
     // The name feeds the merchant match and a split's cash part.

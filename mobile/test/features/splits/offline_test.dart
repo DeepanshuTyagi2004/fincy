@@ -1,3 +1,4 @@
+import 'package:fincy/features/splits/contact_picker.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -258,9 +259,10 @@ void main() {
         splitsApi(),
         keys: keys,
         location: '/split/new',
+        overrides: [contactPickerProvider.overrideWithValue(() async => null)],
         offline: true,
       );
-      await _tap(tester, find.text('Add person'));
+      await _tap(tester, find.byKey(const ValueKey('split-contacts')));
       await _tap(tester, find.text('Type a number'));
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Kabir');
       await tester.enterText(

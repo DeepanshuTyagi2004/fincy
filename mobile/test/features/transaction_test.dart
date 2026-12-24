@@ -10,6 +10,7 @@ import 'package:fincy/l10n/gen/app_localizations.dart';
 import 'package:fincy/features/splits/split_detail_sheet.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_models.dart';
+import 'package:fincy/features/transaction/payment_silk.dart';
 import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -77,9 +78,8 @@ void main() {
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      expect(find.text('Payment'), findsOneWidget);
       expect(find.text('AMAZON PAY'), findsOneWidget);
-      expect(_rich('−₹1,499'), findsOneWidget);
+      expect(_rich('₹1,499'), findsOneWidget);
       expect(find.byKey(const ValueKey('txn-category')), findsOneWidget);
       expect(find.text('Paid from'), findsOneWidget);
       expect(find.text('ICICI ••9012'), findsOneWidget);
@@ -91,12 +91,11 @@ void main() {
       expect(find.text('₹1,499 · 1 payment'), findsOneWidget);
     });
 
-    shellTest('income shows a plus, Received and the UPI id', (tester) async {
+    shellTest('income shows a plus and the UPI id', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/4');
       expect(find.text('rahul.k@okicici'), findsOneWidget);
       expect(_rich('+₹1,00,000'), findsOneWidget);
-      expect(find.text('Money received'), findsOneWidget);
       expect(find.text('Received in'), findsOneWidget);
     });
 
@@ -208,7 +207,7 @@ void main() {
         lessThanOrEqualTo(snack.top),
       );
       expect(
-        tester.getRect(find.text('Split this')).bottom,
+        tester.getRect(find.byKey(const ValueKey('txn-split'))).bottom,
         lessThanOrEqualTo(snack.top),
       );
     });
@@ -375,7 +374,7 @@ void main() {
     ) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       await pumpApp(tester, engine, initialLocation: '/txn/3');
-      await tester.tap(find.text('Split this'));
+      await tester.tap(find.byKey(const ValueKey('txn-split')));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsOneWidget);
       // Prefilled with this payment's amount and payee.
@@ -454,6 +453,57 @@ void main() {
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsNothing);
+    });
+
+    shellTest('Note writes, changes and removes a note on a bank payment', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(tester, engine, initialLocation: '/txn/3');
+      Future<void> write(String words) async {
+        final note = find.byKey(const ValueKey('txn-add-note'));
+        await tester.ensureVisible(note);
+        await tester.pumpAndSettle();
+        await tester.tap(note);
+        await tester.pumpAndSettle();
+        // The bank named the payment: only the note is the user's.
+        expect(find.byKey(const ValueKey('add-name')), findsNothing);
+        await tester.enterText(find.byKey(const ValueKey('add-note')), words);
+        await tester.tap(find.byKey(const ValueKey('add-details-done')));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await write('for the trip');
+      expect(find.text('for the trip'), findsOneWidget);
+      await write('');
+      expect(find.text('for the trip'), findsNothing);
+
+      await tester.runAsync(
+        () => engine.database.customStatement('DROP TABLE user_decisions'),
+      );
+      await write('lost');
+      expect(find.text('Could not save the note. Try again.'), findsOneWidget);
+    });
+
+    shellTest('the silk stays while the sheet slides over it', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/3',
+        size: smallPhone,
+      );
+      final before = tester.getTopLeft(find.byType(PaymentSilk));
+      final rows = tester.getTopLeft(find.text('Source')).dy;
+      await tester.drag(find.byType(PaymentSilk), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(PaymentSilk)), before);
+      expect(tester.getTopLeft(find.text('Source')).dy, lessThan(rows));
+      // It is under the status bar.
+      expect(before, Offset.zero);
     });
 
     shellTest('a missing payment has no More menu', (tester) async {
@@ -608,7 +658,7 @@ void main() {
   });
 
   group('what the page offers', () {
-    final split = find.text('Split this');
+    final split = find.byKey(const ValueKey('txn-split'));
 
     shellTest('money received has no split, on the page or in More', (
       tester,
@@ -622,10 +672,9 @@ void main() {
 
     shellTest('a split payment offers Open split', (tester) async {
       await _open(tester, [entry(splitId: 's1')]);
-      expect(split, findsNothing);
-      expect(find.text('Open split'), findsOneWidget);
+      expect(tester.widget<RoundAction>(split).label, 'Open split');
       await _openMore(tester);
-      expect(find.text('Open split'), findsNWidgets(2));
+      expect(find.text('Open split'), findsOneWidget);
     });
 
     shellTest('a transfer has no category to change, and no bar', (
@@ -733,7 +782,7 @@ void main() {
               const Offset(0, -2000),
             );
             await tester.pumpAndSettle();
-            expect(find.text('Split this'), findsOneWidget);
+            expect(find.byKey(const ValueKey('txn-split')), findsOneWidget);
             expect(tester.takeException(), isNull);
           },
         );
@@ -764,7 +813,7 @@ void main() {
           ),
         ]);
         expect(find.text('Self-transfer'), findsOneWidget);
-        expect(find.byIcon(Icons.swap_horiz_rounded), findsWidgets);
+        expect(find.text('Type'), findsOneWidget);
         expect(find.text('Needs review'), findsNothing);
         expect(find.text('Other'), findsNothing);
         expect(_rich('₹486'), findsOneWidget);
@@ -1268,6 +1317,16 @@ void main() {
       await tester.pumpAndSettle();
       return (await tester.runAsync(() => engine.watchLedger().first))!.single;
     }
+
+    shellTest('the Note button opens the name and note', (tester) async {
+      await openManual(tester);
+      final note = find.byKey(const ValueKey('txn-add-note'));
+      await tester.ensureVisible(note);
+      await tester.pumpAndSettle();
+      await tester.tap(note);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('add-name')), findsOneWidget);
+    });
 
     shellTest('saves a new name and note', (tester) async {
       final (engine, _) = await openManual(tester);

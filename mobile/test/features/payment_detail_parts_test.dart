@@ -1,14 +1,9 @@
-import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/app/providers.dart';
-import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/transaction/payment_detail_parts.dart';
-import 'package:fincy/features/transaction/original_sms.dart';
-import 'package:fincy/features/transaction/txn_tile.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -39,8 +34,6 @@ class _PushRecorder extends Fake implements GoRouter {
 }
 
 void main() {
-  final sms = SourceSmsRef(receivedAt: DateTime.utc(2026, 12, 8, 16, 12));
-
   testWidgets('compact rows merge method into Paid from', (tester) async {
     await _pump(tester, PaymentDetailRows(entry: entry(), compact: true));
     expect(find.text('Paid from'), findsOneWidget);
@@ -121,105 +114,16 @@ void main() {
     expect(find.text('Added by you'), findsOneWidget);
   });
 
-  testWidgets('hero shows pills and why by default', (tester) async {
+  testWidgets('the category row names the category', (tester) async {
     await _pump(
       tester,
-      PaymentHero(entry: entry(category: 'food')),
+      PaymentCategory(entry: entry(category: 'food')),
       overrides: [
         patternsProvider.overrideWith((ref) => Stream.value(const [])),
       ],
     );
-    // The category chip stands where the direction pill was.
+    expect(find.text('Category'), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
-    expect(find.text('Swiggy'), findsOneWidget);
-  });
-
-  testWidgets('hero without pills', (tester) async {
-    await _pump(
-      tester,
-      PaymentHero(entry: entry(category: 'food'), showPills: false),
-    );
-    expect(find.text('Swiggy'), findsOneWidget);
-    expect(find.text('Spent'), findsNothing);
-  });
-
-  testWidgets('hero shows the same logo as the transaction row', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      PaymentHero(
-        entry: entry(counterparty: 'Blinkit', merchantId: 'blinkit'),
-        showPills: false,
-      ),
-    );
-    final logo = find.descendant(
-      of: find.byType(TxnTile),
-      matching: find.byWidgetPredicate((w) => w is SvgPicture || w is Image),
-    );
-    expect(logo, findsOneWidget);
-    // Drawn at the hero size, not the row's.
-    expect(tester.getRect(find.byType(TxnTile)).width, Sizes.heroTile);
-  });
-
-  for (final (method, icon) in [
-    (PaymentMethod.card, Icons.credit_card_outlined),
-    (PaymentMethod.other, Icons.receipt_long_outlined),
-  ]) {
-    testWidgets('hero with no initials to show says how it was paid: '
-        '${method.name}', (tester) async {
-      await _pump(
-        tester,
-        PaymentHero(
-          entry: entry(counterparty: '***', method: method),
-          showPills: false,
-        ),
-      );
-      expect(find.byIcon(icon), findsOneWidget);
-    });
-  }
-
-  group('ViewOriginalSms', () {
-    final button = find.byKey(const ValueKey('txn-view-sms'));
-    List<Override> on(TargetPlatform p, {SourceSmsRef? source}) => [
-      platformProvider.overrideWithValue(p),
-      sourceSmsProvider.overrideWith((ref, id) async => source),
-    ];
-
-    testWidgets('shown on Android with a source', (tester) async {
-      await _pump(
-        tester,
-        ViewOriginalSms(entry: entry()),
-        overrides: on(TargetPlatform.android, source: sms),
-      );
-      expect(button, findsOneWidget);
-    });
-
-    testWidgets('hidden off Android or with no source', (tester) async {
-      await _pump(
-        tester,
-        ViewOriginalSms(entry: entry()),
-        overrides: on(TargetPlatform.iOS, source: sms),
-      );
-      expect(button, findsNothing);
-      await _pump(
-        tester,
-        ViewOriginalSms(entry: entry()),
-        overrides: on(TargetPlatform.android),
-      );
-      expect(button, findsNothing);
-    });
-
-    testWidgets('hidden for a manual entry', (tester) async {
-      await _pump(
-        tester,
-        ViewOriginalSms(
-          entry: entry(bank: manualBank, channels: const {}),
-        ),
-        overrides: on(TargetPlatform.android, source: sms),
-      );
-      expect(button, findsNothing);
-    });
   });
 
   testWidgets('PayeeMonth counts the payee in the month', (tester) async {
@@ -260,17 +164,15 @@ void main() {
     expect(router.pushed, ['/calendar?m=2026-12&d=08']);
   });
 
-  testWidgets('a linked group reads as Linked with a plain account label', (
-    tester,
-  ) async {
+  testWidgets('a linked group has a type, not a category', (tester) async {
     await _pump(
       tester,
-      PaymentHero(entry: entry(ledgerClass: LedgerClass.grouped)),
+      PaymentCategory(entry: entry(ledgerClass: LedgerClass.grouped)),
       overrides: [
         patternsProvider.overrideWith((ref) => Stream.value(const [])),
       ],
     );
-    expect(find.byIcon(Icons.link_rounded), findsOneWidget);
+    expect(find.text('Type'), findsOneWidget);
     expect(find.text('Linked'), findsOneWidget);
   });
 }

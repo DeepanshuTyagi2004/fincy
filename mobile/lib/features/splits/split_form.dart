@@ -562,8 +562,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// Opens the add-people sheet. A person already on Fincy is picked at once;
   /// an invite sent (in a group) or a person not on Fincy needs nothing more
   /// here: the latter is blocked at save until they join (needsJoin).
+  /// The phone's contact list, over the add-person sheet: backing out of the
+  /// list leaves the sheet, where a number can be typed.
   Future<void> _addPerson() async {
-    final picked = await showAddPersonSheet(context, groupId: _groupId);
+    final picked = await showAddPersonSheet(
+      context,
+      groupId: _groupId,
+      start: AddPersonStart.contacts,
+    );
     if (!mounted || picked == null) return;
     _onPicked(picked);
   }
@@ -1218,7 +1224,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         _toggle(id, selected: selected);
         if (!selected) unawaited(_checkJoined(id));
       },
-      onAddPerson: _groupId == null ? _addPerson : null,
+      onContacts: _groupId == null ? _addPerson : null,
       waiting: waiting,
       deviceOnly: serverError != null,
       showSearch: _compact,
@@ -1275,6 +1281,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       final step = _step == SplitStep.how && total == null
           ? SplitStep.who
           : _step;
+      final stepAt = _steps.indexOf(step);
       final amount = formatRupees(Paise(total ?? 0));
       final payee = _payment.payee;
       final title = widget.editing != null
@@ -1298,6 +1305,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         canEditAmount: step == SplitStep.who,
         amountField: amountField,
         onEdit: _changeAmount,
+        onBack: stepAt > 0 ? () => _goStep(_steps[stepAt - 1]) : null,
         onClose: () => widget.onDone(SplitResult.cancelled),
         cover:
             widget.host == SplitFormHost.popup &&
@@ -1346,7 +1354,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               SplitPaymentStep(
                 payments: ledger?.value == null
                     ? null
-                    : splittablePayments(ledger!.value!, ref.read(nowProvider)),
+                    : splittablePayments(ledger!.value!),
                 selectedTxnId: _payment.txnId,
                 onPick: _pickPayment,
                 manual: _manual,

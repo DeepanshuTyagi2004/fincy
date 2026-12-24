@@ -171,6 +171,7 @@ Check this in every final review, not only for the screens a change touches.
 
 ## Splits full (#175-#181)
 - [ ] Every split entry (swipe, transaction page, + chooser, Just paid, Today, group page, popup) opens the same drawer; the amount agrees on the row, the page, Home and Insights.
+- [ ] A change to a payment's page was looked at in both themes for a spend, a payment with no category, money received, a transfer, a split payment and one left out of totals; words on the silk use the asking card's ink, which `OnAskCard` swaps with the page's.
 - [ ] A payment the user split counts only their share in the month, budgets and Insights; edit relinks the share and delete clears it; a payment paid by someone else links nothing.
 - [ ] Swipe: a leftward drag past 30% or a fling opens the drawer; a vertical drag scrolls; a rightward drag does nothing; credits, linked and excluded rows are not swipeable; screen readers get a "Split" action.
 - [ ] Removing a member, leaving or deleting a group with an unsettled balance is refused with a clear message.

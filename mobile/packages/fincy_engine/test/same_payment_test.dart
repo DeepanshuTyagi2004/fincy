@@ -3282,6 +3282,8 @@ void main() {
     final b = await add();
     await engine.linkSamePayment(a, b);
 
+    await engine.setNote(b, 'for tea');
+    expect((await entry(a)).note, 'for tea');
     await engine.setCategory(b, 'food');
     expect((await entry(a)).category, 'food');
     expect((await engine.paymentById(b))!.entry.id, a);

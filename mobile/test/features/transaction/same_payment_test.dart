@@ -132,6 +132,20 @@ void main() {
     expect(await _ledger(tester, engine), hasLength(2));
   });
 
+  shellTest('money received has Link among its round buttons', (tester) async {
+    final (engine, _, _) = await _pair(tester);
+    final id = (await tester.runAsync(
+      () => engine.addManualIncome(
+        amount: const Paise(50000),
+        occurredAt: DateTime.utc(2026, 12, 7, 6),
+        label: 'Asha',
+      ),
+    ))!;
+    await _open(tester, engine, id);
+    await _tap(tester, find.byKey(const ValueKey('txn-same')));
+    expect(find.text('Which one is the same payment?'), findsOneWidget);
+  });
+
   shellTest('Not the same payment brings back every copy', (tester) async {
     final engine = await openEngine(
       tester,

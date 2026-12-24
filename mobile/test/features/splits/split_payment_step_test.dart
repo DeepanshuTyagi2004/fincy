@@ -1,4 +1,5 @@
 import 'package:fincy/app/providers.dart';
+import 'package:fincy/features/splits/contact_picker.dart';
 import 'package:fincy/features/splits/split_drawer.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_payment_step.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/amount_field.dart';
 import '../../support/entries.dart';
 import '../../support/fake_api.dart';
+import '../../support/pump_fincy.dart';
 import '../../support/shell_harness.dart';
 import '../../support/split_steps.dart';
 import '../../support/splits_app.dart';
@@ -135,19 +137,18 @@ Finder _group(String name) => find.ancestor(
 
 void main() {
   group('splittablePayments', () {
-    final now = DateTime.utc(2026, 12, 12);
     List<int> ids(List<LedgerEntry> l) => [for (final e in l) e.id];
 
-    test('keeps recent spending debits, newest first', () {
+    test('keeps spending debits, newest first', () {
       final list = splittablePayments([
         entry(id: 1, at: DateTime.utc(2026, 12, 1)),
         entry(id: 2, at: DateTime.utc(2026, 12, 10)),
         entry(id: 3, at: DateTime.utc(2026, 12, 5)),
-      ], now);
+      ]);
       expect(ids(list), [2, 3, 1]);
     });
 
-    test('drops credits, transfers, excluded, split and old payments', () {
+    test('drops credits, transfers, excluded and split payments', () {
       final at = DateTime.utc(2026, 12, 10);
       final list = splittablePayments([
         entry(id: 1, at: at),
@@ -160,18 +161,107 @@ void main() {
         ),
         entry(id: 4, at: at, excluded: true),
         entry(id: 5, at: at, splitId: 's1', myShare: 100),
-        entry(id: 6, at: DateTime.utc(2026, 11, 1)),
         entry(id: 7, at: at, ledgerClass: LedgerClass.needsReview),
-      ], now);
+      ]);
       expect(ids(list), [1]);
     });
 
-    test('a payment 30 days back is still there', () {
+    test('a payment of any age is there', () {
       final list = splittablePayments([
         entry(id: 1, at: DateTime.utc(2026, 11, 12)),
-        entry(id: 2, at: DateTime.utc(2026, 11, 11, 23)),
-      ], now);
-      expect(ids(list), [1]);
+        entry(id: 2, at: DateTime.utc(2023, 1, 2)),
+      ]);
+      expect(ids(list), [1, 2]);
+    });
+  });
+
+  group('a long list', () {
+    // One payment a day, the newest on 11 December.
+    final payments = [
+      for (var i = 0; i < 100; i++)
+        entry(id: i, at: DateTime.utc(2026, 12, 11 - i, 6)),
+    ];
+
+    Future<void> list(WidgetTester tester) => pumpFincy(
+      tester,
+      Scaffold(
+        body: SingleChildScrollView(
+          child: SplitPaymentStep(
+            payments: payments,
+            selectedTxnId: null,
+            onPick: (_) {},
+            manual: false,
+            onManual: (_) {},
+            amountField: const SizedBox(),
+            noteField: const SizedBox(),
+            today: DateTime(2026, 12, 12),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('grows as it is scrolled, down to the oldest payment', (
+      tester,
+    ) async {
+      await list(tester);
+      expect(_rows(tester), hasLength(splitPaymentPage));
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      for (var i = 0; i < 10; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump();
+      }
+      expect(_rows(tester), hasLength(payments.length));
+      expect(_rows(tester).last, 99);
+    });
+
+    testWidgets('dates narrow it, and the chip clears them', (tester) async {
+      await list(tester);
+      await tester.tap(find.byKey(const ValueKey('split-pay-dates')));
+      await tester.pumpAndSettle();
+      for (final key in [
+        'date-prev',
+        'date-day-3',
+        'date-day-5',
+        'date-done',
+      ]) {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
+      // 5, 4 and 3 November.
+      expect(_rows(tester), [36, 37, 38]);
+      expect(find.text('3 Nov – 5 Nov'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('split-pay-dates-clear')));
+      await tester.pumpAndSettle();
+      expect(_rows(tester), hasLength(splitPaymentPage));
+    });
+
+    testWidgets('one day is named once', (tester) async {
+      await list(tester);
+      await tester.tap(find.byKey(const ValueKey('split-pay-dates')));
+      await tester.pumpAndSettle();
+      for (final key in [
+        'date-prev',
+        'date-day-3',
+        'date-day-3',
+        'date-done',
+      ]) {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('split-pay-dates-clear')),
+          matching: find.text('3 Nov'),
+        ),
+        findsOneWidget,
+      );
+      expect(_rows(tester), [38]);
     });
   });
 
@@ -270,6 +360,77 @@ void main() {
       expect(find.byType(SplitForm), findsOneWidget);
     });
 
+    shellTest('the title row and the steps share the same edges', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _drawer(tester);
+      await _tap(tester, _row(3));
+      double left(Finder f) => tester.getTopLeft(f).dx;
+      final back = find.descendant(
+        of: find.byKey(const ValueKey('split-step-back')),
+        matching: find.byType(Icon),
+      );
+      final close = find.descendant(
+        of: find.byKey(const ValueKey('split-close')),
+        matching: find.byType(Icon),
+      );
+      final first = splitStep('payment');
+      expect(left(back), left(first));
+      expect(
+        tester.getTopRight(close).dx,
+        tester.getTopRight(splitStep('details')).dx,
+      );
+      // Every name starts where its part of the line starts.
+      for (final s in ['payment', 'who', 'how', 'details']) {
+        final name = find.descendant(
+          of: splitStep(s),
+          matching: find.byType(Text),
+        );
+        expect(left(name), left(splitStep(s)));
+      }
+    });
+
+    shellTest(
+      'Choose from contacts opens the phone list and picks the person',
+      (tester) async {
+        await openSplits(
+          tester,
+          _api()..on(
+            'POST',
+            '/v1/people/lookup',
+            (_) => const FakeReply(200, {'onFincy': false}),
+          ),
+          clock: () => _clock,
+          messages: sampleMessages,
+          overrides: [
+            contactPickerProvider.overrideWithValue(
+              () async => const PickedContact(
+                name: 'Kabir Shah',
+                numbers: ['+91 98111 11111'],
+              ),
+            ),
+          ],
+        );
+        await _drawer(tester, const SplitNewArgs(paise: 120000));
+        // The people added before are one row, over the way to the contacts.
+        final row = find.byKey(const ValueKey('split-people-row'));
+        final contacts = find.byKey(const ValueKey('split-contacts'));
+        final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');
+        expect(find.descendant(of: row, matching: rohan), findsOneWidget);
+        expect(
+          tester.getBottomLeft(row).dy,
+          lessThanOrEqualTo(tester.getTopLeft(contacts).dy),
+        );
+        await _tap(tester, contacts);
+        expect(find.text('Invite to Fincy'), findsOneWidget);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        final chip = find.widgetWithText(FincyChip, 'Kabir Shah');
+        expect(tester.widget<FincyChip>(chip).selected, isTrue);
+      },
+    );
+
     shellTest('going back to Payment lets another be picked', (tester) async {
       final api = _api();
       await _open(tester, api: api);
@@ -350,7 +511,7 @@ void main() {
     ) async {
       await openSplits(tester, _api(), clock: () => _clock);
       await _drawer(tester);
-      expect(find.text('No recent payments to split.'), findsOneWidget);
+      expect(find.text('No payments to split.'), findsOneWidget);
       expect(find.byKey(const ValueKey('split-pay-mode-1')), findsOneWidget);
     });
 

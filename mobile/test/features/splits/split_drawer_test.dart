@@ -159,7 +159,7 @@ Future<LedgerEntry> _entry(WidgetTester tester, int id) async =>
 Future<void> _splitFromTxnPage(WidgetTester tester, int id) async {
   GoRouter.of(_context(tester)).push('/txn/$id');
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Split this'));
+  await tester.tap(find.byKey(const ValueKey('txn-split')));
   await tester.pumpAndSettle();
 }
 
@@ -864,11 +864,11 @@ void main() {
       await _open(tester, _api(), keys: await keysWithKabir());
       await _drawer(tester);
       expect(_chip('Kabir Shah'), findsOneWidget);
-      expect(find.text('Add person'), findsOneWidget);
+      expect(find.byKey(const ValueKey('split-contacts')), findsOneWidget);
       await _tap(tester, _group('Flat 302'));
-      // Everyone outside the group, and Add person, are gone.
+      // Everyone outside the group, and the way to the contacts, are gone.
       expect(_chip('Kabir Shah'), findsNothing);
-      expect(find.text('Add person'), findsNothing);
+      expect(find.byKey(const ValueKey('split-contacts')), findsNothing);
       expect(_chip('Rohan Mehta'), findsOneWidget);
       expect(_chip('Priya Nair'), findsOneWidget);
       await tester.enterText(

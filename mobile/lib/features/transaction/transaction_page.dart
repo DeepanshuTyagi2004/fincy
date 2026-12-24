@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,9 +12,10 @@ import '../../app/format.dart';
 import '../../app/import_controller.dart' show hostApiProvider;
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
+import '../../app/theme/fincy_type.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/asking_card.dart';
 import '../../platform/contract.g.dart' show FincyHostApi;
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/entrance.dart';
@@ -23,7 +23,6 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_card.dart';
-import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_toggle.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/screen_header.dart';
@@ -38,8 +37,9 @@ import '../splits/split_detail_sheet.dart';
 import '../splits/splits_repository.dart';
 import 'category_sheet.dart';
 import 'entry_display.dart';
+import 'original_sms.dart';
 import 'payment_detail_parts.dart';
-import '../sorting/asks.dart';
+import 'payment_silk.dart';
 import '../sorting/sorting_providers.dart';
 import 'same_payment_sheet.dart';
 import 'swipe_to_split.dart';
@@ -57,19 +57,29 @@ class TransactionPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final ledger = ref.watch(ledgerProvider);
-    // The More menu acts on the payment, so it shows only once there is one.
-    final found = _find(ledger.value ?? const []);
     // A full-screen state keeps its button at the bottom, above the home
     // indicator, like the detail's own buttons.
-    Widget pinned(Widget state) => FincyBottomBar(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: state,
+    Widget framed(Widget state) => FincyScaffold(
+      body: Column(
+        children: [
+          FincyScreenHeader(title: l10n.transactionTitle),
+          Expanded(child: state),
+        ],
+      ),
+    );
+    Widget pinned(Widget state) => framed(
+      FincyBottomBar(
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
+          child: state,
+        ),
       ),
     );
 
-    final Widget content = ledger.whenKept(
-      loading: () => LoadingState(message: l10n.homeLoading),
+    return ledger.whenKept(
+      loading: () => framed(LoadingState(message: l10n.homeLoading)),
       error: (_, _) => pinned(
         ErrorState(
           title: l10n.homeErrorTitle,
@@ -104,58 +114,41 @@ class TransactionPage extends ConsumerWidget {
               .firstOrNull;
           if (own != null) shown = ownEntry(own);
         }
-        return _Detail(
-          entry: shown,
-          // A clubbed member is shown as its own payment, but it stays part of
-          // the group: no split from it, and no payee card (the group's net is
-          // what the month counts).
-          canSplit: canSwipeToSplit(entry),
-          splitLabel: _splitLabel(l10n, entry),
-          onOpenSplit: () => startSplit(context, entry),
-          clubbed: entry.groupStatus == GroupStatus.clubbed,
-          onChangeCategory: () => _changeCategory(context, ref, entry),
-          // One tap, like Home's Yes: every payment of a payee it can name.
-          onTakeGuess: (guess) => _saveCategory(context, ref, entry, (
-            category: guess,
-            always: _rulePattern(entry) != null,
-          )),
-          onLooksRight: () => _looksRight(context, ref, entry),
-          onNotPayment: (excluded) =>
-              _setExcluded(context, ref, entry, excluded),
-          onEditEntry: () => _editEntry(context, ref, entry),
+        return FincyScaffold(
+          bleed: true,
+          body: _Detail(
+            entry: shown,
+            onMore: () => _more(context, ref, entry),
+            // A clubbed member is shown as its own payment, but it stays part of
+            // the group: no split from it, and no payee card (the group's net is
+            // what the month counts).
+            canSplit: canSwipeToSplit(entry),
+            splitLabel: _splitLabel(l10n, entry),
+            onOpenSplit: () => startSplit(context, entry),
+            clubbed: entry.groupStatus == GroupStatus.clubbed,
+            onChangeCategory: () => _changeCategory(context, ref, entry),
+            // One tap, like Home's Yes: every payment of a payee it can name.
+            onTakeGuess: (guess) => _saveCategory(context, ref, entry, (
+              category: guess,
+              always: _rulePattern(entry) != null,
+            )),
+            onLooksRight: () => _looksRight(context, ref, entry),
+            onNotPayment: (excluded) =>
+                _setExcluded(context, ref, entry, excluded),
+            onNote: entry.cashPartOf != null
+                ? null
+                : () => entry.isManual
+                      ? _editEntry(context, ref, entry)
+                      : _editNote(context, ref, entry),
+            onSamePayment: entry.cashPartOf != null
+                ? null
+                : () => _linkSamePayment(context, ref, entry),
+          ),
         );
       },
     );
-
-    return FincyScaffold(
-      body: Column(
-        children: [
-          FincyScreenHeader(
-            title: _title(l10n, found),
-            action: found == null
-                ? null
-                : FincyIconButton(
-                    key: const ValueKey('txn-more'),
-                    icon: Icons.more_horiz_rounded,
-                    label: l10n.splitsMoreLabel,
-                    onPressed: () => _more(context, ref, found),
-                  ),
-          ),
-          Expanded(child: content),
-        ],
-      ),
-    );
   }
 }
-
-/// The page is named after what the payment is.
-String _title(AppLocalizations l10n, LedgerEntry? entry) => switch (entry) {
-  null => l10n.transactionTitle,
-  _ when _unsorted(entry) => l10n.txnTitleUnsorted,
-  _ when entry.ledgerClass == LedgerClass.income => l10n.txnTitleReceived,
-  _ when entry.isTransfer => entry.transferLabel(l10n),
-  _ => l10n.transactionTitle,
-};
 
 /// A spend nothing has put in a category: the page asks.
 bool _unsorted(LedgerEntry entry) =>
@@ -268,6 +261,31 @@ Future<void> _editEntry(
           note: edited.note,
         ),
   );
+}
+
+/// Writes the user's note on a payment the bank named.
+Future<void> _editNote(
+  BuildContext context,
+  WidgetRef ref,
+  LedgerEntry entry,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final engine = ref.read(engineProvider);
+  final edited = await showFincyBottomSheet<EntryDetails>(
+    context,
+    title: l10n.txnNote,
+    builder: (_) => EntryDetailsForm(
+      details: (name: '', note: entry.note ?? ''),
+      named: false,
+    ),
+  );
+  if (edited == null || edited.note == (entry.note ?? '')) return;
+  try {
+    await engine.setNote(entry.id, edited.note);
+  } on Object {
+    showFincySnack(messenger, l10n.txnNoteFailed);
+  }
 }
 
 /// Deletes a hand-added entry after a confirmation (#202). An entry with a
@@ -628,17 +646,23 @@ class _Detail extends ConsumerWidget {
     required this.splitLabel,
     required this.onOpenSplit,
     required this.clubbed,
+    required this.onMore,
     required this.onChangeCategory,
     required this.onTakeGuess,
     required this.onLooksRight,
     required this.onNotPayment,
-    required this.onEditEntry,
+    required this.onNote,
+    required this.onSamePayment,
   });
 
+  final VoidCallback onMore;
   final VoidCallback onChangeCategory;
   final ValueChanged<String> onTakeGuess;
   final VoidCallback onLooksRight;
-  final VoidCallback onEditEntry;
+
+  /// Null on the cash part of a split, which has no note or twin of its own.
+  final VoidCallback? onNote;
+  final VoidCallback? onSamePayment;
 
   /// Marks the row as not a payment (true) or counts it again (false).
   final ValueChanged<bool> onNotPayment;
@@ -657,247 +681,284 @@ class _Detail extends ConsumerWidget {
   /// Part of a clubbed group.
   final bool clubbed;
 
+  /// The most round buttons in the row; More has the rest.
+  static const _actions = 4;
+
+  /// The round buttons, the first one filled: what this kind of payment most
+  /// needs, then its category, message and note. A free place goes to Link.
+  List<Widget> _round(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final source = sourceSmsOf(ref, entry);
+    final transfer = entry.isTransfer;
+    final all = [
+      if (splitLabel != null)
+        (
+          'txn-split',
+          Icons.call_split_rounded,
+          l10n.swipeSplitLabel,
+          splitLabel!,
+          onOpenSplit,
+        )
+      else if (transfer && entry.transfer != null)
+        (
+          'txn-count-spend',
+          Icons.swap_vert_rounded,
+          l10n.txnActSpending,
+          l10n.txnCountAsSpending,
+          () => unawaited(
+            _save(
+              context,
+              () => ref
+                  .read(engineProvider)
+                  .setTransfer(entry.id, isTransfer: false),
+            ),
+          ),
+        ),
+      // An unsure payment is put right on its own card below.
+      if (!transfer && !entry.showsUnsure)
+        (
+          'txn-act-category',
+          Icons.sell_outlined,
+          l10n.txnActCategory,
+          l10n.txnChangeCategory,
+          onChangeCategory,
+        ),
+      if (source != null)
+        (
+          'txn-view-sms',
+          Icons.chat_bubble_outline_rounded,
+          l10n.txnActSms,
+          l10n.smsViewOriginal,
+          () => unawaited(showOriginalSmsSheet(context, source)),
+        ),
+      if (onNote != null)
+        (
+          'txn-add-note',
+          Icons.notes_rounded,
+          l10n.txnNote,
+          entry.note == null ? l10n.txnAddNote : l10n.txnNote,
+          onNote!,
+        ),
+      if (onSamePayment != null)
+        (
+          'txn-same',
+          Icons.add_link_rounded,
+          l10n.txnActLink,
+          l10n.txnSamePayment,
+          onSamePayment!,
+        ),
+    ].take(_actions);
+    return [
+      for (final (i, (key, icon, word, label, onTap)) in all.indexed)
+        Expanded(
+          child: RoundAction(
+            key: ValueKey(key),
+            icon: icon,
+            word: word,
+            label: label,
+            filled: i == 0,
+            onTap: onTap,
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final asks = _unsorted(entry) && !clubbed;
     final counted =
         entry.ledgerClass == LedgerClass.spend ||
         entry.ledgerClass == LedgerClass.income;
-    final hasSms = ViewOriginalSms.sourceOf(ref, entry) != null;
-    final split = splitLabel == null || asks
-        ? null
-        : FincyButton(
-            label: splitLabel!,
-            icon: Icons.call_split_rounded,
-            onPressed: onOpenSplit,
-          );
-    final sms = hasSms ? ViewOriginalSms(entry: entry, paired: true) : null;
     // Held and unsure rows ask on their own card below.
     final canCount =
         !entry.isManual &&
         !clubbed &&
         !entry.showsUnsure &&
         (counted || entry.excluded);
-    // The slip and the received page carry their category as a chip.
-    final needsChange =
-        !asks && !counted && !entry.isTransfer && !entry.showsUnsure;
-    final semantics = canSplit ? splitSemanticsActions(context, entry) : null;
 
-    // The whole page swipes left to split (#176, #189), not only the hero.
+    // The whole page swipes left to split (#176, #189), not only the silk.
     return SwipeToSplit(
       enabled: canSplit,
       onSplit: () => startSplit(context, entry),
-      child: SingleChildScrollView(
-        // The card sits 12 from the edge; everything under it, 20.
-        padding: EdgeInsets.fromLTRB(
-          Space.s12,
-          Space.s8,
-          Space.s12,
-          Space.s16 + MediaQuery.paddingOf(context).bottom,
+      child: SilkPage(
+        silk: PaymentSilk(
+          entry: entry,
+          pigment: counted && !asks && entry.shownCategory != null
+              ? Pigments.of(entry.category)
+              // Money that only moved is quiet: it is not spending.
+              : entry.isTransfer
+              ? Pigments.of(defaultCategory)
+              : Pigments.brass,
+          onMore: onMore,
+          customSemanticsActions: canSplit
+              ? splitSemanticsActions(context, entry)
+              : null,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Entrance(
-              index: 0,
-              child: asks
-                  ? _Ask(
-                      entry: entry,
-                      customSemanticsActions: semantics,
-                      splitLabel: splitLabel,
-                      onOpenSplit: onOpenSplit,
-                      onChoose: onChangeCategory,
-                      onTakeGuess: onTakeGuess,
-                    )
-                  : PaymentHero(
-                      entry: entry,
-                      customSemanticsActions: semantics,
-                      onChangeCategory: onChangeCategory,
+        sheet: Entrance(
+          index: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (asks) ...[
+                _Ask(
+                  entry: entry,
+                  onChoose: onChangeCategory,
+                  onTakeGuess: onTakeGuess,
+                ),
+                const SizedBox(height: Space.s16),
+              ],
+              if (entry.showsUnsure) ...[
+                _unsure(l10n, text),
+                const SizedBox(height: Space.s16),
+              ],
+              if (entry.excluded) ...[
+                _excluded(l10n, text),
+                const SizedBox(height: Space.s16),
+              ],
+              // Cards stand 12 from the edge, everything else 20.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: _round(context, ref),
                     ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (asks) ...[
                     const SizedBox(height: Space.s16),
-                    PaymentDetailRows(entry: entry),
-                  ],
-                  if (split != null || sms != null) ...[
-                    const SizedBox(height: Space.s16),
-                    if (split != null && sms != null)
-                      _ButtonPair(first: split, second: sms)
-                    else
-                      split ?? sms!,
-                  ],
-                  if (needsChange) ...[
-                    const SizedBox(height: Space.s12),
-                    FincyButton(
-                      key: const ValueKey('txn-category'),
-                      label: l10n.txnChangeCategory,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: onChangeCategory,
-                    ),
-                  ],
-                  if (entry.splitId != null) ...[
-                    const SizedBox(height: Space.s8),
-                    _YourShare(entry: entry),
-                  ],
-                  if (entry.cashPartOf != null) ...[
-                    const SizedBox(height: Space.s8),
-                    _CashPart(paymentId: entry.cashPartOf!),
-                  ],
-                  for (final MapEntry(:key, :value)
-                      in entry.settlementLinks.entries)
-                    if (value.value > 0) ...[
-                      const SizedBox(height: Space.s8),
-                      _SettleUp(entry: entry, settlementId: key, part: value),
-                    ],
-                  if (entry.showsUnsure) ...[
-                    const SizedBox(height: Space.s16),
-                    FincyCard(
-                      padding: FincyCard.inset,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(l10n.txnUnsure, style: text.titleSmall),
-                          if (entry.isHeldGuess) ...[
-                            const SizedBox(height: Space.s8),
-                            Text(
-                              _heldReading(l10n, entry),
-                              key: const ValueKey('txn-held-reading'),
-                              style: text.bodyMedium,
-                            ),
-                          ],
-                          const SizedBox(height: Space.s12),
-                          _ButtonPair(
-                            first: FincyButton(
-                              key: const ValueKey('txn-looks-right'),
-                              label: entry.isHeldGuess
-                                  ? _heldConfirmLabel(l10n, entry)
-                                  : l10n.txnLooksRight,
-                              onPressed: onLooksRight,
-                            ),
-                            second: FincyButton(
-                              key: const ValueKey('txn-fix'),
-                              label: l10n.txnFix,
-                              kind: FincyButtonKind.secondary,
-                              onPressed: onChangeCategory,
-                            ),
-                          ),
-                          const SizedBox(height: Space.s12),
-                          FincyButton(
-                            key: const ValueKey('txn-not-payment'),
-                            label: l10n.txnNotPayment,
-                            kind: FincyButtonKind.text,
-                            onPressed: () => onNotPayment(true),
-                          ),
-                        ],
+                    if (!asks)
+                      PaymentCategory(entry: entry, onChange: onChangeCategory),
+                    PaymentDetailRows(entry: entry, when: false),
+                    if (entry.splitId != null) _YourShare(entry: entry),
+                    if (entry.cashPartOf != null)
+                      _CashPart(paymentId: entry.cashPartOf!),
+                    for (final MapEntry(:key, :value)
+                        in entry.settlementLinks.entries)
+                      if (value.value > 0)
+                        _SettleUp(entry: entry, settlementId: key, part: value),
+                    if (canCount) _count(l10n, text, colors),
+                    if (entry.isTransfer)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Space.s16,
+                        ),
+                        child: Text(
+                          l10n.txnOwnMoney,
+                          style: text.bodyMedium!.copyWith(color: colors.soft),
+                        ),
                       ),
-                    ),
+                    if (entry.payee != null && !clubbed && counted)
+                      PayeeMonth(entry: entry),
+                    if (entry.ledgerClass == LedgerClass.income && !clubbed)
+                      _MonthReceived(entry: entry),
                   ],
-                  if (entry.excluded) ...[
-                    const SizedBox(height: Space.s16),
-                    FincyCard(
-                      padding: FincyCard.inset,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(l10n.txnNotPaymentNote, style: text.titleSmall),
-                          const SizedBox(height: Space.s12),
-                          FincyButton(
-                            key: const ValueKey('txn-not-payment-undo'),
-                            label: l10n.txnNotPaymentUndo,
-                            kind: FincyButtonKind.secondary,
-                            onPressed: () => onNotPayment(false),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (entry.transfer != null && entry.isTransfer) ...[
-                    const SizedBox(height: Space.s16),
-                    FincyButton(
-                      key: const ValueKey('txn-count-spend'),
-                      label: l10n.txnCountAsSpending,
-                      kind: FincyButtonKind.secondary,
-                      onPressed: () => _save(
-                        context,
-                        () => ref
-                            .read(engineProvider)
-                            .setTransfer(entry.id, isTransfer: false),
-                      ),
-                    ),
-                  ],
-                  if (canCount) ...[
-                    const SizedBox(height: Space.s8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: Space.minTarget,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: ExcludeSemantics(
-                              child: Text(
-                                l10n.txnCountInTotals,
-                                style: text.titleMedium,
-                              ),
-                            ),
-                          ),
-                          FincyToggle(
-                            key: const ValueKey('txn-count'),
-                            value: !entry.excluded,
-                            label: l10n.txnCountInTotals,
-                            onChanged: (on) => onNotPayment(!on),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (entry.isManual &&
-                      entry.cashPartOf == null &&
-                      entry.note == null)
-                    ListRow(
-                      key: const ValueKey('txn-add-note'),
-                      icon: Icons.notes_rounded,
-                      title: l10n.txnAddNote,
-                      onTap: onEditEntry,
-                    ),
-                  if (entry.payee != null && !clubbed && counted) ...[
-                    const SizedBox(height: Space.s8),
-                    Entrance(index: 2, child: PayeeMonth(entry: entry)),
-                  ],
-                  if (entry.ledgerClass == LedgerClass.income && !clubbed)
-                    _MonthReceived(entry: entry),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _count(AppLocalizations l10n, TextTheme text, FincyColors colors) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.line)),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Sizes.button),
+          child: Row(
+            children: [
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Text(l10n.txnCountInTotals, style: text.titleMedium),
+                ),
+              ),
+              FincyToggle(
+                key: const ValueKey('txn-count'),
+                value: !entry.excluded,
+                label: l10n.txnCountInTotals,
+                onChanged: (on) => onNotPayment(!on),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// A payment Fincy is not sure it read right.
+  Widget _unsure(AppLocalizations l10n, TextTheme text) => FincyCard(
+    padding: FincyCard.inset,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.txnUnsure, style: text.titleSmall),
+        if (entry.isHeldGuess) ...[
+          const SizedBox(height: Space.s8),
+          Text(
+            _heldReading(l10n, entry),
+            key: const ValueKey('txn-held-reading'),
+            style: text.bodyMedium,
+          ),
+        ],
+        const SizedBox(height: Space.s12),
+        _ButtonPair(
+          first: FincyButton(
+            key: const ValueKey('txn-looks-right'),
+            label: entry.isHeldGuess
+                ? _heldConfirmLabel(l10n, entry)
+                : l10n.txnLooksRight,
+            onPressed: onLooksRight,
+          ),
+          second: FincyButton(
+            key: const ValueKey('txn-fix'),
+            label: l10n.txnFix,
+            kind: FincyButtonKind.secondary,
+            onPressed: onChangeCategory,
+          ),
+        ),
+        const SizedBox(height: Space.s12),
+        FincyButton(
+          key: const ValueKey('txn-not-payment'),
+          label: l10n.txnNotPayment,
+          kind: FincyButtonKind.text,
+          onPressed: () => onNotPayment(true),
+        ),
+      ],
+    ),
+  );
+
+  Widget _excluded(AppLocalizations l10n, TextTheme text) => FincyCard(
+    padding: FincyCard.inset,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.txnNotPaymentNote, style: text.titleSmall),
+        const SizedBox(height: Space.s12),
+        FincyButton(
+          key: const ValueKey('txn-not-payment-undo'),
+          label: l10n.txnNotPaymentUndo,
+          kind: FincyButtonKind.secondary,
+          onPressed: () => onNotPayment(false),
+        ),
+      ],
+    ),
+  );
 }
 
-/// A payment with no category, on the card that asks.
+/// What a payment with no category was: Fincy's guess to take or change, or
+/// the question alone.
 class _Ask extends ConsumerWidget {
   const _Ask({
     required this.entry,
-    required this.customSemanticsActions,
-    required this.splitLabel,
-    required this.onOpenSplit,
     required this.onChoose,
     required this.onTakeGuess,
   });
 
   final LedgerEntry entry;
-  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
-  final String? splitLabel;
-  final VoidCallback onOpenSplit;
   final VoidCallback onChoose;
   final ValueChanged<String> onTakeGuess;
 
@@ -905,55 +966,47 @@ class _Ask extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final last4 = entry.accountLast4;
     final guess = ref.watch(spendGuessProvider(entry.id)).value;
-    final name = guess == null ? null : categoryLabel(l10n, guess);
-    return AskingCard(
-      header: Semantics(
-        customSemanticsActions: customSemanticsActions,
-        child: Text(
-          entry.payeeLabelText(l10n),
-          maxLines: Sizes.payeeMaxLines,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge!.copyWith(color: colors.askInk),
-        ),
-      ),
-      title: name == null
-          ? l10n.txnUnsortedTitle(formatRupees(entry.amount))
-          : l10n.askTitle(formatRupees(entry.amount), name.toLowerCase()),
-      figure: AskFigure(
-        amount: formatRupees(entry.amount),
-        line: name == null
-            ? l10n.askNoGuess
-            : l10n.justPaidCategoryQuestion(name),
-      ),
-      body: l10n.txnUnsortedBody(
-        l10n.txnWhenValue(
-          formatIstDate(entry.occurredAt),
-          formatIstTime(entry.occurredAt),
-        ),
-        last4 == null ? entry.bank : l10n.txnBankAccount(entry.bank, last4),
-      ),
-      oneRow: name != null,
-      actions: [
-        if (name != null)
-          AskingButton(
-            key: const ValueKey('txn-guess'),
-            label: askYes(l10n, guess!),
-            filled: true,
-            onPressed: () => onTakeGuess(guess),
+    final choose = FincyButton(
+      key: const ValueKey('txn-category'),
+      label: guess == null ? l10n.txnChooseCategory : l10n.justPaidChange,
+      kind: guess == null ? FincyButtonKind.primary : FincyButtonKind.secondary,
+      onPressed: onChoose,
+    );
+    return FincyCard(
+      padding: const EdgeInsets.all(Space.screen),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            guess == null
+                ? l10n.askNoGuess
+                : l10n.justPaidCategoryQuestion(categoryLabel(l10n, guess)),
+            style: FincyType.askLine.copyWith(color: colors.text),
           ),
-        AskingButton(
-          key: const ValueKey('txn-category'),
-          label: name == null ? l10n.txnChooseCategory : l10n.justPaidChange,
-          filled: name == null,
-          onPressed: onChoose,
-        ),
-        if (splitLabel != null)
-          AskingButton(label: splitLabel!, onPressed: onOpenSplit),
-      ],
+          if (guess != null) ...[
+            const SizedBox(height: Space.s4),
+            Text(
+              l10n.txnGuessNote,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium!.copyWith(color: colors.soft),
+            ),
+          ],
+          const SizedBox(height: Space.s16),
+          if (guess == null)
+            choose
+          else
+            _ButtonPair(
+              first: FincyButton(
+                key: const ValueKey('txn-guess'),
+                label: l10n.txnGuessYes,
+                onPressed: () => onTakeGuess(guess),
+              ),
+              second: choose,
+            ),
+        ],
+      ),
     );
   }
 }

@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/dealt.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
-import 'group_avatar.dart' show CoverFaces;
+import 'group_avatar.dart';
 import 'split_form_popup.dart' show SplitChipPlaceholder;
 import 'splits_models.dart';
 
@@ -57,7 +54,7 @@ class SplitWhoStep extends StatefulWidget {
     required this.onGroup,
     required this.people,
     required this.onPerson,
-    required this.onAddPerson,
+    required this.onContacts,
     required this.waiting,
     required this.deviceOnly,
     this.showSearch = true,
@@ -75,8 +72,9 @@ class SplitWhoStep extends StatefulWidget {
   final List<SplitWhoPerson> people;
   final ValueChanged<String> onPerson;
 
-  /// Adds a person; null (a group is picked) hides the action.
-  final VoidCallback? onAddPerson;
+  /// Opens the phone's own contact list to add someone; null (a group is
+  /// picked) hides the action.
+  final VoidCallback? onContacts;
 
   /// The server's people are still loading: blanks show in their place.
   final bool waiting;
@@ -136,57 +134,66 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: Consumer(
-          builder: (context, ref, _) => AskingCard(
-            key: const ValueKey('split-who-group-card'),
-            colour: ref.groupDealt('group:${group.id}').pigment,
-            minHeight: 0,
-            header: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: CoverFaces(
+      child: GroupCover(
+        key: const ValueKey('split-who-group-card'),
+        art: GroupArt(groupId: group.id, photoFileId: group.photoFileId),
+        height: SplitsTokens.groupPickHeight,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.screen),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CoverFaces(
                 names: [
                   widget.me ?? l10n.splitsYou,
                   ...names,
                 ].take(SplitsTokens.maxStack).toList(),
               ),
-            ),
-            title: group.name,
-            body: [l10n.splitsYou, ...names].join(', '),
+              const SizedBox(height: Space.s12),
+              Text(group.name, style: FincyType.heading),
+              const SizedBox(height: Space.s4),
+              Text([l10n.splitsYou, ...names].join(', '), style: FincyType.s),
+            ],
           ),
         ),
       ),
     );
   }
 
+  /// A group as the Splits page draws it, under its photo or its own colour,
+  /// only shorter; the picked one has a ring and a tick.
   Widget _groupCard(AppLocalizations l10n, Group g) {
-    final colors = context.fincyColors;
     final on = widget.groupId == g.id;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     return Semantics(
       button: true,
       selected: on,
       child: FincyCard(
         key: ValueKey('split-group-${g.id}'),
         selected: on,
-        raised: true,
-        padding: FincyCard.inset,
         onTap: () => widget.onGroup(on ? null : g.id),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: SplitsTokens.groupCardWidth,
-            minHeight: Space.minTarget,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(g.name, style: FincyType.body),
-              Text(
-                l10n.splitGroupPeople(g.memberCount),
-                style: FincyType.s.copyWith(color: colors.soft),
-              ),
-            ],
+        child: GroupCover(
+          art: GroupArt(groupId: g.id, photoFileId: g.photoFileId),
+          width:
+              SplitsTokens.groupCardWidth *
+              scale.clamp(1, SplitsTokens.coverMaxScale),
+          height: SplitsTokens.groupPickHeight,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (on) const Icon(Icons.check_circle_rounded),
+                Text(
+                  g.name,
+                  maxLines: SplitsTokens.nameLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: FincyType.body,
+                ),
+                Text(l10n.splitGroupPeople(g.memberCount), style: FincyType.s),
+              ],
+            ),
           ),
         ),
       ),
@@ -246,11 +253,21 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
             );
     }
 
+    final chips = [
+      if (widget.waiting)
+        for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
+      for (final p in people) person(p),
+    ];
+
     final tabbed = widget.tabbed && widget.groups.isNotEmpty;
     final onGroups = tabbed && _tab == 0;
     Widget groupRow(Group g) => ListRow(
       key: ValueKey('split-group-${g.id}'),
-      icon: Icons.group_outlined,
+      leading: GroupAvatar(
+        groupId: g.id,
+        photoFileId: g.photoFileId,
+        size: SplitsTokens.rowOrb,
+      ),
       title: g.name,
       subtitle:
           widget.groupMembers[g.id]?.join(', ') ??
@@ -341,22 +358,31 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
             ),
           if (!widget.waiting && people.isEmpty && widget.people.isNotEmpty)
             noMatch(),
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              if (widget.waiting)
-                for (var i = 0; i < 3; i++) const SplitChipPlaceholder(),
-              for (final p in people) person(p),
-              if (widget.onAddPerson != null)
-                FincyChip(
-                  key: const ValueKey('split-add-person'),
-                  label: l10n.splitsAddPerson,
-                  icon: Icons.add_rounded,
-                  onTap: widget.onAddPerson!,
-                ),
-            ],
-          ),
+          // Everyone added before, in one row that slides sideways. A picked
+          // group's members all show, to be taken off the split.
+          if (picked == null)
+            SingleChildScrollView(
+              key: const ValueKey('split-people-row'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.s8,
+                children: chips,
+              ),
+            )
+          else
+            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: chips),
+          if (widget.onContacts != null) ...[
+            const SizedBox(height: Space.s8),
+            ListRow(
+              key: const ValueKey('split-contacts'),
+              icon: Icons.contacts_outlined,
+              title: l10n.splitContacts,
+              subtitle: l10n.splitContactsHint,
+              chevron: true,
+              onTap: widget.onContacts,
+            ),
+          ],
         ],
       ],
     );

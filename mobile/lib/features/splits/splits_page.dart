@@ -317,7 +317,7 @@ class _GroupCard extends StatelessWidget {
       child: GroupCover(
         key: ValueKey('group-card-${group.id}'),
         art: GroupArt(groupId: group.id, photoFileId: group.photoFileId),
-        width: _coverWidth * scale.clamp(1, 1.4),
+        width: _coverWidth * scale.clamp(1, SplitsTokens.coverMaxScale),
         height: _coverHeight,
         child: Material(
           type: MaterialType.transparency,

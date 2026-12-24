@@ -74,6 +74,10 @@ class _FincySearchFieldState extends State<FincySearchField> {
         style: style.copyWith(color: colors.text),
         decoration: InputDecoration(
           hintText: widget.hint,
+          // Even above and below, so the words sit level with the icon.
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: ControlTokens.searchGap,
+          ),
           hintStyle: style.copyWith(color: colors.soft),
           constraints: const BoxConstraints(
             minHeight: ControlTokens.searchHeight,

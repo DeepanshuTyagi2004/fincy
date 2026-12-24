@@ -431,7 +431,7 @@ void main() {
       await _tap(tester, _chip('Kabir Shah'));
       await _tap(tester, _group('Flat 302'));
       expect(_chip('Kabir Shah'), findsNothing);
-      expect(find.text('Add person'), findsNothing);
+      expect(find.byKey(const ValueKey('split-contacts')), findsNothing);
       for (final name in ['Rohan Mehta', 'Priya Nair']) {
         expect(tester.widget<FincyChip>(_chip(name)).selected, isTrue);
       }
@@ -466,8 +466,8 @@ void main() {
       await _tap(tester, _group('Flat 302'));
       await _tap(tester, _group('Flat 302'));
       expect(tester.widget<FincyChip>(_chip('Rohan Mehta')).selected, isFalse);
-      // Free choice again: Add person is back.
-      expect(find.text('Add person'), findsOneWidget);
+      // Free choice again: the way to the contacts is back.
+      expect(find.byKey(const ValueKey('split-contacts')), findsOneWidget);
     });
 
     shellTest('a network error shows a message and can retry', (tester) async {
@@ -497,7 +497,7 @@ void main() {
         location: '/txn/3',
         messages: sampleMessages,
       );
-      await _tap(tester, find.text('Split this'));
+      await _tap(tester, find.byKey(const ValueKey('txn-split')));
       // The drawer: the payment is in its header, the note shows as a row.
       final form = tester.widget<SplitForm>(find.byType(SplitForm));
       expect(form.host, SplitFormHost.sheet);
@@ -508,7 +508,7 @@ void main() {
 
     shellTest('with no groups the group section is left out', (tester) async {
       await openSplits(tester, _api(), location: '/split/new');
-      expect(find.byKey(const ValueKey('split-add-person')), findsOneWidget);
+      expect(find.byKey(const ValueKey('split-contacts')), findsOneWidget);
       await openSplits(tester, splitsApi(groups: []), location: '/split/new');
       expect(find.text('Groups'), findsNothing);
     });

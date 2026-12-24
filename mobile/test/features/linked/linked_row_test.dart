@@ -3,6 +3,7 @@ import 'package:fincy/features/linked/linked_providers.dart';
 import 'package:fincy/features/transaction/entry_display.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/features/transaction/txn_tile.dart';
+import 'package:fincy/widgets/fincy_icon_button.dart' show thinIcon;
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +83,38 @@ BoxDecoration _tileDecoration(WidgetTester tester) =>
         as BoxDecoration;
 
 void main() {
+  testWidgets('a linked group and a nameless payment have an icon', (
+    tester,
+  ) async {
+    LedgerEntry nameless(Direction direction, PaymentMethod method) =>
+        entry(direction: direction, counterparty: null, method: method);
+    await pumpFincy(tester, TxnTile(entry: _grouped()));
+    expect(find.byIcon(thinIcon(Icons.link_rounded)), findsOneWidget);
+    expect(
+      nameless(Direction.credit, PaymentMethod.upi).icon,
+      Icons.account_balance_wallet_outlined,
+    );
+    expect(
+      nameless(Direction.debit, PaymentMethod.card).icon,
+      Icons.credit_card_outlined,
+    );
+    expect(
+      nameless(Direction.debit, PaymentMethod.other).icon,
+      Icons.receipt_long_outlined,
+    );
+    // A sender with no letter to draw.
+    await pumpFincy(
+      tester,
+      TxnTile(
+        entry: entry(direction: Direction.credit, counterparty: '***'),
+      ),
+    );
+    expect(
+      find.byIcon(thinIcon(Icons.account_balance_wallet_outlined)),
+      findsOneWidget,
+    );
+  });
+
   for (final theme in {'dark': true, 'light': false}.entries) {
     final dark = theme.value;
     final c = dark ? FincyColors.dark : FincyColors.light;

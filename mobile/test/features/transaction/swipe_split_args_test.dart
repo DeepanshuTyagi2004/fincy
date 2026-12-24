@@ -1,7 +1,7 @@
 import 'package:fincy/app/format.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/splits/split_form.dart';
-import 'package:fincy/features/transaction/payment_detail_parts.dart';
+import 'package:fincy/features/transaction/payment_silk.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +29,7 @@ void main() {
     GoRouter.of(context).push('/txn/${e.id}');
     await tester.pumpAndSettle();
 
-    final amountCard = find.byType(PaymentHero);
+    final amountCard = find.byType(PaymentSilk);
     await tester.drag(amountCard, const Offset(-250, 0));
     await tester.pumpAndSettle();
 
@@ -62,14 +62,14 @@ void main() {
     GoRouter.of(context).push('/txn/${e.id}');
     await tester.pumpAndSettle();
 
-    // On the detail rows, below the amount card.
-    await tester.drag(find.text('When'), const Offset(-250, 0));
+    // On the detail rows, below the silk.
+    await tester.drag(find.text('Source'), const Offset(-250, 0));
     await tester.pumpAndSettle();
 
     expect(tester.widget<SplitForm>(find.byType(SplitForm)).args.txnId, e.id);
   });
 
-  shellTest('the amount card is centred on the page', (tester) async {
+  shellTest('the silk is centred on the page', (tester) async {
     await openSplits(
       tester,
       splitsApi(),
@@ -85,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
     final width = tester.getSize(find.byType(Scaffold).last).width;
     expect(
-      tester.getCenter(find.byType(PaymentHero)).dx,
+      tester.getCenter(find.byType(PaymentSilk)).dx,
       closeTo(width / 2, 1),
     );
   });

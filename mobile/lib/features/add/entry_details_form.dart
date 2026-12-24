@@ -12,12 +12,14 @@ const _maxNote = 200;
 /// The optional words on a hand-added entry, trimmed; empty when not given.
 typedef EntryDetails = ({String name, String note});
 
-/// The name and note of an entry. Done hands both back; dismissing the sheet
-/// keeps what was there.
+/// The name and note of an entry, or with [named] false the note alone (a
+/// payment the bank named). Done hands both back; dismissing the sheet keeps
+/// what was there.
 class EntryDetailsForm extends StatefulWidget {
-  const EntryDetailsForm({super.key, required this.details});
+  const EntryDetailsForm({super.key, required this.details, this.named = true});
 
   final EntryDetails details;
+  final bool named;
 
   @override
   State<EntryDetailsForm> createState() => _EntryDetailsFormState();
@@ -40,18 +42,20 @@ class _EntryDetailsFormState extends State<EntryDetailsForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const ValueKey('add-name'),
-          controller: _name,
-          autofocus: true,
-          maxLength: _maxName,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(labelText: l10n.addNameLabel),
-        ),
+        if (widget.named)
+          TextField(
+            key: const ValueKey('add-name'),
+            controller: _name,
+            autofocus: true,
+            maxLength: _maxName,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(labelText: l10n.addNameLabel),
+          ),
         TextField(
           key: const ValueKey('add-note'),
           controller: _note,
+          autofocus: !widget.named,
           maxLength: _maxNote,
           minLines: 1,
           maxLines: AddTokens.noteLines,
