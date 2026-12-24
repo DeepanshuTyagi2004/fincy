@@ -5,7 +5,10 @@ import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/locked_card.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/entries.dart';
@@ -43,6 +46,17 @@ Future<void> _saveSheet(WidgetTester tester) async {
   await tester.tap(save);
 }
 
+/// Opens the chip's sheet and asks it to remove the rule.
+Future<void> _removeFromChip(WidgetTester tester, String pattern) async {
+  await tester.ensureVisible(find.byKey(ValueKey('rule-$pattern')));
+  await tester.tap(find.byKey(ValueKey('rule-$pattern')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Remove rule'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Remove rule'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('rules', () {
     shellTest('empty, add a rule, remove it', (tester) async {
@@ -64,19 +78,17 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, 2000));
       await tester.pumpAndSettle();
       expect(find.text('1 rule'), findsOneWidget);
-      expect(find.text('swiggy'), findsOneWidget);
+      expect(find.text('Swiggy'), findsOneWidget);
       final rules = (await tester.runAsync(engine.rules))!;
       expect(rules.single.category, 'groceries');
 
-      await tester.tap(find.byTooltip('Remove rule for swiggy'));
-      await tester.pumpAndSettle();
+      await _removeFromChip(tester, 'swiggy');
       // Asked first; keeping it removes nothing.
       expect(find.text('Forget this rule?'), findsOneWidget);
       await tester.tap(find.text('Keep'));
       await tester.pumpAndSettle();
       expect((await tester.runAsync(engine.rules))!, hasLength(1));
-      await tester.tap(find.byTooltip('Remove rule for swiggy'));
-      await tester.pumpAndSettle();
+      await _removeFromChip(tester, 'swiggy');
       await tester.tap(find.text('Forget'));
       await settleReal(tester);
       expect(find.text('0 rules'), findsOneWidget);
@@ -107,7 +119,7 @@ void main() {
         final engine = await openEngine(tester);
         await tester.runAsync(() => engine.upsertRule('vet', 'transport/auto'));
         await rig.pump(tester, engine, location: '/rules');
-        await tester.tap(find.byTooltip('Change category for vet'));
+        await tester.tap(find.byKey(const ValueKey('rule-vet')));
         await settleReal(tester);
         await tester.ensureVisible(find.byKey(ValueKey(chip)));
         await tester.pumpAndSettle();
@@ -159,6 +171,57 @@ void main() {
       );
       expect(find.text('1 from you'), findsOneWidget);
       expect(find.text('1 shared'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('rule-y')));
+      await tester.pumpAndSettle();
+      expect(find.text('Shared by other Fincy users'), findsOneWidget);
+    });
+
+    shellTest('names are cased, a UPI ID and a screen reader action stay', (
+      tester,
+    ) async {
+      final rig = ProfileRig(FakeApi());
+      final engine = await openEngine(tester);
+      await rig.pump(
+        tester,
+        engine,
+        location: '/rules',
+        overrides: [
+          rulesProvider.overrideWith(
+            (ref) async => const [
+              CategoryRule(
+                pattern: 'ramesh  kumar',
+                category: 'food',
+                source: 'pack',
+              ),
+              CategoryRule(
+                pattern: 'r@okaxis',
+                category: 'food',
+                source: 'you',
+              ),
+            ],
+          ),
+        ],
+      );
+      expect(find.text('Ramesh  Kumar'), findsOneWidget);
+      expect(find.text('r@okaxis'), findsOneWidget);
+
+      final semantics = tester.ensureSemantics();
+      final chip = tester.getSemantics(
+        find.byKey(const ValueKey('rule-r@okaxis')),
+      );
+      tester.binding.performSemanticsAction(
+        ui.SemanticsActionEvent(
+          type: ui.SemanticsAction.customAction,
+          viewId: tester.view.viewId,
+          nodeId: chip.id,
+          arguments: CustomSemanticsAction.getIdentifier(
+            const CustomSemanticsAction(label: 'Remove rule for r@okaxis'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Forget this rule?'), findsOneWidget);
+      semantics.dispose();
     });
 
     shellTest('a failed remove says so', (tester) async {
@@ -167,8 +230,7 @@ void main() {
       await tester.runAsync(() => engine.upsertRule('x', 'food'));
       await rig.pump(tester, engine, location: '/rules');
       await tester.runAsync(engine.close);
-      await tester.tap(find.byTooltip('Remove rule for x'));
-      await tester.pumpAndSettle();
+      await _removeFromChip(tester, 'x');
       await tester.tap(find.text('Forget'));
       await tester.pumpAndSettle();
       expect(find.text('That did not work. Try again.'), findsOneWidget);

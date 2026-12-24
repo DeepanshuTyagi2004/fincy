@@ -237,35 +237,38 @@ void main() {
   });
 
   for (final dark in [true, false]) {
-    testWidgets('it is an ink bar with the message on a clear snackbar '
-        '(dark: $dark)', (tester) async {
-      await pumpFincy(
-        tester,
-        Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () =>
-                  showFincySnack(ScaffoldMessenger.of(context), 'Saved'),
-              child: const Text('go'),
+    testWidgets(
+      'it is a black and brass bar with the message on a clear snackbar '
+      '(dark: $dark)',
+      (tester) async {
+        await pumpFincy(
+          tester,
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    showFincySnack(ScaffoldMessenger.of(context), 'Saved'),
+                child: const Text('go'),
+              ),
             ),
           ),
-        ),
-        dark: dark,
-        settle: false,
-      );
-      await tester.tap(find.text('go'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(snack.backgroundColor, ShellTokens.snackClear);
-      expect(snack.elevation, 0);
-      expect(snack.clipBehavior, Clip.none);
-      final colors = tester.element(find.text('Saved')).fincyColors;
-      expect(tester.widget<ColoredBox>(_bar).color, colors.text);
-      final text = tester.widget<Text>(find.text('Saved'));
-      expect(text.maxLines, snackMaxLines);
-      expect(text.style!.color, colors.page);
-    });
+          dark: dark,
+          settle: false,
+        );
+        await tester.tap(find.text('go'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(snack.backgroundColor, ShellTokens.snackClear);
+        expect(snack.elevation, 0);
+        expect(snack.clipBehavior, Clip.none);
+        final colors = tester.element(find.text('Saved')).fincyColors;
+        expect(tester.widget<ColoredBox>(_bar).color, colors.ask);
+        final text = tester.widget<Text>(find.text('Saved'));
+        expect(text.maxLines, snackMaxLines);
+        expect(text.style!.color, colors.askInk);
+      },
+    );
   }
 
   testWidgets('the action hides the snack before it runs onAction', (
@@ -293,7 +296,7 @@ void main() {
     );
     final context = tester.element(find.text('Undo'));
     final label = tester.widget<Text>(find.text('Undo'));
-    expect(label.style!.color, context.fincyColors.page);
+    expect(label.style!.color, context.fincyColors.askInk);
     expect(label.style!.decoration, TextDecoration.underline);
     expect(
       tester.getSize(find.widgetWithText(TextButton, 'Undo')).height,

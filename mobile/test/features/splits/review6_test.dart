@@ -15,6 +15,7 @@ import '../../support/shell_harness.dart';
 import '../../support/split_pad.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
+import '../../support/amount_field.dart';
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
@@ -317,17 +318,14 @@ void main() {
     shellTest('on the form, a new total keeps what was typed', (tester) async {
       final api = splitsApi()..reply('POST', '/v1/splits', const [splitSaved]);
       await openSplits(tester, api, location: '/split/new');
-      final amount = find.widgetWithText(TextField, 'Amount (₹)');
-      await tester.enterText(amount, '1000');
-      await tester.pumpAndSettle();
+      await typeAmount(tester, '1000');
       await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
       await _tap(tester, find.widgetWithText(FincyChip, 'Priya Nair'));
       await _tap(tester, find.byType(SplitHowRow));
       await _tap(tester, _key('split-how-tab-1'));
       await splitPadType(tester, rohanId, '500');
       await _tap(tester, _key('split-how-done'));
-      await tester.enterText(amount, '1200');
-      await tester.pumpAndSettle();
+      await typeAmount(tester, '1200');
       await _tap(tester, find.text('Save split'));
       final sent =
           api.requests.lastWhere((r) => r.path == '/v1/splits').body!

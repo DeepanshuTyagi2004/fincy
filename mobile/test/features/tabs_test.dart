@@ -11,6 +11,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/widgets/section_header.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
+import 'package:fincy/widgets/cover_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,7 +50,12 @@ void main() {
         find.text(left < 0 ? 'Spent over what came in' : 'Still with you'),
         findsOneWidget,
       );
-      expect(find.text(formatRupees(Paise(left.abs()))), findsOneWidget);
+      expect(
+        find.text(formatRupees(Paise(left.abs()), paise: false)),
+        findsOneWidget,
+      );
+      // A sum is on brass, never in a category's colour (#246).
+      expect(find.byType(CoverCard), findsNothing);
       await see(tester, find.byKey(const ValueKey('insights-spent-row')));
       expect(
         shows(find.byKey(const ValueKey('insights-spent-row')), '₹3,869'),

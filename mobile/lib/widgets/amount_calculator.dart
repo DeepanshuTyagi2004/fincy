@@ -150,44 +150,83 @@ class _CalculatorBodyState extends State<_CalculatorBody> {
   }
 }
 
-/// The calculator button beside an amount field. It fills [controller] as if
-/// the amount had been typed, so the field's validation still applies.
+/// An amount in a form. A tap, or the first look at it while it is empty (or
+/// [autofocus] is set), opens Fincy's own number pad in a sheet; the phone's
+/// keyboard never shows.
 ///
-/// `AmountCalculatorButton(controller: amount, onChanged: (_) => setState((){}))`
-class AmountCalculatorButton extends StatelessWidget {
-  const AmountCalculatorButton({
+/// `AmountField(controller: amount, label: l10n.splitsAmountLabel, onChanged: (_) => setState((){}))`
+class AmountField extends StatefulWidget {
+  const AmountField({
     super.key,
     required this.controller,
+    required this.label,
     this.maxPaise = maxAmountPaise,
     this.onChanged,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
+  final String label;
+
+  /// Opens the pad at once although there is an amount: it is being changed.
+  final bool autofocus;
   final int maxPaise;
 
-  /// What the field's own `onChanged` would get: setting a controller does not
-  /// call it.
+  /// Called with the new text: setting a controller calls nothing itself.
   final ValueChanged<String>? onChanged;
 
-  Future<void> _open(BuildContext context) async {
-    final paise = await showAmountCalculator(
-      context,
-      initialPaise: parsePaise(controller.text.replaceAll(',', '')) ?? 0,
-      maxPaise: maxPaise,
-    );
-    if (paise == null) return;
-    final text = paiseToInput(paise);
-    controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    onChanged?.call(text);
+  @override
+  State<AmountField> createState() => _AmountFieldState();
+}
+
+class _AmountFieldState extends State<AmountField> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autofocus || widget.controller.text.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open();
+      });
+    }
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: AppLocalizations.of(context).calcTitle,
-    icon: const Icon(Icons.calculate_outlined),
-    onPressed: () => _open(context),
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    _focus.requestFocus();
+    final paise = await showAmountCalculator(
+      context,
+      initialPaise: parsePaise(widget.controller.text.replaceAll(',', '')) ?? 0,
+      maxPaise: widget.maxPaise,
+    );
+    if (paise == null) return;
+    final text = paiseToInput(paise);
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    widget.onChanged?.call(text);
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: widget.controller,
+    focusNode: _focus,
+    // Read only, so no keyboard of the phone's.
+    readOnly: true,
+    showCursor: false,
+    enableInteractiveSelection: false,
+    onTap: _open,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      prefixText: '₹ ',
+      suffixIcon: const Icon(Icons.dialpad_rounded),
+    ),
   );
 }

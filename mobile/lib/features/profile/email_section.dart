@@ -207,11 +207,13 @@ class _EmailSectionState extends ConsumerState<EmailSection> {
             ListRow(
               title: l10n.emailFactReads,
               subtitle: l10n.emailReads,
+              subtitleMaxLines: null,
               titleMaxLines: null,
             ),
             ListRow(
               title: l10n.emailFactStays,
               subtitle: l10n.emailStays,
+              subtitleMaxLines: null,
               titleMaxLines: null,
             ),
           ],
@@ -287,9 +289,11 @@ class _UnlinkDialogState extends State<_UnlinkDialog> {
     final l10n = AppLocalizations.of(context);
     return SilkDialog(
       title: l10n.emailUnlinkTitle,
-      message: l10n.emailUnlinkMessage,
+      goes: l10n.emailUnlinkGoes,
+      stays: l10n.emailUnlinkStays,
       confirmLabel: l10n.emailUnlinkConfirm,
-      destructive: true,
+      // Red only when it also removes transactions.
+      destructive: _remove,
       onConfirm: () => Navigator.pop(context, _remove),
       secondaryLabel: l10n.emailKeepLinked,
       onSecondary: () => Navigator.pop(context),

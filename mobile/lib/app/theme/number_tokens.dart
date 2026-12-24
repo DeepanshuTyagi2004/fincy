@@ -51,6 +51,11 @@ abstract final class RollingTokens {
 /// The thread meter.
 abstract final class MeterTokens {
   static const double height = 3;
+
+  /// Compare's bars, and the widths of the month before and amount after one.
+  static const double bar = 12;
+  static const double barLabel = 48;
+  static const double barAmount = 80;
 }
 
 /// Silk columns (`c-bars` option 5).
@@ -144,15 +149,16 @@ abstract final class ArcTokens {
   static const double baseline = 6;
 }
 
-/// The inverted card that asks, and its stack.
+/// The card that asks, and its stack.
 abstract final class AskingTokens {
-  static const double height = 296;
+  static const double height = 264;
 
   /// The stack grows with large text up to this factor, then the card scrolls.
   static const double maxGrowth = 1.5;
   static const double buttonHeight = 48;
   static const int buttonLines = 1;
 
-  /// Added to a label's length for its share of a one-row card.
-  static const int flexPad = 4;
+  /// The rupee sign and the paise, as shares of the amount's size.
+  static const double rupeeShare = .72;
+  static const double paiseShare = .46;
 }

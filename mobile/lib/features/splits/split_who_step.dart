@@ -141,7 +141,7 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
         child: Consumer(
           builder: (context, ref, _) => AskingCard(
             key: const ValueKey('split-who-group-card'),
-            dealt: ref.groupDealt('group:${group.id}'),
+            colour: ref.groupDealt('group:${group.id}').pigment,
             minHeight: 0,
             header: Align(
               alignment: AlignmentDirectional.centerStart,

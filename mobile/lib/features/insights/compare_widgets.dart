@@ -11,10 +11,12 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/insights_tokens.dart';
+import '../../app/theme/number_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/chart_tap.dart';
 import '../../widgets/drag_line_chart.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/section_header.dart';
@@ -100,9 +102,29 @@ class _CompareBodyState extends State<CompareBody> {
         const SizedBox(height: Space.s16),
         _chart(c.a.byDay, c.b.byDay),
         const SizedBox(height: Space.s24),
-        _Categories(comparison: c, onCategory: widget.onCategory),
+        _Categories(
+          comparison: c,
+          labels: _barLabels(),
+          onCategory: widget.onCategory,
+        ),
       ],
     );
+  }
+
+  /// The months beside the bars when the two sides are one month each, else
+  /// "Now" and "Before".
+  (String, String) _barLabels() {
+    final l10n = AppLocalizations.of(context);
+    final result = widget.result;
+    final locale = Localizations.localeOf(context).toString();
+    final now = istNow(result.a.fromUtc);
+    final then = istNow(result.b.first.fromUtc);
+    return result.b.length == 1 &&
+            now.day == 1 &&
+            then.day == 1 &&
+            now.month != then.month
+        ? (monthShort(now.month, locale), monthShort(then.month, locale))
+        : (l10n.compareNowBar, l10n.compareThenBar);
   }
 
   Widget _chart(List<Paise> now, List<Paise> then) {
@@ -266,9 +288,14 @@ class _Totals extends StatelessWidget {
 }
 
 class _Categories extends StatelessWidget {
-  const _Categories({required this.comparison, required this.onCategory});
+  const _Categories({
+    required this.comparison,
+    required this.labels,
+    required this.onCategory,
+  });
 
   final Comparison comparison;
+  final (String, String) labels;
   final ValueChanged<String> onCategory;
 
   @override
@@ -294,14 +321,17 @@ class _Categories extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(title: l10n.compareCategoryTitle),
-        for (final c in order)
+        for (final (i, c) in order.indexed) ...[
+          if (i > 0) const Divider(height: 1),
           _CategoryRow(
+            labels: labels,
             category: c,
             now: side(comparison.a, c),
             then: side(comparison.b, c),
             most: most,
             onTap: () => onCategory(c),
           ),
+        ],
       ],
     );
   }
@@ -309,6 +339,7 @@ class _Categories extends StatelessWidget {
 
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
+    required this.labels,
     required this.category,
     required this.now,
     required this.then,
@@ -323,6 +354,7 @@ class _CategoryRow extends StatelessWidget {
   /// The largest side of any category, which fills a whole thread.
   final int most;
   final VoidCallback onTap;
+  final (String, String) labels;
 
   @override
   Widget build(BuildContext context) {
@@ -331,27 +363,55 @@ class _CategoryRow extends StatelessWidget {
     final percent = percentChange(now, then);
     final change = percent == null ? l10n.compareNew : signedPercent(percent);
     final name = categoryLabel(l10n, category);
-    Widget bar(String label, Paise amount, Color color) => Padding(
-      padding: const EdgeInsets.only(top: Space.s8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: Space.s12,
-            children: [
-              Text(label, style: FincyType.s.copyWith(color: colors.soft)),
-              Text(
-                formatRupees(amount),
-                style: FincyType.s.copyWith(color: colors.text),
+    Widget bar(String label, Paise amount, Color color) {
+      final month = Text(
+        label,
+        style: FincyType.s.copyWith(color: colors.soft),
+      );
+      final figure = Text(
+        formatRupees(amount),
+        style: FincyType.s.copyWith(color: colors.text),
+      );
+      final thread = ThreadMeter(
+        value: amount.value / most,
+        color: color,
+        height: MeterTokens.bar,
+      );
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.s8),
+        // Big text has no room beside the bar: the words go over it.
+        child: stackButtons(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.s4,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: Space.s12,
+                    children: [month, figure],
+                  ),
+                  thread,
+                ],
+              )
+            : Row(
+                spacing: Space.s12,
+                children: [
+                  SizedBox(width: MeterTokens.barLabel, child: month),
+                  Expanded(child: thread),
+                  // One width, so every bar has the same length to fill.
+                  SizedBox(
+                    width: MeterTokens.barAmount,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: figure,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: Space.s4),
-          ThreadMeter(value: amount.value / most, color: color),
-        ],
-      ),
-    );
+      );
+    }
+
     return Semantics(
       container: true,
       button: true,
@@ -385,8 +445,8 @@ class _CategoryRow extends StatelessWidget {
                   Text(change, style: FincyType.s.copyWith(color: colors.soft)),
                 ],
               ),
-              bar(l10n.compareNowBar, now, colors.category(category).dye),
-              bar(l10n.compareThenBar, then, colors.faint),
+              bar(labels.$1, now, colors.category(category).dye),
+              bar(labels.$2, then, colors.faint),
             ],
           ),
         ),

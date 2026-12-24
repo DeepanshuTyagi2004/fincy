@@ -129,10 +129,6 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
     final name = _group.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = l10n.splitsGroupNameInvalid);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
@@ -194,7 +190,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
     final l10n = AppLocalizations.of(context);
     final enabled = !_busy && !_photoUploading;
     final deck = ref.watch(dealDeckProvider).value;
-    if (_colour == null && deck != null) _colour = deck.draw();
+    // Not a colour another of the user's groups has, while there are others.
+    final groups = ref.watch(groupsProvider).value ?? const <Group>[];
+    final used = [for (final g in groups) ref.groupDealt('group:${g.id}')];
+    if (_colour == null && deck != null) _colour = deck.draw(used: used);
     final colour = _colour ?? Dealt.derived('group:new');
     return GroupCover(
       art: GroupArt(groupId: 'new', photoFileId: _photoId, dealt: colour),
@@ -234,7 +233,10 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
                       icon: Icons.refresh_rounded,
                       onPressed: enabled && deck != null
                           ? () => setState(
-                              () => _colour = deck.draw(avoid: _colour),
+                              () => _colour = deck.draw(
+                                avoid: _colour,
+                                used: used,
+                              ),
                             )
                           : null,
                     )
@@ -403,10 +405,14 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               const SizedBox(height: Space.s12),
             ],
             FincyButton(
-              label: invited == 0
+              label: _group.text.trim().isEmpty
+                  ? l10n.splitsGroupNameFirst
+                  : invited == 0
                   ? l10n.splitsGroupCreate
                   : l10n.splitsGroupCreateInvite(invited),
-              onPressed: _busy || _photoUploading ? null : _create,
+              onPressed: _busy || _photoUploading || _group.text.trim().isEmpty
+                  ? null
+                  : _create,
             ),
           ],
         ),

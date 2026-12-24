@@ -31,7 +31,10 @@ Future<void> shoot(
   await tester.pump(const Duration(milliseconds: 100));
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   await tester.runAsync(() async {
-    final image = await layer.toImage(Offset.zero & size, pixelRatio: pixelRatio);
+    final image = await layer.toImage(
+      Offset.zero & size,
+      pixelRatio: pixelRatio,
+    );
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     File('$folder/$name.png')

@@ -149,6 +149,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pump();
       expect(cover, findsOneWidget);
+      expect(find.text('Amounts hidden'), findsOneWidget);
       // The screen under it is kept, not rebuilt from scratch.
       expect(find.byType(HomePage), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

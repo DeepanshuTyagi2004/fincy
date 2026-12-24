@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/catch_up.dart';
-import '../../app/dealt.dart';
 import '../../app/refresh_actions.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -18,6 +17,7 @@ import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -143,6 +143,17 @@ class _Content extends ConsumerWidget {
         groups.isEmpty &&
         balances.isEmpty &&
         pending.members.isEmpty;
+    // One search over the group cards and the rows under them.
+    final entries = <Object>[...?groups, ...others];
+    String searchText(Object e) => switch (e) {
+      final Group g => [
+        g.name,
+        l10n.splitsMembersCount(g.memberCount),
+        if (data.shownBreakdown case final breakdown?)
+          groupBalanceLabel(l10n, breakdown, g.id),
+      ].join(' '),
+      _ => personSearchText(l10n, e as OpenPerson),
+    };
 
     return FincyRefresh(
       onRefresh: () async {
@@ -188,23 +199,46 @@ class _Content extends ConsumerWidget {
               const _Empty()
             else ...[
               if (lead != null) _Lead(person: lead),
-              if (groups != null) ..._groupSection(context, groups),
-              const SizedBox(height: Space.s24),
-              SectionHeader(
-                title: l10n.splitsEveryoneElse,
-                actionLabel: l10n.splitsOverview,
-                onAction: () => context.push(Routes.splitsOverview),
+              if (entries.length >= ListSearch.defaultMinimum)
+                const SizedBox(height: Space.s16),
+              ListSearch<Object>(
+                key: const ValueKey('splits-search'),
+                items: entries,
+                text: searchText,
+                builder: (context, shown) {
+                  final searching = !identical(shown, entries);
+                  final shownGroups = shown.whereType<Group>().toList();
+                  final shownPeople = shown.whereType<OpenPerson>().toList();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (groups != null &&
+                          (!searching || shownGroups.isNotEmpty))
+                        ..._groupSection(context, shownGroups),
+                      if (!searching || shownPeople.isNotEmpty) ...[
+                        const SizedBox(height: Space.s24),
+                        SectionHeader(
+                          title: l10n.splitsEveryoneElse,
+                          actionLabel: l10n.splitsOverview,
+                          onAction: () => context.push(Routes.splitsOverview),
+                        ),
+                        if (others.isEmpty && lead == null && !deviceOnly)
+                          Text(
+                            l10n.splitsOverviewEmpty,
+                            style: text.bodyMedium!.copyWith(
+                              color: colors.text2,
+                            ),
+                          ),
+                        for (final p in shownPeople)
+                          PersonBalanceRow(
+                            key: ValueKey('balance-row-${p.id}'),
+                            person: p,
+                          ),
+                      ],
+                    ],
+                  );
+                },
               ),
-              if (others.isEmpty && lead == null && !deviceOnly)
-                Text(
-                  l10n.splitsOverviewEmpty,
-                  style: text.bodyMedium!.copyWith(color: colors.text2),
-                ),
-              for (final p in others)
-                PersonBalanceRow(
-                  key: ValueKey('balance-row-${p.id}'),
-                  person: p,
-                ),
             ],
           ],
         ),
@@ -335,7 +369,6 @@ class _Lead extends ConsumerWidget {
     void history() => context.push(Routes.personOf(person.id));
     return AskingCard(
       key: ValueKey('balance-row-${person.id}'),
-      dealt: ref.dealt('person:${person.id}'),
       minHeight: 0,
       header: Row(
         children: [
@@ -351,14 +384,9 @@ class _Lead extends ConsumerWidget {
         ],
       ),
       title: balanceSentence(l10n, person),
-      figure: Semantics(
-        label: balanceSentence(l10n, person),
-        child: ExcludeSemantics(
-          child: AskFigure(
-            line: person.net > 0 ? l10n.splitsOwesYou : l10n.splitsYouOweThem,
-            amount: plainRupees(person.net),
-          ),
-        ),
+      figure: AskFigure(
+        line: person.net > 0 ? l10n.splitsOwesYou : l10n.splitsYouOweThem,
+        amount: plainRupees(person.net),
       ),
       body: person.reason,
       actions: [

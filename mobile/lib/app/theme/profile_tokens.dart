@@ -12,6 +12,11 @@ abstract final class ProfileTokens {
 
   /// Appearance: a theme's preview card and its outline.
   static const double themeCardHeight = 160;
+
+  /// The mini screen on a theme card: its lines' widths as shares of one.
+  static const themePreviewLines = [1.0, .8, .6];
+  static const double themePreviewWidth = 112;
+  static const double themePreviewLine = 3;
   static const double themeStroke = 1;
   static const double themeSelectedStroke = 2;
 

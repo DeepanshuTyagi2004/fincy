@@ -7,8 +7,10 @@ import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/home_tokens.dart';
+import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/measure_height.dart';
+import '../../widgets/silk.dart';
 import '../../widgets/fincy_scaffold.dart';
 
 /// The most lines a snack shows; longer text ends in an ellipsis so a small
@@ -188,7 +190,7 @@ class _SnackCard extends StatelessWidget {
     final colors = context.fincyColors;
     final label = actionLabel;
     final under = toEdge ? MediaQuery.viewPaddingOf(context).bottom : 0.0;
-    final ink = colors.page;
+    final ink = colors.askInk;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -199,46 +201,50 @@ class _SnackCard extends StatelessWidget {
             right: 0,
             bottom: -under,
             height: under,
-            child: ColoredBox(color: colors.text),
+            child: ColoredBox(color: colors.ask),
           ),
         ColoredBox(
           key: const ValueKey('snack-bar'),
-          color: colors.text,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: FrameTokens.snackPadX,
-              vertical: FrameTokens.snackPadY,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.minTarget),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      message,
-                      maxLines: snackMaxLines,
-                      overflow: TextOverflow.ellipsis,
-                      style: FincyType.body.copyWith(color: ink),
+          color: colors.ask,
+          child: Silk(
+            pigment: Pigments.brass,
+            flowing: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: FrameTokens.snackPadX,
+                vertical: FrameTokens.snackPadY,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.minTarget),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        message,
+                        maxLines: snackMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: FincyType.body.copyWith(color: ink),
+                      ),
                     ),
-                  ),
-                  if (label != null)
-                    _SnackAction(
-                      label: label,
-                      color: ink,
-                      onPressed: () {
-                        messenger.hideCurrentSnackBar();
-                        onAction?.call();
-                      },
-                    ),
-                  if (showClose)
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).closeButtonTooltip,
-                      icon: Icon(Icons.close, color: ink),
-                      onPressed: messenger.hideCurrentSnackBar,
-                    ),
-                ],
+                    if (label != null)
+                      _SnackAction(
+                        label: label,
+                        color: ink,
+                        onPressed: () {
+                          messenger.hideCurrentSnackBar();
+                          onAction?.call();
+                        },
+                      ),
+                    if (showClose)
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).closeButtonTooltip,
+                        icon: Icon(Icons.close, color: ink),
+                        onPressed: messenger.hideCurrentSnackBar,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -289,7 +295,7 @@ void _hideIsland() {
   _island = null;
 }
 
-/// Shows [message] in a small black island dropping from the top of the screen:
+/// Shows [message] in a small brass island dropping from the top of the screen:
 /// the note after a payment is sorted. Take [overlay] before any await
 /// (`Overlay.of(context, rootOverlay: true)`). A new note or snack replaces it,
 /// a swipe up dismisses it, and it goes by itself after the snack's own time.
@@ -360,56 +366,59 @@ class _IslandState extends State<_Island> {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final label = widget.actionLabel;
-    // Black like the camera cut-out it drops from, in both themes.
-    final black = FincyColors.dark.page;
-    final white = FincyColors.dark.text;
+    final ink = colors.askInk;
     final card = Semantics(
       liveRegion: true,
       container: true,
       explicitChildNodes: true,
       child: Material(
         key: const ValueKey('island'),
-        color: black,
+        color: colors.ask,
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(FrameTokens.islandRadius),
-          // Without it a black island is lost on the black page.
-          side: BorderSide(color: colors.line),
+          // Without it a dark island is lost on the black page.
+          side: BorderSide(color: colors.askLine),
         ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: FrameTokens.snackPadX,
-            end: Space.s8,
-            top: Space.s4,
-            bottom: Space.s4,
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.minTarget),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    widget.message,
-                    maxLines: snackMaxLines,
-                    overflow: TextOverflow.ellipsis,
-                    style: FincyType.p.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: white,
+        child: Silk(
+          pigment: Pigments.brass,
+          flowing: true,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: FrameTokens.snackPadX,
+              end: Space.s8,
+              top: Space.s4,
+              bottom: Space.s4,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.minTarget),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.message,
+                      maxLines: snackMaxLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: FincyType.p.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: ink,
+                      ),
                     ),
                   ),
-                ),
-                if (label == null)
-                  const SizedBox(width: Space.s12)
-                else
-                  _SnackAction(
-                    label: label,
-                    color: white,
-                    onPressed: () {
-                      widget.onGone();
-                      widget.onAction?.call();
-                    },
-                  ),
-              ],
+                  if (label == null)
+                    const SizedBox(width: Space.s12)
+                  else
+                    _SnackAction(
+                      label: label,
+                      color: ink,
+                      onPressed: () {
+                        widget.onGone();
+                        widget.onAction?.call();
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
         ),

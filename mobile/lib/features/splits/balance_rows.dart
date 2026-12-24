@@ -12,6 +12,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/swipe_action.dart';
@@ -112,6 +113,16 @@ List<OpenPerson> openPeople(
   return people..sort((a, b) => b.net.abs().compareTo(a.net.abs()));
 }
 
+/// What a search over [person]'s row matches: the name, the amount and where it
+/// comes from.
+String personSearchText(AppLocalizations l10n, OpenPerson person) => [
+  balanceSentence(l10n, person),
+  person.name,
+  plainRupees(person.net),
+  person.reason,
+  ...person.lines,
+].join(' ');
+
 /// What the balance with [person] reads as, in a sentence.
 String balanceSentence(AppLocalizations l10n, OpenPerson person) {
   final net = person.net;
@@ -204,8 +215,9 @@ class PersonBalanceRow extends ConsumerWidget {
         size: SplitsTokens.rowOrb,
       ),
       title: person.name,
+      // A word joiner keeps a minus with its amount on a narrow line.
       subtitle: detailed
-          ? person.lines.join('\n')
+          ? person.lines.join('\n').replaceAll('−', '−\u2060')
           : person.phone == null
           ? person.reason
           : l10n.splitsOnlyOnPhone,
@@ -235,13 +247,29 @@ class PersonBalanceRow extends ConsumerWidget {
       label: balanceSentence(l10n, person),
       child: act == null
           ? content
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                content,
-                Align(alignment: AlignmentDirectional.centerEnd, child: act),
-                const SizedBox(height: Space.s8),
-              ],
+          // Beside the row where there is room, else under it.
+          : LayoutBuilder(
+              builder: (context, box) =>
+                  !stackButtons(context) &&
+                      box.maxWidth >= SplitsTokens.inlineActionWidth
+                  ? Row(
+                      children: [
+                        Expanded(child: content),
+                        const SizedBox(width: Space.s12),
+                        act,
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        content,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: act,
+                        ),
+                        const SizedBox(height: Space.s8),
+                      ],
+                    ),
             ),
     );
     if (person.phone == null) return row;
@@ -257,32 +285,6 @@ class PersonBalanceRow extends ConsumerWidget {
         color: colors.error,
         child: row,
       ),
-    );
-  }
-}
-
-/// The big figure of a balance card: what it means, then the amount. [amount]
-/// is already formatted; it shrinks rather than cut.
-class AskFigure extends StatelessWidget {
-  const AskFigure({super.key, required this.line, required this.amount});
-
-  final String line;
-  final String amount;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = context.fincyColors.askInk;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(line, style: FincyType.body.copyWith(color: ink)),
-        const SizedBox(height: Space.s4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(amount, style: FincyType.n60.copyWith(color: ink)),
-        ),
-      ],
     );
   }
 }

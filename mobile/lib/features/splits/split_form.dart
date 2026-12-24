@@ -22,11 +22,11 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/user_name.dart';
 import '../profile/profile_providers.dart';
 import '../transaction/swipe_to_split.dart' show splitArgsFor;
+import '../../app/theme/pigments.dart';
 import 'add_person_sheet.dart';
 import 'invite_to_fincy_sheet.dart';
 import 'pending_people.dart';
@@ -224,6 +224,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// Popup only: the amount is a field (the payment's amount is the default).
   /// The Payment step takes the amount first, so there it is not a field.
   late bool _editAmount = _startPaise == null && !_needsPayment;
+
+  /// The pencil was just tapped, so the field shows with its pad open.
+  bool _pencilTapped = false;
+
+  void _changeAmount() {
+    setState(() => _editAmount = _pencilTapped = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pencilTapped = false);
+  }
 
   /// Popup and sheet: the step showing. An edit opens on Details.
   late SplitStep _step = widget.editing != null
@@ -1145,18 +1153,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final everyone = <_Who>[_Who('me', l10n.splitsYou, meHue), ...people];
     final howPeople = _howPeople(l10n, people, meHue);
 
-    final amountField = TextField(
+    final amountField = AmountField(
+      key: const ValueKey('split-amount'),
       controller: _amount,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(
-        labelText: l10n.splitsAmountLabel,
-        prefixText: '₹ ',
-        suffixIcon: AmountCalculatorButton(
-          key: const ValueKey('split-amount-calc'),
-          controller: _amount,
-          onChanged: (_) => setState(() => _error = null),
-        ),
-      ),
+      label: l10n.splitsAmountLabel,
+      autofocus: _pencilTapped,
       onChanged: (_) => setState(() => _error = null),
     );
 
@@ -1296,15 +1297,23 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             step == SplitStep.details || (_editAmount && step == SplitStep.who),
         canEditAmount: step == SplitStep.who,
         amountField: amountField,
-        onEdit: () => setState(() => _editAmount = true),
+        onEdit: _changeAmount,
         onClose: () => widget.onDone(SplitResult.cancelled),
         cover:
             widget.host == SplitFormHost.popup &&
                 step == SplitStep.who &&
                 widget.editing == null
-            ? ref.dealt('payment:${_payment.txnId}').pigment
+            ? Pigments.plain
             : null,
         amount: amount,
+        onOpenPayment: switch (_payment.txnId) {
+          null => null,
+          final id when widget.host == SplitFormHost.popup =>
+            widget.onOpenApp == null
+                ? null
+                : () => widget.onOpenApp!(Routes.txn(id)),
+          final id => () => context.push(Routes.txn(id)),
+        },
       );
       final stepHeader = SplitStepHeader(
         step: step,

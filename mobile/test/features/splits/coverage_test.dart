@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fincy/features/splits/settle_page.dart';
 import 'dart:typed_data';
 
 import 'package:fincy/app/catch_up.dart';
@@ -11,6 +12,7 @@ import 'package:fincy/features/splits/split_receipt.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/widgets/list_row.dart';
+import '../../support/amount_field.dart';
 import '../../support/pump_fincy.dart';
 import '../../support/split_steps.dart';
 import 'package:fincy/app/categories.dart';
@@ -66,12 +68,8 @@ class _Files extends FilesRepository {
   Future<Uint8List> bytes(String id) async => _png;
 }
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
@@ -184,22 +182,23 @@ Future<LedgerEntry> _payment(WidgetTester tester, String payee) async =>
 
 void main() {
   group('settle up, the less travelled paths', () {
-    shellTest('a balance that turns around leaves the parts and their direction', (
-      tester,
-    ) async {
-      final api = _settleApi();
-      await _openSettle(tester, api);
-      await settleTap(tester, 'settle-next');
-      await settleTap(tester, 'settle-how-cash');
-      _balances(tester, api, [balance(rohanId, 'Rohan Mehta', -5000)]);
-      await tester.pumpAndSettle();
-      expect(find.text('Rohan paid you'), findsOneWidget);
-      expect(
-        find.text('The balance changed: you now owe Rohan ₹50.'),
-        findsOneWidget,
-      );
-      expect(_key('settle-part-0'), findsOneWidget);
-    });
+    shellTest(
+      'a balance that turns around leaves the parts and their direction',
+      (tester) async {
+        final api = _settleApi();
+        await _openSettle(tester, api);
+        await settleTap(tester, 'settle-next');
+        await settleTap(tester, 'settle-how-cash');
+        _balances(tester, api, [balance(rohanId, 'Rohan Mehta', -5000)]);
+        await tester.pumpAndSettle();
+        expect(find.text('Rohan paid you'), findsOneWidget);
+        expect(
+          find.text('The balance changed: you now owe Rohan ₹50.'),
+          findsOneWidget,
+        );
+        expect(_key('settle-part-0'), findsOneWidget);
+      },
+    );
 
     shellTest('an extra that stops being one leaves its step', (tester) async {
       final api = _settleApi();
@@ -390,10 +389,7 @@ void main() {
       );
       await _pick(tester, chai.id);
       await _tap(tester, find.text('Add payment'));
-      final check = find.descendant(
-        of: _key('settle-pay-${chai.id}').first,
-        matching: find.byType(FincyCheck),
-      );
+      final check = _key('settle-pay-${chai.id}').first;
       await _tap(tester, check);
       await _tap(tester, find.text('Back to the parts'));
       expect(_key('settle-part-1'), findsNothing);
@@ -685,6 +681,42 @@ void main() {
       await _tap(tester, _key('person-split'));
       expect(find.byType(SplitForm), findsOneWidget);
     });
+
+    shellTest('a balance you owe is shared as yours to pay', (tester) async {
+      final shared = <String>[];
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/$priyaId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
+        ],
+      );
+      await _tap(tester, _key('person-more'));
+      await _tap(tester, _key('person-share'));
+      expect(shared.single, contains('I owe you'));
+    });
+
+    shellTest('the more sheet records a payment and shares the balance', (
+      tester,
+    ) async {
+      final shared = <String>[];
+      await openSplits(
+        tester,
+        splitsApi(),
+        location: '/person/$rohanId',
+        overrides: [
+          inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
+        ],
+      );
+      await _tap(tester, _key('person-more'));
+      await _tap(tester, _key('person-share'));
+      expect(shared.single, contains('our balance on Fincy'));
+      expect(shared.single, contains('you owe me'));
+      await _tap(tester, _key('person-more'));
+      await _tap(tester, _key('person-record'));
+      expect(find.byType(SettlePage), findsOneWidget);
+    });
   });
 
   group('split detail', () {
@@ -800,10 +832,7 @@ void main() {
 
   group('split form', () {
     Future<void> fill(WidgetTester tester) async {
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '100',
-      );
+      await typeAmount(tester, '100');
       await tester.pumpAndSettle();
       await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
     }
@@ -958,7 +987,7 @@ void main() {
       await _tap(tester, find.text('Save split'));
       const error = 'Enter the bill amount first.';
       expect(find.textContaining(error), findsOneWidget);
-      await _tap(tester, _key('split-amount-calc'));
+      await _tap(tester, _key('split-amount'));
       await _tap(tester, _key('amount-key-5'));
       await _tap(tester, find.text('Done'));
       expect(find.textContaining(error), findsNothing);
@@ -1118,8 +1147,8 @@ void main() {
       tester,
     ) async {
       await how(tester);
+      // A way that is typed in opens the pad by itself.
       await _tap(tester, _key('split-how-tab-1'));
-      await _tap(tester, _key('split-how-amount-a'));
       expect(pad, findsOneWidget);
       await _tap(tester, _key('split-how-tab-2'));
       expect(pad, findsOneWidget);

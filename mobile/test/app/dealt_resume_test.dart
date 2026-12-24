@@ -25,9 +25,8 @@ void main() {
         child: MaterialApp(
           navigatorKey: navigator,
           home: Consumer(
-            builder: (context, ref, _) => Text(
-              '${ref.dealt('payment:1').flow} ${ref.groupDealt('group:1').flow}',
-            ),
+            builder: (context, ref, _) =>
+                Text('${ref.groupDealt('group:1').pigment}'),
           ),
         ),
       ),

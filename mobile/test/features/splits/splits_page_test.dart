@@ -331,7 +331,10 @@ void main() {
         expect(balanceRow('You owe Priya Nair ₹420'), findsOneWidget);
         expect(find.textContaining('Flat 302 · +₹560'), findsOneWidget);
         expect(find.textContaining('Just you two · +₹260.50'), findsOneWidget);
-        expect(find.textContaining('Just you two · −₹420'), findsOneWidget);
+        expect(
+          find.textContaining('Just you two · −\u2060₹420'),
+          findsOneWidget,
+        );
         expect(
           tester.getTopLeft(balanceRow('Rohan Mehta owes you ₹820')).dy,
           lessThan(tester.getTopLeft(balanceRow('You owe Priya Nair ₹420')).dy),

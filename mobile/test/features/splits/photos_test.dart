@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/split_steps.dart';
 import '../../support/fake_api.dart';
 import '../../support/pump_fincy.dart';
@@ -66,14 +67,11 @@ const _post = '/v1/splits';
 
 FakeApi _api() => splitsApi()..reply('POST', _post, const [splitSaved]);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Future<void> _fill(WidgetTester tester, String label, String value) async {
+  if (label == 'Amount (₹)') return typeAmount(tester, value);
   await tester.enterText(find.widgetWithText(TextField, label), value);
   await tester.pumpAndSettle();
 }

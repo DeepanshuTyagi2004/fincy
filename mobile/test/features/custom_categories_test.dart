@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_api.dart';
 import '../support/profile_harness.dart';
 import '../support/shell_harness.dart';
+import '../support/list_search_checks.dart';
 
 Future<CustomCategory> _make(
   WidgetTester tester,
@@ -203,6 +204,9 @@ void main() {
       expect(find.text('Delete Hobby?'), findsOneWidget);
       expect(find.byKey(ValueKey('move-${made.id}')), findsNothing);
       await tapText(tester, 'Delete category');
+      // The sheet only picks where the payments go; a dialog deletes.
+      expect(find.text('The Hobby category'), findsOneWidget);
+      await tapText(tester, 'Delete category');
 
       expect(find.byKey(ValueKey('mine-${made.id}')), findsNothing);
       expect(find.textContaining('None yet'), findsOneWidget);
@@ -225,6 +229,7 @@ void main() {
       await settleReal(tester);
       await tester.tap(find.byKey(const ValueKey('move-groceries')));
       await tester.pump();
+      await tapText(tester, 'Delete category');
       await tapText(tester, 'Delete category');
       final entry = (await tester.runAsync(
         () => engine.watchLedger().first,
@@ -253,6 +258,7 @@ void main() {
       await tester.runAsync(
         () => engine.database.customStatement('DROP TABLE category_rules'),
       );
+      await tapText(tester, 'Delete category');
       await tapText(tester, 'Delete category');
       expect(find.text('That did not work. Try again.'), findsOneWidget);
       expect(find.text('Hobby'), findsOneWidget);
@@ -358,6 +364,43 @@ void main() {
       expect(tester.takeException(), isNull);
       await see(tester, find.text('Delete category'));
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('search', () {
+    shellTest('one field over own and built-in categories', (tester) async {
+      final engine = await openEngine(tester);
+      final made = await _make(tester, engine);
+      await _openSettings(tester, engine, size: const Size(390, 2400));
+      await expectSearches(
+        tester,
+        'groc',
+        kept: find.byKey(const ValueKey('builtin-groceries')),
+        gone: find.byKey(ValueKey('mine-${made.id}')),
+      );
+      await searchList(tester, 'hobby');
+      expect(find.byKey(ValueKey('mine-${made.id}')), findsOneWidget);
+      expect(find.byKey(const ValueKey('builtin-groceries')), findsNothing);
+    });
+
+    shellTest('where a deleted category\'s payments go', (tester) async {
+      final engine = await openEngine(tester);
+      await _make(tester, engine);
+      await _openSettings(tester, engine, size: const Size(390, 2400));
+      await tester.tap(find.byTooltip('Delete Hobby'));
+      await settleReal(tester);
+      final sheet = find.byType(BottomSheet);
+      final field = find.descendant(
+        of: sheet,
+        matching: find.byKey(const ValueKey('list-search')),
+      );
+      await tester.enterText(field, 'groc');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('move-groceries')), findsOneWidget);
+      expect(find.byKey(const ValueKey('move-food')), findsNothing);
+      await tester.enterText(field, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('list-search-none')), findsOneWidget);
     });
   });
 }

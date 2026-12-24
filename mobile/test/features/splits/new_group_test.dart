@@ -10,6 +10,7 @@ import 'package:fincy/features/splits/photo_picker.dart';
 import 'package:fincy/features/splits/split_snapshot.dart';
 import 'package:fincy/features/splits/splits_page.dart';
 import 'package:fincy/widgets/states.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
@@ -113,7 +114,6 @@ void main() {
         tester.element(find.byType(GroupPage)),
       ).read(dealDeckProvider).value!.peek('group:g-new')!;
       expect(kept.pigment, picked.pigment);
-      expect(kept.flow, picked.flow);
     });
 
     shellTest('a group of only the user is allowed', (tester) async {
@@ -288,8 +288,8 @@ void main() {
         ],
       );
       await openSplits(tester, api, location: '/groups/new');
-      await _tap(tester, find.text('Create group'));
-      expect(find.text('Give the group a name.'), findsOneWidget);
+      final create = find.widgetWithText(FincyButton, 'Name the group first');
+      expect(tester.widget<FincyButton>(create).onPressed, isNull);
       await _fill(tester, 'Group name', 'Flat');
       await _tap(tester, find.text('Create group'));
       expect(
@@ -346,6 +346,7 @@ void main() {
       await _tap(tester, _person('Kabir Shah'));
       await _tap(tester, _person('Rohan Mehta'));
       expect(find.text('2 picked'), findsOneWidget);
+      await _fill(tester, 'Group name', 'Flat');
       expect(find.text('Create and invite 1'), findsOneWidget);
       expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
       expect(faded('Kabir Shah'), findsNothing);
@@ -494,7 +495,7 @@ void main() {
       expect(find.byType(ErrorState), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Create group'), findsOneWidget);
+      expect(find.text('Name the group first'), findsOneWidget);
     });
 
     shellTest('fits at 2.0 scale on a 320 phone, light', (tester) async {

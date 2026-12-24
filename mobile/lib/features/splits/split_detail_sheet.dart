@@ -118,7 +118,8 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsDetailDeleteTitle,
-      message: l10n.splitsDetailDeleteMessage,
+      goes: l10n.splitDeleteGoes,
+      stays: l10n.splitDeleteStays,
       confirmLabel: l10n.splitsDeleteConfirm,
       cancelLabel: l10n.cancel,
     );

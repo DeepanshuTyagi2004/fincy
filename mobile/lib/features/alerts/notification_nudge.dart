@@ -10,10 +10,8 @@ import '../../app/import_controller.dart' show platformProvider;
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
 import '../../app/theme/home_tokens.dart';
-import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_button.dart';
-import '../../widgets/states.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../onboarding/notification_access_copy.dart';
 import 'alerts_providers.dart';
 
@@ -122,49 +120,13 @@ Future<void> openNotificationAccess(BuildContext context, WidgetRef ref) async {
 }
 
 /// The disclosure before Android's Notification access screen. True on Allow.
-Future<bool> confirmNotificationAccessDisclosure(BuildContext context) async {
+Future<bool> confirmNotificationAccessDisclosure(BuildContext context) {
   final l10n = AppLocalizations.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => Dialog(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // The copy scrolls; the buttons stay in reach at large text.
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l10n.notifAccessTitle,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: Space.s8),
-                    const NotificationAccessCopy(),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: Space.s24),
-            ButtonPair(
-              secondary: FincyButton(
-                label: l10n.disclosureNotNow,
-                kind: FincyButtonKind.secondary,
-                onPressed: () => Navigator.pop(context, false),
-              ),
-              primary: FincyButton(
-                label: l10n.notifAccessAllow,
-                onPressed: () => Navigator.pop(context, true),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
+  return askDialog(
+    context,
+    title: l10n.notifAccessTitle,
+    confirmLabel: l10n.notifAccessAllow,
+    cancelLabel: l10n.disclosureNotNow,
+    child: const NotificationAccessCopy(),
   );
-  return ok ?? false;
 }

@@ -9,6 +9,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/entries.dart';
 import '../../support/pump_fincy.dart';
 
 final _now = DateTime.utc(2026, 12, 9, 6);
@@ -138,6 +139,9 @@ class _Holder extends Notifier<LinkSuggestion> {
 
   void set(LinkSuggestion g) => state = g;
 }
+
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
 
 void main() {
   group('suggested group', () {
@@ -653,4 +657,43 @@ void main() {
       );
     });
   });
+
+  for (final count in [7, 8]) {
+    testWidgets('$count payments to add: a search field from 8 on', (
+      tester,
+    ) async {
+      await pumpFincy(
+        tester,
+        ProviderScope(
+          overrides: [
+            nowProvider.overrideWithValue(_now),
+            linkedGroupProvider(
+              7,
+            ).overrideWith((ref) async => _group(status: GroupStatus.clubbed)),
+            groupCandidatesProvider(7).overrideWith(
+              (ref) async => [
+                for (var i = 1; i <= count; i++)
+                  entry(id: 100 + i, paise: i * 100),
+              ],
+            ),
+          ],
+          child: const LinkedGroupPage(id: 7),
+        ),
+        size: const Size(390, 2000),
+      );
+      await tester.tap(find.byKey(const ValueKey('link-add')));
+      await tester.pumpAndSettle();
+      if (count < 8) {
+        expect(_field, findsNothing);
+        return;
+      }
+      await tester.enterText(_field, '₹3');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('link-candidate-103')), findsOneWidget);
+      expect(find.byKey(const ValueKey('link-candidate-104')), findsNothing);
+      await tester.enterText(_field, 'zzzz');
+      await tester.pumpAndSettle();
+      expect(_none, findsOneWidget);
+    });
+  }
 }

@@ -1,6 +1,9 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../linked/open_payment_body.dart';
+import '../../app/routes.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
@@ -42,6 +45,7 @@ Future<CategoryChoice?> showCategorySheet(
   bool? always,
   String? why,
   VoidCallback? onSplit,
+  bool onItsPage = false,
 }) {
   final l10n = AppLocalizations.of(context);
   final payee = entry.payeeLabelText(l10n);
@@ -76,7 +80,7 @@ Future<CategoryChoice?> showCategorySheet(
           void pick(String category) => Navigator.of(
             sheet,
           ).pop((category: category, always: scopeAlways));
-          final paid = Text(
+          final line = Text(
             l10n.categorySheetFor(
               payee,
               amount,
@@ -84,6 +88,17 @@ Future<CategoryChoice?> showCategorySheet(
             ),
             style: quiet,
           );
+          // The popup over other apps has no pages to open: its own head does.
+          final paid = GoRouter.maybeOf(sheet) == null
+              ? line
+              : PaymentTap(
+                  key: const ValueKey('cat-open-payment'),
+                  label: payee,
+                  onTap: () => onItsPage
+                      ? Navigator.of(sheet).pop()
+                      : sheet.push(Routes.txn(entry.id)),
+                  children: [line],
+                );
           final search = CategorySearchField(
             canCreate: !credit,
             onChanged: (value) => setState(() => query = value),
@@ -230,7 +245,6 @@ class _GuessAsk extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final name = categoryLabel(l10n, category);
     return SilkPanel(
-      pigment: Pigments.of(category),
       // Below the panel, so words and button read the card's colours.
       child: Builder(
         builder: (context) {
@@ -318,30 +332,39 @@ class _Guess extends StatelessWidget {
 }
 
 /// Lets the user pick one category when there is no payment to show, such as
-/// for a pattern with no suggested category. A pattern keeps a main category
+/// for a pattern with no suggested category or a new entry. A pattern keeps a main category
 /// only, so no subcategories are offered. Resolves with the category key,
 /// or null when dismissed.
 Future<String?> showCategoryPicker(BuildContext context) {
   final l10n = AppLocalizations.of(context);
+  var query = '';
   return showFincyBottomSheet<String>(
     context,
     title: l10n.splitsCategoryTitle,
     builder: (sheet) => OpenCategory(
       current: null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CustomCategoryPills(
-            current: null,
-            subcategories: false,
-            onPick: (category) => Navigator.of(sheet).pop(category),
-          ),
-          CategoryRows(
-            current: null,
-            subcategories: false,
-            onPick: (category) => Navigator.of(sheet).pop(category),
-          ),
-        ],
+      child: StatefulBuilder(
+        builder: (sheet, setState) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CategorySearchField(
+              onChanged: (value) => setState(() => query = value),
+            ),
+            const SizedBox(height: Space.s16),
+            CustomCategoryPills(
+              current: null,
+              query: query,
+              subcategories: false,
+              onPick: (category) => Navigator.of(sheet).pop(category),
+            ),
+            CategoryRows(
+              current: null,
+              query: query,
+              subcategories: false,
+              onPick: (category) => Navigator.of(sheet).pop(category),
+            ),
+          ],
+        ),
       ),
     ),
   );

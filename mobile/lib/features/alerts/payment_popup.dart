@@ -15,6 +15,7 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/fincy_type.dart';
+import '../../app/theme/home_tokens.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/popup_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -30,6 +31,7 @@ import '../splits/split_form_popup.dart'
     show SplitChipPlaceholder, SplitPinnedBar;
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
+import '../../widgets/silk_panel.dart';
 import 'popup_category.dart';
 
 /// What a payment notification's button asked for.
@@ -42,8 +44,10 @@ enum PopupAction { split, change }
 /// Every way out (a saved answer, a failed unlock, a missing payment, a tap on
 /// the area around the popup, Back) ends in [onClose]; only a saved answer
 /// writes. After one it syncs the notifications (the handled payment's alert
-/// goes), tells the app engine the ledger changed, shows a check mark (none
-/// under reduced motion) and closes. [onOpenApp] opens the app at a route (the
+/// goes), tells the app engine the ledger changed and says what was saved. A
+/// category answer offers Undo and Done and closes by itself, except while a
+/// screen reader is on; after a split the check mark (none under reduced
+/// motion) closes at once. [onOpenApp] opens the app at a route (the
 /// paywall, or just the app when nobody is signed in) and is the host's job to
 /// follow with a close.
 class PaymentPopup extends ConsumerStatefulWidget {
@@ -84,12 +88,23 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
 
   /// The category that did save.
   String? _picked;
+
+  /// What the save changed, to put back on Undo.
+  AnswerState? _before;
+  bool _undoFailed = false;
+  Timer? _closing;
   bool _closed = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_open());
+  }
+
+  @override
+  void dispose() {
+    _closing?.cancel();
+    super.dispose();
   }
 
   /// Closes once, whatever asks first.
@@ -141,6 +156,10 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
       _unsaved = null;
     });
     try {
+      _before = await engine.captureAnswer(
+        q.shown.id,
+        pattern: always ? pattern : null,
+      );
       if (always && pattern != null) {
         await engine.upsertRule(pattern, category, handledTxnId: q.shown.id);
       } else {
@@ -159,10 +178,29 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
     await _saved();
   }
 
-  /// The write is in: update the notifications and the app, show the check,
-  /// close. A failure of the first two never keeps the popup open: the answer
-  /// is saved, and the next catch-up repairs both.
+  /// The write is in: update the notifications and the app, say so, close.
   Future<void> _saved() async {
+    await _announce();
+    if (!mounted) return;
+    // A split has nothing to undo here: its check goes by itself.
+    final undoable = _picked != null;
+    final reader = MediaQuery.accessibleNavigationOf(context);
+    if (!undoable && MediaQuery.disableAnimationsOf(context)) return _close();
+    setState(() {
+      _stage = _Stage.saved;
+      _busy = false;
+    });
+    // A screen reader needs the time to reach Undo, so it closes itself.
+    if (undoable && reader) return;
+    _closing = Timer(
+      undoable ? ShellTokens.snackActionDuration : FincyDurations.l,
+      _close,
+    );
+  }
+
+  /// Tells the notifications and the app. A failure never keeps the popup
+  /// open: the write is done, and the next catch-up repairs both.
+  Future<void> _announce() async {
     try {
       await ref.read(paymentAlertsProvider).sync();
     } on Object {
@@ -173,11 +211,34 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
     } on Object {
       // See above.
     }
+  }
+
+  /// Puts back what the answer changed, and asks again.
+  Future<void> _undo() async {
+    if (_busy) return;
+    _closing?.cancel();
+    setState(() {
+      _busy = true;
+      _undoFailed = false;
+    });
+    try {
+      await ref.read(engineProvider).restoreAnswer(_before!);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _undoFailed = true;
+        });
+      }
+      return;
+    }
+    await _announce();
     if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) return _close();
-    setState(() => _stage = _Stage.saved);
-    await Future<void>.delayed(FincyDurations.l);
-    _close();
+    setState(() {
+      _busy = false;
+      _picked = null;
+      _stage = _Stage.ready;
+    });
   }
 
   void _openApp(String route) {
@@ -247,7 +308,7 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
   String _amount(Paise amount) =>
       formatRupees(amount, paise: amount.value % 100 != 0);
 
-  /// The check, and what was saved. It closes by itself.
+  /// The check and what was saved, with Undo and Done.
   Widget _savedPanel(AppLocalizations l10n, FincyColors c) {
     final picked = _picked;
     final shown = _payment!.entry;
@@ -257,29 +318,63 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
     return Semantics(
       container: true,
       liveRegion: true,
+      explicitChildNodes: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            Icons.check_circle_rounded,
-            size: PopupTokens.checkSize,
-            color: c.text,
+          Row(
+            children: [
+              Icon(
+                Icons.check_circle_rounded,
+                size: PopupTokens.checkSize,
+                color: c.text,
+              ),
+              const SizedBox(width: Space.s16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge!.copyWith(color: c.text),
+                    ),
+                    const SizedBox(height: Space.s4),
+                    Text(
+                      l10n.popupSavedLine(
+                        AmountMask.of(context)
+                            ? maskedAmount
+                            : _amount(shown.paidAmount),
+                        shown.payeeLabelText(l10n),
+                      ),
+                      style: FincyType.p.copyWith(color: c.soft),
+                    ),
+                  ],
+                ),
+              ),
+              if (picked != null)
+                FincyButton(
+                  key: const ValueKey('popup-undo'),
+                  label: l10n.justPaidUndo,
+                  kind: FincyButtonKind.text,
+                  expand: false,
+                  onPressed: _undo,
+                ),
+            ],
           ),
-          const SizedBox(height: Space.s16),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: FincyType.say26.copyWith(color: c.text),
-          ),
-          const SizedBox(height: Space.s8),
-          Text(
-            l10n.popupSavedLine(
-              AmountMask.of(context) ? maskedAmount : _amount(shown.paidAmount),
-              shown.payeeLabelText(l10n),
+          if (_undoFailed) ...[
+            const SizedBox(height: Space.s8),
+            Text(
+              l10n.profileActionFailed,
+              style: FincyType.p.copyWith(color: c.soft),
             ),
-            textAlign: TextAlign.center,
-            style: FincyType.p.copyWith(color: c.soft),
-          ),
+          ],
+          if (picked != null) ...[
+            const SizedBox(height: Space.s16),
+            FincyButton(label: l10n.popupDone, onPressed: _close),
+          ],
         ],
       ),
     );
@@ -307,6 +402,7 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
         always: _always,
         onScope: (v) => setState(() => _always = v),
         onClose: _close,
+        onOpen: () => _openApp(Routes.txn(q.shown.id)),
         onAnswer: _answer,
       ),
     );
@@ -338,18 +434,13 @@ class _SaveFailed extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          child: Container(
-            padding: const EdgeInsets.all(Space.screen),
-            decoration: BoxDecoration(
-              color: colors.ask,
-              borderRadius: BorderRadius.circular(Radii.card),
-            ),
+          child: SilkPanel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l10n.popupFailedTitle,
-                  style: FincyType.say26.copyWith(color: colors.askInk),
+                  style: FincyType.askTitle.copyWith(color: colors.askInk),
                 ),
                 const SizedBox(height: Space.s8),
                 Text(
@@ -577,7 +668,6 @@ class _SignedOut extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PopupSilk(
-          pigment: Pigments.plain,
           children: [
             const Align(
               alignment: AlignmentDirectional.centerStart,
@@ -588,12 +678,12 @@ class _SignedOut extends StatelessWidget {
               header: true,
               child: Text(
                 message,
-                style: FincyType.say26.copyWith(color: Pigments.onBright),
+                style: FincyType.say26.copyWith(color: Pigments.onBrass),
               ),
             ),
             if (why != null) ...[
               const SizedBox(height: Space.s8),
-              Text(why, style: FincyType.p.copyWith(color: Pigments.onBright)),
+              Text(why, style: FincyType.p.copyWith(color: Pigments.onBrass)),
             ],
           ],
         ),

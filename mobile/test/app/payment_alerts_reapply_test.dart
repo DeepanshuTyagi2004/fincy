@@ -312,20 +312,26 @@ void main() {
       await _open(tester, host, FakeNotifications());
       expect(find.text('Read new bank SMS for alerts'), findsOneWidget);
       expect(host.receiveRequests, 0);
+      // The dialog has risen into place.
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Continue'));
       await _real(tester);
       expect(host.receiveRequests, 1);
       await _resume(tester);
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text('Read new bank SMS for alerts'), findsNothing);
     });
 
     shellTest('Not now is remembered: no second disclosure', (tester) async {
       final host = _Host();
       await _open(tester, host, FakeNotifications());
+      // The dialog has risen into place.
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Not now'));
       await _real(tester);
       expect(host.receiveRequests, 0);
       await _resume(tester);
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text('Read new bank SMS for alerts'), findsNothing);
     });
 

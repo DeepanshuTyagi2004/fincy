@@ -49,10 +49,10 @@ class FincyColors extends ThemeExtension<FincyColors> {
     text2: Color(0xFFA8A8A8),
     text3: Color(0xFFA8A8A8),
     faint: Color(0xFF4D4D4D),
-    ask: Color(0xFFF7F7F7),
-    askInk: Color(0xFF000000),
-    askSoft: Color(0xFF3D3D3D),
-    askLine: Color(0xFFC2C2C2),
+    ask: Color(0xFF16130E),
+    askInk: Color(0xFFFBF3E3),
+    askSoft: Color(0xFFDFD5C1),
+    askLine: Color(0xFF767167),
     accent: Color(0xFFFFFFFF),
     onAccent: Color(0xFF000000),
     accentSoft: Color(0xFF1C1C1C),
@@ -91,10 +91,10 @@ class FincyColors extends ThemeExtension<FincyColors> {
     text2: Color(0xFF5E5850),
     text3: Color(0xFF5E5850),
     faint: Color(0xFFB4AEA2),
-    ask: Color(0xFF231E18),
-    askInk: Color(0xFFF5EEDF),
-    askSoft: Color(0xFFC1BBAE),
-    askLine: Color(0xFF514B43),
+    ask: Color(0xFF16130E),
+    askInk: Color(0xFFFBF3E3),
+    askSoft: Color(0xFFDFD5C1),
+    askLine: Color(0xFF767167),
     accent: Color(0xFF1D1812),
     onAccent: Color(0xFFF5EEDF),
     accentSoft: Color(0xFFE6DFD1),
@@ -134,8 +134,8 @@ class FincyColors extends ThemeExtension<FincyColors> {
   /// Ticks, handles and outlines (30% ink). Not for text.
   final Color faint;
 
-  /// The card that asks: the opposite of the page, its text, soft text and
-  /// lines.
+  /// The card that asks (and dialogs, banners and panels like it): dark brass
+  /// in both themes, its text, soft text and lines.
   final Color ask;
   final Color askInk;
   final Color askSoft;

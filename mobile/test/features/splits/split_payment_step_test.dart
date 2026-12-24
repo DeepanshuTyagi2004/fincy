@@ -4,12 +4,15 @@ import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/split_payment_step.dart';
 import 'package:fincy_engine/fincy_engine.dart'
     show Direction, FincyEngine, LedgerClass, LedgerEntry, Paise, TransferKind;
+import 'package:fincy/features/transaction/transaction_page.dart';
+import 'package:fincy/widgets/fincy_button.dart';
 import 'package:fincy/widgets/fincy_card.dart';
 import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/entries.dart';
 import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
@@ -54,12 +57,8 @@ BuildContext _context(WidgetTester tester) =>
 FincyEngine _engine(WidgetTester tester) =>
     ProviderScope.containerOf(_context(tester)).read(engineProvider);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Finder _row(int id) => find.byKey(ValueKey('split-pay-row-$id'));
 
@@ -68,7 +67,7 @@ Finder _search() => find.byKey(const ValueKey('split-pay-search'));
 /// The ids of the payment rows showing, top to bottom.
 List<int> _rows(WidgetTester tester) {
   final ids = <int, double>{};
-  for (final w in tester.widgetList<InkWell>(find.byType(InkWell))) {
+  for (final w in tester.widgetList<FincyButton>(find.byType(FincyButton))) {
     final key = w.key;
     if (key is ValueKey<String> && key.value.startsWith('split-pay-row-')) {
       final id = int.parse(key.value.substring('split-pay-row-'.length));
@@ -103,6 +102,7 @@ Future<void> _drawer(
 }
 
 Future<void> _fill(WidgetTester tester, String label, String text) async {
+  if (label == 'Amount (₹)') return typeAmount(tester, text);
   await tester.enterText(find.widgetWithText(TextField, label), text);
   await tester.pumpAndSettle();
 }
@@ -252,6 +252,22 @@ void main() {
       expect(entry.splitId, 'e-new');
       expect(entry.myShare, const Paise(74950));
       expect(entry.paidAmount, const Paise(149900));
+    });
+
+    shellTest('the row and the header open the payment', (tester) async {
+      await _open(tester);
+      await _drawer(tester);
+      await _tap(tester, find.byKey(const ValueKey('split-pay-open-3')));
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _tap(tester, _row(3));
+      await _tap(tester, find.byKey(const ValueKey('split-open-payment')));
+      expect(find.byType(TransactionPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      // The split is still there to finish.
+      expect(find.byType(SplitForm), findsOneWidget);
     });
 
     shellTest('going back to Payment lets another be picked', (tester) async {

@@ -54,7 +54,8 @@ class _StartupErrorAppState extends State<StartupErrorApp> {
     final confirmed = await confirmDestructive(
       context,
       title: l10n.startFreshConfirmTitle,
-      message: l10n.startFreshConfirmMessage,
+      goes: l10n.startFreshGoes,
+      note: l10n.startFreshNote,
       confirmLabel: l10n.startupStartFresh,
       cancelLabel: l10n.cancel,
     );

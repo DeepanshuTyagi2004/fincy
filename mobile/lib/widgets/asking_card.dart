@@ -2,49 +2,54 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../app/dealt.dart';
+import '../app/theme/silk_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
 import '../app/theme/number_tokens.dart';
+import '../app/theme/pigments.dart';
 import '../app/theme/tokens.dart';
 import 'silk.dart';
 import 'swipe_deck.dart';
 import 'measure_height.dart';
 import 'poster_text.dart';
 
-/// The card that asks: the opposite of the page, over its dealt colour and
-/// silk, quiet enough for the words. It fills a bounded height (an
+/// The card that asks: black and brass, or a group's own [colour], with silk
+/// flowing under the words. It fills a bounded height (an
 /// [AskingStack] grows to fit it; elsewhere it scrolls when text needs more), else it is at least [AskingTokens.height].
 ///
-/// `AskingCard(dealt: ref.dealt('payment:$id'),
-///   header: Text(payee), title: '₹640 for groceries?', body: why,
+/// `AskingCard(header: Text(payee), title: '₹640 for groceries?',
+///   figure: AskFigure(amount: '₹640', line: 'Groceries?'), body: why,
 ///   actions: [AskingButton(label: yes, filled: true, onPressed: answer)])`
 class AskingCard extends StatelessWidget {
   const AskingCard({
     super.key,
-    required this.dealt,
     required this.title,
-    this.heights,
+    this.colour,
     this.header,
+    this.headerGap = Space.screen,
     this.body,
     this.actions = const [],
     this.figure,
     this.minHeight = AskingTokens.height,
     this.oneRow = false,
+    this.onTap,
   });
 
-  final Dealt dealt;
-
-  /// From `spendingHeights`: the shape the silk follows.
-  final List<double>? heights;
+  /// A group's pigment: the card is then in that colour, not in brass.
+  final Pigment? colour;
 
   /// Who or what is asked about, at the top.
   final Widget? header;
 
-  /// The question, set large.
+  /// Between [header] and what is under it: less when the header is itself a
+  /// tall touch target.
+  final double headerGap;
+
+  /// The question in words.
   final String title;
 
-  /// Stands in for [title] (a big amount); [title] is then not drawn.
+  /// Stands in for [title] on the card, usually an [AskFigure]: a card about
+  /// money leads with the amount. Screen readers still hear [title].
   final Widget? figure;
 
   /// The least height when the card has no bounded one.
@@ -54,8 +59,13 @@ class AskingCard extends StatelessWidget {
   /// The answers, usually [AskingButton]s; they wrap when they do not fit.
   final List<Widget> actions;
 
-  /// Keeps the answers on one row, each label shrinking to its share.
+  /// Lets the yes fill what the other answers leave of the row. When they do
+  /// not fit, the yes takes a row of its own.
   final bool oneRow;
+
+  /// A tap on the card away from its answers. Give the header a button that
+  /// does the same: this one is not announced.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -65,43 +75,34 @@ class AskingCard extends StatelessWidget {
     Widget measured(int end, Widget child) => need == null
         ? child
         : MeasureHeight(onHeight: (h) => need.report(end, h), child: child);
-    final bottom = Column(
+    // The words follow the header; spare height goes above the answers.
+    final top = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: Space.s32),
-        figure ??
-            Semantics(
-              header: true,
-              child: PosterText(
+        if (header case final header?) ...[header, SizedBox(height: headerGap)],
+        Semantics(
+          header: true,
+          label: figure == null ? null : title,
+          excludeSemantics: figure != null,
+          child:
+              figure ??
+              PosterText(
                 title,
-                style: FincyType.say34.copyWith(color: colors.askInk),
+                style: FincyType.askTitle.copyWith(color: colors.askInk),
               ),
-            ),
+        ),
         if (body != null) ...[
-          const SizedBox(height: Space.s8),
+          const SizedBox(height: Space.s4),
           Text(body!, style: FincyType.p.copyWith(color: colors.askSoft)),
         ],
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: Space.s16),
-          if (oneRow)
-            Row(
-              spacing: Space.s8,
-              children: [
-                for (final action in actions)
-                  Expanded(
-                    // Longer words get more of the row.
-                    flex: action is AskingButton
-                        ? action.label.length + AskingTokens.flexPad
-                        : AskingTokens.flexPad,
-                    child: action,
-                  ),
-              ],
-            )
-          else
-            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: actions),
-        ],
       ],
+    );
+    final bottom = Padding(
+      padding: const EdgeInsets.only(top: Space.screen),
+      child: oneRow
+          ? _AnswerRow(actions)
+          : Wrap(spacing: Space.s8, runSpacing: Space.s8, children: actions),
     );
     final card = LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
@@ -116,22 +117,27 @@ class AskingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                measured(0, header ?? const SizedBox.shrink()),
-                measured(1, bottom),
+                measured(0, top),
+                if (actions.isNotEmpty) measured(1, bottom),
               ],
             ),
           ),
         ),
       ),
     );
-    return ClipRRect(
+    final colour = this.colour;
+    final ground = colour == null ? colors.ask : Pigments.groupGround(colour);
+    final face = ClipRRect(
       borderRadius: BorderRadius.circular(Radii.card),
       child: ColoredBox(
-        color: colors.ask,
+        color: ground,
         child: Silk(
-          pigment: dealt.pigment,
-          flow: dealt.flow,
-          heights: heights,
+          pigment: colour ?? Pigments.brass,
+          flowing: true,
+          ground: ground,
+          strength: colour == null
+              ? SilkTokens.flowStrength
+              : SilkTokens.groupStrength,
           child: DefaultTextStyle.merge(
             style: FincyType.body.copyWith(color: colors.askInk),
             child: IconTheme.merge(
@@ -142,7 +148,111 @@ class AskingCard extends StatelessWidget {
         ),
       ),
     );
+    if (onTap == null) return face;
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onTap: onTap,
+      child: face,
+    );
   }
+}
+
+/// What a card about money leads with: a big [amount] (with its ₹ and paise
+/// small) and the [line] that asks or says what it is.
+class AskFigure extends StatelessWidget {
+  const AskFigure({super.key, required this.amount, this.line});
+
+  /// As printed, such as "₹1,240.50".
+  final String amount;
+  final String? line;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.fincyColors;
+    final base = FincyType.askAmount.copyWith(color: colors.askInk);
+    TextSpan small(String text, double share, [Color? color]) => TextSpan(
+      text: text,
+      style: base.apply(
+        fontSizeFactor: share,
+        letterSpacingFactor: 0,
+        color: color,
+      ),
+    );
+    final sign = amount.indexOf('₹');
+    final dot = amount.lastIndexOf('.');
+    final end = dot < 0 ? amount.length : dot;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text.rich(
+            TextSpan(
+              style: base,
+              children: [
+                if (sign >= 0) ...[
+                  TextSpan(text: amount.substring(0, sign)),
+                  small('₹', AskingTokens.rupeeShare),
+                ],
+                TextSpan(text: amount.substring(sign + 1, end)),
+                if (dot >= 0)
+                  small(
+                    amount.substring(dot),
+                    AskingTokens.paiseShare,
+                    colors.askSoft,
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (line case final line?) ...[
+          const SizedBox(height: Space.s12),
+          Text(line, style: FincyType.askLine.copyWith(color: colors.askInk)),
+        ],
+      ],
+    );
+  }
+}
+
+/// The answers of a one-row card, every label at full size.
+class _AnswerRow extends StatelessWidget {
+  const _AnswerRow(this.actions);
+
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final buttons = actions.whereType<AskingButton>();
+      final need = buttons.fold<double>(
+        Space.s8 * (actions.length - 1),
+        (sum, button) => sum + button._width(context),
+      );
+      Widget row(List<Widget> children) => Row(
+        spacing: Space.s8,
+        children: [
+          for (final (i, child) in children.indexed)
+            if (i == 0) Expanded(child: child) else child,
+        ],
+      );
+      if (need <= box.maxWidth) return row(actions);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s8,
+        children: [
+          actions.first,
+          if (actions.length > 1)
+            Row(
+              spacing: Space.s8,
+              children: [
+                for (final action in actions.skip(1)) Expanded(child: action),
+              ],
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// A button on an [AskingCard]: [filled] is the yes, else a quiet outline.
@@ -160,6 +270,26 @@ class AskingButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool filled;
 
+  static final TextStyle _style = FincyType.p.copyWith(
+    fontWeight: FontWeight.w500,
+  );
+  static const EdgeInsets _padding = EdgeInsets.symmetric(
+    horizontal: Space.s12,
+  );
+
+  /// The least width that shows the whole label.
+  double _width(BuildContext context) {
+    final words = TextPainter(
+      text: TextSpan(text: label, style: _style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: AskingTokens.buttonLines,
+    )..layout();
+    final width = words.width.ceilToDouble() + _padding.horizontal + 2;
+    words.dispose();
+    return math.max(width, Space.minTarget);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
@@ -167,7 +297,6 @@ class AskingButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.control),
     );
-    const padding = EdgeInsets.symmetric(horizontal: Space.s16);
     final words = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(label, maxLines: AskingTokens.buttonLines, softWrap: false),
@@ -179,7 +308,8 @@ class AskingButton extends StatelessWidget {
               backgroundColor: colors.askInk,
               foregroundColor: colors.ask,
               minimumSize: size,
-              padding: padding,
+              padding: _padding,
+              textStyle: _style,
               shape: shape,
             ),
             child: words,
@@ -190,7 +320,8 @@ class AskingButton extends StatelessWidget {
               foregroundColor: colors.askInk,
               side: BorderSide(color: colors.askLine),
               minimumSize: size,
-              padding: padding,
+              padding: _padding,
+              textStyle: _style,
               shape: shape,
             ),
             child: words,

@@ -89,22 +89,11 @@ class FincyScreenHeader extends StatelessWidget {
     final back = SizedBox.square(
       key: backKey,
       dimension: Space.minTarget,
-      // The thin chevron of the picks in place of the platform's arrow.
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          actionIconTheme: ActionIconThemeData(
-            backButtonIconBuilder: (_) => const Icon(
-              CupertinoIcons.chevron_back,
-              size: ControlTokens.icon,
-            ),
-          ),
-        ),
-        child: BackButton(
-          color: colors.text,
-          onPressed:
-              onBack ??
-              () => context.canPop() ? context.pop() : context.go(Routes.home),
-        ),
+      child: FincyBackButton(
+        color: colors.text,
+        onPressed:
+            onBack ??
+            () => context.canPop() ? context.pop() : context.go(Routes.home),
       ),
     );
     return Padding(
@@ -150,4 +139,25 @@ class FincyScreenHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The thin chevron of the picks, in place of the platform's arrow.
+const backChevron = Icon(CupertinoIcons.chevron_back, size: ControlTokens.icon);
+
+/// The one back button: a [BackButton] drawn with [backChevron].
+class FincyBackButton extends StatelessWidget {
+  const FincyBackButton({super.key, required this.onPressed, this.color});
+
+  final VoidCallback onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => backChevron,
+      ),
+    ),
+    child: BackButton(color: color, onPressed: onPressed),
+  );
 }

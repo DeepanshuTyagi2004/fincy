@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/auth/entitlement.dart';
+import '../../app/categories.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -18,9 +19,11 @@ import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import 'budget_data.dart';
@@ -229,8 +232,19 @@ class _BudgetDetailPageState extends ConsumerState<BudgetDetailPage> {
           actionLabel: day == null ? null : l10n.budgetAllDays,
           onAction: day == null ? null : () => setState(() => _day = null),
         ),
-        for (final e in rows)
-          TransactionRow(entry: e, now: now, swipeToSplit: false),
+        ListSearch<LedgerEntry>(
+          items: rows,
+          text: (e) =>
+              '${e.payeeLabelText(l10n)} ${categoryLabel(l10n, e.pick)} '
+              '${formatRupees(e.amount)} ${formatIstDate(e.occurredAt)}',
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final e in shown)
+                TransactionRow(entry: e, now: now, swipeToSplit: false),
+            ],
+          ),
+        ),
         if (day != null && perDay[day] == 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.s24),

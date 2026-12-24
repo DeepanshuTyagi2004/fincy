@@ -12,8 +12,11 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_calculator.dart';
+import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import 'balance_gaps.dart';
@@ -23,11 +26,32 @@ import '../../widgets/poster_text.dart';
 
 /// The open balance gaps (#201), each with its amount to check or edit, Add
 /// and Not now, and Import statement to fill them from a bank statement.
-class BalanceChecksPage extends ConsumerWidget {
+class BalanceChecksPage extends ConsumerStatefulWidget {
   const BalanceChecksPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BalanceChecksPage> createState() => _BalanceChecksPageState();
+}
+
+class _BalanceChecksPageState extends ConsumerState<BalanceChecksPage> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// What a gap shows, to search by.
+  String _gapText(AppLocalizations l10n, BalanceGap gap) => [
+    l10n.askGapAccount(gap.bank, gap.accountLast4),
+    balanceGapWindow(context, gap, ref.read(nowProvider)),
+    '${gap.direction == Direction.credit ? '+' : '−'}'
+        '${formatRupees(gap.amount)}',
+  ].join(' ');
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final gaps = ref.watch(balanceGapsProvider);
     return FincyScaffold(
@@ -58,10 +82,44 @@ class BalanceChecksPage extends ConsumerWidget {
                   FincyContentInset.of(context) + Space.s16,
                 );
                 if (open.isNotEmpty) {
+                  final query = _search.text.trim();
+                  final shown = query.isEmpty
+                      ? open
+                      : [
+                          for (final gap in open)
+                            if (matchesSearch(_gapText(l10n, gap), query)) gap,
+                        ];
                   return ListView(
                     padding: padding,
                     children: [
-                      for (final gap in open)
+                      if (open.length >= ListSearch.defaultMinimum ||
+                          query.isNotEmpty) ...[
+                        FincySearchField(
+                          fieldKey: const ValueKey('list-search'),
+                          controller: _search,
+                          hint: l10n.listSearchHint,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: Space.s24),
+                      ],
+                      if (shown.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Space.s24,
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              l10n.listSearchNone(query),
+                              key: const ValueKey('list-search-none'),
+                              textAlign: TextAlign.center,
+                              style: FincyType.p.copyWith(
+                                color: context.fincyColors.soft,
+                              ),
+                            ),
+                          ),
+                        ),
+                      for (final gap in shown)
                         _Gap(
                           key: ValueKey(
                             'gap-${gap.fromEventId}-${gap.toEventId}',
@@ -133,15 +191,29 @@ class _Accounts extends ConsumerWidget {
       counts[(e.bank, last4)] = (counts[(e.bank, last4)] ?? 0) + 1;
     }
     if (counts.isEmpty) return const SizedBox.shrink();
+    // No balance to show is not a mistake: the row then says so.
+    final balances = ref.watch(accountBalancesProvider).value;
+    final colors = context.fincyColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(title: l10n.balanceByAccount),
         for (final MapEntry(key: (bank, last4), value: count) in counts.entries)
-          ListRow(
-            key: ValueKey('account-$bank-$last4'),
-            title: l10n.askGapAccount(bank, last4),
-            subtitle: l10n.askPayments(count),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.line)),
+            ),
+            child: ListRow(
+              key: ValueKey('account-$bank-$last4'),
+              title: l10n.askGapAccount(bank, last4),
+              subtitle: balances == null || balances[(bank, last4)] != null
+                  ? l10n.askPayments(count)
+                  : l10n.balanceNoneInMessages,
+              trailing: switch (balances?[(bank, last4)]) {
+                final balance? => AmountText(balance),
+                null => null,
+              },
+            ),
           ),
       ],
     );

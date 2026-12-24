@@ -7,7 +7,6 @@ import 'package:fincy/features/splits/settlement_link.dart';
 import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/widgets/fincy_button.dart';
-import 'package:fincy/widgets/fincy_check.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -381,10 +380,7 @@ void main() {
 
     _engineTest('ticking it again takes all it can', (tester) async {
       final chai = await change(tester);
-      final check = find.descendant(
-        of: _key('settle-pay-${chai.id}').first,
-        matching: find.byType(FincyCheck),
-      );
+      final check = _key('settle-pay-${chai.id}').first;
       await _tap(tester, check);
       await _tap(tester, check);
       expect(chosen(12000), findsOneWidget);

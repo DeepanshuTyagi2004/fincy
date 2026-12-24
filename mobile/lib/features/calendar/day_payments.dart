@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/format.dart';
+import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/list_search.dart';
 import '../home/home_wave.dart';
 import '../linked/linked_providers.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
 
 /// The payments of one IST day, newest first, a clubbed group as one row.
@@ -31,6 +34,21 @@ List<LedgerEntry> dayEntries(
       if (!e.occurredAt.isBefore(from) && e.occurredAt.isBefore(to)) e,
   ];
 }
+
+/// What a search over a payment's row matches: who, what, when, the note and,
+/// unless amounts are hidden, the amounts.
+String paymentSearchText(
+  AppLocalizations l10n,
+  LedgerEntry e, {
+  required bool masked,
+  int? linkedCount,
+}) => [
+  e.payeeLabelText(l10n),
+  e.typeLabel(l10n, linkedCount: linkedCount),
+  formatIstTime(e.occurredAt),
+  ?e.note,
+  if (!masked) ...[formatRupees(e.amount), formatRupees(e.paidAmount)],
+].join(' ');
 
 /// A day's rows, or the words for a day without any: the body of the calendar's
 /// day card and of the day sheet.
@@ -66,18 +84,31 @@ class DayPayments extends ConsumerWidget {
         ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final e in entries)
-          TransactionRow(
-            entry: e,
-            now: now,
-            linkedCount: linked[e.groupId],
-            swipeToSplit: false,
-            underDay: true,
-          ),
-      ],
+    final masked = AmountMask.of(context);
+    return ListSearch<LedgerEntry>(
+      // Another day starts with an empty search.
+      key: ValueKey((month, day, received)),
+      items: entries,
+      text: (e) => paymentSearchText(
+        l10n,
+        e,
+        masked: masked,
+        linkedCount: linked[e.groupId],
+      ),
+      builder: (context, shown) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final e in shown)
+            TransactionRow(
+              key: ValueKey('day-${e.id}'),
+              entry: e,
+              now: now,
+              linkedCount: linked[e.groupId],
+              swipeToSplit: false,
+              underDay: true,
+            ),
+        ],
+      ),
     );
   }
 }

@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/shell_harness.dart';
@@ -79,12 +80,8 @@ ProviderContainer _container(WidgetTester tester) =>
 FincyEngine _engine(WidgetTester tester) =>
     _container(tester).read(engineProvider);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 /// Who → Details when the drawer is still on Who (an edit starts on Details).
 Future<void> _details(WidgetTester tester) async {
@@ -1024,18 +1021,6 @@ void main() {
       expect(find.text('Invite'), findsOneWidget);
       await _tap(tester, find.text('Invite'));
       expect(find.text('Invite to Fincy'), findsOneWidget);
-    });
-
-    shellTest('Next with the amount cleared asks for it', (tester) async {
-      await _open(tester, _api());
-      await _drawer(tester);
-      await _tap(tester, _chip('Rohan Mehta'));
-      await _tap(tester, find.byKey(const ValueKey('split-edit-amount')));
-      await tester.enterText(find.byType(TextField).first, '');
-      await tester.pumpAndSettle();
-      await splitNext(tester);
-      expect(find.text('Enter the bill amount first.'), findsOneWidget);
-      expect(find.byType(SplitHow), findsNothing);
     });
   });
 }

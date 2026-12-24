@@ -1106,6 +1106,33 @@ final class FincyEngine {
     return [newest];
   }
 
+  /// The newest balance each account's messages named, by (bank, last 4).
+  /// An account whose messages never carry a balance has no entry.
+  Future<Map<(String, String), Paise>> accountBalances() async {
+    final e = _db.sourceEvents;
+    final rows =
+        await (_db.selectOnly(e)
+              ..addColumns([e.bank, e.accountLast4, e.balancePaise])
+              ..where(
+                e.outcome.equals('parsed') &
+                    e.balancePaise.isNotNull() &
+                    e.accountLast4.isNotNull() &
+                    e.bank.isNotNull(),
+              )
+              ..orderBy([
+                OrderingTerm.asc(e.receivedAt),
+                OrderingTerm.asc(e.id),
+              ]))
+            .get();
+    // Oldest first, so the newest wins.
+    return {
+      for (final r in rows)
+        (r.read(e.bank)!, r.read(e.accountLast4)!): Paise(
+          r.read(e.balancePaise)!,
+        ),
+    };
+  }
+
   /// Negative, zero or positive: [gap] against the (time, event id) pair kept
   /// in the two cursors, the order `balanceGaps` picks the newest by.
   Future<int> _compareToMark(
@@ -2698,9 +2725,11 @@ final class FincyEngine {
 
   /// A monthly budget to offer: the median spend (as [monthSummary] counts it)
   /// of the complete IST months, up to [budgets_.suggestionMonths] before the
-  /// month of [now], that have spend. Null when there is none.
+  /// month of [now], that have spend. Null when there is none. With a
+  /// [category], only what was spent in it.
   Future<budgets_.BudgetSuggestion?> suggestedBudget({
     required DateTime now,
+    String? category,
   }) async {
     final first =
         await (_db.select(_db.transactions)
@@ -2718,7 +2747,14 @@ final class FincyEngine {
         const Duration(days: budgets_.suggestionStartDays),
       );
       if (!first.occurredAt.toUtc().isBefore(startedBy)) break;
-      final spend = (await monthSummary(month.year, month.month)).spend;
+      final Paise spend;
+      if (category == null) {
+        spend = (await monthSummary(month.year, month.month)).spend;
+      } else {
+        final range = istMonthRangeUtc(month.year, month.month);
+        final summary = await periodSummary(range.fromUtc, range.toUtc);
+        spend = summary.byCategory[category] ?? const Paise(0);
+      }
       if (spend.value > 0) spends.add(spend);
     }
     return budgets_.suggestBudget(spends);

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shell_harness.dart';
+import '../support/list_search_checks.dart';
+import '../support/entries.dart';
 
 final _at = DateTime.utc(2026, 12, 8, 6);
 
@@ -20,6 +22,17 @@ Future<void> _addSplitAway(FincyEngine engine, String label) async {
 
 /// Audit #30: a month whose only payment counts as ₹0 (fully split, the
 /// user's share nothing) made the pie's share 0/0.
+const _shops = [
+  'Alpha',
+  'Bravo',
+  'Charlie',
+  'Delta',
+  'Echo',
+  'Foxtrot',
+  'Golf',
+  'Hotel',
+];
+
 void main() {
   shellTest('a month of ₹0 spending still lists and opens its payment', (
     tester,
@@ -79,4 +92,40 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final count in [8, 2]) {
+    shellTest('$count places of a category: searched from 8 on', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/insights/category?key=food',
+        size: const Size(390, 2400),
+        overrides: [
+          ledgerOf([
+            for (var i = 0; i < count; i++)
+              entry(
+                id: i + 1,
+                counterparty: _shops[i],
+                category: 'food',
+                ledgerClass: LedgerClass.spend,
+                at: DateTime.utc(2026, 12, 1, 6),
+              ),
+          ]),
+        ],
+      );
+      if (count < 8) {
+        expect(find.byKey(const ValueKey('list-search')), findsNothing);
+        return;
+      }
+      await expectSearches(
+        tester,
+        'bravo',
+        kept: find.byKey(const ValueKey('place-2')),
+        gone: find.byKey(const ValueKey('place-1')),
+      );
+    });
+  }
 }

@@ -4,7 +4,9 @@ import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../onboarding/alert_sample.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/fincy_config.dart';
 import '../../app/gmail/gmail_state.dart';
@@ -44,6 +46,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
 import '../splits/url_opener.dart';
 import 'categories_section.dart';
@@ -79,6 +82,9 @@ String _themeLabel(AppLocalizations l10n, ThemeChoice c) => switch (c) {
   ThemeChoice.auto => l10n.themeAuto,
 };
 
+/// One row of Settings and the words a search finds it by.
+typedef _Setting = ({String text, Widget row});
+
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -92,137 +98,134 @@ class SettingsPage extends ConsumerWidget {
     final android = ref.watch(platformProvider) == TargetPlatform.android;
     final version = ref.watch(appVersionProvider);
     final gmail = ref.watch(gmailStateProvider);
-    Widget nav(IconData icon, String title, String? sub, String section) =>
-        navRow(
-          context,
-          icon: icon,
-          title: title,
-          subtitle: sub,
-          route: Routes.settingsOf(section),
-        );
-    return ProfileFrame(
-      title: l10n.settingsTitle,
-      // Gmail stopped answering: the way back is on top of Settings.
-      banner: gmail is NeedsReconnect
-          ? FincyBanner(
-              style: FincyBannerStyle.strip,
-              title: l10n.gmailStoppedBanner,
-              actionLabel: l10n.gmailLinkAgain,
-              onAction: () =>
-                  context.push(Routes.settingsOf(SettingsSections.email)),
-            )
-          : null,
-      children: [
-        RowGroup(
-          title: l10n.settingsLook,
-          rows: [
-            nav(
-              Icons.palette_outlined,
-              l10n.settingsAppearance,
-              _themeLabel(l10n, ref.watch(themeChoiceProvider)),
-              SettingsSections.appearance,
-            ),
-            nav(
-              Icons.swap_vert_rounded,
-              l10n.settingsTabOrder,
-              [
-                for (final t in ref.watch(tabOrderProvider)) labels[t],
-              ].join(', '),
-              SettingsSections.tabOrder,
-            ),
-          ],
-        ),
-        RowGroup(
-          title: l10n.settingsAlertsAndSafety,
-          rows: [
-            nav(
-              Icons.chat_bubble_outline,
-              l10n.settingsPaymentAlerts,
-              l10n.settingsAlertsRowSub,
-              SettingsSections.alerts,
-            ),
-            nav(
-              Icons.notifications_outlined,
-              l10n.settingsNotifications,
-              l10n.settingsNotificationsSub,
-              SettingsSections.notifications,
-            ),
-            if (lock.available)
-              nav(
-                Icons.lock_outline,
-                l10n.settingsSecurity,
-                l10n.settingsAppLock,
-                SettingsSections.security,
-              ),
-            nav(
-              Icons.shield_outlined,
-              l10n.settingsPrivacy,
-              l10n.settingsPrivacySub,
-              SettingsSections.privacy,
-            ),
-          ],
-        ),
-        RowGroup(
-          title: l10n.settingsYourData,
-          rows: [
-            nav(
-              Icons.mail_outline,
-              l10n.settingsEmail,
-              // No state while the store is still being read.
-              switch (gmail) {
-                GmailLoading() => null,
-                NotLinked() => l10n.settingsEmailNotLinked,
-                NeedsReconnect() => l10n.emailReconnect,
-                _ => l10n.settingsEmailLinked,
-              },
-              SettingsSections.email,
-            ),
-            nav(
-              Icons.tag,
-              l10n.settingsCategories,
-              l10n.settingsCategoriesSub,
-              SettingsSections.categories,
-            ),
-            nav(
-              Icons.description_outlined,
-              android ? l10n.settingsData : l10n.settingsDataIos,
-              android ? l10n.settingsDataSub : l10n.settingsDataSubIos,
-              SettingsSections.statementImport,
-            ),
-            navRow(
-              context,
-              icon: Icons.add_rounded,
-              title: l10n.settingsAddPayment,
-              subtitle: l10n.settingsAddPaymentSub,
-              route: Routes.add,
-            ),
-          ],
-        ),
-        if (ref.watch(scanToPayAvailableProvider))
-          RowGroup(
-            title: l10n.settingsScan,
-            rows: [
-              nav(
-                Icons.qr_code_scanner,
-                l10n.settingsScan,
-                null,
-                SettingsSections.scan,
-              ),
-            ],
+    _Setting row(String title, String? sub, Widget child) =>
+        (text: '$title ${sub ?? ''}', row: child);
+    _Setting link(IconData icon, String title, String? sub, String route) =>
+        row(
+          title,
+          sub,
+          navRow(
+            context,
+            icon: icon,
+            title: title,
+            subtitle: sub,
+            route: route,
           ),
-        RowGroup(
-          title: l10n.settingsAccount,
+        );
+    _Setting nav(IconData icon, String title, String? sub, String section) =>
+        link(icon, title, sub, Routes.settingsOf(section));
+    final planName = entitlement.unconfirmed
+        ? l10n.paywallUnconfirmed
+        : entitlement.premium
+        ? l10n.planPremium
+        : l10n.planFree;
+    final groups = <({String title, List<_Setting> rows})>[
+      (
+        title: l10n.settingsLook,
+        rows: [
+          nav(
+            Icons.palette_outlined,
+            l10n.settingsAppearance,
+            _themeLabel(l10n, ref.watch(themeChoiceProvider)),
+            SettingsSections.appearance,
+          ),
+          nav(
+            Icons.swap_vert_rounded,
+            l10n.settingsTabOrder,
+            [for (final t in ref.watch(tabOrderProvider)) labels[t]].join(', '),
+            SettingsSections.tabOrder,
+          ),
+        ],
+      ),
+      (
+        title: l10n.settingsAlertsAndSafety,
+        rows: [
+          nav(
+            Icons.chat_bubble_outline,
+            l10n.settingsPaymentAlerts,
+            l10n.settingsAlertsRowSub,
+            SettingsSections.alerts,
+          ),
+          nav(
+            Icons.notifications_outlined,
+            l10n.settingsNotifications,
+            l10n.settingsNotificationsSub,
+            SettingsSections.notifications,
+          ),
+          if (lock.available)
+            nav(
+              Icons.lock_outline,
+              l10n.settingsSecurity,
+              l10n.settingsAppLock,
+              SettingsSections.security,
+            ),
+          nav(
+            Icons.shield_outlined,
+            l10n.settingsPrivacy,
+            l10n.settingsPrivacySub,
+            SettingsSections.privacy,
+          ),
+        ],
+      ),
+      (
+        title: l10n.settingsYourData,
+        rows: [
+          nav(
+            Icons.mail_outline,
+            l10n.settingsEmail,
+            // No state while the store is still being read.
+            switch (gmail) {
+              GmailLoading() => null,
+              NotLinked() => l10n.settingsEmailNotLinked,
+              NeedsReconnect() => l10n.emailReconnect,
+              _ => l10n.settingsEmailLinked,
+            },
+            SettingsSections.email,
+          ),
+          nav(
+            Icons.tag,
+            l10n.settingsCategories,
+            l10n.settingsCategoriesSub,
+            SettingsSections.categories,
+          ),
+          nav(
+            Icons.description_outlined,
+            android ? l10n.settingsData : l10n.settingsDataIos,
+            android ? l10n.settingsDataSub : l10n.settingsDataSubIos,
+            SettingsSections.statementImport,
+          ),
+          link(
+            Icons.add_rounded,
+            l10n.settingsAddPayment,
+            l10n.settingsAddPaymentSub,
+            Routes.add,
+          ),
+        ],
+      ),
+      if (ref.watch(scanToPayAvailableProvider))
+        (
+          title: l10n.settingsScan,
           rows: [
+            nav(
+              Icons.qr_code_scanner,
+              l10n.settingsScan,
+              null,
+              SettingsSections.scan,
+            ),
+          ],
+        ),
+      (
+        title: l10n.settingsAccount,
+        rows: [
+          row(
+            l10n.settingsPlan,
+            planName,
             ListRow(
               icon: Icons.star_outline,
               title: l10n.settingsPlan,
               chevron: true,
               footer: Text(
-                entitlement.unconfirmed
-                    ? l10n.paywallUnconfirmed
-                    : entitlement.premium
-                    ? l10n.planPremium
-                    : l10n.planFree,
+                planName,
                 key: entitlement.unconfirmed
                     ? const ValueKey('settings-plan-unconfirmed')
                     : null,
@@ -233,20 +236,56 @@ class SettingsPage extends ConsumerWidget {
               onTap: () =>
                   context.push(Routes.settingsOf(SettingsSections.plan)),
             ),
-            nav(
-              Icons.info_outline,
-              l10n.settingsAbout,
-              version.isEmpty ? null : '${l10n.aboutVersion} $version',
-              SettingsSections.about,
-            ),
-            const _SignOutRow(),
-            nav(
-              Icons.delete_outline,
-              l10n.settingsDelete,
-              null,
-              SettingsSections.deleteAccount,
-            ),
-          ],
+          ),
+          nav(
+            Icons.info_outline,
+            l10n.settingsAbout,
+            version.isEmpty ? null : '${l10n.aboutVersion} $version',
+            SettingsSections.about,
+          ),
+          row(l10n.settingsSignOut, null, const _SignOutRow()),
+          nav(
+            Icons.delete_outline,
+            l10n.settingsDelete,
+            null,
+            SettingsSections.deleteAccount,
+          ),
+        ],
+      ),
+    ];
+    final settings = [for (final g in groups) ...g.rows];
+    return ProfileFrame(
+      title: l10n.settingsTitle,
+      // Gmail stopped answering: the way back is on top of Settings.
+      banner: gmail is NeedsReconnect
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s12),
+              child: FincyBanner(
+                title: l10n.gmailStoppedBanner,
+                actionLabel: l10n.gmailLinkAgain,
+                onAction: () =>
+                    context.push(Routes.settingsOf(SettingsSections.email)),
+              ),
+            )
+          : null,
+      children: [
+        ListSearch<_Setting>(
+          items: settings,
+          text: (s) => s.text,
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final g in groups)
+                if (g.rows.any(shown.contains))
+                  RowGroup(
+                    title: g.title,
+                    rows: [
+                      for (final s in g.rows)
+                        if (shown.contains(s)) s.row,
+                    ],
+                  ),
+            ],
+          ),
         ),
       ],
     );
@@ -360,26 +399,29 @@ class _ThemeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.card),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(Space.s16),
+            SizedBox(
               height: ProfileTokens.themeCardHeight,
-              alignment: Alignment.bottomLeft,
-              decoration: BoxDecoration(
-                color: colors.bg,
-                borderRadius: BorderRadius.circular(Radii.card),
-                border: Border.all(
-                  color: selected ? mine.text : mine.line,
-                  width: selected
-                      ? ProfileTokens.themeSelectedStroke
-                      : ProfileTokens.themeStroke,
+              width: double.infinity,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.bg,
+                  borderRadius: BorderRadius.circular(Radii.card),
+                  border: Border.all(
+                    color: selected ? mine.text : mine.line,
+                    width: selected
+                        ? ProfileTokens.themeSelectedStroke
+                        : ProfileTokens.themeStroke,
+                  ),
                 ),
-              ),
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: FrameTokens.posterMaxScale,
-                child: Text(
-                  'Fincy',
-                  maxLines: ProfileTokens.oneLine,
-                  style: FincyType.say34.copyWith(color: colors.text),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.s16),
+                  child: MediaQuery.withNoTextScaling(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.bottomStart,
+                      child: _MiniScreen(colors: colors),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -402,6 +444,43 @@ class _ThemeCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// An example month drawn small, so a theme shows what it does to figures.
+class _MiniScreen extends ConsumerWidget {
+  const _MiniScreen({required this.colors});
+
+  final FincyColors colors;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final month = DateFormat.MMMM(
+      Localizations.localeOf(context).toString(),
+    ).format(istDay(ref.watch(nowProvider)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.themePreviewSpent(month),
+          style: FincyType.s.copyWith(color: colors.soft),
+        ),
+        Text(
+          l10n.themePreviewAmount,
+          style: FincyType.say34.copyWith(color: colors.text),
+        ),
+        for (final share in ProfileTokens.themePreviewLines)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s8),
+            child: SizedBox(
+              width: ProfileTokens.themePreviewWidth * share,
+              height: ProfileTokens.themePreviewLine,
+              child: ColoredBox(color: colors.faint),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -456,6 +535,8 @@ class _AlertsSectionState extends ConsumerState<_AlertsSection> {
             ),
           ),
         ),
+        const SizedBox(height: Space.s12),
+        const AlertSample(),
         RowGroup(
           rows: [
             _PaymentAlertsRow(key: _row),
@@ -585,6 +666,12 @@ class _AboutSection extends ConsumerWidget {
             builder: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  l10n.aboutMadeIn,
+                  style: FincyType.body.copyWith(
+                    color: context.fincyColors.text,
+                  ),
+                ),
                 const SizedBox(height: ProfileTokens.aboutGap),
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: FrameTokens.posterMaxScale,
@@ -595,13 +682,12 @@ class _AboutSection extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (version.isNotEmpty)
-                  Text(
-                    '${l10n.aboutVersion} $version',
-                    style: FincyType.p.copyWith(
-                      color: context.fincyColors.soft,
-                    ),
-                  ),
+                Text(
+                  version.isEmpty
+                      ? l10n.aboutLine
+                      : '${l10n.aboutLine} ${l10n.aboutVersion} $version.',
+                  style: FincyType.p.copyWith(color: context.fincyColors.soft),
+                ),
               ],
             ),
           ),
@@ -627,16 +713,19 @@ class _SignOutRowState extends ConsumerState<_SignOutRow> {
   Future<void> _ask() async {
     final l10n = AppLocalizations.of(context);
     // An iPhone has no inbox to read the payments back from.
-    final message = ref.read(platformProvider) == TargetPlatform.iOS
-        ? l10n.signOutMessageIos
-        : l10n.signOutMessage;
+    final note = ref.read(platformProvider) == TargetPlatform.iOS
+        ? l10n.signOutNoteIos
+        : l10n.signOutNote;
     final actions = ref.read(accountActionsProvider);
     final everywhere = await showFincyDialog<bool>(
       context,
       builder: (dialog) => SilkDialog(
         title: l10n.signOutTitle,
-        message: message,
+        goes: l10n.signOutGoes,
+        stays: l10n.signOutStays,
+        message: note,
         confirmLabel: l10n.signOutConfirm,
+        destructive: true,
         onConfirm: () => Navigator.pop(dialog, false),
         secondaryLabel: l10n.signOutStay,
         onSecondary: () => Navigator.pop(dialog),
@@ -654,8 +743,11 @@ class _SignOutRowState extends ConsumerState<_SignOutRow> {
         context,
         builder: (dialog) => SilkDialog(
           title: l10n.signOutAllTitle,
-          message: '${l10n.signOutAllNote} $message',
+          goes: l10n.signOutAllGoes,
+          stays: l10n.signOutStays,
+          message: note,
           confirmLabel: l10n.signOutAll,
+          destructive: true,
           onConfirm: () => Navigator.pop(dialog, true),
           secondaryLabel: l10n.signOutStay,
           onSecondary: () => Navigator.pop(dialog, false),
@@ -1512,7 +1604,9 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
           context,
           builder: (dialog) => SilkDialog(
             title: l10n.deleteTitle,
-            message: l10n.deleteMessage,
+            goes: l10n.deleteGoes,
+            stays: l10n.deleteStays,
+            message: l10n.deleteNote,
             confirmLabel: l10n.deleteConfirm,
             destructive: true,
             onConfirm: () => Navigator.pop(dialog, true),

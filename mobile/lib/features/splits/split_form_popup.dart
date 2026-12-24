@@ -14,6 +14,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
 import 'group_avatar.dart' show CoverFaces;
+import '../linked/open_payment_body.dart';
 
 /// The popup sheet's top: "Split ₹1,200 · Diya Gupta", the payment's source
 /// line, an edit button for the amount and a close button. While [editing] the
@@ -31,7 +32,11 @@ class SplitPopupHeader extends StatelessWidget {
     this.payee,
     this.cover,
     this.amount = '',
+    this.onOpenPayment,
   });
+
+  /// Opens the payment being split; null when there is none.
+  final VoidCallback? onOpenPayment;
 
   /// The payment popup's Who step: the head is a card in this silk, asking
   /// "Who is in?" under [amount]; [title] is not shown.
@@ -48,6 +53,17 @@ class SplitPopupHeader extends StatelessWidget {
   final Widget amountField;
   final VoidCallback onEdit;
   final VoidCallback onClose;
+
+  /// [lines] about the payment, which open it.
+  Widget _payment(List<Widget> lines) => switch (onOpenPayment) {
+    final open? when lines.isNotEmpty => PaymentTap(
+      key: const ValueKey('split-open-payment'),
+      label: payee ?? title,
+      onTap: open,
+      children: lines,
+    ),
+    _ => Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines),
+  };
 
   Widget _asking(AppLocalizations l10n) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,6 +88,7 @@ class SplitPopupHeader extends StatelessWidget {
       ),
       Wrap(
         alignment: WrapAlignment.spaceBetween,
+        spacing: Space.s12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Semantics(
@@ -79,22 +96,30 @@ class SplitPopupHeader extends StatelessWidget {
             child: Text(l10n.splitWhoIsIn, style: FincyType.say26),
           ),
           if (!editing && canEditAmount)
-            OutlinedButton.icon(
-              key: const ValueKey('split-edit-amount'),
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(l10n.splitChangeAmount),
-              onPressed: onEdit,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Pigments.onBright,
-                side: const BorderSide(color: Pigments.onBright),
-              ),
+            // Built below the card, so it takes the card's own ink.
+            Builder(
+              builder: (context) {
+                final ink = context.fincyColors.text;
+                return OutlinedButton.icon(
+                  key: const ValueKey('split-edit-amount'),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(l10n.splitChangeAmount),
+                  onPressed: onEdit,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: ink,
+                    side: BorderSide(color: ink),
+                  ),
+                );
+              },
             ),
         ],
       ),
       // Who was paid, then how and when.
-      if (payee case final name? when name.isNotEmpty)
-        Text(name, style: FincyType.body),
-      if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
+      _payment([
+        if (payee case final name? when name.isNotEmpty)
+          Text(name, style: FincyType.body),
+        if (sourceLine != null) Text(sourceLine!, style: FincyType.s),
+      ]),
     ],
   );
 
@@ -119,20 +144,17 @@ class SplitPopupHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(title, style: text.titleLarge),
+              child: _payment([
+                Semantics(
+                  header: true,
+                  child: Text(title, style: text.titleLarge),
+                ),
+                if (sourceLine != null)
+                  Text(
+                    sourceLine!,
+                    style: text.bodySmall!.copyWith(color: colors.text2),
                   ),
-                  if (sourceLine != null)
-                    Text(
-                      sourceLine!,
-                      style: text.bodySmall!.copyWith(color: colors.text2),
-                    ),
-                ],
-              ),
+              ]),
             ),
             if (!editing && canEditAmount)
               IconButton(
@@ -213,8 +235,7 @@ class SplitHowRow extends StatelessWidget {
 }
 
 /// The popup's pinned bottom: what the split comes to ([line]), or the problem
-/// ([error], in the line's place) and "Save split". At big text the line and the
-/// button stack.
+/// ([error], in the line's place) over a full-width "Save split".
 class SplitPinnedBar extends StatelessWidget {
   const SplitPinnedBar({
     super.key,
@@ -274,35 +295,12 @@ class SplitPinnedBar extends StatelessWidget {
             ],
           )
         : messageText;
-    final save = FincyButton(
-      kind: FincyButtonKind.outline,
-      label: label,
-      expand: false,
-      onPressed: onSave,
-    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (message == null)
-          FincyButton(label: label, onPressed: onSave)
-        else if (stackButtons(context) ||
-            (error != null && action != null)) ...[
-          lineText,
-          const SizedBox(height: Space.s8),
-          FincyButton(
-            kind: FincyButtonKind.outline,
-            label: label,
-            onPressed: onSave,
-          ),
-        ] else
-          Row(
-            children: [
-              Expanded(child: lineText),
-              const SizedBox(width: Space.s12),
-              save,
-            ],
-          ),
+        if (message != null) ...[lineText, const SizedBox(height: Space.s8)],
+        FincyButton(label: label, onPressed: onSave),
       ],
     );
   }

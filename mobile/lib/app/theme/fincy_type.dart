@@ -28,8 +28,11 @@ abstract final class FincyType {
     fontFeatures: const [FontFeature.tabularFigures()],
   );
 
+  /// The free-plan wait's countdown.
+  static final TextStyle n200 = _num(200);
   static final TextStyle n74 = _num(74);
   static final TextStyle n60 = _num(60);
+  static final TextStyle n52 = _num(52);
   static final TextStyle n44 = _num(44);
   static final TextStyle n32 = _num(32);
   static final TextStyle n24 = _num(24);
@@ -50,6 +53,28 @@ abstract final class FincyType {
 
   static final TextStyle say48 = _say(48, 1, -.05);
   static final TextStyle say34 = _say(34, 1.08, -.045);
+
+  /// On the card that asks: the amount, its question, and a sentence with no
+  /// amount to lead it.
+  static const TextStyle askAmount = TextStyle(
+    fontFamily: family,
+    fontSize: 64,
+    fontWeight: FontWeight.w300,
+    letterSpacing: -2.24,
+    height: 1,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+  static final TextStyle askLine = _role(
+    20,
+    FontWeight.w500,
+    height: 1.25,
+  ).copyWith(letterSpacing: -.3);
+  static final TextStyle askTitle = _role(
+    25,
+    FontWeight.w500,
+    height: 1.18,
+  ).copyWith(letterSpacing: -.55);
+
   static final TextStyle say26 = _say(26, 1.14, -.035);
 
   static final TextStyle heading = _role(

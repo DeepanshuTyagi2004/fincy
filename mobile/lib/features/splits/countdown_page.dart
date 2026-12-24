@@ -6,6 +6,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/full_screen_gate.dart';
+import '../../widgets/screen_header.dart';
 import 'split_gate.dart';
 
 /// The free-plan wait when the server asks for it at save time: counts 10
@@ -26,7 +27,7 @@ class CountdownPage extends StatelessWidget {
             children: [
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: BackButton(onPressed: () => context.pop()),
+                child: FincyBackButton(onPressed: () => context.pop()),
               ),
               const SizedBox(height: Space.s16),
               SplitWaitView(

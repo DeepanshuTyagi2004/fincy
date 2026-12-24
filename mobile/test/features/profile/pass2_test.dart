@@ -141,14 +141,18 @@ void main() {
       final engine = await openEngine(tester);
       await tester.runAsync(() => engine.upsertRule('swiggy', 'food'));
       await rig.pump(tester, engine, location: '/rules');
-      expect(find.text('Learned from you'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Change category for Swiggy. Learned from you'),
+        findsOneWidget,
+      );
       expect(find.text('1 from you'), findsOneWidget);
       expect(find.textContaining('shared'), findsNothing);
       expect(find.text('What Fincy learned'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Change category for swiggy'));
+      await tester.tap(find.byKey(const ValueKey('rule-swiggy')));
       await tester.pumpAndSettle();
-      expect(find.text('Move swiggy to'), findsOneWidget);
+      expect(find.text('Move Swiggy to'), findsOneWidget);
+      expect(find.text('Learned from you'), findsOneWidget);
       await _moveRule(tester, 'groceries');
       await settleReal(tester);
       final rules = (await tester.runAsync(engine.rules))!;
@@ -160,7 +164,7 @@ void main() {
       final engine = await openEngine(tester);
       await tester.runAsync(() => engine.upsertRule('swiggy', 'food'));
       await rig.pump(tester, engine, location: '/rules');
-      await tester.tap(find.byTooltip('Change category for swiggy'));
+      await tester.tap(find.byKey(const ValueKey('rule-swiggy')));
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -173,7 +177,7 @@ void main() {
       final engine = await openEngine(tester);
       await tester.runAsync(() => engine.upsertRule('swiggy', 'food'));
       await rig.pump(tester, engine, location: '/rules');
-      await tester.tap(find.byTooltip('Change category for swiggy'));
+      await tester.tap(find.byKey(const ValueKey('rule-swiggy')));
       await tester.pumpAndSettle();
       await tester.runAsync(engine.close);
       await _moveRule(tester, 'groceries');
@@ -204,7 +208,7 @@ void main() {
           inviteSharerProvider.overrideWithValue((t) async => shared.add(t)),
         ],
       );
-      expect(find.text('1 month'), findsOneWidget);
+      expect(find.text('30 days, for both of you'), findsOneWidget);
       await tester.tap(find.text('Share invite'));
       await tester.pumpAndSettle();
       expect(shared.single, contains('AARAV7'));

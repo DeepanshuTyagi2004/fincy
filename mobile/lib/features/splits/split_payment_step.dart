@@ -16,6 +16,8 @@ import '../transaction/entry_display.dart';
 import '../transaction/txn_tile.dart';
 import 'payment_suggestions.dart' show canSplitOrSettle;
 import 'split_date_row.dart' show splitDateText;
+import '../../widgets/fincy_button.dart';
+import '../linked/open_payment_body.dart';
 
 /// How far back the Payment step looks, in days.
 const int splitPaymentDays = 30;
@@ -213,43 +215,42 @@ class _PaymentRow extends StatelessWidget {
     final payee = entry.payeeLabelText(l10n);
     final when = splitDateText(l10n, istDay(entry.occurredAt), today);
     final paid = entry.paidAmount;
-    return Semantics(
-      button: true,
-      selected: selected,
+    final large = stackButtons(context);
+    final row = OpenPaymentBody(
+      key: ValueKey('split-pay-open-${entry.id}'),
+      id: entry.id,
       label: '$payee, $when, ${formatRupees(paid)}',
-      excludeSemantics: true,
-      child: InkWell(
-        key: ValueKey('split-pay-row-${entry.id}'),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Space.minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s4),
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: TxnTokens.tile,
-                  child: TxnTile(entry: entry),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.minTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s4),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: TxnTokens.tile,
+                child: TxnTile(entry: entry),
+              ),
+              const SizedBox(width: TxnTokens.tileGap),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      payee,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyLarge,
+                    ),
+                    Text(
+                      when,
+                      style: text.bodySmall!.copyWith(color: colors.text2),
+                    ),
+                    if (large) AmountText(paid),
+                  ],
                 ),
-                const SizedBox(width: TxnTokens.tileGap),
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        payee,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyLarge,
-                      ),
-                      Text(
-                        when,
-                        style: text.bodySmall!.copyWith(color: colors.text2),
-                      ),
-                    ],
-                  ),
-                ),
+              ),
+              if (!large) ...[
                 const SizedBox(width: Space.s8),
                 Expanded(
                   child: Align(
@@ -257,15 +258,28 @@ class _PaymentRow extends StatelessWidget {
                     child: AmountText(paid),
                   ),
                 ),
-                if (selected) ...[
-                  const SizedBox(width: Space.s8),
-                  Icon(Icons.check_rounded, color: colors.text),
-                ],
               ],
-            ),
+            ],
           ),
         ),
       ),
+    );
+    return Row(
+      children: [
+        Expanded(child: row),
+        // The button chooses it; the row opens it, as everywhere (#236).
+        Semantics(
+          selected: selected,
+          child: FincyButton(
+            key: ValueKey('split-pay-row-${entry.id}'),
+            kind: FincyButtonKind.text,
+            expand: false,
+            icon: selected ? Icons.check_rounded : null,
+            label: l10n.justPaidSplit,
+            onPressed: onTap,
+          ),
+        ),
+      ],
     );
   }
 }

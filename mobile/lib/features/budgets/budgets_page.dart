@@ -10,7 +10,6 @@ import '../../app/auth/entitlement.dart';
 import '../../app/catch_up.dart';
 import '../../app/categories.dart';
 import '../../app/category_order.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/refresh_actions.dart';
@@ -25,10 +24,10 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/silk.dart';
 import '../../widgets/silk_panel.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -147,9 +146,7 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
     final colors = context.fincyColors;
     final suggestion = ref.watch(budgetSuggestionProvider).value;
     final premium = ref.watch(entitlementProvider).premium;
-    final categories = customFirst(
-      ref.watch(categoryOrderProvider),
-    ).take(_startRows);
+    final categories = customFirst(ref.watch(categoryOrderProvider));
     if (suggestion == null) {
       return EmptyState(
         icon: Icons.track_changes_rounded,
@@ -166,8 +163,6 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: besideCards([
           SilkPanel(
-            pigment: ref.dealt('budget:suggestion').pigment,
-            flow: SilkFlow.strands,
             child: Builder(
               builder: (context) {
                 final ink = context.fincyColors.text;
@@ -216,23 +211,44 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
           ),
           const SizedBox(height: Space.s24),
           SectionHeader(title: l10n.budgetsStartOne),
-          for (final c in categories)
-            ListRow(
-              title: categoryLabel(l10n, c),
-              leading: FincyAppTile.icon(categoryIcon(c), category: c),
-              chevron: premium,
-              trailing: premium
-                  ? null
-                  : Icon(
-                      Icons.lock_outline,
-                      size: Sizes.pillIcon,
-                      color: colors.soft,
-                      semanticLabel: l10n.budgetNewLockedHint,
+          // A search looks through every category, not only the first rows.
+          ListSearch<String>(
+            items: categories,
+            text: (c) => categoryLabel(l10n, c),
+            builder: (context, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final c
+                    in identical(shown, categories)
+                        ? shown.take(_startRows)
+                        : shown)
+                  ListRow(
+                    title: categoryLabel(l10n, c),
+                    subtitle: switch (ref
+                        .watch(categorySuggestionProvider(c))
+                        .value) {
+                      final past? => l10n.budgetsUsually(
+                        formatRupees(past.amount),
+                      ),
+                      null => null,
+                    },
+                    leading: FincyAppTile.icon(categoryIcon(c), category: c),
+                    chevron: premium,
+                    trailing: premium
+                        ? null
+                        : Icon(
+                            Icons.lock_outline,
+                            size: Sizes.pillIcon,
+                            color: colors.soft,
+                            semanticLabel: l10n.budgetNewLockedHint,
+                          ),
+                    onTap: () => context.push(
+                      premium ? Routes.budgetNewFor(c) : Routes.paywall,
                     ),
-              onTap: () => context.push(
-                premium ? Routes.budgetNewFor(c) : Routes.paywall,
-              ),
+                  ),
+              ],
             ),
+          ),
         ]),
       ),
     );
@@ -279,7 +295,12 @@ class _BudgetList extends ConsumerWidget {
                   : null,
             ),
             const SizedBox(height: Space.s8),
-            _Grid(cards, onOpen: open),
+            ListSearch<BudgetView>(
+              items: cards,
+              text: (v) =>
+                  '${v.name(l10n)} ${_amountOf(v)} ${_lineOf(l10n, v)}',
+              builder: (context, shown) => _Grid(shown, onOpen: open),
+            ),
           ],
           if (categories.isEmpty && !premium) ...[
             const SizedBox(height: Space.s16),
@@ -323,7 +344,6 @@ class _Today extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.fincyColors;
     final limit = formatRupees(view.limit);
     final daily = view.perDay;
     final (head, figure, body) = view.isOver
@@ -344,20 +364,9 @@ class _Today extends ConsumerWidget {
             l10n.budgetsLeftOf(limit),
           );
     final card = AskingCard(
-      dealt: ref.dealt('budget:month'),
       header: Text(head),
       title: figure,
-      figure: Semantics(
-        header: true,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            figure,
-            style: FincyType.n74.copyWith(color: colors.askInk),
-          ),
-        ),
-      ),
+      figure: AskFigure(amount: figure),
       body: body,
       minHeight: 0,
     );
@@ -407,6 +416,19 @@ class _Grid extends StatelessWidget {
   );
 }
 
+/// The figure of a budget's card: what is left, or how far over.
+String _amountOf(BudgetView view) =>
+    formatRupees(Paise(view.remaining.value.abs()));
+
+/// The line under the figure.
+String _lineOf(AppLocalizations l10n, BudgetView view) {
+  final limit = formatRupees(view.limit);
+  return [
+    view.isOver ? l10n.budgetsOverOf(limit) : l10n.budgetsLeftOf(limit),
+    if (view.custom != null) view.period(l10n),
+  ].join(' · ');
+}
+
 class _Card extends StatelessWidget {
   const _Card(this.view, {required this.onOpen});
 
@@ -421,12 +443,8 @@ class _Card extends StatelessWidget {
     final tones = category == null ? null : colors.category(category);
     final dye = tones?.dye ?? colors.text;
     final name = view.name(l10n);
-    final amount = formatRupees(Paise(view.remaining.value.abs()));
-    final limit = formatRupees(view.limit);
-    final of = [
-      view.isOver ? l10n.budgetsOverOf(limit) : l10n.budgetsLeftOf(limit),
-      if (view.custom != null) view.period(l10n),
-    ].join(' · ');
+    final amount = _amountOf(view);
+    final of = _lineOf(l10n, view);
     return Semantics(
       container: true,
       button: true,

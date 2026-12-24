@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/screen_header.dart';
 
 /// The steps of the split drawer. A split started without a payment begins
 /// with [payment]; the others are Who, How and Details, in that order.
@@ -54,7 +55,7 @@ class SplitStepHeader extends StatelessWidget {
               IconButton(
                 key: const ValueKey('split-step-back'),
                 tooltip: l10n.splitStepBack,
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: backChevron,
                 onPressed: () => onStep(steps[at - 1]),
               ),
             for (final s in steps)

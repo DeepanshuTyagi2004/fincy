@@ -11,13 +11,13 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/cover_card.dart';
+import '../../widgets/silk_panel.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import '../splits/share_text.dart' show inviteSharerProvider;
@@ -53,20 +53,28 @@ class BanksPage extends ConsumerWidget {
         ),
       );
     }
+    String name(BankAccount b) =>
+        b.last4 == null ? b.bank : l10n.txnBankAccount(b.bank, b.last4!);
     return ProfileFrame(
       title: l10n.banksTitle,
       children: [
-        RowGroup(
-          rows: [
-            for (final b in banks)
-              ListRow(
-                icon: Icons.account_balance_outlined,
-                title: b.last4 == null
-                    ? b.bank
-                    : l10n.txnBankAccount(b.bank, b.last4!),
-                subtitle: l10n.banksPayments(b.payments),
-              ),
-          ],
+        const SizedBox(height: Space.s24),
+        ListSearch<BankAccount>(
+          items: banks,
+          text: (b) => '${name(b)} ${l10n.banksPayments(b.payments)}',
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, b) in shown.indexed) ...[
+                if (i > 0) Divider(height: 1, color: context.fincyColors.line),
+                ListRow(
+                  icon: Icons.account_balance_outlined,
+                  title: name(b),
+                  subtitle: l10n.banksPayments(b.payments),
+                ),
+              ],
+            ],
+          ),
         ),
         RowGroup(
           rows: [
@@ -111,8 +119,7 @@ class UpiPage extends StatelessWidget {
     return ProfileFrame(
       title: l10n.upiTitle,
       children: [
-        CoverCard(
-          pigment: Pigments.plain,
+        SilkPanel(
           child: Builder(
             builder: (context) {
               final ink = context.fincyColors.text;
@@ -288,8 +295,7 @@ class _LanguagePreview extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Semantics(
       container: true,
-      child: CoverCard(
-        pigment: Pigments.of('utilities'),
+      child: SilkPanel(
         child: Builder(
           builder: (context) {
             final colors = context.fincyColors;
@@ -351,8 +357,7 @@ class InvitePage extends ConsumerWidget {
           ),
         ),
         children: [
-          CoverCard(
-            pigment: Pigments.of('subscriptions'),
+          SilkPanel(
             child: Builder(
               builder: (context) {
                 final ink = context.fincyColors.text;
@@ -363,15 +368,15 @@ class InvitePage extends ConsumerWidget {
                       l10n.premiumBrand,
                       style: FincyType.body.copyWith(color: ink),
                     ),
-                    const SizedBox(height: Space.s48),
+                    const SizedBox(height: Space.s32),
                     MediaQuery.withClampedTextScaling(
                       maxScaleFactor: FrameTokens.posterMaxScale,
                       child: Text(
-                        l10n.inviteOneMonth,
+                        l10n.inviteHead,
                         style: FincyType.say48.copyWith(color: ink),
                       ),
                     ),
-                    const SizedBox(height: Space.s48),
+                    const SizedBox(height: Space.s32),
                     Divider(height: 1, color: context.fincyColors.line),
                     const SizedBox(height: Space.s12),
                     Text(
@@ -438,7 +443,6 @@ typedef _Faq = ({
   String question,
   String topic,
   String answer,
-  String category,
   String? action,
   String? route,
 });
@@ -448,7 +452,6 @@ List<_Faq> _faqs(AppLocalizations l10n, {required bool ios}) => [
     question: ios ? l10n.helpFaq1QIos : l10n.helpFaq1Q,
     topic: l10n.helpTopic1,
     answer: ios ? l10n.helpFaq1AIos : l10n.helpFaq1A,
-    category: 'transport',
     action: l10n.helpSeeBanks,
     route: Routes.supportedBanks,
   ),
@@ -456,7 +459,6 @@ List<_Faq> _faqs(AppLocalizations l10n, {required bool ios}) => [
     question: l10n.helpFaq2Q,
     topic: l10n.helpTopic2,
     answer: l10n.helpFaq2A,
-    category: 'subscriptions',
     action: l10n.helpSeePrivacy,
     route: Routes.settingsOf('privacy'),
   ),
@@ -464,7 +466,6 @@ List<_Faq> _faqs(AppLocalizations l10n, {required bool ios}) => [
     question: l10n.helpFaq3Q,
     topic: l10n.helpTopic3,
     answer: l10n.helpFaq3A,
-    category: 'groceries',
     action: null,
     route: null,
   ),
@@ -472,9 +473,22 @@ List<_Faq> _faqs(AppLocalizations l10n, {required bool ios}) => [
     question: l10n.helpFaq4Q,
     topic: l10n.helpTopic4,
     answer: l10n.helpFaq4A,
-    category: 'personal_transfer',
     action: l10n.helpSeePlan,
     route: Routes.settingsOf('plan'),
+  ),
+  (
+    question: l10n.helpFaq5Q,
+    topic: l10n.helpTopic5,
+    answer: l10n.helpFaq5A,
+    action: l10n.helpSeeBanks,
+    route: Routes.supportedBanks,
+  ),
+  (
+    question: l10n.helpFaq6Q,
+    topic: l10n.helpTopic6,
+    answer: l10n.helpFaq6A,
+    action: l10n.helpAddPayment,
+    route: Routes.add,
   ),
 ];
 
@@ -512,8 +526,7 @@ class HelpPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.helpShortTitle,
       children: [
-        CoverCard(
-          pigment: Pigments.of('entertainment'),
+        SilkPanel(
           child: Builder(
             builder: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,8 +596,7 @@ class HelpTopicPage extends ConsumerWidget {
     return ProfileFrame(
       title: l10n.helpShortTitle,
       children: [
-        CoverCard(
-          pigment: Pigments.of(faq.category),
+        SilkPanel(
           child: Builder(
             builder: (context) {
               final ink = context.fincyColors.text;

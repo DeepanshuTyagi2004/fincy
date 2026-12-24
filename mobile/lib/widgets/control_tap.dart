@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/theme/control_themes.dart';
 import '../app/theme/control_tokens.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_motion.dart';
@@ -83,8 +84,8 @@ class _ControlTapState extends State<ControlTap> {
   }
 }
 
-/// Puts the controls under it on the inverted asking card: they read the same
-/// tokens, turned round (ink for page and page for ink).
+/// Puts the controls under it on the asking card: they read the same tokens,
+/// taken from the card (its ground for the page, its text for the ink).
 class OnAskCard extends StatelessWidget {
   const OnAskCard({super.key, required this.child});
 
@@ -114,6 +115,13 @@ class OnAskCard extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         extensions: [turned],
+        // Fields read the app's theme, not the extension: turn them too.
+        inputDecorationTheme: ControlThemes.field(turned),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: c.askInk,
+          selectionColor: c.askLine,
+          selectionHandleColor: c.askInk,
+        ),
         textTheme: theme.textTheme.apply(
           bodyColor: c.askInk,
           displayColor: c.askInk,

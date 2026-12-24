@@ -10,6 +10,8 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -399,9 +401,7 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
           key: const ValueKey('link-unclub'),
           label: l10n.linkedCountSeparately,
           kind: FincyButtonKind.text,
-          onPressed: answering
-              ? null
-              : () => answer(group.id, (e) => e.unclub(group.id)),
+          onPressed: answering ? null : _unclub,
         ),
         primary: LinkedOutlineButton(
           key: const ValueKey('link-add'),
@@ -410,6 +410,22 @@ class _ClubbedBodyState extends ConsumerState<_ClubbedBody>
         ),
       ),
     );
+  }
+
+  Future<void> _unclub() async {
+    final l10n = AppLocalizations.of(context);
+    final yes = await confirmDestructive(
+      context,
+      title: l10n.linkedUnclubTitle,
+      goes: l10n.linkedUnclubGoes,
+      stays: l10n.linkedUnclubStays,
+      note: l10n.linkedUnclubNote,
+      confirmLabel: l10n.linkedUnclubConfirm,
+      cancelLabel: l10n.linkedUnclubKeep,
+      permanent: false,
+    );
+    if (!yes || !mounted) return;
+    await answer(group.id, (e) => e.unclub(group.id));
   }
 
   /// The sheet hands back one change: a payment to add, or one to remove.
@@ -557,55 +573,67 @@ class _Candidates extends ConsumerWidget {
         ),
       );
     }
-    return Column(
-      children: [
-        for (final c in list)
-          Row(
-            children: [
-              Expanded(
-                child: OpenPaymentBody(
-                  key: ValueKey('candidate-open-${c.id}'),
-                  id: c.id,
-                  label: formatIstDate(c.occurredAt),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: Space.minTarget,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            formatIstDate(c.occurredAt),
-                            style: Theme.of(context).textTheme.bodyMedium,
+    return ListSearch<LedgerEntry>(
+      items: list,
+      text: (c) => [
+        formatIstDate(c.occurredAt),
+        formatRupees(
+          c.amount,
+          sign: c.direction == Direction.credit
+              ? AmountSign.income
+              : AmountSign.spend,
+        ),
+      ].join(' '),
+      builder: (context, shown) => Column(
+        children: [
+          for (final c in shown)
+            Row(
+              children: [
+                Expanded(
+                  child: OpenPaymentBody(
+                    key: ValueKey('candidate-open-${c.id}'),
+                    id: c.id,
+                    label: formatIstDate(c.occurredAt),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: Space.minTarget,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              formatIstDate(c.occurredAt),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: Space.s12),
-                        AmountText(
-                          c.amount,
-                          size: AmountSize.small,
-                          sign: c.direction == Direction.credit
-                              ? AmountSign.income
-                              : AmountSign.spend,
-                        ),
-                      ],
+                          const SizedBox(width: Space.s12),
+                          AmountText(
+                            c.amount,
+                            size: AmountSize.small,
+                            sign: c.direction == Direction.credit
+                                ? AmountSign.income
+                                : AmountSign.spend,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                key: ValueKey('link-candidate-${c.id}'),
-                tooltip: l10n.linkedAddSemantics,
-                constraints: const BoxConstraints(
-                  minWidth: Space.minTarget,
-                  minHeight: Space.minTarget,
+                IconButton(
+                  key: ValueKey('link-candidate-${c.id}'),
+                  tooltip: l10n.linkedAddSemantics,
+                  constraints: const BoxConstraints(
+                    minWidth: Space.minTarget,
+                    minHeight: Space.minTarget,
+                  ),
+                  icon: Icon(Icons.add_circle_outline, color: colors.text),
+                  onPressed: () =>
+                      Navigator.of(context).pop((id: c.id, add: true)),
                 ),
-                icon: Icon(Icons.add_circle_outline, color: colors.text),
-                onPressed: () =>
-                    Navigator.of(context).pop((id: c.id, add: true)),
-              ),
-            ],
-          ),
-      ],
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

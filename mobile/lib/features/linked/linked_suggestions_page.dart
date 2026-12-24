@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/providers.dart';
+import '../../app/format.dart';
 import '../../app/routes.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/fincy_type.dart';
@@ -19,7 +20,9 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/cover_card.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/states.dart';
+import '../transaction/entry_display.dart';
 import '../transaction/transaction_row.dart';
 import 'link_suggestion_card.dart';
 import 'linked_providers.dart';
@@ -84,26 +87,30 @@ class LinkedSuggestionsPage extends ConsumerWidget {
         if (groups.isNotEmpty) ...[
           _Waiting(count: groups.length),
           const SizedBox(height: Space.s16),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: Space.s12,
-              children: [
-                for (final s in groups)
-                  SizedBox(
-                    // Grows with the text, and the next one peeks in.
-                    width: math.min(
-                      MediaQuery.textScalerOf(
-                        context,
-                      ).scale(LinkDeckCard.width),
-                      MediaQuery.sizeOf(context).width - Space.s48 * 2,
+          ListSearch<LinkSuggestion>(
+            items: groups,
+            text: (s) => '${s.counterparty} ${formatRupees(s.net)}',
+            builder: (context, shown) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.s12,
+                children: [
+                  for (final s in shown)
+                    SizedBox(
+                      // Grows with the text, and the next one peeks in.
+                      width: math.min(
+                        MediaQuery.textScalerOf(
+                          context,
+                        ).scale(LinkDeckCard.width),
+                        MediaQuery.sizeOf(context).width - Space.s48 * 2,
+                      ),
+                      child: LinkDeckCard(key: ValueKey(s.id), suggestion: s),
                     ),
-                    child: LinkDeckCard(key: ValueKey(s.id), suggestion: s),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -116,13 +123,28 @@ class LinkedSuggestionsPage extends ConsumerWidget {
                 const SizedBox(height: Space.s32),
                 SectionHeader(title: l10n.linkedCountedAsOne),
                 const SizedBox(height: Space.s8),
-                for (final e in counted)
-                  TransactionRow(
-                    entry: e,
-                    now: ref.watch(nowProvider),
-                    linkedCount: links[e.groupId],
-                    swipeToSplit: false,
+                ListSearch<LedgerEntry>(
+                  items: counted,
+                  text: (e) => [
+                    e.payeeLabelText(l10n),
+                    e.typeLabel(l10n, linkedCount: links[e.groupId]),
+                    formatIstDate(e.occurredAt),
+                    formatRupees(e.amount),
+                  ].join(' '),
+                  builder: (context, shown) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final e in shown)
+                        TransactionRow(
+                          key: ValueKey('counted-${e.id}'),
+                          entry: e,
+                          now: ref.watch(nowProvider),
+                          linkedCount: links[e.groupId],
+                          swipeToSplit: false,
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -141,7 +163,7 @@ class _Waiting extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    const ink = Pigments.onBright;
+    const ink = Pigments.onBrass;
     return CoverCard(
       pigment: Pigments.plain,
       child: Column(
@@ -198,7 +220,7 @@ class _Nothing extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    const ink = Pigments.onBright;
+    const ink = Pigments.onBrass;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Space.s12,

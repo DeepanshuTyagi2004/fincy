@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryMonths;
-import '../../widgets/silk.dart';
 import '../../widgets/silk_panel.dart';
 
 /// What Free and Premium hold, for the Plan page and the comparison sheet.
@@ -80,8 +78,6 @@ Future<void> showPlanCompare(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SilkPanel(
-            pigment: Pigments.plain,
-            flow: SilkFlow.veils,
             child: Builder(
               builder: (context) {
                 final ink = context.fincyColors.text;

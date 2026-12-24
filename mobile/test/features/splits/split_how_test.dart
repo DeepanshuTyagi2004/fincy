@@ -67,6 +67,12 @@ Future<void> _signs(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Puts the pad that opened with a typed-in way away.
+Future<void> _shut(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pump();
+}
+
 Finder _tab(int i) => find.byKey(ValueKey('split-how-tab-$i'));
 Finder _box(String id) => find.byKey(ValueKey('split-how-amount-$id'));
 Finder _in(String id) => find.byKey(ValueKey('split-how-in-$id'));
@@ -139,6 +145,7 @@ void main() {
       await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
+      await _shut(tester);
       await tester.tap(_box('a'));
       await tester.pump();
       await _signs(tester);
@@ -221,10 +228,12 @@ void main() {
       final done = await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
+      await _shut(tester);
       expect(_box('a'), findsOneWidget);
       await _type(tester, 'a', '100');
       await tester.tap(_tab(3));
       await tester.pump();
+      await _shut(tester);
       expect(find.text(_l10n(tester).splitNeedShare), findsOneWidget);
       await _type(tester, 'a', '1');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
@@ -247,19 +256,24 @@ void main() {
       final done = await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
+      await _shut(tester);
       await _type(tester, 'a', '100');
       await tester.tap(_tab(2));
       await tester.pump();
+      await _shut(tester);
       await _type(tester, 'a', '50');
       await tester.tap(_tab(1));
       await tester.pump();
+      await _shut(tester);
       expect(_text(tester, 'a'), '₹100');
       expect(find.text('Adds up to ₹300'), findsOneWidget);
       await tester.tap(_tab(2));
       await tester.pump();
+      await _shut(tester);
       expect(_text(tester, 'a'), '50%');
       await tester.tap(_tab(1));
       await tester.pump();
+      await _shut(tester);
       await _type(tester, 'me', '0');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       // What was typed stays put: the untyped row takes the rest.
@@ -297,6 +311,7 @@ void main() {
       final done = await _pump(tester);
       await tester.tap(_tab(1));
       await tester.pump();
+      await _shut(tester);
       expect(find.text('₹300 left'), findsOneWidget);
       expect(_doneEnabled(tester), isFalse);
       await _type(tester, 'me', '100');
@@ -533,6 +548,7 @@ void main() {
       await _pump(tester);
       await tester.tap(_tab(3));
       await tester.pump();
+      await _shut(tester);
       expect(find.text(_l10n(tester).splitNeedShare), findsOneWidget);
       expect(_doneEnabled(tester), isFalse);
       await _type(tester, 'a', '2');
@@ -546,6 +562,7 @@ void main() {
       final done = await _pump(tester, total: 30000);
       await tester.tap(_tab(4));
       await tester.pump();
+      await _shut(tester);
       expect(_doneEnabled(tester), isTrue);
       await _type(tester, 'a', '-500');
       expect(find.text(_l10n(tester).splitBelowZero), findsOneWidget);
@@ -735,6 +752,8 @@ void main() {
         await tester.pump();
         await tester.tap(_tab(i));
         await tester.pump();
+        expect(tester.takeException(), isNull);
+        if (i > 0) await _shut(tester);
         expect(tester.takeException(), isNull);
       }
       expect(find.text('Asha is owed the full amount'), findsOneWidget);

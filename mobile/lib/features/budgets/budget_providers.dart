@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/format.dart';
 import '../../app/import_controller.dart';
 import '../../app/providers.dart';
-import 'budget_amount.dart';
+
+/// The most a budget can be: 1,00,00,000 rupees, in paise.
+const int maxBudgetPaise = 1000000000;
 
 /// Budget usage for the current IST month. Re-read whenever the settled
 /// ledger changes; invalidate it after `setBudget`, which does not touch the
@@ -31,7 +33,15 @@ final customBudgetUsageProvider = FutureProvider<List<CustomBudgetUsage>>((
 /// The overall budget to offer from past months, or null: none can be worked
 /// out, or history is still being read (or stopped part way), so the months
 /// may be incomplete (#95).
-final budgetSuggestionProvider = FutureProvider<BudgetSuggestion?>((ref) async {
+final budgetSuggestionProvider = FutureProvider<BudgetSuggestion?>(
+  (ref) => _suggest(ref, null),
+);
+
+/// The same for one category, from that category's past months only.
+final categorySuggestionProvider =
+    FutureProvider.family<BudgetSuggestion?, String>(_suggest);
+
+Future<BudgetSuggestion?> _suggest(Ref ref, String? category) async {
   ref.watch(ledgerProvider);
   final now = ref.watch(nowProvider);
   final engine = ref.watch(engineProvider);
@@ -46,11 +56,11 @@ final budgetSuggestionProvider = FutureProvider<BudgetSuggestion?>((ref) async {
   // midway) left months part read. With no page read there is nothing missing.
   final history = await engine.importState();
   if (!history.backfillDone && history.lowestId != null) return null;
-  final suggestion = await engine.suggestedBudget(now: now);
+  final suggestion = await engine.suggestedBudget(now: now, category: category);
   return suggestion == null || suggestion.amount.value > maxBudgetPaise
       ? null
       : suggestion;
-});
+}
 
 typedef SaveBudget =
     Future<void> Function({String? category, required int monthlyPaise});

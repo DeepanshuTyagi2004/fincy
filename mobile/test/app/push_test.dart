@@ -6,7 +6,10 @@ import 'package:fincy/app/api/session_store.dart' show DeviceId;
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart' show platformProvider;
 import 'package:fincy/app/push.dart';
-import 'package:fincy/app/providers.dart' show engineProvider, keyStoreProvider;
+import 'package:fincy/app/theme/fincy_theme.dart';
+import 'package:fincy/l10n/gen/app_localizations.dart';
+import 'package:fincy/app/providers.dart'
+    show ambientMotionProvider, engineProvider, keyStoreProvider;
 import 'package:fincy/features/profile/profile_providers.dart';
 import 'package:fincy/features/onboarding/notification_permission.dart';
 import 'package:fincy/features/splits/people_repository.dart';
@@ -144,6 +147,8 @@ class _Rig {
       api.requests.where((r) => r.method == 'PUT').toList();
 }
 
+Future<bool> _yes() async => true;
+
 Future<void> _drain() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 class _SpyService extends PushService {
@@ -152,7 +157,17 @@ class _SpyService extends PushService {
   int asked = 0;
 
   @override
-  Future<void> askOnce() async => asked++;
+  Future<void> askOnce(Future<bool?> Function() wantsIt) async => asked++;
+}
+
+class _AskingService extends PushService {
+  _AskingService(super.ref);
+
+  bool? answer;
+
+  @override
+  Future<void> askOnce(Future<bool?> Function() wantsIt) async =>
+      answer = await wantsIt();
 }
 
 /// Awaits an engine write with frames pumped: a write re-reads the ledger
@@ -215,6 +230,32 @@ void main() {
     await tester.pump();
     expect(find.text('splits tab'), findsOneWidget);
     expect(spy.asked, 1);
+  });
+
+  testWidgets('the question comes first: only "Turn on" goes further', (
+    tester,
+  ) async {
+    late _AskingService service;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ambientMotionProvider.overrideWithValue(false),
+          pushServiceProvider.overrideWith(
+            (ref) => service = _AskingService(ref),
+          ),
+        ],
+        child: MaterialApp(
+          theme: FincyTheme.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: PushPermissionAsk(child: const Text('splits tab')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hear about splits?'), findsOneWidget);
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(service.answer, isTrue);
   });
 
   test('token registered after sign-in and on refresh', () async {
@@ -374,14 +415,14 @@ void main() {
         final rig = _Rig(platform: TargetPlatform.iOS);
         await rig.service.start();
         rig.api.requests.clear();
-        await rig.service.askOnce();
+        await rig.service.askOnce(_yes);
         expect(rig.messaging.asked, 1);
         expect(await flag(rig), isNotNull);
         expect(
           (rig.puts().single.body! as Map<String, Object?>)['platform'],
           'ios',
         );
-        await rig.service.askOnce();
+        await rig.service.askOnce(_yes);
         expect(rig.messaging.asked, 1);
       },
     );
@@ -389,7 +430,7 @@ void main() {
     test('a later run does not ask again', () async {
       final rig = _Rig(platform: TargetPlatform.iOS);
       await rig.harness.keys.write('push_permission_asked', [49]);
-      await rig.service.askOnce();
+      await rig.service.askOnce(_yes);
       expect(rig.messaging.asked, 0);
     });
 
@@ -398,7 +439,7 @@ void main() {
       rig.messaging.allow = false;
       await rig.service.start();
       rig.api.requests.clear();
-      await rig.service.askOnce();
+      await rig.service.askOnce(_yes);
       expect(await flag(rig), isNotNull);
       expect(rig.puts(), isEmpty);
     });
@@ -406,7 +447,7 @@ void main() {
     test('a prompt that fails is not remembered', () async {
       final rig = _Rig(platform: TargetPlatform.iOS);
       rig.messaging.permissionThrows = true;
-      await rig.service.askOnce();
+      await rig.service.askOnce(_yes);
       expect(await flag(rig), isNull);
     });
 
@@ -414,7 +455,7 @@ void main() {
         'granted', () async {
       final permission = _FakePermission();
       final rig = _Rig(permission: permission);
-      await rig.service.askOnce();
+      await rig.service.askOnce(_yes);
       expect(permission.requests, 1);
       expect(await flag(rig), isNotNull);
       // The iOS prompt is not used.
@@ -422,16 +463,38 @@ void main() {
       // A later run (a new service on the same store) does not ask again.
       final later = _Rig(permission: permission);
       await later.harness.keys.write('push_permission_asked', [49]);
-      await later.service.askOnce();
+      await later.service.askOnce(_yes);
       expect(permission.requests, 1);
     });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      test('$platform: "Not now" shows no system prompt, for good', () async {
+        final permission = _FakePermission();
+        final rig = _Rig(platform: platform, permission: permission);
+        await rig.service.askOnce(() async => false);
+        expect(permission.requests, 0);
+        expect(rig.messaging.asked, 0);
+        expect(await flag(rig), isNotNull);
+        // The switch in Settings still gets to the system prompt.
+        await rig.service.allow();
+        expect(permission.requests + rig.messaging.asked, 1);
+      });
+
+      test('$platform: a question that was not put is asked later', () async {
+        final permission = _FakePermission();
+        final rig = _Rig(platform: platform, permission: permission);
+        await rig.service.askOnce(() async => null);
+        expect(permission.requests + rig.messaging.asked, 0);
+        expect(await flag(rig), isNull);
+      });
+    }
 
     test(
       'Android does not ask when notifications are already allowed',
       () async {
         final permission = _FakePermission(granted: true);
         final rig = _Rig(permission: permission);
-        await rig.service.askOnce();
+        await rig.service.askOnce(_yes);
         expect(permission.requests, 0);
         expect(await flag(rig), isNull);
       },
@@ -564,13 +627,25 @@ void main() {
     rig = ProfileRig(api)..user = (userJson()..['splitPush'] = true);
     await rig.pump(tester, engine, location: '/settings/notifications');
     await see(tester, find.text('Split updates'));
-    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isTrue);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isTrue,
+    );
     await tester.tap(find.text('Split updates'));
     await settleReal(tester);
     final patch = api.requests.singleWhere((r) => r.method == 'PATCH');
     expect(patch.path, '/v1/me');
     expect(patch.body, {'splitPush': false});
-    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isFalse);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isFalse,
+    );
+    await tester.tap(find.text('Split updates'));
+    await settleReal(tester);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isTrue,
+    );
   });
 
   shellTest('split updates switch goes back when the save fails', (
@@ -584,7 +659,10 @@ void main() {
     await tester.tap(find.text('Split updates'));
     await settleReal(tester);
     expect(api.requests.where((r) => r.method == 'PATCH'), isNotEmpty);
-    expect(tester.widget<FincyToggle>(find.byType(FincyToggle).last).value, isTrue);
+    expect(
+      tester.widget<FincyToggle>(find.byType(FincyToggle).last).value,
+      isTrue,
+    );
     expect(find.byType(SnackBar), findsOneWidget);
   });
 

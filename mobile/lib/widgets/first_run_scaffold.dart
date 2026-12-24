@@ -226,7 +226,7 @@ class FirstRunHero extends StatelessWidget {
   );
 }
 
-/// A brass silk card with dark words on it. With [onTap] the whole card is a
+/// A black and brass card with silk flowing in it and light words on it. With [onTap] the whole card is a
 /// button.
 class FirstRunSilkCard extends StatelessWidget {
   const FirstRunSilkCard({
@@ -243,7 +243,7 @@ class FirstRunSilkCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// The ink of words on the card.
-  static const Color ink = Pigments.onBright;
+  static const Color ink = Pigments.onBrass;
 
   /// The quieter ink.
   static Color get soft => ink.withValues(alpha: FirstRunTokens.silkSoft);
@@ -252,8 +252,8 @@ class FirstRunSilkCard extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(Radii.card),
     child: Silk(
-      pigment: FirstRunTokens.silk,
-      cover: true,
+      pigment: Pigments.brass,
+      flowing: true,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(

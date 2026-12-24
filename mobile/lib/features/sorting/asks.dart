@@ -21,9 +21,6 @@ sealed class Ask {
 
   /// Stable while the question is the same one.
   String get key;
-
-  /// The payment (or gap) whose dealt colour the card wears.
-  String get dealKey;
 }
 
 class PaymentAsk extends Ask {
@@ -34,9 +31,6 @@ class PaymentAsk extends Ask {
   // A newer payment of the same payee is a new card.
   @override
   String get key => '${question.key}#${question.shown.id}';
-
-  @override
-  String get dealKey => 'payment:${question.shown.id}';
 }
 
 class LinkAsk extends Ask {
@@ -46,9 +40,6 @@ class LinkAsk extends Ask {
 
   @override
   String get key => 'link#${suggestion.id}#${suggestion.members.length}';
-
-  @override
-  String get dealKey => 'payment:${suggestion.members.last.id}';
 }
 
 class GapAsk extends Ask {
@@ -58,9 +49,6 @@ class GapAsk extends Ask {
 
   @override
   String get key => 'gap#${gap.fromEventId}#${gap.toEventId}';
-
-  @override
-  String get dealKey => key;
 }
 
 /// Everything Home asks today: payments to sort (engine order), then linked

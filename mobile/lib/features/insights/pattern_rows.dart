@@ -102,6 +102,25 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
   Future<void> _no() =>
       run((engine) => engine.dismissPattern(widget.candidate.id));
 
+  /// The answers under the yes: side by side, one under the other at big
+  /// text.
+  Widget _others(BuildContext context, {Widget? change, required Widget no}) {
+    if (change == null) return no;
+    return stackButtons(context)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.s8,
+            children: [change, no],
+          )
+        : Row(
+            spacing: Space.s8,
+            children: [
+              Expanded(child: change),
+              Expanded(child: no),
+            ],
+          );
+  }
+
   Future<void> _open() async {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
@@ -125,18 +144,22 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(patternQuestion(l10n, c), style: FincyType.say26),
+            const SizedBox(height: Space.s8),
             Text(
               name == null ? patternFacts(l10n, c) : l10n.patternIfYes(name),
               style: FincyType.p.copyWith(color: sheet.fincyColors.soft),
             ),
             const SizedBox(height: Space.s12),
-            for (final (label, value) in patternReadouts(l10n, c))
-              fact(label, value),
-            if (days.isNotEmpty)
-              fact(
-                l10n.patternReadDays,
-                days.map((d) => weekdayName(d, locale)).join(', '),
-              ),
+            for (final (label, value) in [
+              ...patternReadouts(l10n, c),
+              if (days.isNotEmpty)
+                (
+                  l10n.patternReadDays,
+                  days.map((d) => weekdayName(d, locale)).join(', '),
+                ),
+            ]) ...[const Divider(height: 1), fact(label, value)],
+            const Divider(height: 1),
             ListRow(
               key: const ValueKey('pattern-see-all'),
               title: l10n.patternSeeAll(c.txnIds.length),
@@ -152,20 +175,22 @@ class _PatternAskCardState extends ConsumerState<PatternAskCard>
               onPressed: () => pop(_Answer.yes),
             ),
             const SizedBox(height: Space.s8),
-            if (name != null) ...[
-              FincyButton(
-                key: const ValueKey('pattern-sheet-change'),
-                label: l10n.patternChangeCategory,
+            _others(
+              sheet,
+              change: name == null
+                  ? null
+                  : FincyButton(
+                      key: const ValueKey('pattern-sheet-change'),
+                      label: l10n.patternChangeCategory,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: () => pop(_Answer.change),
+                    ),
+              no: FincyButton(
+                key: const ValueKey('pattern-sheet-no'),
+                label: l10n.patternNotThis,
                 kind: FincyButtonKind.secondary,
-                onPressed: () => pop(_Answer.change),
+                onPressed: () => pop(_Answer.no),
               ),
-              const SizedBox(height: Space.s8),
-            ],
-            FincyButton(
-              key: const ValueKey('pattern-sheet-no'),
-              label: l10n.patternNotThis,
-              kind: FincyButtonKind.text,
-              onPressed: () => pop(_Answer.no),
             ),
           ],
         );

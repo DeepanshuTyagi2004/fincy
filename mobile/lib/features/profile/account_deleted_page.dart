@@ -55,6 +55,11 @@ class AccountDeletedPage extends StatelessWidget {
                         l10n.accountDeletedBody,
                         style: FincyType.p.copyWith(color: ink),
                       ),
+                      const SizedBox(height: Space.s8),
+                      Text(
+                        l10n.accountDeletedShared,
+                        style: FincyType.p.copyWith(color: ink),
+                      ),
                     ],
                   );
                 },
@@ -63,6 +68,12 @@ class AccountDeletedPage extends StatelessWidget {
             const SizedBox(height: Space.s24),
             FincyButton(
               label: l10n.accountDeletedStart,
+              onPressed: () => context.go(Routes.signIn),
+            ),
+            // Signing in with a new number or address makes the account.
+            FincyButton(
+              label: l10n.accountDeletedNew,
+              kind: FincyButtonKind.text,
               onPressed: () => context.go(Routes.signIn),
             ),
           ]),

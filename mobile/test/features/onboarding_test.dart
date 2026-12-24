@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/first_run_tokens.dart';
 import 'package:fincy/app/app.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -65,6 +66,11 @@ void main() {
       initialLocation: '/onboarding',
     );
     expect(find.byType(WelcomePage), findsOneWidget);
+    // The example chart ends on the total written above it.
+    final wave = tester.widget<MonthWave>(find.byType(MonthWave));
+    // It is a picture: a day picks nothing.
+    wave.onPicked(1);
+    expect(FirstRunTokens.exampleMonthPaise.last, 2475900);
     await tester.tap(_continue);
     await tester.pumpAndSettle();
     expect(find.byType(SmsDisclosurePage), findsOneWidget);

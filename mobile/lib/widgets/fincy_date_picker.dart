@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../app/format.dart';
 import '../app/theme/fincy_colors.dart';
@@ -10,6 +11,7 @@ import '../l10n/gen/app_localizations.dart';
 import 'fincy_bottom_sheet.dart';
 import 'fincy_button.dart';
 import 'poster_text.dart';
+import 'silk_panel.dart';
 
 /// The one date picker (`docs/design/mono/studio/dates.js`), for one day.
 ///
@@ -27,6 +29,7 @@ Future<DateTime?> showFincyDatePicker(
   DateTime? marked,
   String? markedLabel,
   String? title,
+  bool dayOnCard = false,
 }) => showFincyBottomSheet<DateTime>(
   context,
   builder: (sheet) => FincyDatePicker(
@@ -37,6 +40,7 @@ Future<DateTime?> showFincyDatePicker(
     marked: marked,
     markedLabel: markedLabel,
     title: title,
+    dayOnCard: dayOnCard,
     onDone: (day, _) => Navigator.of(sheet).pop(day),
     onClose: () => Navigator.of(sheet).pop(),
   ),
@@ -92,6 +96,7 @@ class FincyDatePicker extends StatefulWidget {
     this.markedLabel,
     this.title,
     this.summary,
+    this.dayOnCard = false,
   });
 
   final DateTime today;
@@ -106,6 +111,9 @@ class FincyDatePicker extends StatefulWidget {
 
   /// In place of the chosen days set large, for a range.
   final RangeSummary? summary;
+
+  /// The chosen day set large on a silk card, its weekday under it.
+  final bool dayOnCard;
 
   /// Both ends; the same day twice for a single date.
   final void Function(DateTime from, DateTime to) onDone;
@@ -284,7 +292,18 @@ class _FincyDatePickerState extends State<FincyDatePicker> {
         const SizedBox(height: Space.s8),
         Semantics(
           liveRegion: true,
-          child: summary == null
+          child: widget.dayOnCard
+              ? _DayCard(
+                  key: const ValueKey('date-card'),
+                  day: '${_from.day} ${monthShort(_from.month, locale)}',
+                  line: _from == widget.marked && widget.markedLabel != null
+                      ? l10n.dateDayAndNote(
+                          DateFormat.EEEE(locale).format(_from),
+                          widget.markedLabel!,
+                        )
+                      : DateFormat.EEEE(locale).format(_from),
+                )
+              : summary == null
               ? Text(
                   _says(l10n, locale),
                   key: const ValueKey('date-says'),
@@ -572,6 +591,31 @@ class _Pick extends StatelessWidget {
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _DayCard extends StatelessWidget {
+  const _DayCard({super.key, required this.day, required this.line});
+
+  final String day;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) => SilkPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          day,
+          style: FincyType.say48,
+          textScaler: MediaQuery.textScalerOf(
+            context,
+          ).clamp(maxScaleFactor: FrameTokens.posterMaxScale),
+        ),
+        const SizedBox(height: Space.s4),
+        Text(line, style: FincyType.p),
+      ],
     ),
   );
 }

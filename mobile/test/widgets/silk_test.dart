@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:fincy/app/providers.dart';
@@ -10,11 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/pump_fincy.dart';
 
-SilkPainter _painter(WidgetTester tester) =>
-    tester.widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((c) => c.painter)
-        .whereType<SilkPainter>()
-        .single;
+SilkPainter _painter(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((c) => c.painter)
+    .whereType<SilkPainter>()
+    .single;
 
 void main() {
   tearDown(() {
@@ -22,12 +23,17 @@ void main() {
     SilkShader.reset();
   });
 
-  test('spending heights are eight, 0 to 1, and flat when nothing differs', () {
-    final heights = spendingHeights([0, 0, 0, 0, 0, 0, 0, 900, 0, 0]);
-    expect(heights, hasLength(8));
-    expect(heights.reduce((a, b) => a > b ? a : b), 1);
-    expect(heights.first, 0);
-    expect(spendingHeights(const []), List.filled(8, 0));
+  test('a flow is never plain and never the last one again', () {
+    SilkFlow.random = math.Random(1);
+    addTearDown(() => SilkFlow.random = math.Random());
+    var last = SilkFlow.next();
+    final seen = {last};
+    for (var i = 0; i < 200; i++) {
+      final next = SilkFlow.next();
+      expect(next, isNot(last));
+      seen.add(last = next);
+    }
+    expect(seen, {...SilkFlow.values}..remove(SilkFlow.plain));
   });
 
   testWidgets('the shader compiles, loads and takes every uniform', (
@@ -35,15 +41,32 @@ void main() {
   ) async {
     final program = await tester.runAsync(SilkShader.assetLoader);
     SilkShader.loader = () async => program!;
-    for (final flow in SilkFlow.values) {
-      await pumpFincy(
-        tester,
-        Silk(flow: flow, heights: spendingHeights([1, 5, 2, 9, 3, 4, 8, 1])),
-        dark: flow.index.isEven,
-      );
+    final seen = <SilkFlow>{};
+    for (var i = 0; i < 60; i++) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpFincy(tester, Silk(flowing: i > 0), dark: i.isEven);
       expect(_painter(tester).shader, isNotNull);
       expect(tester.takeException(), isNull);
+      seen.add(_painter(tester).flow);
     }
+    expect(seen, SilkFlow.values.toSet());
+  });
+
+  testWidgets('a card keeps its flow until the app was away', (tester) async {
+    await pumpFincy(tester, const Silk(flowing: true));
+    final first = _painter(tester).flow;
+    await pumpFincy(tester, const Silk(flowing: true, strength: .4));
+    expect(_painter(tester).flow, first);
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(_painter(tester).flow, isNot(first));
   });
 
   testWidgets('a shader that fails to load draws the gradient', (tester) async {
@@ -61,11 +84,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(_painter(tester).time.value, greaterThan(start));
 
-    await pumpFincy(
-      tester,
-      const Silk(animate: true),
-      disableAnimations: true,
-    );
+    await pumpFincy(tester, const Silk(animate: true), disableAnimations: true);
     expect(isStill(tester), isTrue);
   });
 

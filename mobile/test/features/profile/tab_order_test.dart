@@ -47,6 +47,8 @@ void main() {
     expect(containerOf(tester).read(tabOrderProvider), [3, 0, 1, 2]);
     expect(utf8.decode(keys.values['tab_order']!), '3,0,1,2');
     expect(find.text('Fincy opens on'), findsOneWidget);
+    // The line under the first tab is that tab's own.
+    expect(find.text('Who owes whom'), findsOneWidget);
     await tester.tap(find.byTooltip('Move Splits down'));
     await tester.pumpAndSettle();
     expect(containerOf(tester).read(tabOrderProvider), [0, 3, 1, 2]);

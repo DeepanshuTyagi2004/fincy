@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fincy/app/theme/fincy_colors.dart';
 import 'package:fincy/app/local_data.dart' show dataOwnerKeyName;
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/split_pad.dart';
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
@@ -44,14 +46,11 @@ FakeApi _api({
   ..reply('POST', _post, posts)
   ..reply('POST', _ticket, tickets);
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Future<void> _fill(WidgetTester tester, String label, String value) async {
+  if (label == 'Amount (₹)') return typeAmount(tester, value);
   await tester.enterText(find.widgetWithText(TextField, label), value);
   await tester.pumpAndSettle();
 }
@@ -231,6 +230,27 @@ void main() {
       expect(api.count('POST', _post), 1);
       expect(find.text('Could not save the split. Try again.'), findsNothing);
       expect(results, [SplitResult.saved]);
+    });
+
+    shellTest('the change button on Who is in the card\'s own ink', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi());
+      await _openPopup(
+        tester,
+        results: [],
+        opened: [],
+        args: const SplitNewArgs(paise: 10000),
+      );
+      final button = find.byKey(const ValueKey('split-edit-amount'));
+      expect(
+        tester
+            .widget<OutlinedButton>(button)
+            .style!
+            .foregroundColor!
+            .resolve({}),
+        tester.element(button).fincyColors.text,
+      );
     });
 
     shellTest('popup countdown and limit fit 320 dp at 200% text', (
@@ -702,9 +722,20 @@ void main() {
         find.widgetWithText(TextField, 'Amount (₹)'),
       );
       expect(field.controller!.text, '1200');
+      // With the pad open on it.
+      expect(find.byKey(const ValueKey('amount-done')), findsOneWidget);
       expect(find.widgetWithText(TextField, 'What was it for?'), findsNothing);
       await _fill(tester, 'Amount (₹)', '900');
       expect(find.text('₹900'), findsOneWidget);
+    });
+
+    shellTest('Next with no amount asks for it', (tester) async {
+      await openSplits(tester, _api());
+      await _openPopup(tester, results: [], opened: []);
+      await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
+      await splitNext(tester);
+      expect(find.text('Enter the bill amount first.'), findsOneWidget);
+      expect(find.byType(SplitHow), findsNothing);
     });
 
     shellTest('close ends the flow without saving', (tester) async {
@@ -999,6 +1030,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _editAmount(tester);
+      await closePad(tester);
       expect(find.text('Next').hitTestable(), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('split-who-tab-1')));
       await _tap(tester, _chip('Rohan Mehta'));

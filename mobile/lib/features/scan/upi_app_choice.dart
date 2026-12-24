@@ -11,6 +11,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../platform/upi_handoff.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/list_search.dart';
 
 const _upiAppKey = 'scan_upi_app';
 
@@ -108,12 +109,21 @@ Future<String?> showUpiAppPicker(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final app in apps)
-          _AppRow(
-            app: app,
-            selected: app.packageName == current,
-            onTap: () => Navigator.of(context).pop(app.packageName),
+        ListSearch<UpiApp>(
+          items: apps,
+          text: (app) => app.label,
+          builder: (context, shown) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final app in shown)
+                _AppRow(
+                  app: app,
+                  selected: app.packageName == current,
+                  onTap: () => Navigator.of(context).pop(app.packageName),
+                ),
+            ],
           ),
+        ),
         const SizedBox(height: Space.s12),
         Text(
           l10n.upiPickerNote,

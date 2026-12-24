@@ -16,6 +16,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../transaction/entry_display.dart';
@@ -52,7 +53,9 @@ class InboxPage extends ConsumerWidget {
       final sure = await confirmDestructive(
         context,
         title: l10n.inboxClearTitle,
-        message: l10n.inboxClearMessage,
+        goes: l10n.inboxClearGoes,
+        stays: l10n.inboxClearStays,
+        permanent: false,
         confirmLabel: l10n.inboxClear,
         cancelLabel: l10n.inboxClearCancel,
       );
@@ -122,10 +125,30 @@ class InboxPage extends ConsumerWidget {
                           l10n.inboxNewCount(unread),
                           style: FincyType.s.copyWith(color: colors.soft),
                         ),
-                      ...section(l10n.transactionsToday, items.where(isToday)),
-                      ...section(
-                        l10n.inboxEarlier,
-                        items.where((i) => !isToday(i)),
+                      ListSearch<InboxItem>(
+                        items: items,
+                        text: (item) {
+                          final entry = current[item.entry?.id] ?? item.entry;
+                          return [
+                            _title(l10n, item, entry),
+                            _body(l10n, item) ?? '',
+                            formatIstDate(item.at),
+                            formatIstTime(item.at),
+                          ].join(' ');
+                        },
+                        builder: (context, shown) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ...section(
+                              l10n.transactionsToday,
+                              shown.where(isToday),
+                            ),
+                            ...section(
+                              l10n.inboxEarlier,
+                              shown.where((i) => !isToday(i)),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -220,6 +243,19 @@ String _paymentTitle(AppLocalizations l10n, LedgerEntry entry) {
   };
 }
 
+/// A notice's heading, and the line under it.
+String _title(AppLocalizations l10n, InboxItem item, LedgerEntry? entry) =>
+    switch (item.kind) {
+      InboxKind.payment => _paymentTitle(l10n, entry!),
+      InboxKind.pattern => l10n.inboxPatternTitle(
+        patternTitle(l10n, item.pattern!),
+      ),
+      _ => item.title!,
+    };
+
+String? _body(AppLocalizations l10n, InboxItem item) =>
+    item.pattern == null ? item.body : l10n.inboxPatternBody;
+
 class _InboxRow extends StatelessWidget {
   const _InboxRow({
     super.key,
@@ -239,14 +275,9 @@ class _InboxRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final entry = this.entry;
-    final pattern = item.pattern;
-    final title = switch (item.kind) {
-      InboxKind.payment => _paymentTitle(l10n, entry!),
-      InboxKind.pattern => l10n.inboxPatternTitle(patternTitle(l10n, pattern!)),
-      _ => item.title!,
-    };
+    final title = _title(l10n, item, entry);
     final when = '${formatIstDate(item.at)}, ${formatIstTime(item.at)}';
-    final body = pattern == null ? item.body : l10n.inboxPatternBody;
+    final body = _body(l10n, item);
     final icon = switch (item.kind) {
       // A payment shows its TxnTile instead of an icon.
       InboxKind.payment => Icons.payments_outlined,
@@ -256,19 +287,32 @@ class _InboxRow extends StatelessWidget {
       InboxKind.pattern => Icons.auto_awesome_outlined,
     };
     final footer = item.read ? when : '$when · ${l10n.inboxNew}';
-    return ListRow(
-      leading: entry != null
-          ? TxnTile(entry: entry)
-          : FincyAppTile.icon(icon, color: colors.text),
-      title: title,
-      subtitle: body == null || body.isEmpty ? footer : '$body\n$footer',
-      semanticsLabel: [
-        if (!item.read) l10n.inboxUnread,
-        title,
-        if (body != null && body.isNotEmpty) body,
-        when,
-      ].join('. '),
-      onTap: onTap,
+    final hasBody = body != null && body.isNotEmpty;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.line)),
+      ),
+      child: ListRow(
+        leading: entry != null
+            ? TxnTile(entry: entry)
+            : FincyAppTile.icon(icon, color: colors.text),
+        title: title,
+        subtitle: hasBody ? body : null,
+        // Its own line: the subtitle holds one, and would hide it.
+        footer: Text(
+          footer,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall!.copyWith(color: colors.soft),
+        ),
+        semanticsLabel: [
+          if (!item.read) l10n.inboxUnread,
+          title,
+          if (hasBody) body,
+          when,
+        ].join('. '),
+        onTap: onTap,
+      ),
     );
   }
 }

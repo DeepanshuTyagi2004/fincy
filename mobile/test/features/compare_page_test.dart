@@ -166,6 +166,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  shellTest('the bars name their months, over them at big text', (
+    tester,
+  ) async {
+    final engine = await _engine(tester);
+    for (final scale in [1.0, 2.0]) {
+      await _open(tester, engine, textScale: scale);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('compare-category-food')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Dec'), findsWidgets);
+      expect(find.text('Nov'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   shellTest('full month names last month in full', (tester) async {
     final engine = await _engine(tester);
     await _open(tester, engine);

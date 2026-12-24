@@ -21,6 +21,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_check.dart';
 import '../../widgets/fincy_chip.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_segmented.dart';
@@ -30,7 +31,6 @@ import '../../widgets/search_field.dart';
 import '../categories/category_editor.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
 import '../shell/fincy_snack.dart';
-import 'budget_amount.dart';
 import 'budget_data.dart';
 import 'budget_edit_page.dart';
 import 'budget_providers.dart';
@@ -311,7 +311,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     final ok = await confirmDestructive(
       context,
       title: l10n.budgetRemoveTitle(_editing!.name),
-      message: l10n.budgetRemoveMessage,
+      goes: l10n.budgetRemoveGoes,
+      stays: l10n.budgetRemoveStays,
+      permanent: false,
       confirmLabel: l10n.budgetRemoveConfirm,
       cancelLabel: l10n.budgetKeep,
     );
@@ -484,6 +486,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       // The pinned error is drawn after the body, so it goes this frame.
       _error = null;
     }
+    // A category's figure is only linked, never filled in.
+    final past = picked == null
+        ? null
+        : ref.watch(categorySuggestionProvider(picked)).value;
+    final link = past ?? (offer != null && _edited ? offer : null);
     final open = [
       for (final c in customFirst(ref.watch(categoryOrderProvider)))
         if (!budgeted.contains(c)) c,
@@ -498,76 +505,86 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       [
         _quiet(l10n.budgetNewCategoryTitle),
         const SizedBox(height: Space.s8),
-        Wrap(
-          spacing: Space.s8,
-          runSpacing: Space.s8,
-          children: [
-            FincyChip(
-              label: l10n.budgetCustom,
-              icon: premium ? Icons.add_rounded : Icons.lock_outline,
-              semanticsLabel: premium
-                  ? null
-                  : '${l10n.budgetCustom}, ${l10n.budgetNewLockedHint}',
-              onTap: _custom,
-            ),
-            if (!budgeted.contains(null))
-              FincyChip(
-                label: l10n.budgetNewOverall,
-                single: true,
-                selected: chosen && picked == null,
-                onTap: () => _pick(null),
-              ),
-            for (final c in shown)
-              FincyChip(
-                label: categoryLabel(l10n, c),
-                category: c,
-                single: true,
-                selected: chosen && picked == c,
-                icon: premium ? null : Icons.lock_outline,
-                semanticsLabel: premium
-                    ? null
-                    : '${categoryLabel(l10n, c)}, '
-                          '${l10n.budgetNewLockedHint}',
-                onTap: () => _pick(c),
-              ),
-            if (shown.length < open.length)
-              FincyChip(
-                key: const ValueKey('budget-more-categories'),
-                label: l10n.budgetMoreCategories,
-                onTap: () => setState(() => _allChips = true),
-              ),
-            FincyChip(
-              key: const ValueKey('budget-new-category'),
-              label: l10n.categoryNew,
-              onTap: _newCategory,
-            ),
-          ],
+        // A search looks through every category, not only those before "More".
+        ListSearch<String>(
+          items: open,
+          text: (c) => categoryLabel(l10n, c),
+          builder: (context, found) {
+            final all = identical(found, open);
+            return Wrap(
+              spacing: Space.s8,
+              runSpacing: Space.s8,
+              children: [
+                FincyChip(
+                  label: l10n.budgetCustom,
+                  icon: premium ? Icons.add_rounded : Icons.lock_outline,
+                  semanticsLabel: premium
+                      ? null
+                      : '${l10n.budgetCustom}, ${l10n.budgetNewLockedHint}',
+                  onTap: _custom,
+                ),
+                if (!budgeted.contains(null))
+                  FincyChip(
+                    label: l10n.budgetNewOverall,
+                    single: true,
+                    selected: chosen && picked == null,
+                    onTap: () => _pick(null),
+                  ),
+                for (final c in all ? shown : found)
+                  FincyChip(
+                    label: categoryLabel(l10n, c),
+                    category: c,
+                    single: true,
+                    selected: chosen && picked == c,
+                    icon: premium ? null : Icons.lock_outline,
+                    semanticsLabel: premium
+                        ? null
+                        : '${categoryLabel(l10n, c)}, '
+                              '${l10n.budgetNewLockedHint}',
+                    onTap: () => _pick(c),
+                  ),
+                if (all && shown.length < open.length)
+                  FincyChip(
+                    key: const ValueKey('budget-more-categories'),
+                    label: l10n.budgetMoreCategories,
+                    onTap: () => setState(() => _allChips = true),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: Space.s8),
+        // Outside the search: there to tap when nothing matches.
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FincyChip(
+            key: const ValueKey('budget-new-category'),
+            label: l10n.categoryNew,
+            onTap: _newCategory,
+          ),
         ),
         if (!premium) ...[
           const SizedBox(height: Space.s12),
           _quiet(l10n.budgetNewCategoryHint),
         ],
         const SizedBox(height: Space.s16),
-        ..._pad(),
-        if (offer != null && !_edited) ...[
-          const SizedBox(height: Space.s8),
-          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
-        ],
-        if (offer != null && _edited)
+        // Over the pad, so it is seen without scrolling.
+        if (link != null)
           Center(
             child: TextButton(
               key: const ValueKey('budget-use-suggestion'),
               onPressed: () => setState(() {
+                _edited = true;
                 _calc = AmountCalc(
-                  initialPaise: offer.amount.value,
+                  initialPaise: link.amount.value,
                   maxPaise: maxBudgetPaise,
                 );
                 _error = null;
               }),
               child: Text(
                 l10n.budgetUseSuggestion(
-                  formatRupees(offer.amount),
-                  offer.months,
+                  formatRupees(link.amount),
+                  link.months,
                 ),
                 style: FincyType.p.copyWith(
                   color: colors.text,
@@ -576,6 +593,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
               ),
             ),
           ),
+        ..._pad(),
+        if (offer != null && !_edited) ...[
+          const SizedBox(height: Space.s8),
+          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
+        ],
       ],
       [
         FincyButton(

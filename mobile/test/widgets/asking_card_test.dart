@@ -1,4 +1,4 @@
-import 'package:fincy/app/dealt.dart';
+import 'package:fincy/app/theme/number_tokens.dart';
 import 'package:fincy/widgets/asking_card.dart';
 import 'package:fincy/widgets/silk.dart';
 import 'package:fincy/widgets/swipe_deck.dart';
@@ -38,7 +38,6 @@ class _Harness {
                       setState(() => items = [...items]..remove(item));
                     },
                     cardBuilder: (context, item, deck) => AskingCard(
-                      dealt: Dealt.derived(item),
                       header: Text('about $item'),
                       title: '₹99,99,99,999 for $item?',
                       body: 'You sorted the last four this way.',
@@ -142,11 +141,9 @@ void main() {
     await pumpFincy(
       tester,
       Scaffold(
-        body: ListView(
-          children: [AskingCard(dealt: Dealt.derived('a'), title: 'One?')],
-        ),
+        body: ListView(children: [AskingCard(title: 'One?')]),
       ),
     );
-    expect(tester.getSize(find.byType(AskingCard)).height, 296);
+    expect(tester.getSize(find.byType(AskingCard)).height, AskingTokens.height);
   });
 }

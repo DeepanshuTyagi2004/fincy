@@ -5,6 +5,7 @@ import 'package:fincy/app/fincy_config.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
+import 'package:fincy/features/auth/sign_in_page.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
 import 'package:fincy/features/splits/url_opener.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -430,7 +431,7 @@ void main() {
       );
       await tapText(tester, 'Sign out');
       expect(
-        find.textContaining('removes your Fincy data from this phone'),
+        find.textContaining('our Fincy data on this phone'),
         findsOneWidget,
       );
       expect(
@@ -485,7 +486,7 @@ void main() {
       await tester.pumpAndSettle();
       // Asked once more, with what it removes from this phone.
       expect(
-        find.textContaining('removes your Fincy data from this phone'),
+        find.textContaining('our Fincy data on this phone'),
         findsOneWidget,
       );
       await _tapDialog(tester, 'Sign out of all devices');
@@ -580,7 +581,10 @@ void main() {
       // Keeping the account deletes nothing and asks for no sign-in.
       await tester.tap(find.byKey(const ValueKey('delete-account')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('It cannot be undone'), findsOneWidget);
+      expect(
+        find.textContaining('Nothing. This cannot be undone'),
+        findsOneWidget,
+      );
       await _tapDialog(tester, 'Keep it');
       expect(reauth.calls, 0);
       expect(rig.api.count('DELETE', '/v1/me'), 0);
@@ -592,6 +596,19 @@ void main() {
       expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
       // The farewell, and the way back to the start.
       expect(find.text('Go well.'), findsOneWidget);
+      expect(
+        find.text('Friends still see the splits you shared with them.'),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Create a new account'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create a new account'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInPage), findsOneWidget);
     });
 
     shellTest('deleting the account wipes pending people too', (tester) async {
@@ -602,6 +619,16 @@ void main() {
       await settleReal(tester);
       expect((await PendingStore(keys, 'u1').read()).members, isEmpty);
       expect(await SplitSnapshotStore(keys, 'u1').read(), isNull);
+      final start = find.text('Back to the start');
+      await tester.scrollUntilVisible(
+        start,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInPage), findsOneWidget);
     });
 
     for (final ios in [false, true]) {

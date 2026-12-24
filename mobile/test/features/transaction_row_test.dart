@@ -135,7 +135,10 @@ Future<void> _pumpGuess(
 }) => pumpFincy(
   tester,
   ProviderScope(
-    overrides: [engineProvider.overrideWithValue(engine)],
+    overrides: [
+      engineProvider.overrideWithValue(engine),
+      ambientMotionProvider.overrideWithValue(false),
+    ],
     child: InheritedGoRouter(
       goRouter: router,
       child: Scaffold(

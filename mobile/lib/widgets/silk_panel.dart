@@ -6,35 +6,34 @@ import '../app/theme/tokens.dart';
 import 'control_tap.dart';
 import 'silk.dart';
 
-/// One figure on colour: a card in the opposite colour to the page with
-/// [pigment]'s silk behind [child]. Text and controls inside turn with it, so
+/// The black and brass card with silk flowing behind [child]; it takes no
+/// colour of its own (#238, #246). Text and controls inside turn with it, so
 /// read colours from a context below this widget.
 class SilkPanel extends StatelessWidget {
   const SilkPanel({
     super.key,
-    required this.pigment,
-    this.flow = SilkFlow.plain,
+    this.padding = const EdgeInsets.all(Space.screen),
+    this.radius = Radii.card,
     required this.child,
   });
 
-  final Pigment pigment;
-  final SilkFlow flow;
+  final EdgeInsetsGeometry padding;
+  final double radius;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.card),
+      borderRadius: BorderRadius.circular(radius),
       child: ColoredBox(
         color: colors.ask,
         child: Silk(
-          pigment: pigment,
-          flow: flow,
-          ground: colors.ask,
+          pigment: Pigments.brass,
+          flowing: true,
           child: OnAskCard(
             child: Padding(
-              padding: const EdgeInsets.all(Space.screen),
+              padding: padding,
               child: SizedBox(width: double.infinity, child: child),
             ),
           ),

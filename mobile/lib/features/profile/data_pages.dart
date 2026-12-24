@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,13 +21,14 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/control_tap.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/confirm_dialog.dart';
-import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../../widgets/section_header.dart';
@@ -98,7 +100,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     final l10n = AppLocalizations.of(context);
     final picked = await showFincyBottomSheet<String>(
       context,
-      title: l10n.rulesEditTitle(rule.pattern),
+      title: l10n.rulesEditTitle(_ruleName(rule.pattern)),
       builder: (_) => _RuleEditSheet(rule: rule),
     );
     if (picked == null || picked == rule.pick || !mounted) return;
@@ -116,7 +118,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
     final sure = await confirmDestructive(
       context,
       title: l10n.ruleForgetTitle,
-      message: l10n.ruleForgetMessage(rule.pattern),
+      goes: l10n.ruleForgetGoes(_ruleName(rule.pattern)),
+      stays: l10n.ruleForgetStays,
+      permanent: false,
       confirmLabel: l10n.ruleForget,
       cancelLabel: l10n.ruleKeep,
     );
@@ -190,24 +194,40 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                 padding: const EdgeInsets.symmetric(vertical: Space.s24),
                 child: Text(l10n.rulesEmpty, style: text.bodyMedium),
               ),
-            for (final pick in {for (final r in rules) r.pick}) ...[
-              const SizedBox(height: Space.s24),
-              Semantics(
-                header: true,
-                child: Text(
-                  categoryLabel(l10n, pick),
-                  style: FincyType.heading.copyWith(
-                    color: categoryColor(context, pick),
-                  ),
-                ),
+            ListSearch<CategoryRule>(
+              items: rules,
+              text: (r) => '${r.pattern} ${categoryLabel(l10n, r.pick)}',
+              builder: (context, shown) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final pick in {for (final r in shown) r.pick}) ...[
+                    const SizedBox(height: Space.s24),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        categoryLabel(l10n, pick),
+                        style: FincyType.heading.copyWith(
+                          color: context.fincyColors.category(pick).dye,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: Space.s8),
+                    Wrap(
+                      spacing: Space.s8,
+                      runSpacing: Space.s8,
+                      children: [
+                        for (final r in shown.where((r) => r.pick == pick))
+                          _RuleChip(
+                            rule: r,
+                            onEdit: () => _edit(r),
+                            onRemove: () => _forget(r),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
-              for (final r in rules.where((r) => r.pick == pick))
-                _RuleRow(
-                  rule: r,
-                  onEdit: () => _edit(r),
-                  onRemove: () => _forget(r),
-                ),
-            ],
+            ),
             const SizedBox(height: Space.s24),
             Semantics(
               header: true,
@@ -284,7 +304,7 @@ class _RuleEditSheetState extends ConsumerState<_RuleEditSheet> {
                 liveRegion: true,
                 child: Text(
                   l10n.rulePreview(
-                    widget.rule.pattern,
+                    _ruleName(widget.rule.pattern),
                     categoryLabel(l10n, _pick),
                   ),
                   style: FincyType.say26.copyWith(
@@ -295,30 +315,42 @@ class _RuleEditSheetState extends ConsumerState<_RuleEditSheet> {
             ),
           ),
         ),
+        const SizedBox(height: Space.s8),
+        Text(
+          widget.rule.source == 'you'
+              ? l10n.rulesLearnedYou
+              : l10n.rulesLearnedShared,
+          style: FincyType.p.copyWith(color: colors.soft),
+        ),
         const SizedBox(height: Space.s16),
-        LayoutBuilder(
-          builder: (context, box) {
-            // Five to a row; fewer when large text needs the room.
-            final large = MediaQuery.textScalerOf(context).scale(1) > 1;
-            final columns = large
-                ? ProfileTokens.ruleColumnsLarge
-                : ProfileTokens.ruleColumns;
-            return Wrap(
-              runSpacing: Space.s12,
-              children: [
-                for (final c in ref.watch(categoryOrderProvider))
-                  SizedBox(
-                    width: box.maxWidth / columns,
-                    child: _CategoryTile(
-                      key: ValueKey('rule-tile-$c'),
-                      category: c,
-                      selected: c == category,
-                      onTap: () => setState(() => _pick = c),
+        ListSearch<String>(
+          items: ref.watch(categoryOrderProvider),
+          text: (c) => categoryLabel(l10n, c),
+          hint: l10n.categorySearchOnly,
+          builder: (context, shown) => LayoutBuilder(
+            builder: (context, box) {
+              // Five to a row; fewer when large text needs the room.
+              final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+              final columns = large
+                  ? ProfileTokens.ruleColumnsLarge
+                  : ProfileTokens.ruleColumns;
+              return Wrap(
+                runSpacing: Space.s12,
+                children: [
+                  for (final c in shown)
+                    SizedBox(
+                      width: box.maxWidth / columns,
+                      child: _CategoryTile(
+                        key: ValueKey('rule-tile-$c'),
+                        category: c,
+                        selected: c == category,
+                        onTap: () => setState(() => _pick = c),
+                      ),
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
         if (subcategoriesOf(category).isNotEmpty) ...[
           const SizedBox(height: Space.s12),
@@ -413,10 +445,19 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-/// One rule under its category: the payee or UPI ID, where it was learned
-/// from, and the way to change or remove it.
-class _RuleRow extends StatelessWidget {
-  const _RuleRow({
+/// A rule's payee as shown: a name kept in lower case gets its capitals back,
+/// a UPI ID stays as written. The stored pattern does not change.
+String _ruleName(String pattern) => pattern.contains('@')
+    ? pattern
+    : [
+        for (final word in pattern.split(' '))
+          word.isEmpty ? word : word[0].toUpperCase() + word.substring(1),
+      ].join(' ');
+
+/// One rule as a chip in its category's tint. A tap opens its sheet, which
+/// changes or removes it; a screen reader can remove it from the chip too.
+class _RuleChip extends StatelessWidget {
+  const _RuleChip({
     required this.rule,
     required this.onEdit,
     required this.onRemove,
@@ -430,33 +471,55 @@ class _RuleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    final mine = rule.source == 'you';
-    return Row(
-      children: [
-        Expanded(
-          child: ListRow(
-            leading: FincyAppTile.face(rule.pattern),
-            title: rule.pattern,
-            titleMaxLines: null,
-            subtitle: mine ? l10n.rulesLearnedYou : l10n.rulesLearnedShared,
+    final name = _ruleName(rule.pattern);
+    final learned = rule.source == 'you'
+        ? l10n.rulesLearnedYou
+        : l10n.rulesLearnedShared;
+    // The list shows the pick; who taught it is read out here and in the sheet.
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${l10n.rulesEditTooltip(name)}. $learned',
+      excludeSemantics: true,
+      onTap: onEdit,
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.rulesRemove(name)): onRemove,
+      },
+      child: ControlTap(
+        key: ValueKey('rule-${rule.pattern}'),
+        onTap: onEdit,
+        radius: Radii.pill,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.category(rule.pick).tint,
+            borderRadius: BorderRadius.circular(Radii.pill),
           ),
-        ),
-        FincyIconButton(
-          icon: Icons.edit_outlined,
-          label: l10n.rulesEditTooltip(rule.pattern),
-          onPressed: onEdit,
-        ),
-        Tooltip(
-          message: l10n.rulesRemove(rule.pattern),
-          child: TextButton(
-            onPressed: onRemove,
-            child: Text(
-              l10n.rulesRemoveLabel,
-              style: TextStyle(color: colors.error),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              Space.s4,
+              Space.s4,
+              Space.s16,
+              Space.s4,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.minTarget),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FincyAppTile.face(rule.pattern),
+                  const SizedBox(width: Space.s8),
+                  Flexible(
+                    child: Text(
+                      name,
+                      style: FincyType.p.copyWith(color: colors.text),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

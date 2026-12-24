@@ -17,6 +17,7 @@ import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart' show ButtonPair;
+import '../../widgets/screen_header.dart';
 import 'split_math.dart';
 import 'split_how_quick.dart';
 import 'split_plan.dart';
@@ -304,11 +305,11 @@ class _SplitHowState extends State<SplitHow> {
     if (type == _plan.type) return;
     setState(() {
       _switchType(type);
-      final pad = _padFor;
+      // Every other way is typed in, so the pad opens with it.
       if (type == SplitType.equal) {
         _padFor = null;
-      } else if (pad != null) {
-        _load(pad);
+      } else {
+        _load(_padFor ?? _ids.first);
       }
     });
   }
@@ -550,7 +551,7 @@ class _SplitHowState extends State<SplitHow> {
                 IconButton(
                   key: const ValueKey('split-how-back'),
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: backChevron,
                   onPressed: widget.onBack,
                 ),
               Expanded(
@@ -630,7 +631,6 @@ class _SplitHowState extends State<SplitHow> {
           meter,
           const SizedBox(height: Space.s16),
           FincyButton(
-            kind: FincyButtonKind.outline,
             key: const ValueKey('split-how-done'),
             label: l10n.splitDone,
             onPressed: canDone ? () => _finish(_plan) : null,

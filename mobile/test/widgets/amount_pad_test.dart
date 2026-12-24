@@ -170,20 +170,23 @@ void main() {
     });
   }
 
-  testWidgets('the button fills the field as if typed', (tester) async {
+  testWidgets('the field opens the pad and takes what it makes', (
+    tester,
+  ) async {
     final controller = TextEditingController(text: '1240.50');
     addTearDown(controller.dispose);
     final changes = <String>[];
     await pumpFincy(
       tester,
       Scaffold(
-        body: AmountCalculatorButton(
+        body: AmountField(
           controller: controller,
+          label: 'Amount',
           onChanged: changes.add,
         ),
       ),
     );
-    await tester.tap(find.byTooltip('Calculator'));
+    await tester.tap(find.byType(AmountField));
     await tester.pumpAndSettle();
     await _tap(tester, '+0.25');
     await tester.tap(find.byKey(const ValueKey('amount-done')));
@@ -193,11 +196,31 @@ void main() {
     expect(changes, ['1240.75']);
 
     // Closing changes nothing.
-    await tester.tap(find.byTooltip('Calculator'));
+    await tester.tap(find.byType(AmountField));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(controller.text, '1240.75');
     expect(changes, hasLength(1));
+  });
+
+  testWidgets('an empty field opens the pad at once, never the keyboard', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await pumpFincy(
+      tester,
+      Scaffold(
+        body: AmountField(controller: controller, label: 'Amount'),
+      ),
+    );
+    expect(find.byType(AmountPad), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await _tap(tester, '75');
+    await tester.tap(find.byKey(const ValueKey('amount-done')));
+    await tester.pumpAndSettle();
+    expect(controller.text, '75');
+    expect(find.byType(AmountPad), findsNothing);
   });
 }

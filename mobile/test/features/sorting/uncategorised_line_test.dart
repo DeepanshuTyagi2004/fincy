@@ -1,4 +1,6 @@
+import 'package:fincy/app/clock.dart';
 import 'package:fincy/app/format.dart';
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/theme/fincy_theme.dart';
 import 'package:fincy/features/sorting/period_label.dart';
@@ -11,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import '../../support/memory_key_store.dart';
+
 QuestionPeriod _months(int fy, int fm, int ty, int tm) =>
     (fromUtc: istDayStartUtc(fy, fm, 1), toUtc: istDayStartUtc(ty, tm, 1));
 
@@ -19,12 +23,26 @@ QuestionPeriod _days(int fy, int fm, int fd, int ty, int tm, int td) =>
 
 final _nov = _months(2026, 11, 2026, 12);
 
+/// Noon IST on 24 December.
+final _noon = DateTime.utc(2026, 12, 24, 6, 30);
+
+class _BrokenKeys extends MemoryKeyStore {
+  @override
+  Future<List<int>?> read(String name) async => throw StateError('store');
+
+  @override
+  Future<void> write(String name, List<int> bytes) async =>
+      throw StateError('store');
+}
+
 /// The line in a router app; a push to `/just-paid` shows `pushed`.
 Future<void> _pump(
   WidgetTester tester,
   AsyncValue<int> Function() count, {
   double textScale = 1,
   Size size = const Size(390, 844),
+  MemoryKeyStore? keys,
+  DateTime Function()? clock,
 }) async {
   tester.view
     ..physicalSize = size
@@ -47,6 +65,8 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         uncategorisedCountProvider(_nov).overrideWith((ref) => count()),
+        keyStoreProvider.overrideWithValue(keys ?? MemoryKeyStore()),
+        clockSourceProvider.overrideWithValue(clock ?? () => _noon),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -63,6 +83,8 @@ Future<void> _pump(
     ),
   );
   await tester.pump();
+  // The key store says whether it was put away today.
+  await tester.pumpAndSettle();
 }
 
 const _line = ValueKey('uncategorised-line');
@@ -253,11 +275,71 @@ void main() {
       );
     });
 
+    group('the cross', () {
+      Future<void> dismiss(WidgetTester tester) async {
+        await tester.tap(
+          find.byKey(const ValueKey('uncategorised-line-dismiss')),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('hides it for the day and it is back at 12 am', (
+        tester,
+      ) async {
+        final keys = MemoryKeyStore();
+        // 11:59 pm IST.
+        var now = DateTime.utc(2026, 12, 24, 18, 29);
+        await _pump(
+          tester,
+          () => const AsyncData(3),
+          keys: keys,
+          clock: () => now,
+        );
+        await dismiss(tester);
+        expect(find.byKey(_line), findsNothing);
+        // The app stays open past midnight.
+        now = DateTime.utc(2026, 12, 24, 18, 30);
+        await tester.pump(clockTick);
+        await tester.pumpAndSettle();
+        expect(find.byKey(_line), findsOneWidget);
+      });
+
+      testWidgets('is remembered over a restart, that day only', (
+        tester,
+      ) async {
+        final keys = MemoryKeyStore();
+        await _pump(tester, () => const AsyncData(3), keys: keys);
+        await dismiss(tester);
+        await tester.pumpWidget(const SizedBox());
+        await _pump(tester, () => const AsyncData(3), keys: keys);
+        expect(find.byKey(_line), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await _pump(
+          tester,
+          () => const AsyncData(3),
+          keys: keys,
+          clock: () => _noon.add(const Duration(days: 1)),
+        );
+        expect(find.byKey(_line), findsOneWidget);
+      });
+
+      testWidgets('works for the session when the store is broken', (
+        tester,
+      ) async {
+        await _pump(tester, () => const AsyncData(3), keys: _BrokenKeys());
+        expect(find.byKey(_line), findsOneWidget);
+        await dismiss(tester);
+        expect(find.byKey(_line), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    });
+
     testWidgets('hides live when the count drops to 0', (tester) async {
       var n = 2;
       final container = ProviderContainer(
         overrides: [
           uncategorisedCountProvider(_nov).overrideWith((ref) => AsyncData(n)),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
         ],
       );
       addTearDown(container.dispose);
@@ -272,6 +354,7 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
       expect(find.byKey(_line), findsOneWidget);
       n = 0;
       container.invalidate(uncategorisedCountProvider(_nov));
@@ -294,6 +377,7 @@ void main() {
           _nov,
         ).overrideWith((ref) => const AsyncData(2)),
         uncategorisedCountProvider(dec).overrideWith((ref) => decCount),
+        keyStoreProvider.overrideWithValue(MemoryKeyStore()),
       ],
     );
     addTearDown(container.dispose);
@@ -316,6 +400,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     final line = find.byType(UncategorisedLine);
     final open = tester.getSize(line).height;
     expect(open, greaterThan(0));

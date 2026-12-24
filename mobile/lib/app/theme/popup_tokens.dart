@@ -4,7 +4,7 @@ abstract final class PopupTokens {
   static const double maxHeightFraction = .9;
 
   /// The check mark shown after the payment was saved.
-  static const double checkSize = 72;
+  static const double checkSize = 48;
 
   /// The least height of the silk header.
   static const double headerHeight = 132;

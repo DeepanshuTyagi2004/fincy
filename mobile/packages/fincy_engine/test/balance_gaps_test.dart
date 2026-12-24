@@ -71,6 +71,17 @@ void main() {
     expect(await gaps(), isEmpty);
   });
 
+  test('each account keeps the newest balance its messages named', () async {
+    expect(await engine.accountBalances(), isEmpty);
+    await engine.ingest([
+      _debit(500, 9500, _at(6)),
+      _credit(10000, 10000, _at(5)),
+    ]);
+    expect(await engine.accountBalances(), {
+      ('Canara', '111'): const Paise(950000),
+    });
+  });
+
   test('a missed credit shows as money received', () async {
     await engine.ingest([
       _credit(10000, 10000, _at(5)),

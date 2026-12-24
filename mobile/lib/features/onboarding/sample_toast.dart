@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 
-/// A drawing of a notification: a title and a line, dark on a silk card
-/// ([onSilk]) and raised on the page.
+/// A drawing of a notification: a title and a line, on a dark box on a silk
+/// card ([onSilk]) and raised on the page.
 class SampleToast extends StatelessWidget {
   const SampleToast({
     super.key,
@@ -18,14 +17,14 @@ class SampleToast extends StatelessWidget {
   final String title;
   final String body;
 
-  /// The ink of the card under it, which then fills the toast.
+  /// The ink of the card under it, for the words on the dark box.
   final Color? onSilk;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
-    final fill = onSilk ?? colors.raised;
-    final ink = onSilk == null ? colors.text : Pigments.onDeep;
+    final fill = onSilk == null ? colors.raised : colors.ask;
+    final ink = onSilk ?? colors.text;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(Space.s12),

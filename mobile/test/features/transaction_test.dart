@@ -278,16 +278,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Every payment to'), findsOneWidget);
-      // Only the current category (Other) is marked.
+      // Unsorted with a guess: the guess is offered and marked, not "Other".
+      expect(find.byKey(const ValueKey('cat-guess')), findsOneWidget);
       expect(find.byKey(const ValueKey('cat-selected')), findsOneWidget);
-      final other = find.byKey(const ValueKey('cat-other'));
-      await tester.ensureVisible(other);
       expect(
         find.descendant(
-          of: other,
+          of: find.byKey(const ValueKey('cat-other')),
           matching: find.byKey(const ValueKey('cat-selected')),
         ),
-        findsOneWidget,
+        findsNothing,
       );
     });
 
@@ -402,7 +401,20 @@ void main() {
         find.descendant(of: sheet, matching: find.byType(AmountText)),
         findsOneWidget,
       );
+      // Its details are the page underneath.
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.byType(TxnTile)),
+      );
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('txn-more')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Change category').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cat-open-payment')));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('txn-category')));
       await tester.pumpAndSettle();
       expect(find.text('Choose a category'), findsOneWidget);
       await pickJust(tester, 'food');
@@ -1401,7 +1413,7 @@ void main() {
       await tapDelete(tester);
       expect(find.text('Delete this entry?'), findsOneWidget);
       expect(
-        find.text('It is removed from every screen and total.'),
+        find.text('This entry, from every screen and total'),
         findsOneWidget,
       );
       await tester.tap(find.text('Delete'));

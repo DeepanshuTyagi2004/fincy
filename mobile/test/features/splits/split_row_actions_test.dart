@@ -175,7 +175,7 @@ void main() {
       expect(find.text('Kabir Shah owes you ₹810'), findsNothing);
       await _swipe(tester, 'BESCOM electricity');
       expect(find.text('Delete "BESCOM electricity" ₹810?'), findsOneWidget);
-      expect(find.text('It is removed from this phone only.'), findsOneWidget);
+      expect(find.text('The split, from this phone only'), findsOneWidget);
       await _tapText(tester, 'Delete');
       expect(find.text('BESCOM electricity'), findsNothing);
       expect(find.text('+₹810', findRichText: true), findsNothing);

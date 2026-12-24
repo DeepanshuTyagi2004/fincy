@@ -28,6 +28,22 @@ void main() {
     return s == null ? null : (s.amount.value ~/ 100, s.months);
   }
 
+  test('a category counts only what was spent in it', () async {
+    await engine.addManualExpense(
+      amount: const Paise(200000),
+      occurredAt: _ist(2026, 11, 1),
+      label: 'Shop',
+      category: 'food',
+    );
+    await spend(9000, _ist(2026, 11, 2));
+    final food = await engine.suggestedBudget(now: _now, category: 'food');
+    expect((food!.amount.value, food.months), (200000, 1));
+    expect(
+      await engine.suggestedBudget(now: _now, category: 'transport'),
+      isNull,
+    );
+  });
+
   test('nothing stored gives no suggestion', () async {
     expect(await suggestion(), isNull);
   });

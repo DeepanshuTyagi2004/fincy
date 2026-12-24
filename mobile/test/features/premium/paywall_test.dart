@@ -1,12 +1,18 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:fincy/features/profile/settings_pages.dart';
+import 'package:fincy/features/budgets/budgets_page.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/premium/store_service.dart';
+import 'package:fincy/app/routes.dart';
+import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/premium/paywall_page.dart';
 import 'package:fincy/features/premium/terms_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -48,6 +54,15 @@ Future<PremiumRig> _open(
     ],
   );
   return rig;
+}
+
+/// Opens the paywall again, this time over [location].
+Future<void> _reopenFrom(WidgetTester tester, String location) async {
+  final router = GoRouter.of(tester.element(find.byType(Navigator).last))
+    ..go(location);
+  await tester.pumpAndSettle();
+  unawaited(router.push<void>(Routes.paywall));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -272,6 +287,90 @@ void main() {
       );
     });
 
+    shellTest('Done after a purchase goes back where it opened', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      await _reopenFrom(tester, Routes.budgets);
+      final dev = await tester.runAsync(rig.deviceId);
+      rig.serverPremium(
+        (await tester.runAsync(
+          () => rig.minter.mint(
+            deviceId: dev!,
+            expiresAt: DateTime.utc(2026, 12, 10, 6),
+          ),
+        ))!,
+      );
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(200, {'premium': true}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paywall-done')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsNothing);
+      expect(find.byType(BudgetsPage), findsOneWidget);
+    });
+
+    shellTest('Done after a purchase with no page behind goes Home', (
+      tester,
+    ) async {
+      final rig = await _open(tester);
+      final dev = await tester.runAsync(rig.deviceId);
+      rig.serverPremium(
+        (await tester.runAsync(
+          () => rig.minter.mint(
+            deviceId: dev!,
+            expiresAt: DateTime.utc(2026, 12, 10, 6),
+          ),
+        ))!,
+      );
+      rig.api.on(
+        'POST',
+        '/v1/purchases/google',
+        (_) => const FakeReply(200, {'premium': true}),
+      );
+      rig.store.emit(
+        const StorePurchase(
+          productId: 'premium_yearly',
+          status: StorePurchaseStatus.purchased,
+          proof: 't',
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paywall-done')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsNothing);
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    shellTest('Done for someone already on Premium goes Home', (tester) async {
+      await _open(tester, premium: true);
+      final done = find.byKey(const ValueKey('paywall-done'));
+      await tester.ensureVisible(done);
+      await tester.pumpAndSettle();
+      await tester.tap(done);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      // Opened over another page, it goes back there.
+      await _reopenFrom(tester, Routes.budgets);
+      await tester.ensureVisible(done);
+      await tester.pumpAndSettle();
+      await tester.tap(done);
+      await tester.pumpAndSettle();
+      expect(find.byType(BudgetsPage), findsOneWidget);
+    });
+
     shellTest('accepted purchase turns the screen into Done', (tester) async {
       final rig = await _open(tester);
       final dev = await tester.runAsync(rig.deviceId);
@@ -299,6 +398,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Premium is on.'), findsOneWidget);
       expect(find.byKey(const ValueKey('paywall-done')), findsOneWidget);
+      // What is now on, and the way to the subscription.
+      expect(find.text('Unlimited splits'), findsOneWidget);
+      expect(find.byKey(const ValueKey('paywall-buy')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('paywall-manage')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsSectionPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Per-category budgets'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BudgetsPage), findsOneWidget);
     });
 
     shellTest('a purchase without the account link says so', (tester) async {

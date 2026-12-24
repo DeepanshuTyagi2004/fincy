@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/dealt.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/fincy_type.dart';
@@ -13,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
+import '../../app/theme/pigments.dart';
 import 'files_repository.dart';
 import 'group_avatar.dart' show fileBytesProvider;
 import 'photo_picker.dart';
@@ -553,7 +553,7 @@ class _PhotoViewerState extends ConsumerState<_PhotoViewer> {
     return Scaffold(
       body: SafeArea(
         child: CoverCard(
-          pigment: ref.dealt('photo-view').pigment,
+          pigment: Pigments.plain,
           child: ListenableBuilder(
             listenable: widget.controller,
             builder: (context, _) => _body(context, l10n),

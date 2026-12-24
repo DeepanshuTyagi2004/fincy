@@ -5,8 +5,8 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/silk_panel.dart';
 import '../../widgets/screen_header.dart';
-import '../../widgets/control_tap.dart';
 import '../profile/profile_frame.dart' show EdgeCard, besideCards;
 
 /// In-app terms: static placeholder text, labelled as such, until the legal
@@ -39,7 +39,7 @@ class TermsPage extends StatelessWidget {
                 children: besideCards([
                   // Two sentences of the text below, in its own words.
                   EdgeCard(
-                    child: _QuietCard(
+                    child: SilkPanel(
                       child: Builder(
                         builder: (context) {
                           final card = context.fincyColors;
@@ -83,25 +83,4 @@ class TermsPage extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The flat card in the opposite colour to the page; its text turns with it.
-class _QuietCard extends StatelessWidget {
-  const _QuietCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.fincyColors.ask,
-      borderRadius: BorderRadius.circular(Radii.card),
-    ),
-    child: OnAskCard(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.screen),
-        child: SizedBox(width: double.infinity, child: child),
-      ),
-    ),
-  );
 }

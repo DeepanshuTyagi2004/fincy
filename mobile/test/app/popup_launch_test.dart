@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/alerts/alerts_harness.dart' show alertsNow, todaySms;
+import '../support/amount_field.dart';
 import '../support/fake_api.dart';
 import '../support/fake_host_api.dart';
 import '../support/shell_harness.dart';
@@ -69,6 +70,8 @@ void main() {
       // The popup is a layer: Home is still under it.
       await tester.tap(chip);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
       expect(find.byType(PaymentPopup), findsNothing);
       final left = (await tester.runAsync(
         () => ProviderScope.containerOf(
@@ -76,6 +79,16 @@ void main() {
         ).read(engineProvider).watchTodayPayments(now: () => alertsNow).first,
       ))!;
       expect(left, isEmpty);
+    });
+
+    shellTest('the payment on the popup opens its details', (tester) async {
+      await open(tester);
+      host.launchRoute = 'fincy://popup/change/$id';
+      await _resume(tester);
+      await tester.tap(find.byKey(const ValueKey('popup-open-payment')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaymentPopup), findsNothing);
+      expect(find.byType(TransactionPage), findsOneWidget);
     });
 
     shellTest('a resume with a payment route or the paywall opens it', (
@@ -159,11 +172,7 @@ void main() {
       await _resume(tester);
       await tester.tap(find.byKey(const ValueKey('split-edit-amount')));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Amount (₹)'),
-        '100',
-      );
-      await tester.pumpAndSettle();
+      await typeAmount(tester, '100');
       await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
       await tester.pumpAndSettle();
       final rohan = find.widgetWithText(FincyChip, 'Rohan Mehta');

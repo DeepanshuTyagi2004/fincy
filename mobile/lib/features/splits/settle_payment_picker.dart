@@ -2,9 +2,10 @@ import 'package:fincy_engine/fincy_engine.dart'
     show Direction, LedgerEntry, Paise;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/categories.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart' show ledgerProvider, nowProvider;
 import '../../app/theme/fincy_colors.dart';
@@ -172,18 +173,22 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
   }) {
     final on = _picked.contains(e.id);
     return ListRow(
-      key: ValueKey('$keyPrefix-${e.id}'),
+      key: ValueKey('$keyPrefix-open-${e.id}'),
       leading: TxnTile(entry: e),
       title: e.payeeLabelText(l10n),
       subtitle: subtitle,
-      selected: on,
-      onTap: () => _toggle(e.id),
+      semanticsLabel: l10n.openPaymentSemantics(
+        '${e.payeeLabelText(l10n)}, $subtitle',
+      ),
+      // The tick chooses it; the row opens it, as everywhere (#236).
+      onTap: () => context.push(Routes.txn(e.id)),
       keepChildSemantics: true,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: AmountText(e.paidAmount)),
           FincyCheck(
+            key: ValueKey('$keyPrefix-${e.id}'),
             value: on,
             label: e.payeeLabelText(l10n),
             onChanged: (_) => _toggle(e.id),
@@ -330,7 +335,6 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
         children: [
           if (month.isNotEmpty)
             AskingCard(
-              dealt: ref.dealt('settle-picker'),
               minHeight: 0,
               header: Text(
                 widget.receiving
@@ -343,6 +347,7 @@ class _SettlePaymentPickerState extends ConsumerState<SettlePaymentPicker> {
                 style: FincyType.p.copyWith(color: colors.askInk),
               ),
               title: _money(monthTotal),
+              figure: AskFigure(amount: _money(monthTotal)),
               body:
                   '${l10n.settleHeroCount}: ${month.length} · '
                   '${l10n.settleHeroFree}: ${_money(monthFree)}',

@@ -22,6 +22,7 @@ class ListRow extends StatelessWidget {
     this.onTap,
     this.semanticsLabel,
     this.titleMaxLines = 1,
+    this.subtitleMaxLines = 1,
     this.expanded,
     this.selected,
     this.chevron = false,
@@ -52,6 +53,9 @@ class ListRow extends StatelessWidget {
   /// Lines the title may take before it truncates; null lets it wrap (an
   /// address or other text the user must read in full).
   final int? titleMaxLines;
+
+  /// The same for the subtitle.
+  final int? subtitleMaxLines;
 
   /// For a row that opens and closes something under it: whether it is open,
   /// as told to a screen reader. Null for any other row.
@@ -117,8 +121,10 @@ class ListRow extends StatelessWidget {
                           if (subtitle != null)
                             Text(
                               subtitle!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: subtitleMaxLines,
+                              overflow: subtitleMaxLines == null
+                                  ? null
+                                  : TextOverflow.ellipsis,
                               style: text.bodySmall!.copyWith(
                                 color: colors.soft,
                               ),

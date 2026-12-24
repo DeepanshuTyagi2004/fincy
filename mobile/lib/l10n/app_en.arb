@@ -743,14 +743,15 @@
   "@startFreshConfirmTitle": {
     "description": "Title of the dialog that confirms starting over with an empty ledger."
   },
-  "startFreshConfirmMessage": "Fincy will start with an empty ledger. Your current data can't be opened again. Transactions from SMS are imported again where your phone allows it.",
-  "@startFreshConfirmMessage": {
-    "description": "Message of the dialog that confirms starting over with an empty ledger."
-  },
+  "startFreshGoes": "Your current data. It can't be opened again",
+  "startFreshNote": "Transactions from SMS are imported again where your phone allows it.",
   "lockedUnlock": "Unlock with Premium",
   "@lockedUnlock": {
     "description": "Button on a locked card that opens the Premium offer."
   },
+  "confirmGoes": "Goes",
+  "confirmStays": "Stays",
+  "confirmStaysNothing": "Nothing",
   "cancel": "Cancel",
   "@cancel": {
     "description": "Button that closes a confirm dialog without doing anything."
@@ -879,10 +880,8 @@
       }
     }
   },
-  "budgetRemoveMessage": "Your payments stay. Only the limit goes.",
-  "@budgetRemoveMessage": {
-    "description": "Confirm dialog body for removing a budget."
-  },
+  "budgetRemoveGoes": "The limit",
+  "budgetRemoveStays": "Your payments",
   "budgetRemoveConfirm": "Remove",
   "@budgetRemoveConfirm": {
     "description": "Confirm dialog button that removes the budget."
@@ -1204,15 +1203,16 @@
   "planFreeBody": "You are on the Free plan.",
   "planUpgrade": "Upgrade to Premium",
   "signOutTitle": "Sign out?",
-  "signOutMessage": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.",
-  "signOutMessageIos": "This removes your Fincy data from this phone: your payments, budgets, rules and settings. Your account and your splits stay on our servers. Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.",
-  "@signOutMessageIos": {
-    "description": "Sign-out warning on iPhone, which cannot read past messages."
-  },
+  "signOutGoes": "Your Fincy data on this phone: payments, budgets, rules and settings",
+  "signOutStays": "Your account and your splits, on our servers",
+  "signOutNote": "Signing in again and letting Fincy read your messages brings back only the payments Fincy finds in your messages. Payments you added by hand or imported from a bank statement do not come back.",
+  "signOutNoteIos": "Signing in again does not bring back your payments, including ones you added by hand or imported from a bank statement.",
   "signOutConfirm": "Sign out",
   "signOutAll": "Sign out of all devices",
   "deleteTitle": "Delete your account?",
-  "deleteMessage": "This deletes your account and everything stored on our servers, then clears the payments on this phone. It cannot be undone. You will be asked to sign in again to confirm.",
+  "deleteGoes": "Your account, everything stored on our servers and the payments on this phone",
+  "deleteStays": "Nothing. This cannot be undone",
+  "deleteNote": "You will be asked to sign in again to confirm.",
   "deleteConfirm": "Verify and delete",
   "banksPayments": "{count, plural, one{{count} payment} other{{count} payments}}",
   "@banksPayments": {
@@ -1246,7 +1246,7 @@
       }
     }
   },
-  "inviteMonthsEarned": "{count, plural, one{{count} free month earned} other{{count} free months earned}}",
+  "inviteMonthsEarned": "{count, plural, =0{No Premium days earned yet} one{30 days earned} other{30 days earned, {count} times}}",
   "@inviteMonthsEarned": {
     "placeholders": {
       "count": {
@@ -2319,7 +2319,7 @@
   },
   "splitsJustYouTwo": "Just you two",
   "@splitsJustYouTwo": {
-    "description": "Splits Overview: the breakdown line for splits outside any group."
+    "description": "Person page: tag on a split outside any group"
   },
   "splitsDeletedGroup": "Deleted group",
   "@splitsDeletedGroup": {
@@ -2695,10 +2695,6 @@
   "@splitsGroupName": {
     "description": "Splits: Group name"
   },
-  "splitsGroupNameInvalid": "Give the group a name.",
-  "@splitsGroupNameInvalid": {
-    "description": "Splits: Give the group a name."
-  },
   "splitsGroupCreate": "Create group",
   "@splitsGroupCreate": {
     "description": "Splits: Create group"
@@ -2914,7 +2910,7 @@
   },
   "upiSelfNote": "Payments between your own IDs are self-transfers, not spending.",
   "languagePreview": "Preview",
-  "inviteOneMonth": "1 month",
+  "inviteHead": "30 days, for both of you",
   "addTitle": "Add expense",
   "@addTitle": {
     "description": "Title of the manual expense screen."
@@ -4998,10 +4994,8 @@
   "@emailUnlinkTitle": {
     "description": "Settings: title of the unlink confirmation."
   },
-  "emailUnlinkMessage": "Fincy stops reading your mail and Google is told to end its access. Transactions already found stay unless you choose to remove them.",
-  "@emailUnlinkMessage": {
-    "description": "Settings: unlink confirmation text."
-  },
+  "emailUnlinkGoes": "Fincy's access to your mail. Google is told to end it",
+  "emailUnlinkStays": "Transactions already found, unless you choose to remove them",
   "emailUnlinkRemove": "Also remove transactions found only in email",
   "@emailUnlinkRemove": {
     "description": "Settings: option to delete email-only transactions on unlink."
@@ -6179,10 +6173,7 @@
     "description": "Title of the long-press menu on a split row: its name and amount.",
     "placeholders": {"note": {"type": "String"}, "amount": {"type": "String"}}
   },
-  "splitDeleteLocalMessage": "It is removed from this phone only.",
-  "@splitDeleteLocalMessage": {
-    "description": "Confirmation text for deleting an amount kept on this phone for someone not on Fincy."
-  },
+  "splitDeleteLocalGoes": "The split, from this phone only",
   "splitDeleteFailed": "Could not delete that split. Try again.",
   "@splitDeleteFailed": {
     "description": "Shown when deleting a split from a list fails; the list is read again."
@@ -6306,11 +6297,15 @@
     "description": "Splits: remove a member dialog title",
     "placeholders": {"name": {"type": "String"}}
   },
-  "splitsRemoveMemberMessage": "{name} will no longer be in this group.",
-  "@splitsRemoveMemberMessage": {
-    "description": "Splits: remove a member dialog text",
-    "placeholders": {"name": {"type": "String"}}
+  "memberRemoveGoes": "{name}, from this group",
+  "@memberRemoveGoes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
+  "memberRemoveStays": "The group's expenses",
   "splitsRemoveConfirm": "Remove",
   "@splitsRemoveConfirm": {
     "description": "Splits: remove a member dialog confirm"
@@ -6337,10 +6332,8 @@
     "description": "Splits: leave group dialog title",
     "placeholders": {"group": {"type": "String"}}
   },
-  "splitsLeaveMessage": "You will no longer see this group or its expenses.",
-  "@splitsLeaveMessage": {
-    "description": "Splits: leave group dialog text"
-  },
+  "groupLeaveGoes": "The group and its expenses, for you",
+  "groupLeaveStays": "The group, for everyone else",
   "splitsLeaveConfirm": "Leave",
   "@splitsLeaveConfirm": {
     "description": "Splits: leave group dialog confirm"
@@ -6354,10 +6347,9 @@
     "description": "Splits: delete group dialog title",
     "placeholders": {"group": {"type": "String"}}
   },
-  "splitsDeleteGroupMessage": "The group and all its expenses are deleted for everyone. This cannot be undone.",
-  "@splitsDeleteGroupMessage": {
-    "description": "Splits: delete group dialog text"
-  },
+  "groupDeleteGoes": "The group and all its expenses, for everyone",
+  "groupDeleteStays": "Your own payments",
+  "groupDeleteNote": "This cannot be undone.",
   "splitsDeleteConfirm": "Delete",
   "@splitsDeleteConfirm": {
     "description": "Splits: delete dialog confirm"
@@ -6397,10 +6389,8 @@
   "@splitsDetailDeleteTitle": {
     "description": "Splits: delete split dialog title"
   },
-  "splitsDetailDeleteMessage": "It is removed for everyone in it.",
-  "@splitsDetailDeleteMessage": {
-    "description": "Splits: delete split dialog text"
-  },
+  "splitDeleteGoes": "The split, for everyone in it",
+  "splitDeleteStays": "Your own payments",
   "splitsDetailPhotos": "{count, plural, =1{1 photo} other{{count} photos}}",
   "@splitsDetailPhotos": {
     "description": "Splits: split detail, photo count",
@@ -6810,10 +6800,6 @@
       }
     }
   },
-  "splitsJustYouTwo": "Just you two",
-  "@splitsJustYouTwo": {
-    "description": "Person page: tag on a split outside any group"
-  },
   "splitsTagDate": "{tag} · {date}",
   "@splitsTagDate": {
     "description": "Person page: group tag and date on a split row",
@@ -7042,14 +7028,9 @@
   "@settleDeleteTitle": {
     "description": "Confirm title."
   },
-  "settleDeleteMessage": "It is removed for both of you and the balance changes back. A linked payment counts in full again.",
-  "@settleDeleteMessage": {
-    "description": "Confirm message."
-  },
-  "settleDeleteAllMessage": "This removes the whole settle-up, in every group it covered, for both of you. The balances change back.",
-  "@settleDeleteAllMessage": {
-    "description": "Confirm message for a settle-up divided over groups."
-  },
+  "settleDeleteGoes": "The settle-up, for both of you. The balance changes back",
+  "settleDeleteStays": "Your payments. A linked one counts in full again",
+  "settleDeleteAllGoes": "The whole settle-up, in every group it covered, for both of you. The balances change back",
   "settleCancelledOut": "Balances cancelled out",
   "@settleCancelledOut": {
     "description": "Settle-up row: no money moved, debts in different groups cancelled out."
@@ -7111,10 +7092,8 @@
   "@settleLinkMissingTitle": {
     "description": "Transaction page: title of the dialog when the linked settle-up cannot be found."
   },
-  "settleLinkMissingMessage": "This settle-up is no longer there. Remove the link so the payment counts in full again.",
-  "@settleLinkMissingMessage": {
-    "description": "Transaction page: message of that dialog."
-  },
+  "settleLinkMissingGoes": "The link to a settle-up that is no longer there",
+  "settleLinkMissingStays": "Your payment, counted in full again",
   "settleRemoveLink": "Remove link",
   "@settleRemoveLink": {
     "description": "Transaction page: button that clears the link between a payment and a settle-up."
@@ -7149,15 +7128,18 @@
       }
     }
   },
-  "splitsRemovePersonMessage": "{count, plural, =0{Nothing else is kept for them on this phone. This can't be undone.} =1{Their 1 entry on this phone is deleted. This can't be undone.} other{Their {count} entries on this phone are deleted. This can't be undone.}}",
-  "@splitsRemovePersonMessage": {
-    "description": "Confirmation text for removing someone kept only on this phone.",
+  "personRemoveGoes": "{count, plural, =0{{name}, from this phone} =1{{name} and their 1 entry on this phone} other{{name} and their {count} entries on this phone}}",
+  "@personRemoveGoes": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "count": {
         "type": "int"
       }
     }
   },
+  "personRemoveNote": "This can't be undone.",
   "splitsRemovePersonConfirm": "Remove",
   "@splitsRemovePersonConfirm": {
     "description": "Confirm button for removing someone kept only on this phone."
@@ -7337,14 +7319,9 @@
   "@txnDeleteEntryTitle": {
     "description": "Confirm dialog title for deleting a hand-added entry."
   },
-  "txnDeleteEntryMessage": "It is removed from every screen and total.",
-  "@txnDeleteEntryMessage": {
-    "description": "Confirm dialog body for deleting a hand-added entry."
-  },
-  "txnDeleteEntryWithCopiesMessage": "It and the copies linked to it are removed from every screen and total.",
-  "@txnDeleteEntryWithCopiesMessage": {
-    "description": "Confirm dialog body for deleting a hand-added entry that has copies linked to it."
-  },
+  "txnDeleteEntryGoes": "This entry, from every screen and total",
+  "txnDeleteEntryStays": "All your other payments",
+  "txnDeleteEntryWithCopiesGoes": "This entry and the copies linked to it, from every screen and total",
   "txnDeleteEntryConfirm": "Delete",
   "@txnDeleteEntryConfirm": {
     "description": "Confirm dialog button that deletes the entry."
@@ -7493,9 +7470,16 @@
   "@subcategoryEmpty": {
     "description": "Shown for a category with no subcategories."
   },
-  "subcategoryDeleteMessage": "Its payments and rules stay in {category}.",
-  "@subcategoryDeleteMessage": {
-    "description": "Warning before a subcategory is deleted.",
+  "subcategoryDeleteGoes": "The subcategory {name}",
+  "@subcategoryDeleteGoes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subcategoryDeleteStays": "Its payments and rules, in {category}",
+  "@subcategoryDeleteStays": {
     "placeholders": {
       "category": {
         "type": "String"
@@ -8669,6 +8653,18 @@
       }
     }
   },
+  "askQuestion": "{category}?",
+  "@askQuestion": {
+    "description": "Under the amount on an asking card: the category Fincy guesses.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "askNoGuess": "What was it?",
+  "askGapReceivedLine": "Came in without a message",
+  "askGapSpentLine": "Went out without a message",
   "askYesCategory": "Yes, {category}",
   "@askYesCategory": {
     "placeholders": {
@@ -8817,7 +8813,8 @@
   "inboxEarlier": "Earlier",
   "inboxNew": "New",
   "inboxClearTitle": "Clear the inbox?",
-  "inboxClearMessage": "Your payments stay. Only these notices go.",
+  "inboxClearGoes": "All notices in the inbox",
+  "inboxClearStays": "Your payments",
   "inboxClearCancel": "Keep them",
   "inboxArrives": "These show up here when they happen.",
   "inboxArrivesPayments": "Payments",
@@ -9280,7 +9277,7 @@
   "securityAfter": "With the lock on, Fincy asks again after a minute in the background.",
   "signOutStay": "Stay signed in",
   "signOutAllTitle": "Sign out everywhere?",
-  "signOutAllNote": "Every device is signed out.",
+  "signOutAllGoes": "Your sign-in on every device, and your Fincy data on this phone: payments, budgets, rules and settings",
   "deleteHeading": "This cannot be undone",
   "deleteGoneTitle": "Deleted for good",
   "deleteGoneAccount": "Your account and everything stored on our servers",
@@ -9288,7 +9285,7 @@
   "deleteKeep": "Keep it",
   "accountDeletedHead": "Account deleted",
   "accountDeletedTitle": "Go well.",
-  "accountDeletedBody": "Your account and everything on our servers are deleted, and the payments on this phone are cleared.",
+  "accountDeletedBody": "Your account and personal details are deleted from our servers, and this phone is cleared.",
   "accountDeletedStart": "Back to the start",
   "privacyReadsHead": "Fincy reads",
   "privacyStaysHead": "It stays here",
@@ -9311,8 +9308,15 @@
   "ruleNewCategory": "New category",
   "ruleRemove": "Remove rule",
   "ruleForgetTitle": "Forget this rule?",
-  "ruleForgetMessage": "Payments to {name} may ask again. Ones you sorted one by one stay as they are.",
-  "@ruleForgetMessage": {"placeholders": {"name": {"type": "String"}}},
+  "ruleForgetGoes": "The rule for {name}. Its payments may ask again",
+  "@ruleForgetGoes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleForgetStays": "Payments you sorted one by one",
   "ruleForget": "Forget",
   "ruleKeep": "Keep",
   "emailFactReads": "Only bank alert emails",
@@ -9423,6 +9427,8 @@
   "@habitsAllRounded": {
     "description": "Spoken heading of the habits table's totals column"
   },
+  "balanceNoneInMessages": "No balance in its messages",
+  "@balanceNoneInMessages": {"description": "Balance checks, under an account whose bank messages never name a balance."},
   "balanceByAccount": "By account",
   "@balanceByAccount": {
     "description": "Balance checks: heading of the account list when there is no gap"
@@ -9455,5 +9461,121 @@
   "splitNoShareMessage": "{count, plural, =1{{names} has no share: they were added after the amounts were set.} other{{names} have no share: they were added after the amounts were set.}}",
   "@splitNoShareMessage": {"placeholders": {"names": {"type": "String"}, "count": {"type": "int"}}},
   "splitNoShareSave": "Save without them",
-  "splitNoShareChange": "Change the split"
+  "splitNoShareChange": "Change the split",
+  "uncategorisedLineDismiss": "Hide until tomorrow",
+  "@uncategorisedLineDismiss": {"description": "Screen-reader label and tooltip of the cross on the 'left to categorise' line. It is back at 12 am."},
+  "trendsCategoryNone": "Nothing spent here in {month}.",
+  "@trendsCategoryNone": {"description": "A category's page in Trends, on a month without any.", "placeholders": {"month": {"type": "String"}}},
+  "listSearchHint": "Search",
+  "@listSearchHint": {"description": "The search field over any long list."},
+  "listSearchNone": "Nothing matches \"{query}\".",
+  "@listSearchNone": {"description": "A search over a list with no match.", "placeholders": {"query": {"type": "String"}}},
+  "categoryDeleteGoes": "The {name} category",
+  "@categoryDeleteGoes": {"description": "Delete category: what goes", "placeholders": {"name": {"type": "String"}}},
+  "categoryDeleteStays": "Its payments, now in {target}",
+  "@categoryDeleteStays": {"description": "Delete category: what stays", "placeholders": {"target": {"type": "String"}}},
+  "linkedUnclubTitle": "Count these separately?",
+  "@linkedUnclubTitle": {"description": "Unlink a linked group: title"},
+  "linkedUnclubGoes": "Counting them as one",
+  "@linkedUnclubGoes": {"description": "Unlink: what goes"},
+  "linkedUnclubStays": "Every payment",
+  "@linkedUnclubStays": {"description": "Unlink: what stays"},
+  "linkedUnclubNote": "Each payment goes back into your totals.",
+  "@linkedUnclubNote": {"description": "Unlink: note"},
+  "linkedUnclubConfirm": "Separate",
+  "@linkedUnclubConfirm": {"description": "Unlink: confirm"},
+  "linkedUnclubKeep": "Keep as one",
+  "@linkedUnclubKeep": {"description": "Unlink: cancel"},
+  "privacyCoverHidden": "Amounts hidden",
+  "@privacyCoverHidden": {"description": "Cover shown in the app switcher, under the app name"},
+  "paywallDoneManage": "Manage subscription",
+  "@paywallDoneManage": {"description": "Premium on screen: link to the plan settings"},
+  "tabOrderLineHome": "The month and what needs you",
+  "@tabOrderLineHome": {"description": "tabOrderLineHome"},
+  "tabOrderLineInsights": "Where your money went",
+  "@tabOrderLineInsights": {"description": "tabOrderLineInsights"},
+  "tabOrderLineBudgets": "What is left to spend",
+  "@tabOrderLineBudgets": {"description": "tabOrderLineBudgets"},
+  "tabOrderLineSplits": "Who owes whom",
+  "@tabOrderLineSplits": {"description": "tabOrderLineSplits"},
+  "aboutMadeIn": "Made in India",
+  "@aboutMadeIn": {"description": "aboutMadeIn"},
+  "aboutLine": "Your money, read on your phone.",
+  "@aboutLine": {"description": "aboutLine"},
+  "accountDeletedShared": "Friends still see the splits you shared with them.",
+  "@accountDeletedShared": {"description": "accountDeletedShared"},
+  "accountDeletedNew": "Create a new account",
+  "@accountDeletedNew": {"description": "accountDeletedNew"},
+  "statementImportAskBank": "Ask for this bank",
+  "@statementImportAskBank": {"description": "statementImportAskBank"},
+  "alertSampleFrom": "Fincy · now",
+  "@alertSampleFrom": {"description": "alertSampleFrom"},
+  "alertSampleTitle": "₹387 at a grocery shop",
+  "@alertSampleTitle": {"description": "alertSampleTitle"},
+  "alertSampleBody": "Groceries, from your bank",
+  "@alertSampleBody": {"description": "alertSampleBody"},
+  "alertSampleSplit": "Split",
+  "@alertSampleSplit": {"description": "alertSampleSplit"},
+  "alertSampleChange": "Change",
+  "@alertSampleChange": {"description": "alertSampleChange"},
+  "themePreviewSpent": "Spent in {month}",
+  "@themePreviewSpent": {"description": "themePreviewSpent", "placeholders": {"month": {"type": "String"}}},
+  "themePreviewAmount": "₹45,540",
+  "@themePreviewAmount": {"description": "themePreviewAmount"},
+  "trendsStillFree": "Still yours, free",
+  "@trendsStillFree": {"description": "trendsStillFree"},
+  "trendsFreeMonths": "This month and last",
+  "@trendsFreeMonths": {"description": "trendsFreeMonths"},
+  "trendsFreeMonthsSub": "Categories and totals",
+  "@trendsFreeMonthsSub": {"description": "trendsFreeMonthsSub"},
+  "trendsFreeCompare": "Compare with {month}",
+  "@trendsFreeCompare": {"description": "trendsFreeCompare", "placeholders": {"month": {"type": "String"}}},
+  "helpTopic5": "Banks",
+  "@helpTopic5": {"description": "helpTopic5"},
+  "helpFaq5Q": "What if my bank is missing?",
+  "@helpFaq5Q": {"description": "helpFaq5Q"},
+  "helpFaq5A": "Ask for it from the list of supported banks. Until it is added, you can add its payments by hand.",
+  "@helpFaq5A": {"description": "helpFaq5A"},
+  "helpTopic6": "Adding cash",
+  "@helpTopic6": {"description": "helpTopic6"},
+  "helpFaq6Q": "How do I add cash payments?",
+  "@helpFaq6Q": {"description": "helpFaq6Q"},
+  "helpFaq6A": "Tap the + button and enter the amount. Choose a category and save it. No bank message is sent for cash, so Fincy only knows what you add.",
+  "@helpFaq6A": {"description": "helpFaq6A"},
+  "helpAddPayment": "Add a payment",
+  "@helpAddPayment": {"description": "helpAddPayment"},
+  "pushAskTitle": "Hear about splits?",
+  "@pushAskTitle": {"description": "pushAskTitle"},
+  "pushAskBody": "A short note when someone splits with you or settles up.",
+  "@pushAskBody": {"description": "pushAskBody"},
+  "pushAskYes": "Turn on",
+  "@pushAskYes": {"description": "pushAskYes"},
+  "pushAskNo": "Not now",
+  "@pushAskNo": {"description": "pushAskNo"},
+  "dateDayAndNote": "{day}, {note}",
+  "@dateDayAndNote": {"description": "Date card: the weekday and what marks it, for example Saturday, the day you paid.", "placeholders": {"day": {"type": "String"}, "note": {"type": "String"}}},
+  "patternAskRides": "Are these your regular rides?",
+  "@patternAskRides": {"description": "Pattern sheet headline."},
+  "patternAskRegularPayee": "Do you pay here often?",
+  "@patternAskRegularPayee": {"description": "Pattern sheet headline."},
+  "patternAskRecurring": "Is this a recurring payment?",
+  "@patternAskRecurring": {"description": "Pattern sheet headline."},
+  "patternAskFood": "Do you often order food in?",
+  "@patternAskFood": {"description": "Pattern sheet headline."},
+  "patternAskQuick": "Do you often order groceries in?",
+  "@patternAskQuick": {"description": "Pattern sheet headline."},
+  "patternAskDayParts": "Is this how your days go?",
+  "@patternAskDayParts": {"description": "Pattern sheet headline."},
+  "splitsRecordPayment": "Record a payment",
+  "@splitsRecordPayment": {"description": "Person's More sheet."},
+  "splitsShareBalance": "Share the balance",
+  "@splitsShareBalance": {"description": "Person's More sheet."},
+  "splitsShareOwesMe": "{name}, our balance on Fincy: you owe me {amount}.",
+  "@splitsShareOwesMe": {"description": "Shared text to a person who owes the sender.", "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}},
+  "splitsShareIOwe": "{name}, our balance on Fincy: I owe you {amount}.",
+  "@splitsShareIOwe": {"description": "Shared text to a person the sender owes.", "placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}},
+  "splitsGroupNameFirst": "Name the group first",
+  "@splitsGroupNameFirst": {"description": "New group: the disabled create button."},
+  "budgetsUsually": "Usually about {amount}",
+  "@budgetsUsually": {"description": "Empty budgets: what a category usually comes to a month.", "placeholders": {"amount": {"type": "String"}}}
 }

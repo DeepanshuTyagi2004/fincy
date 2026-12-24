@@ -51,6 +51,7 @@ class SplitDateRow extends StatelessWidget {
           ? null
           : AppLocalizations.of(context).splitDatePaidMark,
       title: AppLocalizations.of(context).splitDateLabel,
+      dayOnCard: true,
     );
     if (picked != null) onChanged(picked);
   }

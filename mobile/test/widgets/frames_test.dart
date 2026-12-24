@@ -20,17 +20,16 @@ Widget _banners() => Scaffold(
   body: SingleChildScrollView(
     child: Column(
       children: [
-        for (final style in FincyBannerStyle.values)
+        for (final dismiss in [true, false])
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s12),
             child: FincyBanner(
-              style: style,
               title: '₹480 came in without a message from your bank account',
               detail: 'slice account, 20 to 21 December.',
               actionLabel: 'Check it',
               onAction: _noop,
-              dismissLabel: 'Not now',
-              onDismiss: _noop,
+              dismissLabel: dismiss ? 'Not now' : null,
+              onDismiss: dismiss ? _noop : null,
             ),
           ),
         const FincyWave(),
@@ -53,11 +52,9 @@ void main() {
     testWidgets('banners and wave draw ($theme)', (tester) async {
       await pumpFincy(tester, _banners(), dark: dark, disableAnimations: true);
       expect(tester.takeException(), isNull);
-      expect(find.text('Check it'), findsNWidgets(4));
-      // The strip puts it away with a button, the others with the words.
-      expect(find.text('Not now'), findsNWidgets(3));
-      expect(find.byTooltip('Not now'), findsOneWidget);
-      expect(find.byType(Silk), findsOneWidget);
+      expect(find.text('Check it'), findsNWidgets(2));
+      expect(find.text('Not now'), findsOneWidget);
+      expect(find.byType(Silk), findsNWidgets(2));
       await shoot(tester, 'banners-$theme');
     });
 
@@ -83,7 +80,8 @@ void main() {
           (context) async => answer = await confirmDestructive(
             context,
             title: 'Delete this payment?',
-            message: 'It leaves your totals. The bank message stays.',
+            goes: 'This payment, from your totals',
+            stays: 'The bank message',
             confirmLabel: 'Delete',
             cancelLabel: 'Keep',
           ),
@@ -109,11 +107,10 @@ void main() {
         tester.getCenter(find.text('Delete')).dx,
         lessThan(tester.getCenter(find.text('Keep')).dx),
       );
-      // The red reads on the inverted card: it is the other theme's.
-      final other = dark ? FincyColors.light : FincyColors.dark;
       expect(
         tester.widget<Text>(find.text('Delete')).style!.color,
-        other.error,
+        // Dark words on the red button.
+        FincyColors.dark.ink,
       );
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
@@ -130,9 +127,8 @@ void main() {
           (context) async => answer = await confirmDestructive(
             context,
             title: 'Delete your whole account?',
-            message:
-                'Your splits and groups go. Payments on this phone stay where '
-                'they are.',
+            goes: 'Your splits and groups',
+            stays: 'Payments on this phone, where they are',
             confirmLabel: 'Delete account',
             cancelLabel: 'Keep it',
           ),

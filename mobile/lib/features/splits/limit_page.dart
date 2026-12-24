@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../widgets/full_screen_gate.dart';
+import '../../widgets/screen_header.dart';
 import 'split_gate.dart';
 
 /// The block screen: the free daily splits are used up (402 `split_limit`).
@@ -33,7 +34,7 @@ class LimitPage extends ConsumerWidget {
             children: [
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: BackButton(onPressed: () => context.pop()),
+                child: FincyBackButton(onPressed: () => context.pop()),
               ),
               const SizedBox(height: Space.s48),
               SplitLimitView(

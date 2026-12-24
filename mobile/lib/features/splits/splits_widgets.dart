@@ -176,7 +176,10 @@ class SplitsHeader extends StatelessWidget {
           SizedBox.square(
             key: const ValueKey('splits-back'),
             dimension: Space.minTarget,
-            child: BackButton(color: context.fincyColors.text, onPressed: back),
+            child: FincyBackButton(
+              color: context.fincyColors.text,
+              onPressed: back,
+            ),
           ),
           const Spacer(),
           ?trailing,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +9,10 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_button.dart' show stackButtons;
+import '../../widgets/fincy_button.dart';
+import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/reveal.dart';
+import 'dismissed_today.dart';
 import 'period_label.dart';
 import 'sorting_providers.dart';
 
@@ -19,6 +23,8 @@ import 'sorting_providers.dart';
 ///
 /// Nothing while the count loads, when it fails, or at 0; it watches the
 /// count, so it goes away on its own when the last payment is categorised.
+/// The cross puts it away on every screen until 12 am
+/// ([uncategorisedHiddenProvider]).
 class UncategorisedLine extends ConsumerWidget {
   const UncategorisedLine({super.key, required this.period});
 
@@ -30,7 +36,9 @@ class UncategorisedLine extends ConsumerWidget {
     // A new period loading: the line stays as it is (no close and reopen on
     // a month change).
     return Reveal(
-      loading: async.isLoading && !async.hasValue,
+      loading:
+          async.isLoading && !async.hasValue ||
+          ref.watch(uncategorisedDismissedProvider).isLoading,
       child: _section(context, ref),
     );
   }
@@ -39,7 +47,7 @@ class UncategorisedLine extends ConsumerWidget {
   /// and closes it).
   Widget? _section(BuildContext context, WidgetRef ref) {
     final count = ref.watch(uncategorisedCountProvider(period)).value ?? 0;
-    if (count == 0) return null;
+    if (count == 0 || ref.watch(uncategorisedHiddenProvider)) return null;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     void open() => context.push(Routes.justPaidIn(period));
@@ -85,21 +93,36 @@ class UncategorisedLine extends ConsumerWidget {
         ),
       ),
     );
+    final dismiss = FincyIconButton(
+      key: const ValueKey('uncategorised-line-dismiss'),
+      icon: Icons.close_rounded,
+      label: l10n.uncategorisedLineDismiss,
+      onPressed: () => unawaited(
+        ref.read(uncategorisedDismissedProvider.notifier).dismiss(),
+      ),
+    );
     return Semantics(
       container: true,
       child: DecoratedBox(
         key: const ValueKey('uncategorised-line'),
         decoration: BoxDecoration(color: colors.press),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.screen,
-            vertical: Space.s8,
+          padding: const EdgeInsetsDirectional.only(
+            start: Space.screen,
+            end: Space.s8,
+            top: Space.s4,
+            bottom: Space.s4,
           ),
           child: stackButtons(context)
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    message,
+                    Row(
+                      children: [
+                        Expanded(child: message),
+                        dismiss,
+                      ],
+                    ),
                     Align(alignment: Alignment.centerRight, child: action),
                   ],
                 )
@@ -107,6 +130,7 @@ class UncategorisedLine extends ConsumerWidget {
                   children: [
                     Expanded(child: message),
                     action,
+                    dismiss,
                   ],
                 ),
         ),

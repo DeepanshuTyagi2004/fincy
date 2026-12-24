@@ -21,6 +21,7 @@ import '../../support/fake_api.dart';
 import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
+import '../../support/amount_field.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -39,19 +40,14 @@ class _Files extends FilesRepository {
   Future<Uint8List> bytes(String id) async => _png;
 }
 
-Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
+Future<void> _tap(WidgetTester tester, Finder finder) =>
+    tapPastPad(tester, finder);
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 /// The full-screen split with ₹100 shared with Rohan.
 Future<void> _fill(WidgetTester tester) async {
-  await tester.enterText(find.widgetWithText(TextField, 'Amount (₹)'), '100');
-  await tester.pumpAndSettle();
+  await typeAmount(tester, '100');
   await _tap(tester, find.widgetWithText(FincyChip, 'Rohan Mehta'));
 }
 

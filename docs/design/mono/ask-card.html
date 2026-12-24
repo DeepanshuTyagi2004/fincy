@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The asking card: colours and words</title><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Geist; src: url(fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+:root { --page: #000; --ink: #fff; --soft: #a0a0a0; --line: #2c2c2c; --bar: #1c1c1c; }
+[data-theme=paper] { --page: #f5eedf; --ink: #1d1812; --soft: #6a6154; --line: #d8cebb; --bar: #e6dcc8; }
+body { font: 400 16px/1.4 Geist, system-ui, sans-serif; background: var(--page); color: var(--ink); padding: 40px clamp(16px, 4vw, 56px) 72px; -webkit-font-smoothing: antialiased; }
+h1 { font-size: 38px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; } h2 { font-size: 26px; font-weight: 400; letter-spacing: -.03em; margin-bottom: 20px; } section + section { margin-top: 64px; }
+.lead { color: var(--soft); max-width: 60ch; margin-top: 10px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.wrap { max-width: 1240px; margin: auto; } .cols { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 56px; margin-top: 28px; align-items: start; }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--page); display: flex; flex-wrap: wrap; gap: 4px 28px; padding: 10px 0; margin-top: 18px; border-bottom: 1px solid var(--line); } .set { display: flex; align-items: center; } .set > span { color: var(--soft); margin-right: 6px; }
+.set button { min-height: 44px; padding: 0 10px; color: var(--soft); } .set button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 24px; }
+.cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; } .cap b { font-weight: 500; } .cap p { color: var(--soft); font-size: 14px; } .pick { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; } .pick[aria-pressed=true] { background: var(--ink); color: var(--page); }
+.ask { position: relative; isolation: isolate; border-radius: 28px; overflow: hidden; height: 296px; padding: 20px; display: flex; flex-direction: column; background: var(--g); color: var(--t); --s: var(--ts); } .ask canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; } .ask.edge::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--tl); border-radius: inherit; pointer-events: none; }
+.ask .head { display: flex; justify-content: space-between; align-items: center; min-height: 32px; gap: 12px; font-weight: 500; } .ask .head span:last-child { font-size: 13px; color: var(--s); font-weight: 400; } .ask .fill { flex: 1; } .ask .p { font-size: 15px; color: var(--s); }
+.acts { display: flex; gap: 8px; margin-top: 16px; } .acts span { height: 48px; border-radius: 24px; border: 1px solid var(--tl); display: grid; place-items: center; padding: 0 14px; font-size: 15px; font-weight: 500; white-space: nowrap; flex: 1 0 auto; } .acts .yes { background: var(--t); color: var(--gb); border-color: var(--t); flex-grow: 3; }
+.amt { white-space: nowrap; line-height: 1; letter-spacing: -.025em; font-weight: var(--w); font-feature-settings: 'tnum' 0; } .amt i { font-style: normal; font-size: .72em; font-weight: 400; margin-right: .06em; vertical-align: .14em; } .amt small { font-size: .46em; font-weight: 400; letter-spacing: 0; color: var(--s); margin-left: .06em; }
+.q { font-size: 20px; font-weight: 500; letter-spacing: -.015em; } .old .amt, .old { letter-spacing: -.045em; }
+.tile { width: 44px; height: 44px; border-radius: 14px; background: var(--tl); display: grid; place-items: center; flex: none; } .tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.side { position: sticky; top: 84px; } .phone { width: 100%; max-width: 390px; height: 790px; border-radius: 48px; outline: 1px solid var(--line); outline-offset: 6px; overflow: hidden; position: relative; padding: 22px 12px; background: var(--page); } .phone .in { padding: 0 8px; }
+.top { display: flex; align-items: center; gap: 12px; margin-top: 18px; } .av { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--page); display: grid; place-items: center; font-weight: 500; }
+.wave { display: flex; align-items: center; gap: 3px; height: 96px; margin: 18px 0; } .wave i { width: 2px; background: var(--ink); border-radius: 1px; }
+.nav { position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; gap: 10px; } .nav div { flex: 1; height: 56px; border-radius: 28px; background: var(--bar); } .nav b { width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--page); display: grid; place-items: center; font-size: 26px; font-weight: 300; }
+.copy { width: 100%; max-width: 390px; min-height: 52px; border-radius: 26px; background: var(--ink); color: var(--page); font-weight: 500; margin-top: 24px; }
+@media (max-width: 1020px) { .cols { grid-template-columns: minmax(0, 1fr); } .side { position: static; grid-row: 1; } .bar { position: static; } }
+</style>
+</head>
+<body><div class="wrap">
+<h1>The asking card</h1><p class="lead">Pick a colour and a way to set the words. Every card uses the same silk as the app. “Now” is what is on your phone today.</p>
+<div class="bar"><div class="set" id="theme"><span>Theme</span></div><div class="set" id="w"><span>Amount</span></div><div class="set" id="pay"><span>Payment</span></div></div>
+<div class="cols"><main><section><h2>Colour</h2><div class="grid" id="colours"></div></section><section><h2>Words and amount</h2><div class="grid" id="words"></div></section></main>
+<aside class="side"><div class="phone" id="phone"></div><button class="copy" id="copy">Copy my pick</button></aside></div>
+</div>
+<script id="frag" type="x-shader">precision highp float;
+uniform vec2 uSize; uniform float uTime, uDark, uCover, uFlow, uPower; uniform vec4 uLow, uHigh; uniform vec3 uDeep, uWarm, uGround;
+float grain(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float near(float x, float i) {
+  float d = x - i;
+  return exp(-d * d * 1.1);
+}
+
+// The spending curve, drifting a little.
+float shape(float x) {
+  x = clamp(x + .012 * sin(uTime * .3 + x * 6.), 0., 1.) * 7.;
+  vec4 a = vec4(near(x, 0.), near(x, 1.), near(x, 2.), near(x, 3.));
+  vec4 b = vec4(near(x, 4.), near(x, 5.), near(x, 6.), near(x, 7.));
+  return (dot(a, uLow) + dot(b, uHigh)) /
+      (dot(a, vec4(1.)) + dot(b, vec4(1.)));
+}
+
+// Four ways for cloth to follow that curve. Very quiet: a tint in the card,
+// gone before the words. y runs up from the bottom.
+vec3 flowing(vec2 uv) {
+  float x = uv.x, y = uv.y, c = shape(x) - .5, s = uTime * .6;
+  float a = 0., tone = .5;
+  if (uFlow < 1.5) { // ribbon
+    float d = (y - .75 - .15 * c - .02 * sin(x * 4. + s * .5)) /
+        (.15 + .04 * sin(x * 3. - s * .3 + 1.));
+    tone = .5 + .45 * sin(d * 1.6 + x * 4.5 - s * .4 + c * 2.);
+    a = (1. - smoothstep(.1, 1.1, abs(d))) *
+        (.8 + .2 * sin(d * 2.4 - x * 3. + s * .3));
+  } else if (uFlow < 2.5) { // drape
+    float f = .5 + .5 * sin(x * 13. +
+        .8 * sin(y * 2.6 + s * .35 + x * 2.) + c * 2.);
+    float g = .5 + .5 * sin(x * 5. - s * .25);
+    tone = .2 + .4 * f + .3 * g;
+    a = smoothstep(.5 - .2 * c, 1.02 - .2 * c, y) * (.62 + .38 * f);
+  } else if (uFlow < 3.5) { // veils
+    for (float i = 0.; i < 3.; i++) {
+      float d = .92 - i * .1 + (.2 - i * .05) * c +
+          .022 * sin(x * (3. + i) + s * (.3 + i * .1) + i * 2.) - y;
+      float body = smoothstep(-.012, .03, d) * exp(-max(d, 0.) * 7.);
+      a += body * .5;
+      tone += body * (i - 1.) * .4;
+    }
+  } else { // strands
+    for (float i = 0.; i < 9.; i++) {
+      float k = i / 8. - .5;
+      float d = y - .76 - .16 * c -
+          k * mix(.12, .27, .5 + .5 * sin(x * 2.6 + s * .22 + 1.2)) -
+          .01 * sin(x * 6. + s * .5 + i * .7);
+      a += exp(-d * d * 9000.) * (.5 + .2 * sin(i * 1.7 + x * 3. - s * .4)) +
+          exp(-d * d * 700.) * .1;
+    }
+    tone = .5 + .4 * sin(x * 3. + y * 5. + s * .2);
+  }
+  a = clamp(a, 0., 1.) * mix(.35, 1., smoothstep(0., .7, x)) *
+      smoothstep(.44, .64, y) * uPower;
+  return mix(uGround, mix(uDeep, uWarm, clamp(tone, 0., 1.)), a);
+}
+
+void main() {
+  vec2 at = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y);
+  vec2 uv = vec2(at.x / uSize.x, 1. - at.y / uSize.y);
+  if (uFlow > .5) {
+    gl_FragColor = vec4(flowing(uv) + (grain(at) - .5) * .014, 1.);
+    return;
+  }
+  vec2 p = uv * vec2(uSize.x / uSize.y, 1.) * mix(1.9, 1.3, uCover);
+  for (float i = 1.; i < 5.; i++) {
+    p.x += .55 / i * sin(i * 1.7 * p.y + uTime * .32 + i * 1.3);
+    p.y += .45 / i * cos(i * 1.4 * p.x + uTime * .24 + i * .7);
+  }
+  float fold = pow(.5 + .5 * sin(p.x * 2.1 + p.y * 1.6), 1.7);
+  float turn = .5 + .5 * sin(p.x * 1.3 - p.y * 1.1 + 1.);
+  float place = smoothstep(.5, .92, uv.y + uv.x * .22 - .06) *
+      mix(smoothstep(-.25, .6, uv.x), smoothstep(.1, .85, uv.x), uDark);
+  vec3 cloth = mix(uDeep, uWarm, turn) + pow(fold, 5.) * vec3(.2, .15, .16);
+  vec3 v = mix(
+      mix(uGround, cloth, clamp(place * (.55 + fold * .9), 0., 1.)),
+      mix(uDeep, uWarm, clamp(turn * .75 + fold * .5, 0., 1.)) +
+          pow(fold, 5.) * .16,
+      uCover);
+  gl_FragColor = vec4(v + (grain(at) - .5) * .03, 1.);
+}
+</script>
+<script>
+const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''), mix = (a, b, t) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * t));
+const CREAM = '#f5eedf', BROWN = '#1d1812', BRASS = ['#7a5a2c', '#d9bd8c'];
+const PAY = [
+  { who: 'Ramesh Kumar', rs: '1,240', ps: '50', cat: 'Groceries', why: 'Yesterday, 9:42 pm · Your last 4 payments to Ramesh were groceries', dye: ['#5b21e6', '#b79bff'], flow: 1, icon: '<path d="M5 9h14l-1.5 10h-11zM9 9l3-5 3 5"/>' },
+  { who: 'Imran Khan', rs: '350', cat: 'Transport', why: 'Today, 6:12 pm · Evening payments like this are usually an auto', dye: ['#c92a06', '#ff9a5c'], flow: 4, icon: '<path d="M5 16V9l2-4h10l2 4v7zM5 11h14M8 16v2M16 16v2"/>' },
+  { who: 'Sunrise Properties', rs: '24,300', cat: 'Rent', why: '1 Dec, 10:05 am · Same amount as last month', dye: ['#1f3dff', '#8fb4ff'], flow: 3, icon: '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>' },
+  { who: 'Meena Tailor', rs: '450', cat: null, why: 'Sat 19 Dec, 4:45 pm · Not sure what this was for', dye: ['#a81873', '#ff87d0'], flow: 2, icon: '<path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.01"/>' },
+];
+/* g ground, t text, silk colours and strength per theme (dark = black theme). */
+const COLOURS = [
+  { name: 'Now', note: 'The opposite of the page, faint silk.', on: (d, k) => d ? { g: '#f7f7f7', t: '#000000', silk: k, p: .36 } : { g: '#231e18', t: CREAM, silk: k, p: .34 } },
+  { name: 'Raised', note: 'Charcoal on black, warm white on paper.', on: (d, k) => d ? { g: '#191613', t: CREAM, silk: k, p: .42 } : { g: '#fffaf0', t: BROWN, silk: k, p: .34, edge: 1 } },
+  { name: 'Own colour, dark', note: 'Each payment’s colour, deep and calm.', on: (d, k) => ({ g: mix(k[0], '#0b0806', d ? .74 : .58), t: '#fdf6ea', silk: k, p: .5 }) },
+  { name: 'Own colour, silk', note: 'Silk covers the whole card.', on: (d, k) => ({ g: mix(k[0], '#0b0806', .55), t: '#fffaf2', silk: [mix(k[0], '#0b0806', .72), mix(k[0], '#0b0806', .28)], cover: 1 }) },
+  { name: 'Own colour, pale', note: 'A soft tint on cream paper.', on: (d, k) => ({ g: mix(CREAM, k[1], d ? .3 : .42), t: BROWN, silk: k, p: .3 }) },
+  { name: 'Brass', note: 'Matches the new logo, every time.', on: d => ({ g: d ? '#2c2110' : '#4d3819', t: '#f9eed9', silk: BRASS, p: .6 }) },
+  { name: 'Warm opposite', note: 'Like now, but cream instead of white.', on: (d, k) => d ? { g: '#efe5d1', t: BROWN, silk: k, p: .36 } : { g: '#3a3128', t: CREAM, silk: k, p: .4 } },
+  { name: 'Sand', note: 'Darker paper, easy on the eyes at night.', on: d => ({ g: d ? '#cdbb98' : '#dccba9', t: BROWN, silk: ['#8a6a38', '#f3e4c4'], p: .5 }) },
+  { name: 'Smoke', note: 'Warm grey, no strong colour.', on: (d, k) => d ? { g: '#2e2a26', t: CREAM, silk: ['#5c5750', '#c9c3b8'], p: .4 } : { g: '#ddd3c0', t: BROWN, silk: ['#8b8375', '#fffaf0'], p: .4 } },
+  { name: 'Outline', note: 'Page colour with a thin edge.', on: (d, k) => ({ g: d ? '#000000' : CREAM, t: d ? '#ffffff' : BROWN, silk: k, p: d ? .5 : .36, edge: 1 }) },
+];
+const amt = (p, size) => `<span class="amt" style="font-size:${size}px"><i>₹</i>${p.rs}${p.ps ? `<small>.${p.ps}</small>` : ''}</span>`;
+const plain = p => `₹${p.rs}${p.ps ? '.' + p.ps : ''}`, ask = p => p.cat ? `${p.cat}?` : 'What was it?';
+const head = (p, right = '4 to answer') => `<div class="head"><span>${p.who}</span><span>${right}</span></div><div class="fill"></div>`;
+const why = (p, m = 6) => `<p class="p" style="margin-top:${m}px">${p.why}</p>`;
+const WORDS = [
+  { name: 'Now', note: 'Amount inside a thin, tight sentence.', html: p => head(p) + `<div class="old" style="font-size:34px;font-weight:300;line-height:1.08">${plain(p)}${p.cat ? ` for ${p.cat.toLowerCase()}?` : ', what was it?'}</div>` + why(p, 8) },
+  { name: 'Amount first', note: 'Big amount, then the question.', html: p => head(p) + amt(p, 52) + `<div class="q" style="margin-top:12px">${ask(p)}</div>` + why(p, 2) },
+  { name: 'Question first', note: 'The guess is big, the amount sits beside it.', html: p => head(p) + `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><span style="font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1.1">${ask(p)}</span>${amt(p, 26)}</div>` + why(p, 10) },
+  { name: 'Centred', note: 'Everything on one axis, amount largest.', html: p => `<div style="text-align:center;font-weight:500;min-height:32px;padding-top:4px">${p.who}</div><div class="fill"></div><div style="text-align:center">${amt(p, 56)}<div class="q" style="margin-top:12px">${ask(p)}</div><p class="p" style="margin-top:2px">${p.why.split(' · ')[0]}</p></div><div class="fill"></div>` },
+  { name: 'Payment row', note: 'Icon, name and amount in a line, like your list.', html: p => `<div style="display:flex;align-items:center;gap:12px"><span class="tile"><svg viewBox="0 0 24 24">${p.icon}</svg></span><span style="flex:1;min-width:0;font-weight:500;line-height:1.25">${p.who}<br><span class="p" style="font-size:13px;font-weight:400">${p.why.split(' · ')[0]}</span></span>${amt(p, 28)}</div><div class="fill"></div><div style="font-size:26px;letter-spacing:-.03em;line-height:1.15;font-weight:500">${p.cat ? `Was this ${p.cat.toLowerCase()}?` : 'What was this for?'}</div>` + why({ why: p.why.split(' · ')[1] }) },
+  { name: 'Steady sentence', note: 'Same sentence, firmer and with more air.', html: p => head(p) + `<div style="font-size:28px;font-weight:500;letter-spacing:-.02em;line-height:1.18">${plain(p)}${p.cat ? ` for ${p.cat.toLowerCase()}?` : ', what was it?'}</div>` + why(p, 8) },
+  { name: 'Name first', note: 'Who you paid leads, amount below.', html: p => `<div class="head"><span></span><span>4 to answer</span></div><div class="fill"></div><div style="font-size:28px;font-weight:500;letter-spacing:-.03em;line-height:1.1">${p.who}</div><div style="display:flex;align-items:baseline;gap:10px;margin-top:12px">${amt(p, 32)}<span class="q" style="font-size:18px;font-weight:400">${ask(p)}</span></div>` + why(p, 8) },
+];
+const st = { theme: 'ink', w: 400, pay: 0, colour: 2, words: 1 };
+function card(ci, wi, p) { const c = COLOURS[ci].on(st.theme === 'ink', p.dye), soft = mix(c.t, c.g, .24), line = mix(c.g, c.t, .24);
+  return `<div class="ask ${c.edge ? 'edge' : ''}" style="--g:${c.g};--gb:${c.g};--t:${c.t};--ts:${soft};--tl:${line};--w:${st.w}"><canvas data-s='${JSON.stringify([c.g, c.silk[0], c.silk[1], c.p || 0, c.cover ? 0 : p.flow, c.cover || 0])}'></canvas>${WORDS[wi].html(p)}<div class="acts"><span class="yes">${p.cat ? `Yes, ${p.cat.toLowerCase()}` : 'Pick a category'}</span>${p.cat ? '<span>Change</span>' : ''}<span>Split</span></div></div>`; }
+function draw() { document.documentElement.dataset.theme = st.theme; const p = PAY[st.pay];
+  const set = (id, all) => { const e = document.getElementById(id); e.innerHTML = e.querySelector('span').outerHTML + all.map(([v, l]) => `<button data-k="${id}" data-v="${v}" aria-pressed="${st[id] == v}">${l}</button>`).join(''); };
+  set('theme', [['ink', 'Black'], ['paper', 'Paper']]); set('w', [[300, 'Light'], [400, 'Regular'], [500, 'Medium']]); set('pay', PAY.map((x, i) => [i, '₹' + x.rs]));
+  const fig = (k, i, o, html) => `<figure style="margin:0">${html}<figcaption class="cap"><div><b>${i ? i + '. ' : ''}${o.name}</b><p>${o.note}</p></div><button class="pick" data-k="${k}" data-v="${i}" aria-pressed="${st[k] === i}" aria-label="Use ${o.name}">${st[k] === i ? 'Picked' : 'Use'}</button></figcaption></figure>`;
+  document.getElementById('colours').innerHTML = COLOURS.map((o, i) => fig('colour', i, o, card(i, st.words, p))).join('');
+  document.getElementById('words').innerHTML = WORDS.map((o, i) => fig('words', i, o, card(st.colour, i, p))).join('');
+  const bars = Array.from({ length: 58 }, (_, i) => `<i style="height:${i < 40 ? 10 + 50 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .31)) : 4}%;opacity:${i < 40 ? 1 : .3}"></i>`).join('');
+  document.getElementById('phone').innerHTML = `<div class="in"><div style="font-weight:600;font-size:15px">9:41</div><div class="top"><span class="av">A</span>Aarav</div><div style="font-size:26px;font-weight:300;letter-spacing:-.04em;margin-top:18px">Spent</div><div style="font-size:60px;font-weight:300;letter-spacing:-.05em;line-height:1.1">₹45,539</div><div class="wave">${bars}</div></div>${card(st.colour, st.words, p)}<div class="nav"><div></div><b>+</b></div>`; paint(true); }
+/* The app's shader, drawn once off screen and copied to each visible card. */
+const gc = document.createElement('canvas'), gl = gc.getContext('webgl', { preserveDrawingBuffer: true }); let U;
+if (gl) { const pr = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); gl.attachShader(pr, x); };
+  sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'); sh(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); U = n => gl.getUniformLocation(pr, n); }
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let last = 0;
+function paint(all) { if (!gl) return; const t = still ? 8 : 8 + performance.now() / 1000;
+  for (const c of document.querySelectorAll('.ask canvas')) { const r = c.getBoundingClientRect(); if (!all && (r.bottom < 0 || r.top > innerHeight)) continue; const [g, a, b, p, flow, cover] = JSON.parse(c.dataset.s), w = Math.round(r.width), h = Math.round(r.height), v = x => hex(x).map(n => n / 255);
+    if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; } if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } gl.viewport(0, 0, w, h);
+    gl.uniform2f(U('uSize'), w, h); gl.uniform1f(U('uTime'), t); gl.uniform1f(U('uDark'), 1); gl.uniform1f(U('uCover'), cover); gl.uniform1f(U('uFlow'), flow); gl.uniform1f(U('uPower'), p); gl.uniform4f(U('uLow'), .1, .5, .3, .9); gl.uniform4f(U('uHigh'), .4, .7, .2, .8);
+    gl.uniform3fv(U('uGround'), v(g)); gl.uniform3fv(U('uDeep'), v(a)); gl.uniform3fv(U('uWarm'), v(b)); gl.drawArrays(gl.TRIANGLES, 0, 3); c.getContext('2d').drawImage(gc, 0, 0); } }
+(function loop(n) { if (!still && n - last > 50) { last = n; paint(); } requestAnimationFrame(loop); })(0);
+document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const { k, v } = b.dataset; st[k] = k === 'theme' ? v : +v; draw(); document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus({ preventScroll: true }); });
+document.getElementById('copy').onclick = async e => { const b = e.currentTarget, x = `Asking card: colour ${st.colour} (${COLOURS[st.colour].name}), words ${st.words} (${WORDS[st.words].name}), amount ${{ 300: 'Light', 400: 'Regular', 500: 'Medium' }[st.w]}`; try { await navigator.clipboard.writeText(x); b.textContent = 'Copied. Paste it in the chat'; } catch { b.textContent = x; } setTimeout(() => { b.textContent = 'Copy my pick'; }, 4000); };
+draw();
+</script>
+</body>
+</html>

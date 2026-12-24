@@ -1,9 +1,11 @@
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/categories.dart';
+import 'package:fincy/widgets/fincy_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
+import '../support/list_search_checks.dart';
 import '../support/profile_harness.dart';
 import '../support/shell_harness.dart';
 
@@ -166,7 +168,7 @@ void main() {
     final engine = await openEngine(tester);
     await tester.runAsync(() => engine.upsertRule('vet', 'other'));
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
-    await tester.tap(find.byTooltip('Change category for vet'));
+    await tester.tap(find.byKey(const ValueKey('rule-vet')));
     await settleReal(tester);
     await _tap(tester, find.byKey(const ValueKey('cat-new')));
     await _save(tester, 'Hobby');
@@ -178,7 +180,7 @@ void main() {
     final engine = await openEngine(tester);
     await tester.runAsync(() => engine.upsertRule('vet', 'other'));
     await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
-    await tester.tap(find.byTooltip('Change category for vet'));
+    await tester.tap(find.byKey(const ValueKey('rule-vet')));
     await settleReal(tester);
     expect(find.byKey(const ValueKey('cat-new')), findsOneWidget);
     await tester.drag(
@@ -211,5 +213,52 @@ void main() {
     await tester.tap(pill);
     await settleReal(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  shellTest('add expense: the search chip finds a category', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(tester, engine, initialLocation: '/add', reducedMotion: true);
+    await _tap(tester, find.byKey(const ValueKey('add-cat-search')));
+    await tester.enterText(find.byKey(const ValueKey('cat-search')), 'heal');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cat-food')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('cat-health')));
+    expect(
+      tester
+          .widget<FincyChip>(find.byKey(const ValueKey('add-cat-health')))
+          .selected,
+      isTrue,
+    );
+  });
+
+  shellTest('the transactions filter finds a category', (tester) async {
+    final engine = await openEngine(tester, messages: sampleMessages);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/transactions',
+      reducedMotion: true,
+    );
+    await _tap(tester, find.byKey(const ValueKey('transactions-filter')));
+    await expectSearches(
+      tester,
+      'shop',
+      kept: find.byKey(const ValueKey('category-shopping')),
+      gone: find.byKey(const ValueKey('category-food')),
+    );
+  });
+
+  shellTest('rules: the edit sheet finds a category', (tester) async {
+    final engine = await openEngine(tester);
+    await tester.runAsync(() => engine.upsertRule('vet', 'other'));
+    await ProfileRig(FakeApi()).pump(tester, engine, location: '/rules');
+    await tester.tap(find.byKey(const ValueKey('rule-vet')));
+    await settleReal(tester);
+    await expectSearches(
+      tester,
+      'heal',
+      kept: find.byKey(const ValueKey('rule-tile-health')),
+      gone: find.byKey(const ValueKey('rule-tile-food')),
+    );
   });
 }

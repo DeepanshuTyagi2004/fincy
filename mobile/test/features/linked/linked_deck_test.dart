@@ -59,6 +59,7 @@ Future<GoRouter> _pump(
   bool dark = true,
   double textScale = 1,
   Size size = const Size(390, 844),
+  List<LedgerEntry> ledger = const [],
 }) async {
   tester.view
     ..physicalSize = size
@@ -87,7 +88,7 @@ Future<GoRouter> _pump(
         linkSuggestionsProvider.overrideWith((_) => Stream.value(suggestions)),
         // The silk would never settle.
         ambientMotionProvider.overrideWithValue(false),
-        ledgerOf(const []),
+        ledgerOf(ledger),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -115,6 +116,9 @@ Future<GoRouter> _pump(
 }
 
 Finder _text(String t) => find.text(t, findRichText: true);
+
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
 
 void main() {
   test('the linked token carries no category colour in either theme', () {
@@ -363,4 +367,43 @@ void main() {
       });
     }
   });
+
+  for (final count in [7, 8]) {
+    testWidgets('$count sets and counted groups: search from 8 on', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const LinkedSuggestionsPage(),
+        [for (var i = 1; i <= count; i++) _s(id: i, who: 'Person$i')],
+        ledger: [
+          for (var i = 1; i <= count; i++)
+            entry(
+              id: 200 + i,
+              counterparty: 'Friend$i',
+              groupId: 200 + i,
+              groupStatus: GroupStatus.clubbed,
+              groupRole: GroupRole.anchor,
+            ),
+        ],
+        size: const Size(390, 3000),
+      );
+      if (count < 8) {
+        expect(_field, findsNothing);
+        return;
+      }
+      expect(_field, findsNWidgets(2));
+      await tester.enterText(_field.first, 'person3');
+      await tester.pumpAndSettle();
+      expect(_text('Person3'), findsOneWidget);
+      expect(_text('Person4'), findsNothing);
+      await tester.enterText(_field.last, 'friend5');
+      await tester.pumpAndSettle();
+      expect(_text('Friend5'), findsOneWidget);
+      expect(_text('Friend4'), findsNothing);
+      await tester.enterText(_field.last, 'zzzz');
+      await tester.pumpAndSettle();
+      expect(_none, findsOneWidget);
+    });
+  }
 }

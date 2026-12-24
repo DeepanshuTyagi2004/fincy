@@ -4,14 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/categories.dart';
 import '../../app/category_order.dart';
-import '../../app/dealt.dart';
 import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/popup_tokens.dart';
 import '../../app/theme/tokens.dart';
@@ -21,48 +19,30 @@ import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_toggle.dart';
-import '../../widgets/silk.dart';
+import '../../widgets/silk_panel.dart';
 import '../categories/category_editor.dart';
 import '../categories/category_search.dart';
 import '../sorting/question_when.dart';
 import '../transaction/category_sheet.dart';
 import '../transaction/entry_display.dart';
+import '../linked/open_payment_body.dart';
 
-/// The popup's header: still silk in [pigment] with [children] in dark ink.
-/// The popup must open fast, so it never moves.
+/// The popup's header: a black and brass card. Its silk starts to flow once
+/// the shader is in, so it never holds the popup up.
 class PopupSilk extends StatelessWidget {
-  const PopupSilk({super.key, required this.pigment, required this.children});
+  const PopupSilk({super.key, required this.children});
 
-  final Pigment pigment;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(Radii.card),
-    child: Silk(
-      pigment: pigment,
-      cover: true,
-      animate: false,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: double.infinity,
-          minHeight: PopupTokens.headerHeight,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(Space.s16),
-          child: DefaultTextStyle.merge(
-            style: FincyType.body.copyWith(color: Pigments.onBright),
-            child: IconTheme.merge(
-              data: const IconThemeData(color: Pigments.onBright),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => SilkPanel(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: PopupTokens.headerHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     ),
   );
@@ -77,6 +57,7 @@ class PopupCategory extends ConsumerStatefulWidget {
     required this.always,
     required this.onScope,
     required this.onClose,
+    required this.onOpen,
     required this.onAnswer,
   });
 
@@ -89,6 +70,9 @@ class PopupCategory extends ConsumerStatefulWidget {
   final bool always;
   final ValueChanged<bool> onScope;
   final VoidCallback onClose;
+
+  /// Opens the payment itself, in the app.
+  final VoidCallback onOpen;
   final void Function(String category, bool always) onAnswer;
 
   @override
@@ -158,16 +142,13 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PopupSilk(
-          // The payment card's own key, so both wear one colour: dealt here
-          // when the app has not dealt it yet.
-          pigment: ref.dealt('payment:${q.shown.id}').pigment,
           children: [
             Row(
               children: [
                 Expanded(
                   child: Text(
                     l10n.appName,
-                    style: FincyType.heading.copyWith(color: Pigments.onBright),
+                    style: FincyType.heading.copyWith(color: Pigments.onBrass),
                   ),
                 ),
                 IconButton(
@@ -179,30 +160,37 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
               ],
             ),
             const SizedBox(height: Space.s16),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                AmountMask.of(context)
-                    ? maskedAmount
-                    : formatRupees(q.shown.amount, sign: q.shown.sign),
-                style: FincyType.n60.copyWith(color: Pigments.onBright),
-              ),
-            ),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.justPaidWhatWas(payee),
-                style: FincyType.heading.copyWith(color: Pigments.onBright),
-              ),
-            ),
-            Text(
-              questionWhen(l10n, q.shown.occurredAt, widget.now),
-              style: FincyType.s.copyWith(
-                color: Pigments.onBright.withValues(
-                  alpha: FirstRunTokens.silkSoft,
+            PaymentTap(
+              key: const ValueKey('popup-open-payment'),
+              label: payee,
+              onTap: widget.onOpen,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    AmountMask.of(context)
+                        ? maskedAmount
+                        : formatRupees(q.shown.amount, sign: q.shown.sign),
+                    style: FincyType.askAmount.copyWith(
+                      color: Pigments.onBrass,
+                    ),
+                  ),
                 ),
-              ),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.justPaidWhatWas(payee),
+                    style: FincyType.heading.copyWith(color: Pigments.onBrass),
+                  ),
+                ),
+                Text(
+                  questionWhen(l10n, q.shown.occurredAt, widget.now),
+                  style: FincyType.s.copyWith(
+                    color: context.fincyColors.askSoft,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

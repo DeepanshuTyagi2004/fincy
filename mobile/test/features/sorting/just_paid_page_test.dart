@@ -12,6 +12,7 @@ import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/entries.dart';
@@ -46,6 +47,7 @@ Future<FincyEngine> _open(
   String location = '/just-paid',
   bool settle = true,
   bool reducedMotion = false,
+  List<Override> overrides = const [],
 }) async {
   final engine = await openEngine(tester);
   await pumpApp(
@@ -57,7 +59,10 @@ Future<FincyEngine> _open(
     textScale: textScale,
     dark: dark,
     size: size,
-    overrides: [categoryQuestionsProvider.overrideWith((ref) => stream.stream)],
+    overrides: [
+      categoryQuestionsProvider.overrideWith((ref) => stream.stream),
+      ...overrides,
+    ],
   );
   if (settle) await settleReal(tester);
   return engine;
@@ -80,6 +85,9 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 Finder _row(int n) => _key('ask-row-payee$n');
+
+final _field = find.byKey(const ValueKey('list-search'));
+final _none = find.byKey(const ValueKey('list-search-none'));
 
 void main() {
   shellTest('the title, the count left and one row per question', (
@@ -406,5 +414,57 @@ void main() {
       await settleReal(tester);
       expect(_row(7), findsOneWidget);
     });
+  });
+
+  shellTest('under 8 questions, no search field', (tester) async {
+    await _open(tester, _feed([for (var n = 1; n <= 7; n++) _q(n)]));
+    expect(_field, findsNothing);
+  });
+
+  shellTest('from 8 questions a search narrows the rows, not the count', (
+    tester,
+  ) async {
+    final gap = BalanceGap(
+      bank: 'Canara',
+      accountLast4: '9876',
+      amount: const Paise(777700),
+      direction: Direction.debit,
+      from: DateTime.utc(2026, 12, 3, 6),
+      to: DateTime.utc(2026, 12, 4, 6),
+      fromEventId: 1,
+      toEventId: 2,
+    );
+    final set = LinkSuggestion(
+      id: 7,
+      counterparty: 'Zubin',
+      members: [_q(50).shown, _q(51).shown],
+      net: const Paise(888800),
+      netDirection: Direction.debit,
+    );
+    await _open(
+      tester,
+      _feed([for (var n = 1; n <= 8; n++) _q(n, count: n == 2 ? 3 : 1)]),
+      size: const Size(390, 4000),
+      overrides: [
+        linkSuggestionsProvider.overrideWith((ref) => Stream.value([set])),
+        balanceGapsProvider.overrideWith((ref) => [gap]),
+      ],
+    );
+    await tester.enterText(_field, 'payee2 food');
+    await settleReal(tester);
+    expect(_row(2), findsOneWidget);
+    expect(_row(3), findsNothing);
+    expect(_text('10 left'), findsOneWidget);
+    await tester.enterText(_field, '7,777');
+    await settleReal(tester);
+    expect(_row(2), findsNothing);
+    expect(find.textContaining('9876'), findsWidgets);
+    await tester.enterText(_field, 'zubin 8888');
+    await settleReal(tester);
+    expect(find.textContaining('Zubin'), findsWidgets);
+    await tester.enterText(_field, 'zzzz');
+    await settleReal(tester);
+    expect(_none, findsOneWidget);
+    expect(_text('10 left'), findsOneWidget);
   });
 }

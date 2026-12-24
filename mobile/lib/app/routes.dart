@@ -212,12 +212,25 @@ abstract final class Routes {
   static const paywall = '/paywall';
   static const trends = '/trends';
 
+  /// One category in Trends, starting on [year] and [month].
+  static const trendsCategory = '/trends/category';
+  static String trendsCategoryOf(
+    String key, {
+    required int year,
+    required int month,
+  }) => Uri(
+    path: trendsCategory,
+    queryParameters: {'key': key, 'month': '${year * 12 + month}'},
+  ).toString();
+
   /// One slice of this month's spending; [key] is its category, or '' for
   /// the smaller ones gathered as "other".
   static const insightsCategory = '/insights/category';
   static String insightsCategoryOf(String key) =>
       Uri(path: insightsCategory, queryParameters: {'key': key}).toString();
   static const recurring = '/recurring';
+  static String recurringItem(String key) =>
+      Uri(path: '$recurring/item', queryParameters: {'key': key}).toString();
   static const terms = '/terms';
   static const add = '/add';
 

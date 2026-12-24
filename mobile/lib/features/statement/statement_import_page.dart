@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../banks/supported_banks_page.dart' show showBankRequest;
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -26,6 +27,8 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_check.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/list_search.dart';
+import '../../widgets/search_field.dart';
 import '../../widgets/states.dart';
 import '../auth/auth_widgets.dart';
 import '../shell/fincy_snack.dart';
@@ -54,6 +57,15 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
 
   /// The missing rows the user unticked: they are not added.
   final Set<StatementRow> _leftOut = {};
+
+  /// Narrows the rows shown; ticks and counts still cover them all.
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// The last preview could not be worked out.
   bool _previewFailed = false;
@@ -93,6 +105,7 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     _account = reading.accountLast4 ?? '';
     _preview = null;
     _previewFailed = false;
+    _search.clear();
     setState(() => _phase = _Phase.preview);
     unawaited(_refresh());
   }
@@ -137,9 +150,10 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   }
 
   Future<void> _pickBank() async {
+    // The sheet draws itself, to pin the digits and Use under the long list.
     final picked = await showFincyBottomSheet<(BankInfo, String)>(
       context,
-      title: AppLocalizations.of(context).statementBankSheetTitle,
+      framed: false,
       builder: (_) => _BankSheet(
         banks: ref.read(engineProvider).supportedBanks,
         bank: _bank,
@@ -204,6 +218,8 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
             message: l10n.statementImportUnreadable,
             actionLabel: l10n.statementImportTryAgain,
             onAction: _again,
+            secondaryLabel: l10n.statementImportAskBank,
+            onSecondary: () => showBankRequest(context),
           ),
         );
       case _Phase.pick:
@@ -224,16 +240,30 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
         final preview = _preview;
         final missing = preview?.missing ?? const <StatementRow>[];
         final ticked = missing.length - _leftOut.length;
+        final query = _search.text.trim();
+        final shown = query.isEmpty
+            ? missing
+            : [
+                for (final r in missing)
+                  if (matchesSearch(_rowText(l10n, r), query)) r,
+              ];
         return _frame(
           // Built as it scrolls: a statement can miss hundreds of rows.
           body: ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-            itemCount: missing.length + 1,
+            itemCount: shown.length + 1,
             itemBuilder: (context, i) => i == 0
-                ? _head(l10n, preview)
+                ? _head(
+                    l10n,
+                    preview,
+                    searchable:
+                        missing.length >= ListSearch.defaultMinimum ||
+                        query.isNotEmpty,
+                    noneFor: shown.isEmpty && query.isNotEmpty ? query : null,
+                  )
                 : Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-                    child: _missingRow(l10n, missing[i - 1]),
+                    child: _missingRow(l10n, shown[i - 1]),
                   ),
           ),
           button: preview == null
@@ -253,7 +283,12 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   }
 
   /// The silk card, then what is already there and the tick-all action.
-  Widget _head(AppLocalizations l10n, StatementPreview? preview) => Column(
+  Widget _head(
+    AppLocalizations l10n,
+    StatementPreview? preview, {
+    required bool searchable,
+    required String? noneFor,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _previewCard(l10n, preview),
@@ -264,8 +299,47 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
             ? AuthError(l10n.statementPreviewFailed)
             : Reveal(child: preview == null ? null : _counts(l10n, preview)),
       ),
+      if (searchable) ...[
+        const SizedBox(height: Space.s12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+          child: FincySearchField(
+            fieldKey: const ValueKey('list-search'),
+            controller: _search,
+            hint: l10n.listSearchHint,
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+      ],
+      if (noneFor != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s24),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.listSearchNone(noneFor),
+              key: const ValueKey('list-search-none'),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.soft),
+            ),
+          ),
+        ),
     ],
   );
+
+  /// What a row shows, to search by.
+  String _rowText(AppLocalizations l10n, StatementRow row) => [
+    row.payee?.value ?? l10n.statementNoName,
+    formatIstDate(row.day),
+    formatRupees(
+      row.amount,
+      sign: row.direction == Direction.credit
+          ? AmountSign.income
+          : AmountSign.spend,
+    ),
+  ].join(' ');
 
   Widget _missingRow(AppLocalizations l10n, StatementRow row) {
     final ticked = !_leftOut.contains(row);
@@ -341,7 +415,7 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
     final from = reading.from;
     final to = reading.to;
     final text = Theme.of(context).textTheme;
-    const ink = Pigments.onBright;
+    const ink = Pigments.onBrass;
     var spent = 0;
     var received = 0;
     for (final r in preview?.missing ?? const <StatementRow>[]) {
@@ -619,58 +693,76 @@ class _BankSheetState extends State<_BankSheet> {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
     final bank = _bank;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final b in widget.banks)
-          Semantics(
-            container: true,
-            button: true,
-            selected: b.id == bank?.id,
-            inMutuallyExclusiveGroup: true,
-            label: b.name,
-            excludeSemantics: true,
-            onTap: () => setState(() => _bank = b),
-            child: ControlTap(
-              onTap: () => setState(() => _bank = b),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.minTarget),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Space.s8),
-                  child: Text(
-                    b.name,
-                    style: text.headlineSmall!.copyWith(
-                      color: b.id == bank?.id ? colors.text : colors.soft,
+    // The digits the statement or the user gave, against that bank only.
+    String name(BankInfo b) => b.id == widget.bank?.id && widget.account != ''
+        ? l10n.askGapAccount(b.name, widget.account)
+        : b.name;
+    return FincyBottomSheet(
+      title: l10n.statementBankSheetTitle,
+      pinned: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('statement-account'),
+            controller: _account,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 4,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l10n.statementAccountHint,
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: Space.s16),
+          FincyButton(
+            key: const ValueKey('statement-use-bank'),
+            label: bank == null
+                ? l10n.statementBankChoose
+                : l10n.statementUseBank(bank.name),
+            onPressed: bank == null || !_ready
+                ? null
+                : () => Navigator.pop(context, (bank, _account.text)),
+          ),
+        ],
+      ),
+      child: ListSearch<BankInfo>(
+        items: widget.banks,
+        text: (b) => b.name,
+        builder: (context, shown) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final b in shown)
+              Semantics(
+                container: true,
+                button: true,
+                selected: b.id == bank?.id,
+                inMutuallyExclusiveGroup: true,
+                label: name(b),
+                excludeSemantics: true,
+                onTap: () => setState(() => _bank = b),
+                child: ControlTap(
+                  onTap: () => setState(() => _bank = b),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: Space.minTarget,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.s8),
+                      child: Text(
+                        name(b),
+                        style: text.headlineSmall!.copyWith(
+                          color: b.id == bank?.id ? colors.text : colors.soft,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        const SizedBox(height: Space.s16),
-        TextField(
-          key: const ValueKey('statement-account'),
-          controller: _account,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          maxLength: 4,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.statementAccountHint,
-            counterText: '',
-          ),
+          ],
         ),
-        const SizedBox(height: Space.s16),
-        FincyButton(
-          key: const ValueKey('statement-use-bank'),
-          label: bank == null
-              ? l10n.statementBankChoose
-              : l10n.statementUseBank(bank.name),
-          onPressed: bank == null || !_ready
-              ? null
-              : () => Navigator.pop(context, (bank, _account.text)),
-        ),
-      ],
+      ),
     );
   }
 }

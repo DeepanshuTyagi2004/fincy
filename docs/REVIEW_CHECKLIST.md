@@ -107,7 +107,9 @@ Scan to pay is switched off (#92, #94). Check the items below only if you turn i
 - [ ] Safe areas, keyboard, 200% text scale, 320 dp width, dark theme, long text and large amounts are handled, and widget tests cover them (`UI_RULES.md` §5-§6).
 - [ ] Loading, empty, error, content and permission-missing states exist.
 - [ ] Money uses the shared formatter (Indian grouping) and is never shown by colour alone. User-facing text comes from localisation files.
-- [ ] Mono (`UI_RULES.md` §2-§3): no teal, orbs, rings, dot matrix, glows or decorative dots; colour only means a category or a dealt card or group (logos keep theirs); no private copy of a shared part.
+- [ ] Mono (`UI_RULES.md` §2-§3): no teal, orbs, rings, dot matrix, glows or decorative dots; colour only means a category or a group's dealt colour (logos keep theirs), and asking cards are black and brass; no private copy of a shared part.
+- [ ] A list that can pass 8 entries has search (`ListSearch`), and totals above it still count the whole list. A typed amount uses `AmountField` or `AmountPad`, never the phone's keyboard.
+- [ ] Anything that shows one payment opens its details on tap (#236); where it can also be chosen, a separate tick or button does that.
 - [ ] Both themes (ink and paper), 320 dp, text scale 2.0, reduced motion, 48 dp targets; the screen was rendered with `test/support/shoot.dart` and compared with its pick in `docs/design/mono/picks/`.
 - [ ] A widget test with a `ProviderScope` sets `ambientMotionProvider` to false.
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fincy/features/onboarding/alert_sample.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
@@ -96,7 +97,7 @@ void main() {
     ) async {
       await pumpFlow(tester, initial: const Onboarding(OnboardingStep.swipes));
       expect(find.bySemanticsLabel('Step 2 of 7'), findsOneWidget);
-      expect(find.text('₹640 for groceries?'), findsOneWidget);
+      expect(find.text('₹640'), findsOneWidget);
       expect(find.textContaining('Example'), findsOneWidget);
       await _tap(tester, 'Next');
       expect(find.byType(SmsDisclosurePage), findsOneWidget);
@@ -126,11 +127,7 @@ void main() {
         initial: const Onboarding(OnboardingStep.swipes),
         reducedMotion: false,
       );
-      await tester.fling(
-        find.text('₹640 for groceries?'),
-        const Offset(400, 0),
-        1000,
-      );
+      await tester.fling(find.text('₹640'), const Offset(400, 0), 1000);
       await tester.pumpAndSettle();
       expect(find.textContaining('That is a yes'), findsOneWidget);
     });
@@ -148,6 +145,7 @@ void main() {
       await _tap(tester, 'Not now');
       expect(find.byType(ShortcutsPage), findsNothing);
       expect(find.byType(NotificationsPage), findsOneWidget);
+      expect(find.byType(AlertSample), findsOneWidget);
       expect(find.text('Payment alerts'), findsWidgets);
       expect(find.text('Split updates'), findsWidgets);
       expect(find.textContaining('Unusual'), findsNothing);

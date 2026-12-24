@@ -182,7 +182,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               ? FincyBanner(
                   key: const ValueKey('permission-banner'),
                   actionKey: const ValueKey('permission-banner-action'),
-                  style: FincyBannerStyle.line,
                   title: l10n.importPermissionTitle,
                   actionLabel: l10n.homePermissionAction,
                   onAction: () => context.push('/onboarding/sms'),
@@ -198,7 +197,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               ? FincyBanner(
                   key: const ValueKey('import-failed-banner'),
                   actionKey: const ValueKey('import-failed-banner-action'),
-                  icon: Icons.sync_problem_outlined,
                   title: l10n.homeImportFailedTitle,
                   actionLabel: l10n.homeImportFailedAction,
                   onAction: () =>
@@ -216,7 +214,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                   key: const ValueKey('notif-nudge'),
                   actionKey: const ValueKey('notif-nudge-action'),
                   dismissKey: const ValueKey('notif-nudge-dismiss'),
-                  icon: Icons.notifications_active_outlined,
                   title: l10n.homeNotifNudgeMessage,
                   actionLabel: l10n.homeNotifNudgeAction,
                   onAction: () =>
@@ -234,7 +231,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           invites > 0
               ? FincyBanner(
                   key: const ValueKey('invites-banner'),
-                  icon: Icons.mail_outline_rounded,
                   title: l10n.homeInvitesBanner(invites),
                   actionLabel: l10n.askSeeInvites,
                   onAction: () => context.go(Routes.splits),

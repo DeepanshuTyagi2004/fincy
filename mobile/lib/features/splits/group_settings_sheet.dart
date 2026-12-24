@@ -16,6 +16,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/list_search.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -325,7 +326,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsRemoveMemberTitle(m.name),
-      message: l10n.splitsRemoveMemberMessage(m.name),
+      goes: l10n.memberRemoveGoes(m.name),
+      stays: l10n.memberRemoveStays,
       confirmLabel: l10n.splitsRemoveConfirm,
       cancelLabel: l10n.cancel,
     );
@@ -355,7 +357,8 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsLeaveTitle(_group.name),
-      message: l10n.splitsLeaveMessage,
+      goes: l10n.groupLeaveGoes,
+      stays: l10n.groupLeaveStays,
       confirmLabel: l10n.splitsLeaveConfirm,
       cancelLabel: l10n.cancel,
     );
@@ -373,7 +376,9 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final ok = await confirmDestructive(
       context,
       title: l10n.splitsDeleteGroupTitle(_group.name),
-      message: l10n.splitsDeleteGroupMessage,
+      goes: l10n.groupDeleteGoes,
+      stays: l10n.groupDeleteStays,
+      note: l10n.groupDeleteNote,
       confirmLabel: l10n.splitsDeleteConfirm,
       cancelLabel: l10n.cancel,
     );
@@ -401,6 +406,11 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
     final text = Theme.of(context).textTheme;
     final others = _group.members.where((m) => m.userId != widget.me).toList();
     widget.name?.leave = _leavePage;
+    final people = <({String name, Member? member, PendingInvite? invite})>[
+      for (final m in others) (name: m.name, member: m, invite: null),
+      for (final p in _group.pendingInvites)
+        (name: p.name, member: null, invite: p),
+    ];
     return ValueListenableBuilder(
       valueListenable: _name,
       // A changed name holds a back until it is saved; one already refused
@@ -483,47 +493,72 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
             total: '${_group.members.length}',
           ),
           const SizedBox(height: Space.s12),
-          Wrap(
-            spacing: Space.s8,
-            runSpacing: Space.s8,
-            children: [
-              for (final m in others)
-                _MemberFace(
-                  name: m.name,
-                  removeLabel: l10n.splitsRemoveMember(m.name),
-                  onRemove: _busy ? null : () => _removeMember(m),
-                ),
-              AddTile(
-                icon: Icons.add_rounded,
-                label: l10n.splitsAddPeople,
-                onTap: _busy ? () {} : _addPeople,
-              ),
-            ],
-          ),
-          if (_group.pendingInvites.isNotEmpty) ...[
-            const SizedBox(height: Space.s24),
-            SectionHeader(title: l10n.splitsPendingInvites),
-            const SizedBox(height: Space.s12),
-            FincyCard(
-              child: Column(
-                children: separated([
-                  for (final p in _group.pendingInvites)
-                    OrbRow(
-                      leading: PersonOrb(
-                        id: p.userId,
-                        name: p.name,
-                        size: SplitsTokens.rowOrb,
+          // One search over members and the invites still open.
+          ListSearch<({String name, Member? member, PendingInvite? invite})>(
+            key: const ValueKey('group-people-search'),
+            items: people,
+            text: (p) => p.name,
+            builder: (context, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: Space.s8,
+                  runSpacing: Space.s8,
+                  children: [
+                    for (final p in shown)
+                      if (p.member case final m?)
+                        _MemberFace(
+                          name: m.name,
+                          removeLabel: l10n.splitsRemoveMember(m.name),
+                          onRemove: _busy ? null : () => _removeMember(m),
+                        ),
+                    // Level with the faces, which leave room for their ×.
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: Space.s16 - Space.s4 - SplitsTokens.gridRingGap,
                       ),
-                      title: p.name,
-                      trailing: TextButton(
-                        onPressed: _busy ? null : () => _cancelInvite(p),
-                        child: Text(l10n.splitsCancelInvite),
+                      child: PersonGridTile(
+                        key: const ValueKey('group-add-people'),
+                        id: 'add',
+                        name: l10n.addPersonAdd,
+                        semanticsLabel: l10n.splitsAddPeople,
+                        icon: Icons.add_rounded,
+                        dashed: true,
+                        onTap: _busy ? () {} : _addPeople,
                       ),
                     ),
-                ]),
-              ),
+                  ],
+                ),
+                if (shown.any((p) => p.invite != null)) ...[
+                  const SizedBox(height: Space.s24),
+                  SectionHeader(title: l10n.splitsPendingInvites),
+                  const SizedBox(height: Space.s12),
+                  FincyCard(
+                    child: Column(
+                      children: separated([
+                        for (final p in shown)
+                          if (p.invite case final invite?)
+                            OrbRow(
+                              leading: PersonOrb(
+                                id: invite.userId,
+                                name: invite.name,
+                                size: SplitsTokens.rowOrb,
+                              ),
+                              title: invite.name,
+                              trailing: TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _cancelInvite(invite),
+                                child: Text(l10n.splitsCancelInvite),
+                              ),
+                            ),
+                      ]),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
           if (_error != null) ...[
             const SizedBox(height: Space.s16),
             Semantics(

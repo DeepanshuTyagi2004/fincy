@@ -12,11 +12,11 @@ import '../../app/import_controller.dart';
 import '../../app/notification_ingest.dart';
 import '../../app/providers.dart';
 import '../../app/refresh_actions.dart';
+import '../../app/push.dart';
 import '../../app/routes.dart';
 import '../../app/scan_to_pay.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
@@ -34,7 +34,6 @@ import '../splits/url_opener.dart';
 import 'ledger_csv.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
-import '../../widgets/silk.dart';
 
 /// A short note under a section's rows. Announced when it changes.
 class _Note extends StatelessWidget {
@@ -146,6 +145,7 @@ class _SplitUpdatesRowState extends ConsumerState<_SplitUpdatesRow> {
     setState(() => _on = on);
     try {
       await ref.read(peopleRepositoryProvider).setSplitPush(on);
+      if (on) unawaited(ref.read(pushServiceProvider).allow());
       ref.invalidate(profileProvider);
     } on Object {
       if (mounted) setState(() => _on = before);
@@ -359,8 +359,6 @@ class ImportSection extends ConsumerWidget {
       children: [
         if (android) ...[
           SilkPanel(
-            pigment: Pigments.plain,
-            flow: SilkFlow.ribbon,
             child: Builder(
               builder: (context) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

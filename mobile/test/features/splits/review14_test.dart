@@ -16,6 +16,7 @@ import '../../support/shell_harness.dart';
 import '../../support/split_pad.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
+import '../../support/amount_field.dart';
 
 const _group = '/v1/groups/$flatId';
 
@@ -100,8 +101,7 @@ FakeReply _list(List<Object?> items) =>
 Finder _chip(String name) => find.widgetWithText(FincyChip, name);
 
 Future<void> _fillSplit(WidgetTester tester) async {
-  await tester.enterText(find.widgetWithText(TextField, 'Amount (₹)'), '100');
-  await tester.pumpAndSettle();
+  await typeAmount(tester, '100');
   await _tap(tester, _chip('Rohan Mehta'));
 }
 

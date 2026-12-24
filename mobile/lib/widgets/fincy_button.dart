@@ -5,7 +5,7 @@ import '../app/theme/fincy_colors.dart';
 import '../app/theme/tokens.dart';
 import 'control_tap.dart';
 
-enum FincyButtonKind { primary, secondary, outline, text, destructive }
+enum FincyButtonKind { primary, secondary, outline, text, destructive, danger }
 
 /// True when the text is large enough that buttons meant to sit side by side
 /// should stack (see [TextScaling.stackButtons]).
@@ -15,7 +15,8 @@ bool stackButtons(BuildContext context) =>
 /// The Fincy button: a pill ([ControlTokens.buttonHeight] tall) that scales on
 /// press (MOTION.md §2, none under reduced motion). Primary is filled ink,
 /// secondary a quiet outline, outline an ink outline, text bare and
-/// destructive a quiet outline with a red label. A null [onPressed] disables
+/// destructive a quiet outline with a red label;
+/// danger is filled red, for the last step before a permanent loss. A null [onPressed] disables
 /// it.
 class FincyButton extends StatefulWidget {
   const FincyButton({
@@ -25,6 +26,7 @@ class FincyButton extends StatefulWidget {
     this.kind = FincyButtonKind.primary,
     this.icon,
     this.leading,
+    this.trailingIcon,
     this.expand = true,
     this.busy = false,
     this.loading = false,
@@ -37,6 +39,9 @@ class FincyButton extends StatefulWidget {
 
   /// A widget in place of [icon], such as a brand mark.
   final Widget? leading;
+
+  /// An icon after the label, for a step forward.
+  final IconData? trailingIcon;
 
   /// Fill the available width, as the design's buttons do. Set false inside a
   /// row or any parent with unbounded width.
@@ -68,6 +73,7 @@ class _FincyButtonState extends State<FincyButton> {
       FincyButtonKind.outline => (clear, colors.text, colors.text),
       FincyButtonKind.text => (clear, colors.text, clear),
       FincyButtonKind.destructive => (clear, colors.danger, colors.faint),
+      FincyButtonKind.danger => (colors.danger, colors.ink, colors.danger),
     };
     final style = Theme.of(
       context,
@@ -129,6 +135,14 @@ class _FincyButtonState extends State<FincyButton> {
                     style: style,
                   ),
                 ),
+                if (widget.trailingIcon != null) ...[
+                  const SizedBox(width: Space.s8),
+                  Icon(
+                    widget.trailingIcon,
+                    size: ControlTokens.smallIcon,
+                    color: foreground,
+                  ),
+                ],
               ],
             ),
           ),

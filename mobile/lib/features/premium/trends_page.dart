@@ -4,6 +4,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/async_keep.dart';
 import '../../app/auth/entitlement.dart';
@@ -14,7 +15,6 @@ import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
-import '../../app/theme/pigments.dart';
 import '../../app/theme/premium_tokens.dart';
 import '../../app/providers.dart';
 import '../../app/theme/tokens.dart';
@@ -28,10 +28,11 @@ import '../../widgets/locked_card.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
+import '../profile/profile_frame.dart' show RowGroup;
 import '../sorting/uncategorised_line.dart';
 import 'premium_previews.dart';
 import 'trends_data.dart';
-import '../../widgets/cover_card.dart';
+import '../../widgets/silk_panel.dart';
 
 /// Trends (Premium, decision #66): twelve months of spending on a line to
 /// drag along, and the chosen month's cash flow, all from the on-phone engine. A Free
@@ -64,7 +65,7 @@ class TrendsPage extends ConsumerWidget {
                   const SizedBox(height: Space.s8),
                   if (premium)
                     const _TrendsBody()
-                  else
+                  else ...[
                     LockedCard(
                       title: l10n.trendsLockedTitle,
                       benefit: l10n.trendsLockedBenefit,
@@ -75,12 +76,45 @@ class TrendsPage extends ConsumerWidget {
                         l10n.trendsComparePremium,
                       ),
                     ),
+                    const _StillFree(),
+                  ],
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// What a Free user keeps, under the lock.
+class _StillFree extends ConsumerWidget {
+  const _StillFree();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final now = istDay(ref.watch(nowProvider));
+    final last = DateFormat.MMMM(
+      Localizations.localeOf(context).toString(),
+    ).format(DateTime.utc(now.year, now.month - 1));
+    return RowGroup(
+      title: l10n.trendsStillFree,
+      rows: [
+        ListRow(
+          title: l10n.trendsFreeMonths,
+          subtitle: l10n.trendsFreeMonthsSub,
+          chevron: true,
+          onTap: () => context.go(Routes.insights),
+        ),
+        ListRow(
+          title: l10n.trendsFreeCompare(last),
+          titleMaxLines: null,
+          chevron: true,
+          onTap: () => context.push(Routes.insightsCompare),
+        ),
+      ],
     );
   }
 }
@@ -164,9 +198,7 @@ class _TrendsDataState extends State<_TrendsData> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TopCover(
-          at: at,
-          count: months.length,
+        SilkPanel(
           child: Builder(
             builder: (context) {
               final colors = context.fincyColors;
@@ -283,36 +315,14 @@ List<Map<String, Paise>>? _historyOf(WidgetRef ref, int count) {
   return all.sublist(all.length - count);
 }
 
-/// The chosen month's card, covered in the colour of its biggest category.
-class _TopCover extends ConsumerWidget {
-  const _TopCover({required this.at, required this.count, required this.child});
-
-  final int at;
-  final int count;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final month = _historyOf(ref, count)?[at];
-    final top = month == null || month.isEmpty
-        ? null
-        : month.entries
-              .reduce((a, b) => b.value.value > a.value.value ? b : a)
-              .key;
-    return CoverCard(
-      pigment: top == null ? Pigments.plain : Pigments.of(top),
-      child: child,
-    );
-  }
-}
-
 /// [sign] for a non-zero [amount]; none for zero, which is neither spent
 /// nor received ("₹0", never "−₹0").
 AmountSign _signOf(Paise amount, AmountSign sign) =>
     amount.value == 0 ? AmountSign.none : sign;
 
 /// The chosen month's categories, each with its own line over the twelve
-/// months and a dashed one for a usual month. Left out until it has loaded.
+/// months and a dashed one for a usual month; a tap opens its own page. Left
+/// out until it has loaded.
 class _ByCategory extends ConsumerWidget {
   const _ByCategory({required this.months, required this.at});
 
@@ -372,6 +382,13 @@ class _ByCategory extends ConsumerWidget {
                                 ) ~/
                                 past.length,
                       at: at,
+                      onTap: () => context.push(
+                        Routes.trendsCategoryOf(
+                          category,
+                          year: months[at].year,
+                          month: months[at].month,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -395,8 +412,10 @@ class _CategoryLine extends StatelessWidget {
     required this.values,
     required this.usual,
     required this.at,
+    required this.onTap,
   });
 
+  final VoidCallback onTap;
   final String category;
   final Paise amount;
   final List<ChartPoint> values;
@@ -414,10 +433,23 @@ class _CategoryLine extends StatelessWidget {
     return FincyCard(
       key: ValueKey('trends-category-$category'),
       padding: FincyCard.inset,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(name, style: FincyType.body.copyWith(color: colors.text)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: FincyType.body.copyWith(color: colors.text),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Icon(Icons.chevron_right_rounded, color: colors.soft),
+              ),
+            ],
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,

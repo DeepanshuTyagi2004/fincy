@@ -1,7 +1,3 @@
-import 'dart:ui' show Color;
-
-import 'pigments.dart';
-
 /// First-run, sign-in and lock screens (docs/design/mono).
 abstract final class FirstRunTokens {
   /// The share of the screen height the bottom action block may take before it
@@ -12,12 +8,17 @@ abstract final class FirstRunTokens {
   /// The most of the content's height each soft scroll edge may cover.
   static const double edgeFadeMaxShare = .5;
 
-  /// The brass of a silk card. Its deep tone is lighter than the plain
-  /// pigment's so the dark words on it stay readable anywhere on the cloth.
-  static const Pigment silk = Pigment(Color(0xFFB39464), Color(0xFFE6CC9D));
-
   /// Alpha of the quieter words, and of the rules, on a silk card.
   static const double silkSoft = .8;
+
+  /// Welcome's example month: what had been spent by the end of each day, in
+  /// paise. The last one is the total written above the chart.
+  static const exampleMonthPaise = [
+    130600, 390000, 520000, 840000, 910000, 1480000, 1650000, 2190000, //
+    2475900,
+  ];
+  static const double exampleWave = 80;
+  static const int exampleDays = 31;
   static const double silkLine = .2;
 
   /// The least heights of the silk cards: the code, the re-verify number and

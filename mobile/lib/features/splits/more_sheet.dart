@@ -113,7 +113,11 @@ Future<MoreAction?> showMoreSheet(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Payment(entry: entry),
+          // Its details are the page under this sheet.
+          InkWell(
+            onTap: () => Navigator.of(sheet).pop(),
+            child: _Payment(entry: entry),
+          ),
           const SizedBox(height: Space.s12),
           for (var i = 0; i < main.length; i += 2) ...[
             if (i > 0) const SizedBox(height: Space.s8),
