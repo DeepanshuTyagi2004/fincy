@@ -66,7 +66,7 @@ Phase 0 (architecture) was approved on 2026-11-09. The engine foundation, the ap
 
 ## In progress
 
-**New look and approved features (2026-12-24, `feat/approved-features`).** All screens are built; a consistency audit and three Opus reviews (engine, backend and privacy; screens; splits) are done and their findings fixed. Next: the full app suite with coverage on the final commit, then the owner's OK to push and open a PR. Deploy the backend before the app: the app needs the new migrations, the allowance check, the photo order and the settle-up id in the `client_id_reused` answer.
+**New look and approved features (2026-12-24, `feat/approved-features`).** All screens are built; a consistency audit and three Opus reviews (engine, backend and privacy; screens; splits) are done and their findings fixed. Checks on 2026-12-24: app 4,235 tests and engine 3,074 tests at 100% coverage, 225 Android unit tests, backend 709 passed and 2 skipped. Not run on a device. Next: the owner's OK to push and open a PR. Deploy the backend before the app: the app needs the new migrations, the allowance check, the photo order and the settle-up id in the `client_id_reused` answer.
 
 **Subcategories (#224, 2026-12-23, `feat/subcategories`):** built and reviewed per task: engine schema v15, 367 single-purpose merchants, pickers, own subcategories, rules page, rows, filter, breakdown and CSV. Next: the owner merges the PR, then a phone check.
 
