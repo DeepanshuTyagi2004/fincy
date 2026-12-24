@@ -13,6 +13,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/control_tap.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/swipe_deck.dart';
 import '../balance/balance_gaps.dart';
 import '../linked/linked_providers.dart';
@@ -158,7 +159,11 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
   @override
   Widget build(BuildContext context) {
     final asks = watchAsks(ref);
-    if (asks.isEmpty) return const SizedBox.shrink();
+    // The last card gone, the stack closes instead of vanishing.
+    return Reveal(child: asks.isEmpty ? null : _stack(context, asks));
+  }
+
+  Widget _stack(BuildContext context, List<Ask> asks) {
     final l10n = AppLocalizations.of(context);
     final byKey = {for (final a in asks) a.key: a};
     final items = [

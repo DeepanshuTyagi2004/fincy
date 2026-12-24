@@ -525,7 +525,8 @@ void main() {
     testWidgets('nothing ticked states no net', (tester) async {
       await _pump(tester, _group());
       await tester.tap(find.byKey(const ValueKey('linked-select-all')));
-      await tester.pump();
+      // The net closes over a few frames.
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('linked-hero-net')), findsNothing);
       expect(_text('No payments ticked'), findsOneWidget);
     });

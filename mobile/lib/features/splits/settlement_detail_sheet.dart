@@ -17,6 +17,7 @@ import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/poster_text.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../shell/fincy_snack.dart';
 import '../transaction/entry_display.dart';
@@ -333,24 +334,32 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
         fact(l10n.splitDateLabel, splitDay(s.occurredOn)),
         fact(l10n.settleRecordedBy, widget.nameOf(s.createdBy)),
         if (note != null && note.isNotEmpty) fact(l10n.settleNote, note),
-        if (parts.isNotEmpty) ...[
-          const SizedBox(height: Space.s24),
-          SectionHeader(title: l10n.settleLinkedPayment),
-          for (final (:payment, :part) in parts)
-            ListRow(
-              key: ValueKey('settle-linked-payment-${payment.id}'),
-              leading: TxnTile(entry: payment),
-              title: payment.payeeLabelText(l10n),
-              subtitle:
-                  '${formatIstDate(payment.occurredAt)} · '
-                  '${l10n.settleUsed(formatRupees(part))}',
-              trailing: AmountText(payment.paidAmount),
-              chevron: true,
-              onTap: () => _openPayment(payment),
-            ),
-          const SizedBox(height: Space.s8),
-          Text(l10n.settleLinkedNote, style: small),
-        ],
+        Reveal(
+          child: parts.isEmpty
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s24),
+                    SectionHeader(title: l10n.settleLinkedPayment),
+                    for (final (:payment, :part) in parts)
+                      ListRow(
+                        key: ValueKey('settle-linked-payment-${payment.id}'),
+                        leading: TxnTile(entry: payment),
+                        title: payment.payeeLabelText(l10n),
+                        subtitle:
+                            '${formatIstDate(payment.occurredAt)} · '
+                            '${l10n.settleUsed(formatRupees(part))}',
+                        trailing: AmountText(payment.paidAmount),
+                        chevron: true,
+                        onTap: () => _openPayment(payment),
+                      ),
+                    const SizedBox(height: Space.s8),
+                    Text(l10n.settleLinkedNote, style: small),
+                  ],
+                ),
+        ),
         if (s.isParty && !s.deleted && s.paise > 0) ...[
           const SizedBox(height: Space.s12),
           FincyButton(
@@ -362,16 +371,24 @@ class _SettlementDetailSheetState extends ConsumerState<SettlementDetailSheet> {
             onPressed: _busy ? null : () => _pickPayments(parts),
           ),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: Space.s12),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              style: FincyType.p.copyWith(color: colors.danger),
-            ),
-          ),
-        ],
+        Reveal(
+          child: _error == null
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        style: FincyType.p.copyWith(color: colors.danger),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
         if (s.isParty && !s.deleted) ...[
           const SizedBox(height: Space.s24),
           FincyButton(

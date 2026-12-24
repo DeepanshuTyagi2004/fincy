@@ -18,6 +18,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_button.dart';
@@ -148,16 +149,20 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
     final premium = ref.watch(entitlementProvider).premium;
     final categories = customFirst(ref.watch(categoryOrderProvider));
     if (suggestion == null) {
-      return EmptyState(
-        icon: Icons.track_changes_rounded,
-        title: l10n.budgetsEmptyTitle,
-        message: l10n.budgetsEmptyMessage,
-        actionLabel: l10n.budgetsEmptyAction,
-        onAction: widget.onChoose,
+      return Morph(
+        child: EmptyState(
+          key: const ValueKey('empty'),
+          icon: Icons.track_changes_rounded,
+          title: l10n.budgetsEmptyTitle,
+          message: l10n.budgetsEmptyMessage,
+          actionLabel: l10n.budgetsEmptyAction,
+          onAction: widget.onChoose,
+        ),
       );
     }
     final amount = formatRupees(suggestion.amount);
-    return Padding(
+    final offer = Padding(
+      key: const ValueKey('suggestion'),
       padding: _pagePadding(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,6 +257,8 @@ class _NoBudgetsState extends ConsumerState<_NoBudgets> {
         ]),
       ),
     );
+    // The suggestion arrives after the empty state: one fades into the other.
+    return Morph(child: offer);
   }
 }
 
@@ -273,7 +280,7 @@ class _BudgetList extends ConsumerWidget {
     final left = categories.fold(0, (sum, v) => sum + v.remaining.value);
     void open(BudgetView v) => context.push(Routes.budgetDetail(v.ref));
 
-    return Padding(
+    final list = Padding(
       padding: _pagePadding(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,6 +326,7 @@ class _BudgetList extends ConsumerWidget {
         ]),
       ),
     );
+    return MorphSize(child: list);
   }
 
   /// The category budgets taken together.

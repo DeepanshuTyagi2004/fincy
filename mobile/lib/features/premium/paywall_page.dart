@@ -16,6 +16,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/silk_panel.dart';
 import 'plan_facts.dart';
 import '../shell/fincy_snack.dart';
@@ -53,10 +55,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final colors = context.fincyColors;
     final state = ref.watch(purchaseControllerProvider);
-    final controller = ref.read(purchaseControllerProvider.notifier);
     final ent = ref.watch(entitlementProvider);
     final premium = ent.premium;
 
@@ -79,10 +78,30 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         state.progress == PurchaseProgress.owned ||
         state.progress == PurchaseProgress.accountLinkMissing;
 
-    if (premium && state.progress == PurchaseProgress.success) {
-      return const _PremiumOn();
-    }
+    final bought = premium && state.progress == PurchaseProgress.success;
+    return Morph(
+      fill: true,
+      child: KeyedSubtree(
+        key: ValueKey(bought),
 
+        child: bought
+            ? const _PremiumOn()
+            : _offer(context, state, message, failed),
+      ),
+    );
+  }
+
+  Widget _offer(
+    BuildContext context,
+    PurchaseState state,
+    String? message,
+    bool failed,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final colors = context.fincyColors;
+    final controller = ref.read(purchaseControllerProvider.notifier);
+    final premium = ref.watch(entitlementProvider).premium;
     return FincyScaffold(
       body: Column(
         children: [
@@ -215,69 +234,90 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (message != null) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (state.busy) ...[
-                            ExcludeSemantics(
-                              child: MediaQuery.disableAnimationsOf(context)
-                                  ? Icon(
-                                      Icons.hourglass_top_rounded,
-                                      size: Sizes.tileIcon,
-                                      color: colors.text,
-                                    )
-                                  : SizedBox.square(
-                                      dimension: Sizes.tileIcon,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth:
-                                            PremiumTokens.spinnerStroke,
-                                        color: colors.text,
+                  Reveal(
+                    child: message == null
+                        ? null
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Semantics(
+                                liveRegion: true,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (state.busy) ...[
+                                      ExcludeSemantics(
+                                        child:
+                                            MediaQuery.disableAnimationsOf(
+                                              context,
+                                            )
+                                            ? Icon(
+                                                Icons.hourglass_top_rounded,
+                                                size: Sizes.tileIcon,
+                                                color: colors.text,
+                                              )
+                                            : SizedBox.square(
+                                                dimension: Sizes.tileIcon,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: PremiumTokens
+                                                          .spinnerStroke,
+                                                      color: colors.text,
+                                                    ),
+                                              ),
+                                      ),
+                                      const SizedBox(width: Space.s12),
+                                    ],
+                                    Flexible(
+                                      child: Text(
+                                        message,
+                                        key: const ValueKey('paywall-message'),
+                                        textAlign: TextAlign.center,
+                                        style: text.bodyMedium!.copyWith(
+                                          color: failed
+                                              ? colors.error
+                                              : colors.text,
+                                        ),
                                       ),
                                     ),
-                            ),
-                            const SizedBox(width: Space.s12),
-                          ],
-                          Flexible(
-                            child: Text(
-                              message,
-                              key: const ValueKey('paywall-message'),
-                              textAlign: TextAlign.center,
-                              style: text.bodyMedium!.copyWith(
-                                color: failed ? colors.error : colors.text,
+                                  ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: Space.s12),
+                            ],
                           ),
-                        ],
-                      ),
+                  ),
+                  Morph(
+                    child: KeyedSubtree(
+                      key: ValueKey(premium),
+                      child: premium
+                          ? FincyButton(
+                              key: const ValueKey('paywall-done'),
+                              label: l10n.paywallDone,
+                              onPressed: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go(Routes.home),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                FincyButton(
+                                  key: const ValueKey('paywall-buy'),
+                                  label: state.trialOffered
+                                      ? l10n.paywallStartTrial
+                                      : l10n.paywallSubscribe,
+                                  onPressed: state.busy ? null : controller.buy,
+                                ),
+                                FincyButton(
+                                  key: const ValueKey('paywall-restore'),
+                                  label: l10n.paywallRestore,
+                                  kind: FincyButtonKind.text,
+                                  onPressed: state.busy ? null : _restore,
+                                ),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: Space.s12),
-                  ],
-                  if (premium)
-                    FincyButton(
-                      key: const ValueKey('paywall-done'),
-                      label: l10n.paywallDone,
-                      onPressed: () => context.canPop()
-                          ? context.pop()
-                          : context.go(Routes.home),
-                    )
-                  else ...[
-                    FincyButton(
-                      key: const ValueKey('paywall-buy'),
-                      label: state.trialOffered
-                          ? l10n.paywallStartTrial
-                          : l10n.paywallSubscribe,
-                      onPressed: state.busy ? null : controller.buy,
-                    ),
-                    FincyButton(
-                      key: const ValueKey('paywall-restore'),
-                      label: l10n.paywallRestore,
-                      kind: FincyButtonKind.text,
-                      onPressed: state.busy ? null : _restore,
-                    ),
-                  ],
+                  ),
                 ],
               ),
             ),

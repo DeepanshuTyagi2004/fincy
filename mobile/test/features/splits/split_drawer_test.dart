@@ -689,6 +689,8 @@ void main() {
         tester.widget<PersonGridTile>(_chip('Rohan Mehta')).selected,
         isTrue,
       );
+      // The members wrap: none is off the side of the drawer.
+      expect(find.byKey(const ValueKey('split-people-row')), findsNothing);
       // Priya is a member but not on the split: off until added.
       expect(
         tester.widget<PersonGridTile>(_chip('Priya Nair')).selected,

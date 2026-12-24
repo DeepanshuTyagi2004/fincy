@@ -14,6 +14,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/popup_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -238,28 +239,31 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
             );
           },
         ),
-        if (name.isEmpty)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              FincyButton(
-                key: const ValueKey('back-new'),
-                label: l10n.categoryNew,
-                icon: Icons.add_rounded,
-                kind: FincyButtonKind.text,
-                expand: false,
-                onPressed: () => _create(null),
-              ),
-              FincyButton(
-                key: const ValueKey('back-more'),
-                label: l10n.justPaidMore,
-                icon: Icons.more_horiz_rounded,
-                kind: FincyButtonKind.text,
-                expand: false,
-                onPressed: _more,
-              ),
-            ],
-          ),
+        Reveal(
+          child: name.isNotEmpty
+              ? null
+              : Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    FincyButton(
+                      key: const ValueKey('back-new'),
+                      label: l10n.categoryNew,
+                      icon: Icons.add_rounded,
+                      kind: FincyButtonKind.text,
+                      expand: false,
+                      onPressed: () => _create(null),
+                    ),
+                    FincyButton(
+                      key: const ValueKey('back-more'),
+                      label: l10n.justPaidMore,
+                      icon: Icons.more_horiz_rounded,
+                      kind: FincyButtonKind.text,
+                      expand: false,
+                      onPressed: _more,
+                    ),
+                  ],
+                ),
+        ),
         if (_canRemember)
           MergeSemantics(
             child: InkWell(

@@ -15,6 +15,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
@@ -295,37 +296,57 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
       const SizedBox(height: Space.s16),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-        child: _previewFailed
-            ? AuthError(l10n.statementPreviewFailed)
-            : Reveal(child: preview == null ? null : _counts(l10n, preview)),
-      ),
-      if (searchable) ...[
-        const SizedBox(height: Space.s12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-          child: FincySearchField(
-            fieldKey: const ValueKey('list-search'),
-            controller: _search,
-            hint: l10n.listSearchHint,
-            onChanged: (_) => setState(() {}),
-          ),
-        ),
-      ],
-      if (noneFor != null)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.s24),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              l10n.listSearchNone(noneFor),
-              key: const ValueKey('list-search-none'),
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium!.copyWith(color: context.fincyColors.soft),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Reveal(
+              child: _previewFailed
+                  ? AuthError(l10n.statementPreviewFailed)
+                  : null,
             ),
-          ),
+            Reveal(
+              child: _previewFailed || preview == null
+                  ? null
+                  : _counts(l10n, preview),
+            ),
+          ],
         ),
+      ),
+      Reveal(
+        child: searchable
+            ? Padding(
+                padding: const EdgeInsets.only(
+                  left: Space.s8,
+                  top: Space.s12,
+                  right: Space.s8,
+                ),
+                child: FincySearchField(
+                  fieldKey: const ValueKey('list-search'),
+                  controller: _search,
+                  hint: l10n.listSearchHint,
+                  onChanged: (_) => setState(() {}),
+                ),
+              )
+            : null,
+      ),
+      Reveal(
+        child: noneFor == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.s24),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.listSearchNone(noneFor),
+                    key: const ValueKey('list-search-none'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: context.fincyColors.soft,
+                    ),
+                  ),
+                ),
+              ),
+      ),
     ],
   );
 
@@ -377,34 +398,44 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
             FincyScreenHeader(
               title: AppLocalizations.of(context).statementImportTitle,
             ),
-            Expanded(child: body),
-            if (button != null)
-              FincyBottomBar(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: Space.screen,
-                    right: Space.screen,
-                    top: Space.s8,
-                    bottom: Space.s16 + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (note != null) ...[
-                        Text(
-                          note,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall!
-                              .copyWith(color: context.fincyColors.soft),
-                        ),
-                        const SizedBox(height: Space.s16),
-                      ],
-                      button,
-                    ],
-                  ),
-                ),
+            // One phase fades into the next.
+            Expanded(
+              child: Morph(
+                fill: true,
+                child: KeyedSubtree(key: ValueKey(_phase), child: body),
               ),
+            ),
+            Reveal(
+              child: button == null
+                  ? null
+                  : FincyBottomBar(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: Space.screen,
+                          right: Space.screen,
+                          top: Space.s8,
+                          bottom:
+                              Space.s16 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (note != null) ...[
+                              Text(
+                                note,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall!
+                                    .copyWith(color: context.fincyColors.soft),
+                              ),
+                              const SizedBox(height: Space.s16),
+                            ],
+                            button,
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
       );
@@ -428,42 +459,51 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (preview != null) ...[
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                l10n.statementMissed(preview.toAdd),
-                style: text.titleMedium!.copyWith(color: ink),
-              ),
-            ),
-            if (preview.toAdd > 0) ...[
-              const SizedBox(height: Space.s16),
-              AmountText(
-                Paise(spent > 0 ? spent : received),
-                key: const ValueKey('statement-total'),
-                size: AmountSize.hero,
-                color: ink,
-                alignment: AlignmentDirectional.centerStart,
-              ),
-              Text(
-                spent > 0
-                    ? l10n.statementSpentMissing
-                    : l10n.statementReceivedMissing,
-                style: text.bodyMedium!.copyWith(color: ink),
-              ),
-              if (spent > 0 && received > 0)
-                Text(
-                  l10n.statementAlsoReceived(formatRupees(Paise(received))),
-                  style: text.bodyMedium!.copyWith(color: ink),
-                ),
-            ],
-            const SizedBox(height: Space.s16),
-            Divider(
-              height: 1,
-              color: ink.withValues(alpha: TxnTokens.onSilkLine),
-            ),
-            const SizedBox(height: Space.s12),
-          ],
+          Reveal(
+            child: preview == null
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          l10n.statementMissed(preview.toAdd),
+                          style: text.titleMedium!.copyWith(color: ink),
+                        ),
+                      ),
+                      if (preview.toAdd > 0) ...[
+                        const SizedBox(height: Space.s16),
+                        AmountText(
+                          Paise(spent > 0 ? spent : received),
+                          key: const ValueKey('statement-total'),
+                          size: AmountSize.hero,
+                          color: ink,
+                          alignment: AlignmentDirectional.centerStart,
+                        ),
+                        Text(
+                          spent > 0
+                              ? l10n.statementSpentMissing
+                              : l10n.statementReceivedMissing,
+                          style: text.bodyMedium!.copyWith(color: ink),
+                        ),
+                        if (spent > 0 && received > 0)
+                          Text(
+                            l10n.statementAlsoReceived(
+                              formatRupees(Paise(received)),
+                            ),
+                            style: text.bodyMedium!.copyWith(color: ink),
+                          ),
+                      ],
+                      const SizedBox(height: Space.s16),
+                      Divider(
+                        height: 1,
+                        color: ink.withValues(alpha: TxnTokens.onSilkLine),
+                      ),
+                      const SizedBox(height: Space.s12),
+                    ],
+                  ),
+          ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -536,10 +576,14 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
             ],
           ],
         ),
-        if (preview.toAdd == 0) ...[
-          const SizedBox(height: Space.s8),
-          Text(l10n.statementNothingNew, style: text.bodyMedium),
-        ],
+        Reveal(
+          child: preview.toAdd == 0
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: Text(l10n.statementNothingNew, style: text.bodyMedium),
+                )
+              : null,
+        ),
       ],
     );
   }

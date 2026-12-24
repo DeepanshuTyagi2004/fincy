@@ -20,6 +20,8 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/popup_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -256,6 +258,10 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
   Widget _body(BuildContext context, AppLocalizations l10n, FincyColors c) {
     switch (_stage) {
       case _Stage.opening:
+        // The same panel as the picker's, so its height glides to it.
+        if (widget.action == PopupAction.change) {
+          return const _Panel(child: _RowPlaceholders());
+        }
         return PopupShellSheet(
           action: widget.action,
           paise: widget.paise,
@@ -364,13 +370,17 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
                 ),
             ],
           ),
-          if (_undoFailed) ...[
-            const SizedBox(height: Space.s8),
-            Text(
-              l10n.profileActionFailed,
-              style: FincyType.p.copyWith(color: c.soft),
-            ),
-          ],
+          Reveal(
+            child: _undoFailed
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: Text(
+                      l10n.profileActionFailed,
+                      style: FincyType.p.copyWith(color: c.soft),
+                    ),
+                  )
+                : null,
+          ),
           if (picked != null) ...[
             const SizedBox(height: Space.s16),
             FincyButton(label: l10n.popupDone, onPressed: _close),
@@ -571,21 +581,7 @@ class PopupShellSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (action == PopupAction.change) {
-      return FincyBottomSheet(
-        child: Column(
-          children: [
-            for (var i = 0; i < 2; i++) ...[
-              if (i > 0) const SizedBox(height: Space.s12),
-              const ExcludeSemantics(
-                child: FincyCard(
-                  key: ValueKey('popup-row-placeholder'),
-                  child: SizedBox(height: Space.s48, width: double.infinity),
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
+      return const FincyBottomSheet(child: _RowPlaceholders());
     }
     final l10n = AppLocalizations.of(context);
     final amount = paise;
@@ -630,6 +626,26 @@ class PopupShellSheet extends StatelessWidget {
   }
 }
 
+/// The change popup's two blank rows while the ledger opens.
+class _RowPlaceholders extends StatelessWidget {
+  const _RowPlaceholders();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < 2; i++) ...[
+        if (i > 0) const SizedBox(height: Space.s12),
+        const ExcludeSemantics(
+          child: FincyCard(
+            key: ValueKey('popup-row-placeholder'),
+            child: SizedBox(height: Space.s48, width: double.infinity),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
 /// What the unlock prompt says, from the same localisations as the widgets.
 /// Read without a context: the popup asks before its first frame.
 final popupUnlockReasonProvider = Provider<String>(
@@ -643,7 +659,12 @@ class _Panel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => FincyBottomSheet(child: child);
+  Widget build(BuildContext context) => FincyBottomSheet(
+    // One stage fades into the next.
+    child: Morph(
+      child: KeyedSubtree(key: ValueKey(child.runtimeType), child: child),
+    ),
+  );
 }
 
 class _SignedOut extends StatelessWidget {

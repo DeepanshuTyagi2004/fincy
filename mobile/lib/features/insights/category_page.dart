@@ -18,6 +18,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -153,34 +154,44 @@ class CategoryPage extends ConsumerWidget {
               ),
         style: FincyType.p.copyWith(color: colors.soft),
       ),
-      if (budget != null) ...[
-        const SizedBox(height: Space.s16),
-        ListRow(
-          key: const ValueKey('slice-budget'),
-          title: l10n.categoryPageBudget(sliceLabel(l10n, slice)),
-          titleMaxLines: InsightsTokens.titleLines,
-          subtitle: budget.isOver
-              ? l10n.categoryPageBudgetOver(
-                  formatRupees(Paise(-budget.remaining.value)),
-                  formatRupees(budget.limit),
-                )
-              : l10n.categoryPageBudgetLeft(
-                  formatRupees(budget.remaining),
-                  formatRupees(budget.limit),
-                ),
-          chevron: true,
-          onTap: () => context.push(
-            Routes.budgetDetail((category: slice.key, custom: null)),
-          ),
+      Reveal(
+        loading: ref.watch(
+          budgetUsageProvider.select((b) => b.isLoading && !b.hasValue),
         ),
-        ThreadMeter(
-          value: budget.limit.value == 0
-              ? 0
-              : budget.spent.value / budget.limit.value,
-          color: colors.category(slice.key).dye,
-          label: l10n.categoryPageBudget(sliceLabel(l10n, slice)),
-        ),
-      ],
+        child: budget == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: Space.s16),
+                  ListRow(
+                    key: const ValueKey('slice-budget'),
+                    title: l10n.categoryPageBudget(sliceLabel(l10n, slice)),
+                    titleMaxLines: InsightsTokens.titleLines,
+                    subtitle: budget.isOver
+                        ? l10n.categoryPageBudgetOver(
+                            formatRupees(Paise(-budget.remaining.value)),
+                            formatRupees(budget.limit),
+                          )
+                        : l10n.categoryPageBudgetLeft(
+                            formatRupees(budget.remaining),
+                            formatRupees(budget.limit),
+                          ),
+                    chevron: true,
+                    onTap: () => context.push(
+                      Routes.budgetDetail((category: slice.key, custom: null)),
+                    ),
+                  ),
+                  ThreadMeter(
+                    value: budget.limit.value == 0
+                        ? 0
+                        : budget.spent.value / budget.limit.value,
+                    color: colors.category(slice.key).dye,
+                    label: l10n.categoryPageBudget(sliceLabel(l10n, slice)),
+                  ),
+                ],
+              ),
+      ),
       if (slice.subcategories.isNotEmpty) ...[
         const SizedBox(height: Space.s24),
         SectionHeader(title: l10n.categoryPageSubcategories),

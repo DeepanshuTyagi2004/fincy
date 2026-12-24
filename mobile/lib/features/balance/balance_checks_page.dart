@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/morph.dart';
 import '../../app/async_keep.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -59,114 +60,126 @@ class _BalanceChecksPageState extends ConsumerState<BalanceChecksPage> {
         children: [
           FincyScreenHeader(title: l10n.balanceChecksTitle),
           Expanded(
-            child: gaps.whenKept(
-              loading: () => LoadingState(message: l10n.homeLoading),
-              error: (_, _) => ErrorState(
-                title: l10n.homeErrorTitle,
-                message: l10n.homeErrorMessage,
-                actionLabel: l10n.homeErrorRetry,
-                onAction: () => ref.invalidate(balanceGapsProvider),
-                pinAction: true,
-              ),
-              data: (open) {
-                final import = FincyButton(
-                  key: const ValueKey('balance-import'),
-                  label: l10n.balanceChecksImport,
-                  kind: FincyButtonKind.secondary,
-                  onPressed: () => context.push(Routes.statementImport),
-                );
-                final padding = EdgeInsets.fromLTRB(
-                  Space.screen,
-                  Space.s16,
-                  Space.screen,
-                  FincyContentInset.of(context) + Space.s16,
-                );
-                if (open.isNotEmpty) {
-                  final query = _search.text.trim();
-                  final shown = query.isEmpty
-                      ? open
-                      : [
-                          for (final gap in open)
-                            if (matchesSearch(_gapText(l10n, gap), query)) gap,
-                        ];
-                  return ListView(
-                    padding: padding,
-                    children: [
-                      if (open.length >= ListSearch.defaultMinimum ||
-                          query.isNotEmpty) ...[
-                        FincySearchField(
-                          fieldKey: const ValueKey('list-search'),
-                          controller: _search,
-                          hint: l10n.listSearchHint,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        const SizedBox(height: Space.s24),
-                      ],
-                      if (shown.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: Space.s24,
-                          ),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              l10n.listSearchNone(query),
-                              key: const ValueKey('list-search-none'),
-                              textAlign: TextAlign.center,
-                              style: FincyType.p.copyWith(
-                                color: context.fincyColors.soft,
-                              ),
-                            ),
-                          ),
-                        ),
-                      for (final gap in shown)
-                        _Gap(
-                          key: ValueKey(
-                            'gap-${gap.fromEventId}-${gap.toEventId}',
-                          ),
-                          gap: gap,
-                        ),
-                      const SizedBox(height: Space.s8),
-                      import,
-                    ],
-                  );
-                }
-                // Nothing to fix: what was looked at, and the button below.
-                return CustomScrollView(
-                  slivers: [
-                    SliverPadding(
-                      padding: padding.copyWith(bottom: 0),
-                      sliver: SliverList.list(
+            child: Builder(
+              builder: (context) {
+                final body = gaps.whenKept(
+                  loading: () => LoadingState(message: l10n.homeLoading),
+                  error: (_, _) => ErrorState(
+                    title: l10n.homeErrorTitle,
+                    message: l10n.homeErrorMessage,
+                    actionLabel: l10n.homeErrorRetry,
+                    onAction: () => ref.invalidate(balanceGapsProvider),
+                    pinAction: true,
+                  ),
+                  data: (open) {
+                    final import = FincyButton(
+                      key: const ValueKey('balance-import'),
+                      label: l10n.balanceChecksImport,
+                      kind: FincyButtonKind.secondary,
+                      onPressed: () => context.push(Routes.statementImport),
+                    );
+                    final padding = EdgeInsets.fromLTRB(
+                      Space.screen,
+                      Space.s16,
+                      Space.screen,
+                      FincyContentInset.of(context) + Space.s16,
+                    );
+                    if (open.isNotEmpty) {
+                      final query = _search.text.trim();
+                      final shown = query.isEmpty
+                          ? open
+                          : [
+                              for (final gap in open)
+                                if (matchesSearch(_gapText(l10n, gap), query))
+                                  gap,
+                            ];
+                      return ListView(
+                        padding: padding,
                         children: [
-                          Semantics(
-                            header: true,
-                            child: PosterText(
-                              l10n.balanceChecksEmptyTitle,
-                              style: FincyType.say34.copyWith(
-                                color: context.fincyColors.text,
+                          if (open.length >= ListSearch.defaultMinimum ||
+                              query.isNotEmpty) ...[
+                            FincySearchField(
+                              fieldKey: const ValueKey('list-search'),
+                              controller: _search,
+                              hint: l10n.listSearchHint,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            const SizedBox(height: Space.s24),
+                          ],
+                          if (shown.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.s24,
+                              ),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  l10n.listSearchNone(query),
+                                  key: const ValueKey('list-search-none'),
+                                  textAlign: TextAlign.center,
+                                  style: FincyType.p.copyWith(
+                                    color: context.fincyColors.soft,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: Space.s8),
-                          Text(
-                            l10n.balanceChecksEmpty,
-                            style: FincyType.p.copyWith(
-                              color: context.fincyColors.soft,
+                          for (final gap in shown)
+                            _Gap(
+                              key: ValueKey(
+                                'gap-${gap.fromEventId}-${gap.toEventId}',
+                              ),
+                              gap: gap,
                             ),
-                          ),
-                          const SizedBox(height: Space.s24),
-                          const _Accounts(),
+                          const SizedBox(height: Space.s8),
+                          import,
                         ],
-                      ),
-                    ),
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Padding(padding: padding, child: import),
-                      ),
-                    ),
-                  ],
+                      );
+                    }
+                    // Nothing to fix: what was looked at, and the button below.
+                    return CustomScrollView(
+                      slivers: [
+                        SliverPadding(
+                          padding: padding.copyWith(bottom: 0),
+                          sliver: SliverList.list(
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: PosterText(
+                                  l10n.balanceChecksEmptyTitle,
+                                  style: FincyType.say34.copyWith(
+                                    color: context.fincyColors.text,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: Space.s8),
+                              Text(
+                                l10n.balanceChecksEmpty,
+                                style: FincyType.p.copyWith(
+                                  color: context.fincyColors.soft,
+                                ),
+                              ),
+                              const SizedBox(height: Space.s24),
+                              const _Accounts(),
+                            ],
+                          ),
+                        ),
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Padding(padding: padding, child: import),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+                return Morph(
+                  fill: true,
+                  child: KeyedSubtree(
+                    key: ValueKey(body.runtimeType),
+                    child: body,
+                  ),
                 );
               },
             ),

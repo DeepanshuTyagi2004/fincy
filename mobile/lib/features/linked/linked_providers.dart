@@ -72,6 +72,7 @@ LedgerEntry ownEntry(LedgerEntry m) => LedgerEntry(
   method: m.method,
   accountLast4: m.accountLast4,
   counterparty: m.counterparty,
+  note: m.note,
   upiId: m.upiId,
   category: m.category,
   subcategory: m.subcategory,

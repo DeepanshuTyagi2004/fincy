@@ -35,6 +35,26 @@ void main() {
     expect(tester.getSize(find.byType(Morph)).height, 300);
   });
 
+  testWidgets('a page body fades to the next and fills its room', (
+    tester,
+  ) async {
+    Widget body(String name) => SizedBox(
+      height: 500,
+      child: Morph(
+        fill: true,
+        child: ListView(key: ValueKey(name), children: [Text(name)]),
+      ),
+    );
+    await show(tester, body('loading'));
+    await show(tester, body('list'));
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.text('loading'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('loading'), findsNothing);
+    expect(tester.getSize(find.byType(ListView)).height, 500);
+  });
+
   testWidgets('it changes at once under reduced motion', (tester) async {
     await show(tester, Morph(child: _box('one', 100)), still: true);
     await show(tester, Morph(child: _box('two', 300)), still: true);

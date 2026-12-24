@@ -13,6 +13,7 @@ import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/screen_header.dart';
 import 'group_avatar.dart' show CoverFaces;
 import '../linked/open_payment_body.dart';
@@ -330,7 +331,14 @@ class SplitPinnedBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (message != null) ...[lineText, const SizedBox(height: Space.s8)],
+        Reveal(
+          child: message == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s8),
+                  child: lineText,
+                ),
+        ),
         FincyButton(label: label, onPressed: onSave),
       ],
     );

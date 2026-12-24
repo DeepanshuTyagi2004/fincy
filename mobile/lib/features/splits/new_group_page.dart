@@ -11,6 +11,8 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -365,13 +367,14 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: Space.s12),
-            if (tiles.isEmpty && _search.text.trim().isNotEmpty)
-              Text(
-                l10n.splitSearchNoMatch,
-                style: text.bodyMedium!.copyWith(color: colors.text2),
-              )
-            else
-              PersonGrid(children: tiles),
+            MorphSize(
+              child: tiles.isEmpty && _search.text.trim().isNotEmpty
+                  ? Text(
+                      l10n.splitSearchNoMatch,
+                      style: text.bodyMedium!.copyWith(color: colors.text2),
+                    )
+                  : PersonGrid(children: tiles),
+            ),
             const SizedBox(height: Space.s12),
             Wrap(
               spacing: Space.s8,
@@ -394,16 +397,26 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_error != null) ...[
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _error!,
-                  style: text.bodyMedium!.copyWith(color: colors.error),
-                ),
-              ),
-              const SizedBox(height: Space.s12),
-            ],
+            Reveal(
+              child: _error == null
+                  ? null
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _error!,
+                            style: text.bodyMedium!.copyWith(
+                              color: colors.error,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Space.s12),
+                      ],
+                    ),
+            ),
             FincyButton(
               label: _group.text.trim().isEmpty
                   ? l10n.splitsGroupNameFirst
@@ -423,7 +436,12 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       body: Column(
         children: [
           SplitsHeader(title: l10n.splitsNewGroup),
-          Expanded(child: body),
+          Expanded(
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
+            ),
+          ),
         ],
       ),
     );

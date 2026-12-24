@@ -20,6 +20,7 @@ import '../../widgets/cover_card.dart';
 import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../insights/category_page.dart' show CategoryPayments;
@@ -63,7 +64,7 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
                 vertical: Space.s8,
               ),
               child: premium
-                  ? _body(l10n)
+                  ? Morph(child: _body(l10n))
                   : LockedCard(
                       title: l10n.trendsLockedTitle,
                       benefit: l10n.trendsLockedBenefit,
@@ -80,6 +81,7 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
   Widget _body(AppLocalizations l10n) {
     if (ref.watch(firstReadProvider)) {
       return const SizedBox(
+        key: ValueKey('reading'),
         height: Sizes.emptyCardHeight,
         child: ReadingState(),
       );
@@ -89,6 +91,7 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
     final ledger = ref.watch(ledgerProvider);
     if (totals.hasError || history.hasError || ledger.hasError) {
       return ErrorState(
+        key: const ValueKey('error'),
         title: l10n.trendsErrorTitle,
         message: l10n.trendsErrorMessage,
         actionLabel: l10n.homeErrorRetry,
@@ -103,6 +106,7 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
     final entries = ledger.value;
     if (all == null || spends == null || entries == null) {
       return SizedBox(
+        key: const ValueKey('loading'),
         height: Sizes.emptyCardHeight,
         child: LoadingState(message: l10n.trendsLoading),
       );
@@ -113,6 +117,7 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
     );
     if (first < 0 || spends.every((m) => m[widget.category] == null)) {
       return EmptyState(
+        key: const ValueKey('empty'),
         title: l10n.categoryPageEmptyTitle,
         message: l10n.trendsEmptyMessage,
       );
@@ -231,21 +236,27 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
           key: const ValueKey('trends-category-total'),
           style: FincyType.s.copyWith(color: context.fincyColors.soft),
         ),
-        if (spent(at).value == 0)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s24),
-            child: Text(
-              l10n.trendsCategoryNone(name),
-              key: const ValueKey('trends-category-none'),
-              style: FincyType.body.copyWith(color: context.fincyColors.soft),
-            ),
-          )
-        else
-          CategoryPayments(
-            entries: entries,
-            categories: {widget.category},
-            range: range,
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(spent(at).value == 0),
+            child: spent(at).value == 0
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Space.s24),
+                    child: Text(
+                      l10n.trendsCategoryNone(name),
+                      key: const ValueKey('trends-category-none'),
+                      style: FincyType.body.copyWith(
+                        color: context.fincyColors.soft,
+                      ),
+                    ),
+                  )
+                : CategoryPayments(
+                    entries: entries,
+                    categories: {widget.category},
+                    range: range,
+                  ),
           ),
+        ),
       ],
     );
   }

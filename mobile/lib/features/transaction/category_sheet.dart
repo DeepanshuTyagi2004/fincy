@@ -11,6 +11,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_toggle.dart';
@@ -164,16 +165,23 @@ Future<CategoryChoice?> showCategorySheet(
                     const SizedBox(height: Space.s12),
                     paid,
                     const SizedBox(height: Space.s8),
-                    if (guess != null && query.trim().isEmpty) ...[
-                      _GuessAsk(
-                        category: guess,
-                        why: why,
-                        onYes: () => pick(guess),
-                      ),
-                      const SizedBox(height: Space.s16),
-                      Text(l10n.catSheetOrElse, style: quiet),
-                      const SizedBox(height: Space.s8),
-                    ],
+                    Reveal(
+                      child: guess != null && query.trim().isEmpty
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _GuessAsk(
+                                  category: guess,
+                                  why: why,
+                                  onYes: () => pick(guess),
+                                ),
+                                const SizedBox(height: Space.s16),
+                                Text(l10n.catSheetOrElse, style: quiet),
+                                const SizedBox(height: Space.s8),
+                              ],
+                            )
+                          : null,
+                    ),
                     ...tiles,
                     const SizedBox(height: Space.s12),
                     const Divider(),
@@ -204,10 +212,20 @@ Future<CategoryChoice?> showCategorySheet(
                 : [
                     paid,
                     const SizedBox(height: Space.s16),
-                    if (guess != null && query.trim().isEmpty) ...[
-                      _Guess(category: guess, onTap: () => pick(guess)),
-                      const SizedBox(height: Space.s8),
-                    ],
+                    Reveal(
+                      child: guess != null && query.trim().isEmpty
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _Guess(
+                                  category: guess,
+                                  onTap: () => pick(guess),
+                                ),
+                                const SizedBox(height: Space.s8),
+                              ],
+                            )
+                          : null,
+                    ),
                     search,
                     const SizedBox(height: Space.s16),
                     // Above the tiles: a tap on one saves at once, so the

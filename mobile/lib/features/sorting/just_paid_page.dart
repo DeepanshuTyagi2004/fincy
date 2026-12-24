@@ -15,6 +15,8 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
@@ -336,21 +338,25 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(questionsFor(widget.period));
+    final body = all.whenKept(
+      loading: () => LoadingState(message: l10n.homeLoading),
+      error: (_, _) => ErrorState(
+        title: l10n.homeErrorTitle,
+        message: l10n.homeErrorMessage,
+        actionLabel: l10n.homeErrorRetry,
+        onAction: () => widget.period == null
+            ? ref.invalidate(categoryQuestionsProvider)
+            : ref.invalidate(periodQuestionsProvider(widget.period!)),
+        pinAction: true,
+      ),
+      data: (questions) => _body(context, l10n, _ordered(_asks(questions))),
+    );
     // "Hide amounts on Home" covers these rows: they are Home's questions.
     return AmountMaskScope(
       child: FincyScaffold(
-        body: all.whenKept(
-          loading: () => LoadingState(message: l10n.homeLoading),
-          error: (_, _) => ErrorState(
-            title: l10n.homeErrorTitle,
-            message: l10n.homeErrorMessage,
-            actionLabel: l10n.homeErrorRetry,
-            onAction: () => widget.period == null
-                ? ref.invalidate(categoryQuestionsProvider)
-                : ref.invalidate(periodQuestionsProvider(widget.period!)),
-            pinAction: true,
-          ),
-          data: (questions) => _body(context, l10n, _ordered(_asks(questions))),
+        body: Morph(
+          fill: true,
+          child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
         ),
       ),
     );
@@ -367,6 +373,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
             for (final ask in open)
               if (matchesSearch(_rowText(l10n, ask), query)) ask,
           ];
+    final rows = {for (final ask in shown) _placeOf(ask): ask};
     return Column(
       children: [
         FincyScreenHeader(title: l10n.justPaidTitle),
@@ -387,49 +394,72 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                     style: FincyType.body.copyWith(color: colors.text),
                   ),
                 ),
-              if (open.isEmpty)
-                PeekMask(
-                  child: Builder(
-                    builder: (context) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _done(context, l10n),
-                    ),
-                  ),
-                )
-              else ...[
-                Text(
-                  l10n.justPaidOpenCount(open.length),
-                  style: FincyType.p.copyWith(color: colors.soft),
-                ),
-                if (open.length >= ListSearch.defaultMinimum ||
-                    query.isNotEmpty) ...[
-                  const SizedBox(height: Space.s12),
-                  FincySearchField(
-                    fieldKey: const ValueKey('list-search'),
-                    controller: _search,
-                    hint: l10n.listSearchHint,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ],
-                if (shown.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.s24),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l10n.listSearchNone(query),
-                        key: const ValueKey('list-search-none'),
-                        textAlign: TextAlign.center,
-                        style: FincyType.p.copyWith(color: colors.soft),
+              Reveal(
+                child: open.isEmpty
+                    ? PeekMask(
+                        child: Builder(
+                          builder: (context) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _done(context, l10n),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              Reveal(
+                child: open.isEmpty
+                    ? null
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            l10n.justPaidOpenCount(open.length),
+                            style: FincyType.p.copyWith(color: colors.soft),
+                          ),
+                          if (open.length >= ListSearch.defaultMinimum ||
+                              query.isNotEmpty) ...[
+                            const SizedBox(height: Space.s12),
+                            FincySearchField(
+                              fieldKey: const ValueKey('list-search'),
+                              controller: _search,
+                              hint: l10n.listSearchHint,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                  ),
-                for (final ask in shown)
-                  PeekMask(
-                    key: ValueKey('peek-${_placeOf(ask)}'),
-                    child: Builder(builder: (context) => _row(context, ask)),
-                  ),
-              ],
+              ),
+              Reveal(
+                child: open.isNotEmpty && shown.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Space.s24,
+                        ),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            l10n.listSearchNone(query),
+                            key: const ValueKey('list-search-none'),
+                            textAlign: TextAlign.center,
+                            style: FincyType.p.copyWith(color: colors.soft),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              // One place per question, so an answered one closes up.
+              for (final place in _order!)
+                Reveal(
+                  key: ValueKey('place-$place'),
+                  child: rows[place] == null
+                      ? null
+                      : PeekMask(
+                          key: ValueKey('peek-$place'),
+                          child: Builder(
+                            builder: (context) => _row(context, rows[place]!),
+                          ),
+                        ),
+                ),
             ],
           ),
         ),

@@ -278,3 +278,8 @@ Do not record routine implementation choices that the code already makes obvious
 ## Details
 
 None yet.
+| 249 | 2026-12-24 | Everyone in a split can be chosen as the one who paid, also someone not on Fincy; saving still waits until they join. A split of two shows four statements first, and "Show more options" opens who paid and every way to divide | The owner saw only "You" and two statements in a split with a friend not on Fincy yet. The note on saving and the button's place are Claude's calls | Active |
+| 250 | 2026-12-24 | The People row in the split drawer offers only people on Fincy the user has a split, a group or a connection with, as round faces with the name below. Someone not on Fincy is picked through the contacts and shows only while picked. Changes the People list of #248 | Owner decision: the row is not a search history | Active |
+| 251 | 2026-12-24 | Nothing changes in one frame: pages grow from the control that was tapped, sheets glide to a new height, and sections and errors grow or shrink (`PageMorph`, `Morph`, `Reveal`). Reduced motion still turns it all off, and iOS keeps its swipe back | Owner decision | Active |
+| 252 | 2026-12-24 | A card in a category's colour is dark, with the category's silk flowing in it and light words, in both themes, like the group cards and the payment page. Replaces the bright card with dark ink from #246 | The owner did not like the bright saving card and asked for a redesign; the dark recipe follows their picks for groups and payments (#247) and is Claude's call | Active |
+| 253 | 2026-12-24 | On Compare, the day picked on the graph shows both amounts side by side: this period's and the earlier period's for the same day | Owner decision | Active |

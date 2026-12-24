@@ -12,6 +12,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/states.dart';
 import '../shell/fincy_snack.dart';
 import 'people_repository.dart' show peopleProvider;
@@ -156,15 +158,17 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
     // Watched so the name is ready when Share is tapped.
     ref.watch(userNameProvider);
     if (split.hasError) {
-      return ErrorState(
-        title: l10n.splitsErrorTitle,
-        message: l10n.splitsErrorMessage,
-        actionLabel: l10n.splitsErrorRetry,
-        onAction: () => ref.invalidate(splitDetailProvider(widget.splitId)),
+      return Morph(
+        child: ErrorState(
+          title: l10n.splitsErrorTitle,
+          message: l10n.splitsErrorMessage,
+          actionLabel: l10n.splitsErrorRetry,
+          onAction: () => ref.invalidate(splitDetailProvider(widget.splitId)),
+        ),
       );
     }
     if (!split.hasValue || me == null) {
-      return LoadingState(message: l10n.splitsLoading);
+      return Morph(child: LoadingState(message: l10n.splitsLoading));
     }
     final e = split.requireValue;
     // Names from the group, else from the people list; unknown is "Someone".
@@ -191,17 +195,19 @@ class _SplitDetailSheetState extends ConsumerState<SplitDetailSheet> {
               ?.where((g) => g.id == e.groupId)
               .firstOrNull
               ?.name;
-    return _Detail(
-      expense: e,
-      group: group,
-      me: me,
-      nameOf: nameOf,
-      inline: inline,
-      busy: _busy,
-      error: _error,
-      onEdit: () => _edit(e),
-      onShare: () => shareSplit(context, ref, e, me: me, nameOf: nameOf),
-      onDelete: () => _delete(e),
+    return Morph(
+      child: _Detail(
+        expense: e,
+        group: group,
+        me: me,
+        nameOf: nameOf,
+        inline: inline,
+        busy: _busy,
+        error: _error,
+        onEdit: () => _edit(e),
+        onShare: () => shareSplit(context, ref, e, me: me, nameOf: nameOf),
+        onDelete: () => _delete(e),
+      ),
     );
   }
 }
@@ -300,16 +306,26 @@ class _Detail extends StatelessWidget {
             style: text.bodyMedium!.copyWith(color: colors.danger),
           )
         else ...[
-          if (error != null) ...[
-            const SizedBox(height: Space.s12),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                error!,
-                style: text.bodyMedium!.copyWith(color: colors.danger),
-              ),
-            ),
-          ],
+          Reveal(
+            child: error == null
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error!,
+                          style: text.bodyMedium!.copyWith(
+                            color: colors.danger,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
           const SizedBox(height: Space.s24),
           FincyButton(
             key: const ValueKey('detail-delete'),

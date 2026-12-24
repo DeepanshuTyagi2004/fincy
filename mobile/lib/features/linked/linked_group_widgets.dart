@@ -8,6 +8,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../shell/fincy_snack.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/fincy_button.dart';
@@ -119,16 +120,20 @@ class LinkedHero extends StatelessWidget {
             Expanded(child: Text(counterparty, style: text.titleMedium)),
           ],
         ),
-        if (showNet) ...[
-          const SizedBox(height: Space.s24),
-          LinkedNetAmount(
-            key: const ValueKey('linked-hero-net'),
-            net: net,
-            direction: direction,
-            size: AmountSize.hero,
-            alignment: AlignmentDirectional.centerStart,
-          ),
-        ],
+        Reveal(
+          child: showNet
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s24),
+                  child: LinkedNetAmount(
+                    key: const ValueKey('linked-hero-net'),
+                    net: net,
+                    direction: direction,
+                    size: AmountSize.hero,
+                    alignment: AlignmentDirectional.centerStart,
+                  ),
+                )
+              : null,
+        ),
         const SizedBox(height: Space.s4),
         Text(
           caption,

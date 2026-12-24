@@ -19,6 +19,7 @@ import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_search.dart';
 import '../../widgets/locked_card.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/states.dart';
@@ -72,31 +73,45 @@ class _RecurringBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // Recurring amounts and totals need classified rows (#95).
     if (ref.watch(firstReadProvider)) {
-      return const SizedBox(
-        height: Sizes.emptyCardHeight,
-        child: ReadingState(),
+      return const Morph(
+        child: SizedBox(
+          key: ValueKey('reading'),
+          height: Sizes.emptyCardHeight,
+          child: ReadingState(),
+        ),
       );
     }
-    return ref
-        .watch(recurringProvider)
-        .whenKept(
-          loading: () => SizedBox(
-            height: Sizes.emptyCardHeight,
-            child: LoadingState(message: l10n.recurringLoading),
-          ),
-          error: (_, _) => SizedBox(
-            height: FrameTokens.posterRoom,
-            child: ErrorState(
-              title: l10n.recurringErrorTitle,
-              message: l10n.recurringErrorMessage,
-              actionLabel: l10n.homeErrorRetry,
-              onAction: () => ref.invalidate(recurringProvider),
+    return Morph(
+      child: ref
+          .watch(recurringProvider)
+          .whenKept(
+            loading: () => KeyedSubtree(
+              key: const ValueKey('loading'),
+              child: SizedBox(
+                height: Sizes.emptyCardHeight,
+                child: LoadingState(message: l10n.recurringLoading),
+              ),
+            ),
+            error: (_, _) => KeyedSubtree(
+              key: const ValueKey('error'),
+              child: SizedBox(
+                height: FrameTokens.posterRoom,
+                child: ErrorState(
+                  title: l10n.recurringErrorTitle,
+                  message: l10n.recurringErrorMessage,
+                  actionLabel: l10n.homeErrorRetry,
+                  onAction: () => ref.invalidate(recurringProvider),
+                ),
+              ),
+            ),
+            data: (items) => KeyedSubtree(
+              key: ValueKey(items.isEmpty),
+              child: items.isEmpty
+                  ? const _RecurringEmpty()
+                  : _RecurringData(items: items),
             ),
           ),
-          data: (items) => items.isEmpty
-              ? const _RecurringEmpty()
-              : _RecurringData(items: items),
-        );
+    );
   }
 }
 
@@ -284,53 +299,61 @@ class RecurringItemPage extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(Space.screen),
-              child: r == null
-                  // Still loading, failed or no longer recurring: the list
-                  // page's own states say which.
-                  ? const _RecurringBody()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ListRow(
-                          leading: ExcludeSemantics(
-                            child: TxnTile(entry: latest ?? _tileEntry(r)),
-                          ),
-                          title: l10n.recurringEveryMonth,
-                          subtitle: latest == null
-                              ? null
-                              : categoryLabel(l10n, latest.category),
-                        ),
-                        const SizedBox(height: Space.s8),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: AmountText(r.amount, size: AmountSize.hero),
-                        ),
-                        const SizedBox(height: Space.s8),
-                        Text(_due(l10n, r.nextExpected, now), style: soft),
-                        const SizedBox(height: Space.s24),
-                        for (final e in past)
-                          TransactionRow(
-                            entry: e,
-                            now: now,
-                            swipeToSplit: false,
-                          ),
-                        const SizedBox(height: Space.s16),
-                        FincyButton(
-                          label: l10n.saveSeePayments,
-                          kind: FincyButtonKind.secondary,
-                          // Exactly this payee's payments, the group Top
-                          // spends opens.
-                          onPressed: () => context.push(
-                            Routes.transactionsFiltered(
-                              merchantId: r.merchantId,
-                              payee: r.name,
-                              spentOnly: true,
+              child: Morph(
+                child: KeyedSubtree(
+                  key: ValueKey(r == null),
+                  child: r == null
+                      // Still loading, failed or no longer recurring: the list
+                      // page's own states say which.
+                      ? const _RecurringBody()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ListRow(
+                              leading: ExcludeSemantics(
+                                child: TxnTile(entry: latest ?? _tileEntry(r)),
+                              ),
+                              title: l10n.recurringEveryMonth,
+                              subtitle: latest == null
+                                  ? null
+                                  : categoryLabel(l10n, latest.category),
                             ),
-                          ),
+                            const SizedBox(height: Space.s8),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: AmountText(
+                                r.amount,
+                                size: AmountSize.hero,
+                              ),
+                            ),
+                            const SizedBox(height: Space.s8),
+                            Text(_due(l10n, r.nextExpected, now), style: soft),
+                            const SizedBox(height: Space.s24),
+                            for (final e in past)
+                              TransactionRow(
+                                entry: e,
+                                now: now,
+                                swipeToSplit: false,
+                              ),
+                            const SizedBox(height: Space.s16),
+                            FincyButton(
+                              label: l10n.saveSeePayments,
+                              kind: FincyButtonKind.secondary,
+                              // Exactly this payee's payments, the group Top
+                              // spends opens.
+                              onPressed: () => context.push(
+                                Routes.transactionsFiltered(
+                                  merchantId: r.merchantId,
+                                  payee: r.name,
+                                  spentOnly: true,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                ),
+              ),
             ),
           ],
         ),

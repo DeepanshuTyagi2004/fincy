@@ -14,6 +14,7 @@ import 'app_lock.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/lock_tokens.dart';
 import '../../widgets/poster_text.dart';
+import '../../widgets/reveal.dart';
 
 /// Covers the app until the phone confirms the owner (biometric, with the
 /// device PIN as the fallback). Asks once when it opens, then on the button.
@@ -88,13 +89,28 @@ class _LockPageState extends ConsumerState<LockPage> {
       ),
       actions: [
         // Pinned with the button: under a tall card it would start off screen.
-        if (_noLock || _failed)
-          AuthError(_noLock ? l10n.lockUnavailable : l10n.lockFailed),
-        FincyButton(
-          label: l10n.lockButton,
-          kind: FincyButtonKind.text,
-          busy: _busy,
-          onPressed: unlock,
+        // One action, so no gap stays when there is nothing to say.
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Reveal(
+              child: _noLock || _failed
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: Space.s8),
+                      child: AuthError(
+                        _noLock ? l10n.lockUnavailable : l10n.lockFailed,
+                      ),
+                    )
+                  : null,
+            ),
+            FincyButton(
+              label: l10n.lockButton,
+              kind: FincyButtonKind.text,
+              busy: _busy,
+              onPressed: unlock,
+            ),
+          ],
         ),
       ],
     );

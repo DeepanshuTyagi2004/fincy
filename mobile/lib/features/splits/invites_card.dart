@@ -15,6 +15,8 @@ import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/states.dart';
 import 'people_repository.dart';
 import 'splits_models.dart';
@@ -82,73 +84,81 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
       key: const ValueKey('invites-card'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListSearch<Invite>(
-          items: invites,
-          text: (i) => [
-            i.inviter.name,
-            formatIstDate(i.createdAt),
-            i.groupName == null
-                ? l10n.invitesSplitWithMe
-                : l10n.invitesJoin(i.groupName!),
-          ].join(' '),
-          builder: (context, shown) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final i in shown) ...[
-                AskingCard(
-                  key: ValueKey('invite-${i.id}'),
-                  colour: i.groupId == null
-                      ? null
-                      : ref.groupDealt('group:${i.groupId}').pigment,
-                  minHeight: 0,
-                  header: Text(
-                    l10n.invitesByline(
-                      i.inviter.name,
-                      formatIstDate(i.createdAt),
+        MorphSize(
+          child: ListSearch<Invite>(
+            items: invites,
+            text: (i) => [
+              i.inviter.name,
+              formatIstDate(i.createdAt),
+              i.groupName == null
+                  ? l10n.invitesSplitWithMe
+                  : l10n.invitesJoin(i.groupName!),
+            ].join(' '),
+            builder: (context, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final i in shown) ...[
+                  AskingCard(
+                    key: ValueKey('invite-${i.id}'),
+                    colour: i.groupId == null
+                        ? null
+                        : ref.groupDealt('group:${i.groupId}').pigment,
+                    minHeight: 0,
+                    header: Text(
+                      l10n.invitesByline(
+                        i.inviter.name,
+                        formatIstDate(i.createdAt),
+                      ),
+                      style: FincyType.body,
                     ),
-                    style: FincyType.body,
+                    title: i.groupName == null
+                        ? l10n.invitesSplitWithMe
+                        : l10n.invitesJoin(i.groupName!),
+                    actions: [
+                      AskingButton(
+                        label: l10n.invitesAccept,
+                        filled: true,
+                        onPressed: _busy.contains(i.id)
+                            ? null
+                            : () => _answer(i, accept: true),
+                      ),
+                      AskingButton(
+                        label: l10n.invitesReject,
+                        onPressed: _busy.contains(i.id)
+                            ? null
+                            : () => _answer(i, accept: false),
+                      ),
+                    ],
                   ),
-                  title: i.groupName == null
-                      ? l10n.invitesSplitWithMe
-                      : l10n.invitesJoin(i.groupName!),
-                  actions: [
-                    AskingButton(
-                      label: l10n.invitesAccept,
-                      filled: true,
-                      onPressed: _busy.contains(i.id)
-                          ? null
-                          : () => _answer(i, accept: true),
-                    ),
-                    AskingButton(
-                      label: l10n.invitesReject,
-                      onPressed: _busy.contains(i.id)
-                          ? null
-                          : () => _answer(i, accept: false),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Space.s12),
+                  const SizedBox(height: Space.s12),
+                ],
               ],
-            ],
+            ),
           ),
         ),
-        if (_failed)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _full ? l10n.invitesGroupFull : l10n.invitesFailed,
-              style: text.bodyMedium!.copyWith(color: colors.error),
-            ),
-          )
-        else if (invites.isEmpty)
-          SizedBox(
-            height: Sizes.emptyCardHeight,
-            child: EmptyState(
-              icon: Icons.mail_outline_rounded,
-              title: l10n.invitesEmptyTitle,
-              message: l10n.invitesEmptyMessage,
-            ),
-          ),
+        Reveal(
+          child: !_failed
+              ? null
+              : Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _full ? l10n.invitesGroupFull : l10n.invitesFailed,
+                    style: text.bodyMedium!.copyWith(color: colors.error),
+                  ),
+                ),
+        ),
+        Reveal(
+          child: _failed || invites.isNotEmpty
+              ? null
+              : SizedBox(
+                  height: Sizes.emptyCardHeight,
+                  child: EmptyState(
+                    icon: Icons.mail_outline_rounded,
+                    title: l10n.invitesEmptyTitle,
+                    message: l10n.invitesEmptyMessage,
+                  ),
+                ),
+        ),
       ],
     );
   }
@@ -163,17 +173,20 @@ class InvitesRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final invites = incomingInvites(ref.watch(invitesProvider));
-    if (invites.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: ListRow(
-        key: const ValueKey('invites-row'),
-        leading: FincyAppTile.face(invites.first.inviter.name),
-        title: l10n.splitsInvitesWaiting(invites.length),
-        titleMaxLines: 2,
-        chevron: true,
-        onTap: () => context.push(Routes.invites),
-      ),
+    return Reveal(
+      child: invites.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: Space.s16),
+              child: ListRow(
+                key: const ValueKey('invites-row'),
+                leading: FincyAppTile.face(invites.first.inviter.name),
+                title: l10n.splitsInvitesWaiting(invites.length),
+                titleMaxLines: 2,
+                chevron: true,
+                onTap: () => context.push(Routes.invites),
+              ),
+            ),
     );
   }
 }

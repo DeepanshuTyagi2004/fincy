@@ -8,6 +8,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/search_field.dart';
 import '../shell/fincy_snack.dart';
 import 'contact_picker.dart';
@@ -63,24 +64,16 @@ enum AddPersonStart { contacts, number }
 /// invite; without, a connection request. With [deferInvite] nothing is sent:
 /// the Fincy person comes back as [FincyPerson] with `invited` false and the
 /// caller invites once the group exists. Null when the user closes the sheet.
-///
-/// With [joined] (a person kept on this phone who turns out to be on Fincy)
-/// the sheet adds them at once, as if their number had just been picked.
 Future<PickedPerson?> showAddPersonSheet(
   BuildContext context, {
   String? groupId,
   bool deferInvite = false,
-  Member? joined,
   AddPersonStart? start,
 }) => showFincyBottomSheet<PickedPerson>(
   context,
   title: AppLocalizations.of(context).addPersonTitle,
-  builder: (_) => AddPersonSheet(
-    groupId: groupId,
-    deferInvite: deferInvite,
-    joined: joined,
-    start: start,
-  ),
+  builder: (_) =>
+      AddPersonSheet(groupId: groupId, deferInvite: deferInvite, start: start),
 );
 
 class AddPersonSheet extends ConsumerStatefulWidget {
@@ -88,13 +81,11 @@ class AddPersonSheet extends ConsumerStatefulWidget {
     super.key,
     this.groupId,
     this.deferInvite = false,
-    this.joined,
     this.start,
   });
 
   final String? groupId;
   final bool deferInvite;
-  final Member? joined;
   final AddPersonStart? start;
 
   @override
@@ -116,10 +107,6 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
     if (widget.start == AddPersonStart.contacts) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pickContact());
     }
-    final joined = widget.joined;
-    if (joined == null) return;
-    _busy = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _addFincy(joined));
   }
 
   @override
@@ -370,54 +357,68 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
           hint: l10n.addPersonSearch,
           onChanged: (_) => setState(() {}),
         ),
-        if (people.isNotEmpty || pending.isNotEmpty || waiting.isNotEmpty) ...[
-          const SizedBox(height: Space.s8),
-          if (known.isEmpty && local.isEmpty && waiting.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(Space.s12),
-              child: Text(
-                l10n.addPersonNoPeople,
-                style: text.bodyMedium!.copyWith(color: colors.text3),
-              ),
-            ),
-          for (final m in known)
-            ListRow(
-              leading: PersonOrb(
-                id: m.userId,
-                name: m.name,
-                size: SplitsTokens.rowOrb,
-              ),
-              title: m.name,
-              titleMaxLines: null,
-              subtitle: l10n.splitsOnFincy,
-              trailing: Text(l10n.addPersonAdd, style: text.labelLarge),
-              onTap: _busy ? null : () => _pickKnown(m),
-            ),
-          for (final m in waiting)
-            ListRow(
-              leading: PersonOrb(
-                id: m.userId,
-                name: m.name,
-                size: SplitsTokens.rowOrb,
-              ),
-              title: m.name,
-              titleMaxLines: null,
-              subtitle: l10n.addPersonInvitedWaiting,
-            ),
-          for (final m in local)
-            ListRow(
-              leading: PersonOrb(
-                id: m.id,
-                name: m.name,
-                size: SplitsTokens.rowOrb,
-              ),
-              title: m.name,
-              titleMaxLines: null,
-              subtitle: l10n.splitsNotOnFincy,
-              trailing: Text(l10n.addPersonAdd, style: text.labelLarge),
-              onTap: _busy ? null : () => _pickLocal(m),
-            ),
-        ],
+        Reveal(
+          child: people.isEmpty && pending.isEmpty && waiting.isEmpty
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s8),
+                    if (known.isEmpty && local.isEmpty && waiting.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(Space.s12),
+                        child: Text(
+                          l10n.addPersonNoPeople,
+                          style: text.bodyMedium!.copyWith(color: colors.text3),
+                        ),
+                      ),
+                    for (final m in known)
+                      ListRow(
+                        leading: PersonOrb(
+                          id: m.userId,
+                          name: m.name,
+                          size: SplitsTokens.rowOrb,
+                        ),
+                        title: m.name,
+                        titleMaxLines: null,
+                        subtitle: l10n.splitsOnFincy,
+                        trailing: Text(
+                          l10n.addPersonAdd,
+                          style: text.labelLarge,
+                        ),
+                        onTap: _busy ? null : () => _pickKnown(m),
+                      ),
+                    for (final m in waiting)
+                      ListRow(
+                        leading: PersonOrb(
+                          id: m.userId,
+                          name: m.name,
+                          size: SplitsTokens.rowOrb,
+                        ),
+                        title: m.name,
+                        titleMaxLines: null,
+                        subtitle: l10n.addPersonInvitedWaiting,
+                      ),
+                    for (final m in local)
+                      ListRow(
+                        leading: PersonOrb(
+                          id: m.id,
+                          name: m.name,
+                          size: SplitsTokens.rowOrb,
+                        ),
+                        title: m.name,
+                        titleMaxLines: null,
+                        subtitle: l10n.splitsNotOnFincy,
+                        trailing: Text(
+                          l10n.addPersonAdd,
+                          style: text.labelLarge,
+                        ),
+                        onTap: _busy ? null : () => _pickLocal(m),
+                      ),
+                  ],
+                ),
+        ),
         const SizedBox(height: Space.s8),
         Divider(height: 1, color: colors.line),
         const SizedBox(height: Space.s8),
@@ -437,36 +438,56 @@ class _AddPersonSheetState extends ConsumerState<AddPersonSheet> {
           chevron: true,
           onTap: _busy ? null : () => setState(() => _typing = !_typing),
         ),
-        if (_typing) ...[
-          const SizedBox(height: Space.s12),
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l10n.splitsNameLabel),
-          ),
-          const SizedBox(height: Space.s12),
-          TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: l10n.splitsPhoneLabel),
-          ),
-          const SizedBox(height: Space.s12),
-          FincyButton(
-            kind: FincyButtonKind.outline,
-            label: l10n.addPersonCheck,
-            onPressed: _busy ? null : _submitTyped,
-          ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: Space.s12),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              style: text.bodyMedium!.copyWith(color: colors.error),
-            ),
-          ),
-        ],
+        Reveal(
+          child: !_typing
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s12),
+                    TextField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: l10n.splitsNameLabel,
+                      ),
+                    ),
+                    const SizedBox(height: Space.s12),
+                    TextField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: l10n.splitsPhoneLabel,
+                      ),
+                    ),
+                    const SizedBox(height: Space.s12),
+                    FincyButton(
+                      kind: FincyButtonKind.outline,
+                      label: l10n.addPersonCheck,
+                      onPressed: _busy ? null : _submitTyped,
+                    ),
+                  ],
+                ),
+        ),
+        Reveal(
+          child: _error == null
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.s12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        style: text.bodyMedium!.copyWith(color: colors.error),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
         const SizedBox(height: Space.s12),
         Text(
           l10n.addPersonNote,

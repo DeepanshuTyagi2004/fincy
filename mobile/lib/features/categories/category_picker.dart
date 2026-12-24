@@ -10,6 +10,7 @@ import '../../app/theme/sorting_tokens.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -106,13 +107,11 @@ class CustomCategoryPills extends ConsumerWidget {
     final opened = subcategories && custom.contains(open.value)
         ? open.value
         : null;
-    if (query.trim().isNotEmpty || custom.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    final hidden = query.trim().isNotEmpty || custom.isEmpty;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
-    return Padding(
+    final pills = Padding(
       padding: const EdgeInsets.only(bottom: Space.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,19 +146,23 @@ class CustomCategoryPills extends ConsumerWidget {
               ],
             ),
           ),
-          if (opened != null && _hasSubcategories(opened))
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s8),
-              child: SubcategoryChips(
-                category: opened,
-                current: current,
-                onPick: onPick,
-                onAdd: () => addSubcategory(context, opened, onPick),
-              ),
-            ),
+          Reveal(
+            child: opened != null && _hasSubcategories(opened)
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Space.s8),
+                    child: SubcategoryChips(
+                      category: opened,
+                      current: current,
+                      onPick: onPick,
+                      onAdd: () => addSubcategory(context, opened, onPick),
+                    ),
+                  )
+                : null,
+          ),
         ],
       ),
     );
+    return Reveal(child: hidden ? null : pills);
   }
 }
 
@@ -291,6 +294,14 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
   Future<void> _create(String? initialName) =>
       createAndPick(context, widget.onPick, initialName: initialName);
 
+  /// The chips of the category that is open.
+  Widget _opened(String category) => SubcategoryChips(
+    category: category,
+    current: widget.current,
+    onPick: widget.onPick,
+    onAdd: () => addSubcategory(context, category, widget.onPick),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -378,14 +389,12 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
                   ),
             ],
           ),
-          if (expands && shown.contains(open.value))
-            SubcategoryChips(
-              category: open.value!,
-              current: widget.current,
-              onPick: widget.onPick,
-              onAdd: () => addSubcategory(context, open.value!, widget.onPick),
-            ),
-          ?createRow,
+          Reveal(
+            child: expands && shown.contains(open.value)
+                ? _opened(open.value!)
+                : null,
+          ),
+          Reveal(child: createRow),
         ],
       );
     }
@@ -406,44 +415,55 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
               spacing: Space.s8,
               children: [
                 for (var i = 0; i < tiles.length; i += columns) ...[
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: Space.s8,
-                      children: [
-                        for (var j = i; j < i + columns; j++)
-                          Expanded(
-                            child: j < tiles.length
-                                ? tiles[j].$2
-                                : const SizedBox.shrink(),
-                          ),
-                      ],
-                    ),
-                  ),
-                  for (final (category, _) in tiles.skip(i).take(columns))
-                    if (category != null && category == open.value)
-                      SubcategoryChips(
-                        category: category,
-                        current: widget.current,
-                        onPick: widget.onPick,
-                        onAdd: () =>
-                            addSubcategory(context, category, widget.onPick),
+                  // One line of tiles and, under it, what it has open.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: Space.s8,
+                          children: [
+                            for (var j = i; j < i + columns; j++)
+                              Expanded(
+                                child: j < tiles.length
+                                    ? tiles[j].$2
+                                    : const SizedBox.shrink(),
+                              ),
+                          ],
+                        ),
                       ),
+                      Reveal(
+                        child: [
+                          for (final (category, _)
+                              in tiles.skip(i).take(columns))
+                            if (category != null && category == open.value)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.s8),
+                                child: _opened(category),
+                              ),
+                        ].firstOrNull,
+                      ),
+                    ],
+                  ),
                 ],
               ],
             );
           },
         ),
-        if (createRow != null)
-          createRow
-        else if (fixed != null && shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(Space.s16),
-            child: Text(
-              l10n.categoryChoicesNoMatch(name),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
+        Reveal(
+          child:
+              createRow ??
+              (fixed != null && shown.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(Space.s16),
+                      child: Text(
+                        l10n.categoryChoicesNoMatch(name),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    )
+                  : null),
+        ),
       ],
     );
   }

@@ -21,6 +21,8 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/amount_text.dart';
@@ -219,8 +221,13 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               ),
             ),
             // Pinned under the header: it stays put while the list scrolls (#156).
-            if (period != null)
-              PinnedHeaderSliver(child: UncategorisedLine(period: period)),
+            PinnedHeaderSliver(
+              child: Reveal(
+                child: period == null
+                    ? null
+                    : UncategorisedLine(period: period),
+              ),
+            ),
             ...ledger.whenKept(
               loading: () => [fill(LoadingState(message: l10n.homeLoading))],
               error: (_, _) => [
@@ -646,8 +653,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     // While a search is typed the month card steps aside, so the results
     // (or "no match") show above the keyboard instead of under it.
     return [
-      if (_filter.query.trim().isEmpty && nearMiss.isEmpty)
-        SliverToBoxAdapter(child: card),
+      SliverToBoxAdapter(
+        child: Reveal(
+          child: _filter.query.trim().isEmpty && nearMiss.isEmpty ? card : null,
+        ),
+      ),
       SliverToBoxAdapter(
         child: _Filters(
           search: _search,
@@ -779,15 +789,20 @@ class _Filters extends StatelessWidget {
             autofocus: autofocus,
             onChanged: onQuery,
           ),
-          if (chips.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s8),
-              child: Wrap(
-                spacing: Space.s8,
-                runSpacing: Space.s4,
-                children: chips,
-              ),
-            ),
+          Reveal(
+            child: chips.isEmpty
+                ? null
+                : MorphSize(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: Space.s8),
+                      child: Wrap(
+                        spacing: Space.s8,
+                        runSpacing: Space.s4,
+                        children: chips,
+                      ),
+                    ),
+                  ),
+          ),
           const SizedBox(height: Space.s8),
           FincySegmented(
             keyPrefix: 'transactions-direction',
@@ -925,19 +940,29 @@ class _FilterSheet extends StatelessWidget {
               ),
           ]),
         ),
-        if (subcategories.isNotEmpty) ...[
-          const SizedBox(height: Space.s12),
-          chips([
-            sub(
-              'sub-filter-all',
-              l10n.transactionsSubcategoryAll(categoryLabel(l10n, category!)),
-              null,
-            ),
-            for (final s in subcategories)
-              sub('sub-filter-$s', subcategoryLabel(l10n, category, s), s),
-            sub('sub-filter-none', l10n.subcategoryNotSet, ''),
-          ]),
-        ],
+        Reveal(
+          child: subcategories.isEmpty
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s12),
+                  child: chips([
+                    sub(
+                      'sub-filter-all',
+                      l10n.transactionsSubcategoryAll(
+                        categoryLabel(l10n, category!),
+                      ),
+                      null,
+                    ),
+                    for (final s in subcategories)
+                      sub(
+                        'sub-filter-$s',
+                        subcategoryLabel(l10n, category, s),
+                        s,
+                      ),
+                    sub('sub-filter-none', l10n.subcategoryNotSet, ''),
+                  ]),
+                ),
+        ),
         const SizedBox(height: Space.s16),
         Divider(height: 1, color: colors.line),
         Row(
@@ -1263,53 +1288,55 @@ class _MonthCard extends StatelessWidget {
                 ),
               ],
             );
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(label, style: small),
-                const SizedBox(height: Space.s8),
-                if (!showAmount)
-                  const SizedBox.shrink()
-                else if (waiting)
-                  Text(
-                    l10n.stateReadingTitle,
-                    style: text.titleLarge!.copyWith(color: ink),
-                  )
-                else if (s == null)
-                  Text('—', style: text.headlineMedium!.copyWith(color: ink))
-                else
-                  AmountText(
-                    received ? s.income : s.spend,
-                    size: AmountSize.hero,
-                    color: ink,
-                    alignment: AlignmentDirectional.centerStart,
-                  ),
-                const SizedBox(height: Space.s12),
-                Divider(
-                  height: 1,
-                  color: ink.withValues(alpha: TxnTokens.onSilkLine),
-                ),
-                const SizedBox(height: Space.s12),
-                Wrap(
-                  spacing: Space.s48,
-                  runSpacing: Space.s8,
-                  children: [
-                    if (showAmount &&
-                        s != null &&
-                        !received &&
-                        s.income.value > 0)
-                      fact(
-                        l10n.transactionsDirectionReceived,
-                        formatRupees(s.income),
-                      ),
-                    fact(
-                      l10n.transactionsPayments,
-                      '${rows.length}',
-                      key: const ValueKey('transactions-count'),
+            return MorphSize(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(label, style: small),
+                  const SizedBox(height: Space.s8),
+                  if (!showAmount)
+                    const SizedBox.shrink()
+                  else if (waiting)
+                    Text(
+                      l10n.stateReadingTitle,
+                      style: text.titleLarge!.copyWith(color: ink),
+                    )
+                  else if (s == null)
+                    Text('—', style: text.headlineMedium!.copyWith(color: ink))
+                  else
+                    AmountText(
+                      received ? s.income : s.spend,
+                      size: AmountSize.hero,
+                      color: ink,
+                      alignment: AlignmentDirectional.centerStart,
                     ),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: Space.s12),
+                  Divider(
+                    height: 1,
+                    color: ink.withValues(alpha: TxnTokens.onSilkLine),
+                  ),
+                  const SizedBox(height: Space.s12),
+                  Wrap(
+                    spacing: Space.s48,
+                    runSpacing: Space.s8,
+                    children: [
+                      if (showAmount &&
+                          s != null &&
+                          !received &&
+                          s.income.value > 0)
+                        fact(
+                          l10n.transactionsDirectionReceived,
+                          formatRupees(s.income),
+                        ),
+                      fact(
+                        l10n.transactionsPayments,
+                        '${rows.length}',
+                        key: const ValueKey('transactions-count'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             );
           },
         ),

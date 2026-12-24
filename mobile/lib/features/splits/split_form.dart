@@ -19,6 +19,8 @@ import '../../widgets/amount_text.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/states.dart';
@@ -1310,9 +1312,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             (s.index <= SplitStep.who.index || people.isNotEmpty),
         onStep: _goStep,
       );
-      final notice = serverNotice == null
-          ? const <Widget>[]
-          : [const SizedBox(height: Space.s16), serverNotice];
+      final notice = Reveal(
+        child: serverNotice == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: Space.s16),
+                child: serverNotice,
+              ),
+      );
       return switch (step) {
         SplitStep.payment => FincyBottomSheet(
           page: step,
@@ -1363,8 +1370,15 @@ class _SplitFormState extends ConsumerState<SplitForm> {
               // The popup's first screen is its silk head and the pick; the
               // steps show from How to split on.
               if (widget.host != SplitFormHost.popup) stepHeader,
-              whoStep,
-              ...notice,
+              Morph(
+                child: KeyedSubtree(
+                  key: ValueKey(step),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [whoStep, notice],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -1375,16 +1389,26 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             children: [
               header,
               stepHeader,
-              const SizedBox(height: Space.s16),
-              SplitHow(
-                total: total!,
-                people: howPeople,
-                plan: _plan,
-                onDone: (plan) => setState(() {
-                  _error = null;
-                  _plan = plan;
-                  _step = SplitStep.details;
-                }),
+              Morph(
+                child: KeyedSubtree(
+                  key: ValueKey(step),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s16),
+                      SplitHow(
+                        total: total!,
+                        people: howPeople,
+                        plan: _plan,
+                        onDone: (plan) => setState(() {
+                          _error = null;
+                          _plan = plan;
+                          _step = SplitStep.details;
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -1405,13 +1429,23 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             children: [
               header,
               stepHeader,
-              const SizedBox(height: Space.s16),
-              howRow,
-              const SizedBox(height: Space.s12),
-              dateRow,
-              const SizedBox(height: Space.s12),
-              SplitNoteRow(controller: _note, photos: photosRow),
-              ...notice,
+              Morph(
+                child: KeyedSubtree(
+                  key: ValueKey(step),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s16),
+                      howRow,
+                      const SizedBox(height: Space.s12),
+                      dateRow,
+                      const SizedBox(height: Space.s12),
+                      SplitNoteRow(controller: _note, photos: photosRow),
+                      notice,
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -1443,67 +1477,101 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           const SizedBox(height: Space.s12),
           dateRow,
           const SizedBox(height: Space.s12),
-          FincyCard(
-            child: Column(
-              children: separated([
-                for (var i = 0; i < everyone.length; i++)
-                  OrbRow(
-                    leading: PersonOrb(
-                      id: i == 0 ? 'me' : everyone[i].id,
-                      name: everyone[i].name,
-                      hue: everyone[i].hue,
-                      size: SplitsTokens.rowOrb,
+          MorphSize(
+            child: FincyCard(
+              child: Column(
+                children: separated([
+                  for (var i = 0; i < everyone.length; i++)
+                    OrbRow(
+                      leading: PersonOrb(
+                        id: i == 0 ? 'me' : everyone[i].id,
+                        name: everyone[i].name,
+                        hue: everyone[i].hue,
+                        size: SplitsTokens.rowOrb,
+                      ),
+                      title: everyone[i].name,
+                      subtitle: _rowNote(l10n, everyone[i], everyone),
+                      trailing: shares == null
+                          ? null
+                          : AmountText(Paise(shares[i])),
                     ),
-                    title: everyone[i].name,
-                    subtitle: _rowNote(l10n, everyone[i], everyone),
-                    trailing: shares == null
-                        ? null
-                        : AmountText(Paise(shares[i])),
-                  ),
-              ]),
+                ]),
+              ),
             ),
           ),
-          if (serverNotice != null) ...[
-            const SizedBox(height: Space.s24),
-            serverNotice,
-          ],
+          Reveal(
+            child: serverNotice == null
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s24),
+                      serverNotice,
+                    ],
+                  ),
+          ),
         ],
       ),
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (line != null) ...[
-            Text(
-              line,
-              style: text.bodyLarge!.copyWith(
-                color: lineIsError ? colors.error : colors.text2,
-              ),
-            ),
-            const SizedBox(height: Space.s8),
-          ],
-          if (errorText != null) ...[
-            const SizedBox(height: Space.s12),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                errorText,
-                style: text.bodyMedium!.copyWith(color: colors.error),
-              ),
-            ),
-            if (joinMember != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  onPressed: () => _inviteNeedsJoin(joinMember),
-                  child: Text(l10n.splitNeedsJoinAction),
-                ),
-              ),
-          ],
-          if (_notConnected) ...[
-            const SizedBox(height: Space.s12),
-            const NotConnectedNotice(),
-          ],
+          Reveal(
+            child: line == null
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        line,
+                        style: text.bodyLarge!.copyWith(
+                          color: lineIsError ? colors.error : colors.text2,
+                        ),
+                      ),
+                      const SizedBox(height: Space.s8),
+                    ],
+                  ),
+          ),
+          Reveal(
+            child: errorText == null
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          errorText,
+                          style: text.bodyMedium!.copyWith(color: colors.error),
+                        ),
+                      ),
+                      if (joinMember != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                            onPressed: () => _inviteNeedsJoin(joinMember),
+                            child: Text(l10n.splitNeedsJoinAction),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          Reveal(
+            child: !_notConnected
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: Space.s12),
+                      const NotConnectedNotice(),
+                    ],
+                  ),
+          ),
           const SizedBox(height: Space.s12),
           FincyButton(
             kind: FincyButtonKind.outline,

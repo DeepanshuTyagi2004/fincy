@@ -26,6 +26,7 @@ import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/fincy_refresh.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_tabs.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/reveal.dart';
 import '../../widgets/states.dart';
 import '../alerts/notification_nudge.dart';
@@ -110,43 +111,53 @@ class _HomePageState extends ConsumerState<HomePage> {
     // Keeps the midnight rollover of today's payments alive while Home is.
     ref.watch(todayRolloverProvider);
 
-    return ledger.whenKept(
-      // No header while loading: its clock would start ticking before the
-      // ledger opens.
-      loading: () => Padding(
-        padding: EdgeInsets.only(bottom: inset),
-        child: LoadingState(message: l10n.homeLoading),
-      ),
-      error: (_, _) => CustomScrollView(
-        slivers: [
-          const SliverToBoxAdapter(child: HomeHeader()),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: Space.screen,
-                right: Space.screen,
-                bottom: inset + Space.s16,
-              ),
-              child: HomeFailed(
-                month: _month(context, istNow(ref.watch(nowProvider)).month),
-                onRetry: () => ref.invalidate(ledgerProvider),
-              ),
-            ),
+    return Morph(
+      fill: true,
+      child: KeyedSubtree(
+        // Loading, the error and Home itself fade over each other.
+        key: ValueKey((ledger.hasValue, ledger.hasError && !ledger.hasValue)),
+        child: ledger.whenKept(
+          // No header while loading: its clock would start ticking before the
+          // ledger opens.
+          loading: () => Padding(
+            padding: EdgeInsets.only(bottom: inset),
+            child: LoadingState(message: l10n.homeLoading),
           ),
-        ],
-      ),
-      data: (entries) => Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: [
-          FincyRefresh(
-            onRefresh: () => ref.read(catchUpProvider).pull(),
-            onHardRefresh: () => hardRefreshWithNote(context, ref),
-            child: _content(context, entries, inset),
+          error: (_, _) => CustomScrollView(
+            slivers: [
+              const SliverToBoxAdapter(child: HomeHeader()),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: Space.screen,
+                    right: Space.screen,
+                    bottom: inset + Space.s16,
+                  ),
+                  child: HomeFailed(
+                    month: _month(
+                      context,
+                      istNow(ref.watch(nowProvider)).month,
+                    ),
+                    onRetry: () => ref.invalidate(ledgerProvider),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const _StatusBarScrim(key: ValueKey('home-status-scrim')),
-        ],
+          data: (entries) => Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              FincyRefresh(
+                onRefresh: () => ref.read(catchUpProvider).pull(),
+                onHardRefresh: () => hardRefreshWithNote(context, ref),
+                child: _content(context, entries, inset),
+              ),
+              const _StatusBarScrim(key: ValueKey('home-status-scrim')),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -304,35 +315,41 @@ class _HomePageState extends ConsumerState<HomePage> {
       slivers: [
         const SliverToBoxAdapter(child: HomeHeader()),
         SliverToBoxAdapter(child: Column(children: _notices(context, entries))),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-          sliver: SliverToBoxAdapter(
-            child: reading
-                ? HomeReading(
-                    month: shownMonth,
-                    read: switch (status) {
-                      ImportRunning(:final progress) ||
-                      ImportRescanning(:final progress) => progress.scanned,
-                      _ => null,
-                    },
-                  )
-                : null,
-          ),
-        ),
-        if (!reading)
-          SliverToBoxAdapter(
-            child: _total(
-              context,
-              entries,
-              summary: summary,
-              failed: failed,
-              spend: daily,
-              spendFailed: spend != null && spend.hasError && daily == null,
-              month: month,
-              today: istNow(now).day,
-              monthLabel: shownMonth,
+        // "Reading your messages" gives way to the month's number, and the
+        // number's height follows a tab or a picked day.
+        SliverToBoxAdapter(
+          child: Morph(
+            child: KeyedSubtree(
+              key: ValueKey(reading),
+              child: reading
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.screen,
+                      ),
+                      child: HomeReading(
+                        month: shownMonth,
+                        read: switch (status) {
+                          ImportRunning(:final progress) ||
+                          ImportRescanning(:final progress) => progress.scanned,
+                          _ => null,
+                        },
+                      ),
+                    )
+                  : _total(
+                      context,
+                      entries,
+                      summary: summary,
+                      failed: failed,
+                      spend: daily,
+                      spendFailed:
+                          spend != null && spend.hasError && daily == null,
+                      month: month,
+                      today: istNow(now).day,
+                      monthLabel: shownMonth,
+                    ),
             ),
           ),
+        ),
         const SliverToBoxAdapter(
           child: RepaintBoundary(
             child: HomeAskStack(
@@ -470,38 +487,51 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ..invalidate(monthSpendProvider)
                     : null,
               ),
-              if (day != null)
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: Space.s12,
-                  children: [
-                    _Words(
-                      key: const ValueKey('home-day-open'),
-                      text: l10n.homeDayPayments(
-                        payments
-                            .where((e) => istNow(e.occurredAt).day == day)
-                            .length,
-                        '${weekdayName(DateTime.utc(month.year, month.month, day).weekday, locale)} $date',
-                      ),
-                      onTap: () => unawaited(
-                        showDaySheet(
-                          context,
-                          month: month,
-                          day: day,
-                          today: today,
-                          received: _received,
+              Morph(
+                child: SizedBox(
+                  key: ValueKey(day != null),
+                  width: double.infinity,
+                  child: day != null
+                      ? Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: Space.s12,
+                          children: [
+                            _Words(
+                              key: const ValueKey('home-day-open'),
+                              text: l10n.homeDayPayments(
+                                payments
+                                    .where(
+                                      (e) => istNow(e.occurredAt).day == day,
+                                    )
+                                    .length,
+                                '${weekdayName(DateTime.utc(month.year, month.month, day).weekday, locale)} $date',
+                              ),
+                              onTap: () => unawaited(
+                                showDaySheet(
+                                  context,
+                                  month: month,
+                                  day: day,
+                                  today: today,
+                                  received: _received,
+                                ),
+                              ),
+                            ),
+                            _Words(
+                              key: const ValueKey('home-whole-month'),
+                              text: l10n.homeWholeMonth,
+                              onTap: () => setState(() => _picked = null),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (summary != null)
+                              ..._lines(context, summary, month, locale),
+                          ],
                         ),
-                      ),
-                    ),
-                    _Words(
-                      key: const ValueKey('home-whole-month'),
-                      text: l10n.homeWholeMonth,
-                      onTap: () => setState(() => _picked = null),
-                    ),
-                  ],
-                )
-              else if (summary != null)
-                ..._lines(context, summary, month, locale),
+                ),
+              ),
             ],
           ),
         ),

@@ -15,6 +15,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_icon_button.dart';
@@ -73,33 +74,52 @@ class _BudgetDetailPageState extends ConsumerState<BudgetDetailPage> {
                     onPressed: () => _edit(view),
                   ),
           ),
-          if (!ready)
-            const ReadingState()
-          else if (view != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: _body(context, view),
-            )
-          else if (views.hasError)
-            ErrorState(
-              title: l10n.budgetsErrorTitle,
-              message: l10n.budgetsErrorMessage,
-              actionLabel: l10n.budgetsErrorRetry,
-              onAction: () => ref
-                ..invalidate(budgetUsageProvider)
-                ..invalidate(customBudgetUsageProvider),
-            )
-          else if (views.hasValue)
-            EmptyState(
-              title: l10n.budgetGone,
-              message: l10n.budgetGoneMessage,
-              actionLabel: l10n.budgetGoneAction,
-              onAction: () => context.go(Routes.budgets),
-            )
-          else
-            LoadingState(message: l10n.budgetsLoading),
+          // A state gives way to the next by fading; within one, the page
+          // follows its height (a day picked on the line).
+          Morph(child: _state(context, l10n, views, view, ready)),
         ],
       ),
+    );
+  }
+
+  Widget _state(
+    BuildContext context,
+    AppLocalizations l10n,
+    AsyncValue<List<BudgetView>> views,
+    BudgetView? view,
+    bool ready,
+  ) {
+    if (!ready) return const ReadingState(key: ValueKey('reading'));
+    if (view != null) {
+      return Padding(
+        key: const ValueKey('budget'),
+        padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+        child: _body(context, view),
+      );
+    }
+    if (views.hasError) {
+      return ErrorState(
+        key: const ValueKey('error'),
+        title: l10n.budgetsErrorTitle,
+        message: l10n.budgetsErrorMessage,
+        actionLabel: l10n.budgetsErrorRetry,
+        onAction: () => ref
+          ..invalidate(budgetUsageProvider)
+          ..invalidate(customBudgetUsageProvider),
+      );
+    }
+    if (views.hasValue) {
+      return EmptyState(
+        key: const ValueKey('gone'),
+        title: l10n.budgetGone,
+        message: l10n.budgetGoneMessage,
+        actionLabel: l10n.budgetGoneAction,
+        onAction: () => context.go(Routes.budgets),
+      );
+    }
+    return LoadingState(
+      key: const ValueKey('loading'),
+      message: l10n.budgetsLoading,
     );
   }
 

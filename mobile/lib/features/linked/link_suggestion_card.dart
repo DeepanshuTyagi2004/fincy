@@ -364,14 +364,17 @@ class _LinkSuggestionCardState extends State<LinkSuggestionCard> {
         ),
         const SizedBox(height: Space.s12),
         LinkedNetReadout(net: net, direction: direction),
-        if (!canClub)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s4),
-            child: Text(
-              l10n.linkedPickTwo,
-              style: text.bodySmall!.copyWith(color: colors.text3),
-            ),
-          ),
+        Reveal(
+          child: canClub
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.s4),
+                  child: Text(
+                    l10n.linkedPickTwo,
+                    style: text.bodySmall!.copyWith(color: colors.text3),
+                  ),
+                ),
+        ),
         LinkActions(
           ghost: LinkGhostButton(
             key: const ValueKey('link-keep'),
@@ -385,13 +388,16 @@ class _LinkSuggestionCardState extends State<LinkSuggestionCard> {
             onTap: canClub ? () => widget.onClub({..._chosen}) : null,
           ),
         ),
-        if (widget.moreCount > 0)
-          FincyButton(
-            key: const ValueKey('link-more'),
-            label: l10n.linkedMore(widget.moreCount),
-            kind: FincyButtonKind.text,
-            onPressed: widget.onMore,
-          ),
+        Reveal(
+          child: widget.moreCount > 0
+              ? FincyButton(
+                  key: const ValueKey('link-more'),
+                  label: l10n.linkedMore(widget.moreCount),
+                  kind: FincyButtonKind.text,
+                  onPressed: widget.onMore,
+                )
+              : null,
+        ),
       ],
     );
   }

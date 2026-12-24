@@ -5,6 +5,7 @@ import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/morph.dart';
 
 /// Longest note a split takes.
 const splitNoteMaxLength = 1000;
@@ -42,44 +43,51 @@ class _SplitNoteRowState extends State<SplitNoteRow> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _open
-              ? TextField(
-                  key: const ValueKey('split-note-field'),
-                  controller: widget.controller,
-                  autofocus: true,
-                  maxLength: splitNoteMaxLength,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: l10n.splitsNoteLabel,
-                    counterText: '',
-                  ),
-                  onChanged: (_) => widget.onChanged?.call(),
-                )
-              : InkWell(
-                  key: const ValueKey('split-note-row'),
-                  onTap: () => setState(() => _open = true),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: Space.minTarget,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.notes_rounded),
-                        const SizedBox(width: Space.s12),
-                        Expanded(
-                          child: Text(
-                            note.isEmpty ? l10n.splitAddNote : note,
-                            maxLines: SplitsTokens.noteMaxLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodyLarge!.copyWith(
-                              color: note.isEmpty ? colors.text2 : colors.text,
-                            ),
-                          ),
+          Morph(
+            child: KeyedSubtree(
+              key: ValueKey(_open),
+              child: _open
+                  ? TextField(
+                      key: const ValueKey('split-note-field'),
+                      controller: widget.controller,
+                      autofocus: true,
+                      maxLength: splitNoteMaxLength,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: l10n.splitsNoteLabel,
+                        counterText: '',
+                      ),
+                      onChanged: (_) => widget.onChanged?.call(),
+                    )
+                  : InkWell(
+                      key: const ValueKey('split-note-row'),
+                      onTap: () => setState(() => _open = true),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: Space.minTarget,
                         ),
-                      ],
+                        child: Row(
+                          children: [
+                            const Icon(Icons.notes_rounded),
+                            const SizedBox(width: Space.s12),
+                            Expanded(
+                              child: Text(
+                                note.isEmpty ? l10n.splitAddNote : note,
+                                maxLines: SplitsTokens.noteMaxLines,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyLarge!.copyWith(
+                                  color: note.isEmpty
+                                      ? colors.text2
+                                      : colors.text,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+            ),
+          ),
           if (widget.photos != null) ...[
             const SizedBox(height: Space.s12),
             Align(alignment: Alignment.centerLeft, child: widget.photos),

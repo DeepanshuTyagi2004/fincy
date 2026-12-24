@@ -12,6 +12,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
@@ -104,10 +105,18 @@ class PaymentCategory extends ConsumerWidget {
               ),
             ],
           ),
-          if (why != null) ...[
-            const SizedBox(height: Space.s4),
-            Text(why, style: text.bodySmall!.copyWith(color: colors.soft)),
-          ],
+          // The pattern's name may arrive after the row.
+          Reveal(
+            child: why == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: Space.s4),
+                    child: Text(
+                      why,
+                      style: text.bodySmall!.copyWith(color: colors.soft),
+                    ),
+                  ),
+          ),
         ],
       ),
     );

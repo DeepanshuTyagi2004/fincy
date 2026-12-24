@@ -13,6 +13,8 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/amount_calc.dart';
 import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_pad.dart';
@@ -68,6 +70,8 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   var _calc = AmountCalc(maxPaise: maxBudgetPaise);
 
+  final _scroll = ScrollController();
+
   /// The user used the pad: a suggestion no longer fills the amount.
   bool _edited = false;
   final _name = TextEditingController();
@@ -118,6 +122,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _name.dispose();
     _search.dispose();
     super.dispose();
@@ -125,10 +130,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   bool get _premium => ref.read(entitlementProvider).premium;
 
-  void _go(_Step step) => setState(() {
-    _step = step;
-    _error = null;
-  });
+  void _go(_Step step) {
+    // A new step starts at its top.
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() {
+      _step = step;
+      _error = null;
+    });
+  }
 
   void _leave() =>
       context.canPop() ? context.pop() : context.go(Routes.budgets);
@@ -400,7 +409,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
           children: [
             Expanded(
               child: ListView(
-                key: ValueKey(_step),
+                controller: _scroll,
                 padding: const EdgeInsets.only(bottom: Space.s16),
                 children: [
                   FincyScreenHeader(title: title, onBack: _back),
@@ -408,9 +417,12 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: Space.screen,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: body,
+                    child: Morph(
+                      child: Column(
+                        key: ValueKey(_step),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: body,
+                      ),
                     ),
                   ),
                 ],
@@ -428,20 +440,30 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_error != null) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: FincyType.s.copyWith(
-                            color: context.fincyColors.danger,
-                          ),
-                        ),
+                    Reveal(
+                      child: _error == null
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.only(bottom: Space.s8),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _error!,
+                                  textAlign: TextAlign.center,
+                                  style: FincyType.s.copyWith(
+                                    color: context.fincyColors.danger,
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                    Morph(
+                      child: Column(
+                        key: ValueKey(_step),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: pinned,
                       ),
-                      const SizedBox(height: Space.s8),
-                    ],
-                    ...pinned,
+                    ),
                   ],
                 ),
               ),
@@ -569,35 +591,44 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         ],
         const SizedBox(height: Space.s16),
         // Over the pad, so it is seen without scrolling.
-        if (link != null)
-          Center(
-            child: TextButton(
-              key: const ValueKey('budget-use-suggestion'),
-              onPressed: () => setState(() {
-                _edited = true;
-                _calc = AmountCalc(
-                  initialPaise: link.amount.value,
-                  maxPaise: maxBudgetPaise,
-                );
-                _error = null;
-              }),
-              child: Text(
-                l10n.budgetUseSuggestion(
-                  formatRupees(link.amount),
-                  link.months,
+        Reveal(
+          child: link == null
+              ? null
+              : Center(
+                  child: TextButton(
+                    key: const ValueKey('budget-use-suggestion'),
+                    onPressed: () => setState(() {
+                      _edited = true;
+                      _calc = AmountCalc(
+                        initialPaise: link.amount.value,
+                        maxPaise: maxBudgetPaise,
+                      );
+                      _error = null;
+                    }),
+                    child: Text(
+                      l10n.budgetUseSuggestion(
+                        formatRupees(link.amount),
+                        link.months,
+                      ),
+                      style: FincyType.p.copyWith(
+                        color: colors.text,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
                 ),
-                style: FincyType.p.copyWith(
-                  color: colors.text,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
-          ),
+        ),
         ..._pad(),
-        if (offer != null && !_edited) ...[
-          const SizedBox(height: Space.s8),
-          Center(child: _quiet(l10n.budgetSuggestBasis(offer.months))),
-        ],
+        Reveal(
+          child: offer != null && !_edited
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s8),
+                  child: Center(
+                    child: _quiet(l10n.budgetSuggestBasis(offer.months)),
+                  ),
+                )
+              : null,
+        ),
       ],
       [
         FincyButton(
@@ -671,21 +702,25 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
             _error = null;
           }),
         ),
-        if (_period == BudgetPeriod.dates) ...[
-          const SizedBox(height: Space.s12),
-          FincyButton(
-            key: const ValueKey('budget-pick-dates'),
-            label: range == null
-                ? l10n.budgetPickDates
-                : l10n.budgetDatesSpan(
-                    shortDay(range.start),
-                    shortDay(range.end),
+        Reveal(
+          child: _period == BudgetPeriod.dates
+              ? Padding(
+                  padding: const EdgeInsets.only(top: Space.s12),
+                  child: FincyButton(
+                    key: const ValueKey('budget-pick-dates'),
+                    label: range == null
+                        ? l10n.budgetPickDates
+                        : l10n.budgetDatesSpan(
+                            shortDay(range.start),
+                            shortDay(range.end),
+                          ),
+                    icon: Icons.calendar_today_rounded,
+                    kind: FincyButtonKind.secondary,
+                    onPressed: _pickDates,
                   ),
-            icon: Icons.calendar_today_rounded,
-            kind: FincyButtonKind.secondary,
-            onPressed: _pickDates,
-          ),
-        ],
+                )
+              : null,
+        ),
       ],
       [
         FincyButton(label: l10n.budgetSetAmount, onPressed: _toBuildNext),

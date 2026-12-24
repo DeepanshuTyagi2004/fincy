@@ -19,6 +19,7 @@ import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_date_picker.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
 import '../sorting/uncategorised_line.dart';
@@ -297,7 +298,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           const SizedBox(height: Space.s16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-            child: _result(l10n),
+            child: Morph(child: _result(l10n)),
           ),
         ],
       ),
@@ -423,8 +424,11 @@ class _ComparePageState extends ConsumerState<ComparePage> {
   }
 
   Widget _result(AppLocalizations l10n) {
-    Widget wait(Widget child) =>
-        SizedBox(height: Sizes.emptyCardHeight, child: child);
+    Widget wait(String key, Widget child) => SizedBox(
+      key: ValueKey(key),
+      height: Sizes.emptyCardHeight,
+      child: child,
+    );
     Widget failed(VoidCallback retry) => FincyCard(
       child: ErrorState(
         title: l10n.compareErrorTitle,
@@ -433,33 +437,42 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         onAction: retry,
       ),
     );
-    if (ref.watch(firstReadProvider)) return wait(const ReadingState());
+    if (ref.watch(firstReadProvider)) {
+      return wait('reading', const ReadingState());
+    }
     final query = (period: _period, custom: _custom, filters: _filters);
     return ref
         .watch(compareProvider(query))
         .whenKept(
-          loading: () => wait(LoadingState(message: l10n.compareLoading)),
-          error: (_, _) => failed(() => ref.invalidate(compareProvider(query))),
+          loading: () =>
+              wait('loading', LoadingState(message: l10n.compareLoading)),
+          error: (_, _) => KeyedSubtree(
+            key: const ValueKey('error'),
+            child: failed(() => ref.invalidate(compareProvider(query))),
+          ),
           data: (result) {
             final (now, then) = _labels(result);
-            return CompareBody(
-              result: result,
-              nowLabel: now,
-              thenLabel: then,
-              filters: _insight,
-              onCategory: (c) {
-                // A row with nothing now has its money in the earlier period.
-                final onlyBefore =
-                    result.b.length == 1 &&
-                    (result.comparison.a.byCategory[c]?.value ?? 0) == 0;
-                context.push(
-                  periodListRoute(
-                    onlyBefore ? result.b.single : result.a,
-                    category: c,
-                    insight: _insight,
-                  ),
-                );
-              },
+            return KeyedSubtree(
+              key: const ValueKey('data'),
+              child: CompareBody(
+                result: result,
+                nowLabel: now,
+                thenLabel: then,
+                filters: _insight,
+                onCategory: (c) {
+                  // A row with nothing now has its money in the earlier period.
+                  final onlyBefore =
+                      result.b.length == 1 &&
+                      (result.comparison.a.byCategory[c]?.value ?? 0) == 0;
+                  context.push(
+                    periodListRoute(
+                      onlyBefore ? result.b.single : result.a,
+                      category: c,
+                      insight: _insight,
+                    ),
+                  );
+                },
+              ),
             );
           },
         );

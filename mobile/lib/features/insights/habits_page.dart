@@ -18,6 +18,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
@@ -43,16 +44,32 @@ class HabitsPage extends ConsumerWidget {
           FincyScreenHeader(title: l10n.habitsTitle),
           UncategorisedLine(period: heatmapRange(ref.watch(nowProvider))),
           Expanded(
-            child: habits.whenKept(
-              loading: () => LoadingState(message: l10n.habitsLoading),
-              error: (_, _) => ErrorState(
-                title: l10n.habitsErrorTitle,
-                message: l10n.habitsErrorMessage,
-                actionLabel: l10n.homeErrorRetry,
-                onAction: () => ref.invalidate(habitsProvider),
+            child: Morph(
+              fill: true,
+              child: habits.whenKept(
+                loading: () => KeyedSubtree(
+                  key: const ValueKey('loading'),
+
+                  child: LoadingState(message: l10n.habitsLoading),
+                ),
+                error: (_, _) => KeyedSubtree(
+                  key: const ValueKey('error'),
+
+                  child: ErrorState(
+                    title: l10n.habitsErrorTitle,
+                    message: l10n.habitsErrorMessage,
+                    actionLabel: l10n.homeErrorRetry,
+                    onAction: () => ref.invalidate(habitsProvider),
+                  ),
+                ),
+                data: (data) => KeyedSubtree(
+                  key: ValueKey(data == null),
+
+                  child: data == null
+                      ? const ReadingState()
+                      : _HabitsBody(data: data),
+                ),
               ),
-              data: (data) =>
-                  data == null ? const ReadingState() : _HabitsBody(data: data),
             ),
           ),
         ],

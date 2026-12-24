@@ -158,7 +158,7 @@ function bar() {
   document.getElementById('bar').innerHTML = Object.entries(SETS).map(([k, [label, opts]]) => `<div class="set" role="group" aria-label="${label}"><span>${label}</span>${opts.map(o => `<button data-set="${k}" data-to="${o[0]}" aria-pressed="${st[k] === o[0]}">${o[1]}</button>`).join('')}</div>`).join('') + '<button class="copy" id="copy">Copy my pick</button>';
   document.querySelectorAll('.use').forEach((b, i) => { b.setAttribute('aria-pressed', st.pick === i); b.textContent = st.pick === i ? 'Picked' : 'Use'; });
 }
-function say(i, text, undo) { clearTimeout(toast[i]?.t); toast[i] = { text, undo, t: setTimeout(() => { delete toast[i]; phone(i); }, 4500) }; }
+function say(i, text, undo) { clearTimeout(toast[i]?.t); toast[i] = { text, undo, t: setTimeout(() => { delete toast[i]; document.querySelector(`#p${i} .toast`)?.remove(); }, 4500) }; }
 function setCat(i, to) { const kind = st.kind, was = cats[kind]; cats[kind] = to; delete sheet[i]; say(i, to === 'own' ? 'Not counted now' : `Saved as ${CATS[to][0]}`, () => { cats[kind] = was; }); phones(true); }
 document.getElementById('grid').innerHTML = LAYOUTS.map((l, i) => `<section class="item"><div class="cap"><div><h2>${i ? i + '. ' : ''}${l[0]}</h2><p>${l[1]}</p></div><button class="use" data-use="${i}" aria-label="Use ${l[0]}"></button></div><div class="phone" id="p${i}"></div></section>`).join('');
 document.addEventListener('click', async e => {

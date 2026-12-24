@@ -14,6 +14,8 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/frame_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/poster_text.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_button.dart';
@@ -43,23 +45,27 @@ class LinkedSuggestionsPage extends ConsumerWidget {
             e.groupRole == GroupRole.anchor)
           e,
     ];
+    final body = all.whenKept(
+      loading: () => LoadingState(message: l10n.homeLoading),
+      error: (_, _) => ErrorState(
+        title: l10n.homeErrorTitle,
+        message: l10n.homeErrorMessage,
+        actionLabel: l10n.homeErrorRetry,
+        onAction: () => ref.invalidate(linkSuggestionsProvider),
+        pinAction: true,
+      ),
+      data: (groups) => groups.isEmpty && counted.isEmpty
+          ? _Nothing(onSee: () => context.push(Routes.transactions))
+          : _list(context, ref, groups, counted),
+    );
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.linkedGroupTitle),
           Expanded(
-            child: all.whenKept(
-              loading: () => LoadingState(message: l10n.homeLoading),
-              error: (_, _) => ErrorState(
-                title: l10n.homeErrorTitle,
-                message: l10n.homeErrorMessage,
-                actionLabel: l10n.homeErrorRetry,
-                onAction: () => ref.invalidate(linkSuggestionsProvider),
-                pinAction: true,
-              ),
-              data: (groups) => groups.isEmpty && counted.isEmpty
-                  ? _Nothing(onSee: () => context.push(Routes.transactions))
-                  : _list(context, ref, groups, counted),
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
             ),
           ),
         ],
@@ -84,70 +90,86 @@ class LinkedSuggestionsPage extends ConsumerWidget {
         FincyContentInset.of(context) + Space.s16,
       ),
       children: [
-        if (groups.isNotEmpty) ...[
-          _Waiting(count: groups.length),
-          const SizedBox(height: Space.s16),
-          ListSearch<LinkSuggestion>(
-            items: groups,
-            text: (s) => '${s.counterparty} ${formatRupees(s.net)}',
-            builder: (context, shown) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Space.s12,
-                children: [
-                  for (final s in shown)
-                    SizedBox(
-                      // Grows with the text, and the next one peeks in.
-                      width: math.min(
-                        MediaQuery.textScalerOf(
-                          context,
-                        ).scale(LinkDeckCard.width),
-                        MediaQuery.sizeOf(context).width - Space.s48 * 2,
+        Reveal(
+          child: groups.isEmpty
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Waiting(count: groups.length),
+                    const SizedBox(height: Space.s16),
+                    ListSearch<LinkSuggestion>(
+                      items: groups,
+                      text: (s) => '${s.counterparty} ${formatRupees(s.net)}',
+                      builder: (context, shown) => SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.s8,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: Space.s12,
+                          children: [
+                            for (final s in shown)
+                              SizedBox(
+                                // Grows with the text, and the next one peeks in.
+                                width: math.min(
+                                  MediaQuery.textScalerOf(
+                                    context,
+                                  ).scale(LinkDeckCard.width),
+                                  MediaQuery.sizeOf(context).width -
+                                      Space.s48 * 2,
+                                ),
+                                child: LinkDeckCard(
+                                  key: ValueKey(s.id),
+                                  suggestion: s,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                      child: LinkDeckCard(key: ValueKey(s.id), suggestion: s),
                     ),
-                ],
-              ),
-            ),
-          ),
-        ],
-        if (counted.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: Space.s32),
-                SectionHeader(title: l10n.linkedCountedAsOne),
-                const SizedBox(height: Space.s8),
-                ListSearch<LedgerEntry>(
-                  items: counted,
-                  text: (e) => [
-                    e.payeeLabelText(l10n),
-                    e.typeLabel(l10n, linkedCount: links[e.groupId]),
-                    formatIstDate(e.occurredAt),
-                    formatRupees(e.amount),
-                  ].join(' '),
-                  builder: (context, shown) => Column(
+                  ],
+                ),
+        ),
+        Reveal(
+          child: counted.isEmpty
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.s8),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final e in shown)
-                        TransactionRow(
-                          key: ValueKey('counted-${e.id}'),
-                          entry: e,
-                          now: ref.watch(nowProvider),
-                          linkedCount: links[e.groupId],
-                          swipeToSplit: false,
+                      const SizedBox(height: Space.s32),
+                      SectionHeader(title: l10n.linkedCountedAsOne),
+                      const SizedBox(height: Space.s8),
+                      ListSearch<LedgerEntry>(
+                        items: counted,
+                        text: (e) => [
+                          e.payeeLabelText(l10n),
+                          e.typeLabel(l10n, linkedCount: links[e.groupId]),
+                          formatIstDate(e.occurredAt),
+                          formatRupees(e.amount),
+                        ].join(' '),
+                        builder: (context, shown) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final e in shown)
+                              TransactionRow(
+                                key: ValueKey('counted-${e.id}'),
+                                entry: e,
+                                now: ref.watch(nowProvider),
+                                linkedCount: links[e.groupId],
+                                swipeToSplit: false,
+                              ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
+        ),
       ],
     );
   }

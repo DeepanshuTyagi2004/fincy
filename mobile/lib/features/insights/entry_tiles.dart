@@ -15,6 +15,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_badge.dart';
 import '../../widgets/fincy_card.dart';
+import '../../widgets/morph.dart';
 import '../../widgets/share_arc.dart';
 import '../../widgets/states.dart';
 import '../premium/premium_gate.dart';
@@ -32,6 +33,10 @@ class EntryTiles extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return Morph(child: _state(context, ref));
+  }
+
+  Widget _state(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     if (ref.watch(firstReadProvider)) {
       return const FincyCard(
@@ -44,6 +49,7 @@ class EntryTiles extends ConsumerWidget {
     final patterns = ref.watch(patternsProvider);
     if (compare.hasError || save.hasError || heat.hasError) {
       return FincyCard(
+        key: const ValueKey('error'),
         child: ErrorState(
           title: l10n.insightsErrorTitle,
           message: l10n.insightsErrorMessage,
@@ -60,6 +66,7 @@ class EntryTiles extends ConsumerWidget {
     final cells = heat.value;
     if (result == null || report == null || cells == null) {
       return SizedBox(
+        key: const ValueKey('loading'),
         height: Sizes.emptyCardHeight,
         child: LoadingState(message: l10n.insightsLoading),
       );

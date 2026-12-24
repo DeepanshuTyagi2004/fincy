@@ -19,6 +19,7 @@ import '../transaction/txn_tile.dart';
 import 'payment_suggestions.dart' show canSplitOrSettle;
 import 'split_date_row.dart' show splitDateText;
 import '../../widgets/fincy_button.dart';
+import '../../widgets/reveal.dart';
 import '../linked/open_payment_body.dart';
 
 /// Payments drawn at first, and added each time the list is scrolled near its
@@ -202,34 +203,40 @@ class _SplitPaymentStepState extends State<SplitPaymentStep> {
             ],
           ),
         ),
-        if (range != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s12),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FincyChip(
-                key: const ValueKey('split-pay-dates-clear'),
-                icon: Icons.close_rounded,
-                label: DateUtils.isSameDay(range.start, range.end)
-                    ? day(range.start)
-                    : '${day(range.start)} – ${day(range.end)}',
-                semanticsLabel: l10n.splitPayClearDates,
-                selected: true,
-                onTap: () => setState(() {
-                  _range = null;
-                  _rows = splitPaymentPage;
-                }),
-              ),
-            ),
-          ),
-        if (all != null && matches.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s8),
-            child: Text(
-              all.isEmpty ? l10n.splitPayNone : l10n.splitSearchNoMatch,
-              style: text.bodyMedium!.copyWith(color: colors.text2),
-            ),
-          ),
+        Reveal(
+          child: range == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FincyChip(
+                      key: const ValueKey('split-pay-dates-clear'),
+                      icon: Icons.close_rounded,
+                      label: DateUtils.isSameDay(range.start, range.end)
+                          ? day(range.start)
+                          : '${day(range.start)} – ${day(range.end)}',
+                      semanticsLabel: l10n.splitPayClearDates,
+                      selected: true,
+                      onTap: () => setState(() {
+                        _range = null;
+                        _rows = splitPaymentPage;
+                      }),
+                    ),
+                  ),
+                ),
+        ),
+        Reveal(
+          child: all == null || matches.isNotEmpty
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s8),
+                  child: Text(
+                    all.isEmpty ? l10n.splitPayNone : l10n.splitSearchNoMatch,
+                    style: text.bodyMedium!.copyWith(color: colors.text2),
+                  ),
+                ),
+        ),
         for (final entries in _page(days, _rows)) ...[
           FincyCard(
             padding: FincyCard.inset,

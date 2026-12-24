@@ -70,7 +70,7 @@ class PersonGridTile extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: (selected ?? false)
-                            ? colors.ink
+                            ? colors.text
                             : colors.surface2,
                       ),
                       child: SizedBox.square(

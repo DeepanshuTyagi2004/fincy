@@ -8,6 +8,7 @@ import '../../app/subcategories.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
@@ -94,13 +95,16 @@ class _SubcategoryList extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (subs.isEmpty)
-          Text(
-            l10n.subcategoryEmpty,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium!.copyWith(color: colors.text2),
-          ),
+        Reveal(
+          child: subs.isEmpty
+              ? Text(
+                  l10n.subcategoryEmpty,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium!.copyWith(color: colors.text2),
+                )
+              : null,
+        ),
         ListSearch<String>(
           items: subs,
           text: (id) =>

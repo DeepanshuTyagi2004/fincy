@@ -16,6 +16,7 @@ import '../../widgets/app_tile.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_search.dart';
+import '../../widgets/morph.dart';
 import '../categories/category_editor.dart';
 import '../categories/subcategory_editor.dart';
 import 'profile_frame.dart';
@@ -92,89 +93,93 @@ class CategoriesSection extends ConsumerWidget {
               for (final c in shown)
                 if (c.own == null) c,
             ];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (mine.isEmpty || own.isNotEmpty)
-                  RowGroup(
-                    title: l10n.categoryYoursTitle,
-                    rows: [
-                      if (mine.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: Space.s12,
-                          ),
-                          child: Text(
-                            l10n.categoryYoursEmpty,
-                            style: text.bodyMedium!.copyWith(
-                              color: colors.text2,
+            return MorphSize(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (mine.isEmpty || own.isNotEmpty)
+                    RowGroup(
+                      title: l10n.categoryYoursTitle,
+                      rows: [
+                        if (mine.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Space.s12,
                             ),
-                          ),
-                        ),
-                      for (final c in own)
-                        // Three buttons are more than a row's trailing share:
-                        // they sit beside the row.
-                        _CategoryRow(
-                          key: ValueKey('mine-${c.id}'),
-                          category: c.id,
-                          name: c.name,
-                          count: counted(c.id),
-                          onTap: () => showCategoryEditor(context, existing: c),
-                          actions: [
-                            IconButton(
-                              tooltip: l10n.subcategoryListTooltip(c.name),
-                              icon: const Icon(Icons.account_tree_outlined),
-                              onPressed: () => showSubcategories(context, c.id),
-                            ),
-                            IconButton(
-                              tooltip: l10n.categoryEditTooltip(c.name),
-                              icon: const Icon(Icons.edit_outlined),
-                              onPressed: () =>
-                                  showCategoryEditor(context, existing: c),
-                            ),
-                            IconButton(
-                              tooltip: l10n.categoryDeleteTooltip(c.name),
-                              icon: const Icon(Icons.delete_outline_rounded),
-                              onPressed: () => _delete(context, ref, c),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                const SizedBox(height: Space.s12),
-                FincyButton(
-                  key: const ValueKey('category-new'),
-                  label: l10n.categoryNew,
-                  kind: FincyButtonKind.secondary,
-                  icon: Icons.add_rounded,
-                  onPressed: () => showCategoryEditor(context),
-                ),
-                if (builtIn.isNotEmpty)
-                  RowGroup(
-                    title: l10n.categoryBuiltInTitle,
-                    rows: [
-                      for (final c in builtIn)
-                        _CategoryRow(
-                          key: ValueKey('builtin-${c.key}'),
-                          category: c.key,
-                          name: c.name,
-                          count: counted(c.key),
-                          onTap: () => showSubcategories(context, c.key),
-                          actions: [
-                            IconButton(
-                              tooltip: l10n.subcategoryListTooltip(c.name),
-                              icon: Icon(
-                                Icons.chevron_right,
-                                color: colors.text3,
+                            child: Text(
+                              l10n.categoryYoursEmpty,
+                              style: text.bodyMedium!.copyWith(
+                                color: colors.text2,
                               ),
-                              onPressed: () =>
-                                  showSubcategories(context, c.key),
                             ),
-                          ],
-                        ),
-                    ],
+                          ),
+                        for (final c in own)
+                          // Three buttons are more than a row's trailing share:
+                          // they sit beside the row.
+                          _CategoryRow(
+                            key: ValueKey('mine-${c.id}'),
+                            category: c.id,
+                            name: c.name,
+                            count: counted(c.id),
+                            onTap: () =>
+                                showCategoryEditor(context, existing: c),
+                            actions: [
+                              IconButton(
+                                tooltip: l10n.subcategoryListTooltip(c.name),
+                                icon: const Icon(Icons.account_tree_outlined),
+                                onPressed: () =>
+                                    showSubcategories(context, c.id),
+                              ),
+                              IconButton(
+                                tooltip: l10n.categoryEditTooltip(c.name),
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () =>
+                                    showCategoryEditor(context, existing: c),
+                              ),
+                              IconButton(
+                                tooltip: l10n.categoryDeleteTooltip(c.name),
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                onPressed: () => _delete(context, ref, c),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: Space.s12),
+                  FincyButton(
+                    key: const ValueKey('category-new'),
+                    label: l10n.categoryNew,
+                    kind: FincyButtonKind.secondary,
+                    icon: Icons.add_rounded,
+                    onPressed: () => showCategoryEditor(context),
                   ),
-              ],
+                  if (builtIn.isNotEmpty)
+                    RowGroup(
+                      title: l10n.categoryBuiltInTitle,
+                      rows: [
+                        for (final c in builtIn)
+                          _CategoryRow(
+                            key: ValueKey('builtin-${c.key}'),
+                            category: c.key,
+                            name: c.name,
+                            count: counted(c.key),
+                            onTap: () => showSubcategories(context, c.key),
+                            actions: [
+                              IconButton(
+                                tooltip: l10n.subcategoryListTooltip(c.name),
+                                icon: Icon(
+                                  Icons.chevron_right,
+                                  color: colors.text3,
+                                ),
+                                onPressed: () =>
+                                    showSubcategories(context, c.key),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                ],
+              ),
             );
           },
         ),

@@ -11,6 +11,8 @@ import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/asking_card.dart';
 import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/screen_header.dart';
@@ -138,29 +140,33 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(linkSuggestionsProvider);
+    final body = all.whenKept(
+      loading: () => LoadingState(message: l10n.homeLoading),
+      error: (_, _) => ErrorState(
+        title: l10n.homeErrorTitle,
+        message: l10n.homeErrorMessage,
+        actionLabel: l10n.homeErrorRetry,
+        onAction: () => ref.invalidate(linkSuggestionsProvider),
+        pinAction: true,
+      ),
+      data: (current) {
+        _sync(current);
+        return _deck.isEmpty
+            ? EmptyState(
+                title: l10n.linkedGroupTitle,
+                message: l10n.linkedNoSuggestions,
+              )
+            : _body(context, l10n);
+      },
+    );
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.linkedReviewTitle),
           Expanded(
-            child: all.whenKept(
-              loading: () => LoadingState(message: l10n.homeLoading),
-              error: (_, _) => ErrorState(
-                title: l10n.homeErrorTitle,
-                message: l10n.homeErrorMessage,
-                actionLabel: l10n.homeErrorRetry,
-                onAction: () => ref.invalidate(linkSuggestionsProvider),
-                pinAction: true,
-              ),
-              data: (current) {
-                _sync(current);
-                return _deck.isEmpty
-                    ? EmptyState(
-                        title: l10n.linkedGroupTitle,
-                        message: l10n.linkedNoSuggestions,
-                      )
-                    : _body(context, l10n);
-              },
+            child: Morph(
+              fill: true,
+              child: KeyedSubtree(key: ValueKey(body.runtimeType), child: body),
             ),
           ),
         ],
@@ -194,25 +200,31 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     final shown = open.isEmpty ? null : _controller.shownOf(open, _keyOf);
     return Column(
       children: [
-        if (open.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-            child: Semantics(
-              liveRegion: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  StepNumeral(step: _answered.length + 1, total: _deck.length),
-                  Text(
-                    l10n.linkedSetsLeft(_deck.length - _answered.length),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium!.copyWith(color: colors.soft),
+        Reveal(
+          child: open.isEmpty
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        StepNumeral(
+                          step: _answered.length + 1,
+                          total: _deck.length,
+                        ),
+                        Text(
+                          l10n.linkedSetsLeft(_deck.length - _answered.length),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodyMedium!.copyWith(color: colors.soft),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ),
-          ),
+                ),
+        ),
         // Keyed: the counter and the buttons come and go around it, and the
         // deck must keep its own state.
         Expanded(
@@ -266,7 +278,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
             ),
           ),
         ),
-        if (open.isNotEmpty) _buttons(l10n, open.first),
+        Reveal(child: open.isEmpty ? null : _buttons(l10n, open.first)),
       ],
     );
   }

@@ -8,6 +8,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/section_header.dart';
 import 'group_avatar.dart';
@@ -278,96 +280,121 @@ class _SplitWhoStepState extends State<SplitWhoStep> {
             },
           ),
           const SizedBox(height: Space.s12),
-          if (onGroups) ...[
-            if (widget.showSearch)
-              _search(
-                const ValueKey('split-search-groups'),
-                _groupQuery,
-                l10n.splitSearchGroups,
-              ),
-            if (groups.isEmpty)
-              noMatch()
-            else
-              for (final g in groups)
-                if (picked == null || g.id == picked.id) groupRow(g),
-          ],
-        ] else if (widget.groups.isNotEmpty) ...[
-          const SizedBox(height: Space.s24),
-          if (picked != null) _picked(l10n, picked),
-          SectionHeader(title: l10n.splitsPickGroup),
-          const SizedBox(height: Space.s12),
-          if (widget.showSearch)
-            _search(
-              const ValueKey('split-search-groups'),
-              _groupQuery,
-              l10n.splitSearchGroups,
-            ),
-          if (groups.isEmpty)
-            noMatch()
-          else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+        ],
+        Morph(
+          child: KeyedSubtree(
+            key: ValueKey(onGroups),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (onGroups) ...[
+                  if (widget.showSearch)
+                    _search(
+                      const ValueKey('split-search-groups'),
+                      _groupQuery,
+                      l10n.splitSearchGroups,
+                    ),
+                  if (groups.isEmpty)
+                    noMatch()
+                  else
                     for (final g in groups)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          end: Space.s8,
+                      if (picked == null || g.id == picked.id) groupRow(g),
+                ],
+                if (!tabbed && widget.groups.isNotEmpty) ...[
+                  const SizedBox(height: Space.s24),
+                  Reveal(child: picked == null ? null : _picked(l10n, picked)),
+                  SectionHeader(title: l10n.splitsPickGroup),
+                  const SizedBox(height: Space.s12),
+                  if (widget.showSearch)
+                    _search(
+                      const ValueKey('split-search-groups'),
+                      _groupQuery,
+                      l10n.splitSearchGroups,
+                    ),
+                  if (groups.isEmpty)
+                    noMatch()
+                  else
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final g in groups)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: Space.s8,
+                                ),
+                                child: _groupCard(l10n, g),
+                              ),
+                          ],
                         ),
-                        child: _groupCard(l10n, g),
                       ),
-                  ],
+                    ),
+                ],
+                Reveal(
+                  child: !widget.deviceOnly
+                      ? null
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: Space.s24),
+                            Text(l10n.splitsDeviceOnlyPeople, style: soft),
+                          ],
+                        ),
                 ),
-              ),
+                if (showPeople) ...[
+                  SizedBox(height: tabbed ? Space.s12 : Space.s24),
+                  if (!tabbed) ...[
+                    SectionHeader(title: l10n.splitsPickPeople),
+                    const SizedBox(height: Space.s12),
+                  ],
+                  if (widget.showSearch && !onGroups)
+                    _search(
+                      const ValueKey('split-search-people'),
+                      _peopleQuery,
+                      l10n.splitSearchPeople,
+                    ),
+                  if (!widget.waiting &&
+                      people.isEmpty &&
+                      widget.people.isNotEmpty)
+                    noMatch(),
+                  // People on Fincy from earlier splits, in one row that slides
+                  // sideways, with anyone just picked from the contacts. A picked
+                  // group's members all show, to be taken off the split.
+                  if (widget.groupId == null)
+                    SingleChildScrollView(
+                      key: const ValueKey('split-people-row'),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: Space.s8,
+                        children: faces,
+                      ),
+                    )
+                  else
+                    Wrap(
+                      spacing: Space.s8,
+                      runSpacing: Space.s8,
+                      children: faces,
+                    ),
+                  if (widget.onContacts != null) ...[
+                    const SizedBox(height: Space.s8),
+                    ListRow(
+                      key: const ValueKey('split-contacts'),
+                      icon: Icons.contacts_outlined,
+                      title: l10n.splitContacts,
+                      subtitle: l10n.splitContactsHint,
+                      chevron: true,
+                      onTap: widget.onContacts,
+                    ),
+                  ],
+                ],
+              ],
             ),
-        ],
-        if (widget.deviceOnly) ...[
-          const SizedBox(height: Space.s24),
-          Text(l10n.splitsDeviceOnlyPeople, style: soft),
-        ],
-        if (showPeople) ...[
-          SizedBox(height: tabbed ? Space.s12 : Space.s24),
-          if (!tabbed) ...[
-            SectionHeader(title: l10n.splitsPickPeople),
-            const SizedBox(height: Space.s12),
-          ],
-          if (widget.showSearch && !onGroups)
-            _search(
-              const ValueKey('split-search-people'),
-              _peopleQuery,
-              l10n.splitSearchPeople,
-            ),
-          if (!widget.waiting && people.isEmpty && widget.people.isNotEmpty)
-            noMatch(),
-          // People on Fincy from earlier splits, in one row that slides
-          // sideways, with anyone just picked from the contacts. A picked
-          // group's members all show, to be taken off the split.
-          if (picked == null)
-            SingleChildScrollView(
-              key: const ValueKey('split-people-row'),
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Space.s8,
-                children: faces,
-              ),
-            )
-          else
-            Wrap(spacing: Space.s8, runSpacing: Space.s8, children: faces),
-          if (widget.onContacts != null) ...[
-            const SizedBox(height: Space.s8),
-            ListRow(
-              key: const ValueKey('split-contacts'),
-              icon: Icons.contacts_outlined,
-              title: l10n.splitContacts,
-              subtitle: l10n.splitContactsHint,
-              chevron: true,
-              onTap: widget.onContacts,
-            ),
-          ],
-        ],
+          ),
+        ),
       ],
     );
   }

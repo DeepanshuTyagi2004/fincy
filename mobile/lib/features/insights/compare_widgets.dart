@@ -19,6 +19,7 @@ import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/states.dart';
 import '../../widgets/thread_meter.dart';
@@ -214,16 +215,19 @@ class _CompareBodyState extends State<CompareBody> {
           },
           onPicked: (i) => setState(() => _day = i),
         ),
-        if (picked != null)
-          ListRow(
-            key: const ValueKey('compare-day'),
-            title: l10n.compareSeeDay(says(dayOf(picked))),
-            subtitle: widget.filters == null
-                ? l10n.chartOpensCalendar
-                : l10n.chartOpensPayments,
-            chevron: true,
-            onTap: () => openDay(picked),
-          ),
+        Reveal(
+          child: picked == null
+              ? null
+              : ListRow(
+                  key: const ValueKey('compare-day'),
+                  title: l10n.compareSeeDay(says(dayOf(picked))),
+                  subtitle: widget.filters == null
+                      ? l10n.chartOpensCalendar
+                      : l10n.chartOpensPayments,
+                  chevron: true,
+                  onTap: () => openDay(picked),
+                ),
+        ),
       ],
     );
   }

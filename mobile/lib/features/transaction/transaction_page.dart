@@ -17,6 +17,8 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../platform/contract.g.dart' show FincyHostApi;
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/entrance.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
@@ -59,12 +61,15 @@ class TransactionPage extends ConsumerWidget {
     final ledger = ref.watch(ledgerProvider);
     // A full-screen state keeps its button at the bottom, above the home
     // indicator, like the detail's own buttons.
-    Widget framed(Widget state) => FincyScaffold(
-      body: Column(
-        children: [
-          FincyScreenHeader(title: l10n.transactionTitle),
-          Expanded(child: state),
-        ],
+    Widget framed(Widget state) => Builder(
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(top: FincyContentInset.topOf(context)),
+        child: Column(
+          children: [
+            FincyScreenHeader(title: l10n.transactionTitle),
+            Expanded(child: state),
+          ],
+        ),
       ),
     );
     Widget pinned(Widget state) => framed(
@@ -77,28 +82,44 @@ class TransactionPage extends ConsumerWidget {
         ),
       ),
     );
+    // Loading, error, not found and the payment fade over each other, in one
+    // scaffold: two at once would both show a snackbar.
+    Widget page(String state, Widget body) => FincyScaffold(
+      bleed: true,
+      body: Morph(
+        fill: true,
+        child: KeyedSubtree(key: ValueKey(state), child: body),
+      ),
+    );
 
     return ledger.whenKept(
-      loading: () => framed(LoadingState(message: l10n.homeLoading)),
-      error: (_, _) => pinned(
-        ErrorState(
-          title: l10n.homeErrorTitle,
-          message: l10n.homeErrorMessage,
-          actionLabel: l10n.homeErrorRetry,
-          onAction: () => ref.invalidate(ledgerProvider),
-          pinAction: true,
+      loading: () =>
+          page('loading', framed(LoadingState(message: l10n.homeLoading))),
+      error: (_, _) => page(
+        'error',
+        pinned(
+          ErrorState(
+            title: l10n.homeErrorTitle,
+            message: l10n.homeErrorMessage,
+            actionLabel: l10n.homeErrorRetry,
+            onAction: () => ref.invalidate(ledgerProvider),
+            pinAction: true,
+          ),
         ),
       ),
       data: (entries) {
         final entry = _find(entries);
         if (entry == null) {
-          return pinned(
-            ErrorState(
-              title: l10n.txnNotFoundTitle,
-              message: l10n.txnNotFoundMessage,
-              actionLabel: l10n.notFoundAction,
-              onAction: () => context.go('/home'),
-              pinAction: true,
+          return page(
+            'gone',
+            pinned(
+              ErrorState(
+                title: l10n.txnNotFoundTitle,
+                message: l10n.txnNotFoundMessage,
+                actionLabel: l10n.notFoundAction,
+                onAction: () => context.go('/home'),
+                pinAction: true,
+              ),
             ),
           );
         }
@@ -114,9 +135,9 @@ class TransactionPage extends ConsumerWidget {
               .firstOrNull;
           if (own != null) shown = ownEntry(own);
         }
-        return FincyScaffold(
-          bleed: true,
-          body: _Detail(
+        return page(
+          'payment',
+          _Detail(
             entry: shown,
             onMore: () => _more(context, ref, entry),
             // A clubbed member is shown as its own payment, but it stays part of
@@ -802,22 +823,23 @@ class _Detail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (asks) ...[
-                _Ask(
-                  entry: entry,
-                  onChoose: onChangeCategory,
-                  onTakeGuess: onTakeGuess,
-                ),
-                const SizedBox(height: Space.s16),
-              ],
-              if (entry.showsUnsure) ...[
-                _unsure(l10n, text),
-                const SizedBox(height: Space.s16),
-              ],
-              if (entry.excluded) ...[
-                _excluded(l10n, text),
-                const SizedBox(height: Space.s16),
-              ],
+              Reveal(
+                child: asks
+                    ? _spaced(
+                        _Ask(
+                          entry: entry,
+                          onChoose: onChangeCategory,
+                          onTakeGuess: onTakeGuess,
+                        ),
+                      )
+                    : null,
+              ),
+              Reveal(
+                child: entry.showsUnsure ? _spaced(_unsure(l10n, text)) : null,
+              ),
+              Reveal(
+                child: entry.excluded ? _spaced(_excluded(l10n, text)) : null,
+              ),
               // Cards stand 12 from the edge, everything else 20.
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.s8),
@@ -829,31 +851,54 @@ class _Detail extends ConsumerWidget {
                       children: _round(context, ref),
                     ),
                     const SizedBox(height: Space.s16),
-                    if (!asks)
-                      PaymentCategory(entry: entry, onChange: onChangeCategory),
-                    PaymentDetailRows(entry: entry, when: false),
-                    if (entry.splitId != null) _YourShare(entry: entry),
+                    Reveal(
+                      child: asks
+                          ? null
+                          : PaymentCategory(
+                              entry: entry,
+                              onChange: onChangeCategory,
+                            ),
+                    ),
+                    MorphSize(
+                      child: PaymentDetailRows(entry: entry, when: false),
+                    ),
+                    Reveal(
+                      child: entry.splitId != null
+                          ? _YourShare(entry: entry)
+                          : null,
+                    ),
                     if (entry.cashPartOf != null)
                       _CashPart(paymentId: entry.cashPartOf!),
                     for (final MapEntry(:key, :value)
                         in entry.settlementLinks.entries)
                       if (value.value > 0)
                         _SettleUp(entry: entry, settlementId: key, part: value),
-                    if (canCount) _count(l10n, text, colors),
-                    if (entry.isTransfer)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: Space.s16,
-                        ),
-                        child: Text(
-                          l10n.txnOwnMoney,
-                          style: text.bodyMedium!.copyWith(color: colors.soft),
-                        ),
-                      ),
-                    if (entry.payee != null && !clubbed && counted)
-                      PayeeMonth(entry: entry),
-                    if (entry.ledgerClass == LedgerClass.income && !clubbed)
-                      _MonthReceived(entry: entry),
+                    Reveal(child: canCount ? _count(l10n, text, colors) : null),
+                    Reveal(
+                      child: entry.isTransfer
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.s16,
+                              ),
+                              child: Text(
+                                l10n.txnOwnMoney,
+                                style: text.bodyMedium!.copyWith(
+                                  color: colors.soft,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                    Reveal(
+                      child: entry.payee != null && !clubbed && counted
+                          ? PayeeMonth(entry: entry)
+                          : null,
+                    ),
+                    Reveal(
+                      child: entry.ledgerClass == LedgerClass.income && !clubbed
+                          ? _MonthReceived(entry: entry)
+                          : null,
+                    ),
                   ],
                 ),
               ),
@@ -863,6 +908,15 @@ class _Detail extends ConsumerWidget {
       ),
     );
   }
+
+  /// A card above the actions, with the space under it.
+  Widget _spaced(Widget card) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      card,
+      const SizedBox(height: Space.s16),
+    ],
+  );
 
   Widget _count(AppLocalizations l10n, TextTheme text, FincyColors colors) =>
       DecoratedBox(
@@ -975,37 +1029,40 @@ class _Ask extends ConsumerWidget {
     );
     return FincyCard(
       padding: const EdgeInsets.all(Space.screen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            guess == null
-                ? l10n.askNoGuess
-                : l10n.justPaidCategoryQuestion(categoryLabel(l10n, guess)),
-            style: FincyType.askLine.copyWith(color: colors.text),
-          ),
-          if (guess != null) ...[
-            const SizedBox(height: Space.s4),
+      child: Morph(
+        child: Column(
+          key: ValueKey(guess == null),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              l10n.txnGuessNote,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium!.copyWith(color: colors.soft),
+              guess == null
+                  ? l10n.askNoGuess
+                  : l10n.justPaidCategoryQuestion(categoryLabel(l10n, guess)),
+              style: FincyType.askLine.copyWith(color: colors.text),
             ),
-          ],
-          const SizedBox(height: Space.s16),
-          if (guess == null)
-            choose
-          else
-            _ButtonPair(
-              first: FincyButton(
-                key: const ValueKey('txn-guess'),
-                label: l10n.txnGuessYes,
-                onPressed: () => onTakeGuess(guess),
+            if (guess != null) ...[
+              const SizedBox(height: Space.s4),
+              Text(
+                l10n.txnGuessNote,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium!.copyWith(color: colors.soft),
               ),
-              second: choose,
-            ),
-        ],
+            ],
+            const SizedBox(height: Space.s16),
+            if (guess == null)
+              choose
+            else
+              _ButtonPair(
+                first: FincyButton(
+                  key: const ValueKey('txn-guess'),
+                  label: l10n.txnGuessYes,
+                  onPressed: () => onTakeGuess(guess),
+                ),
+                second: choose,
+              ),
+          ],
+        ),
       ),
     );
   }

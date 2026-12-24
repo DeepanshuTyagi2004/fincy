@@ -24,6 +24,8 @@ import '../../widgets/list_row.dart';
 import '../../widgets/locked_card.dart';
 import '../inbox/inbox_store.dart';
 import '../inbox/notice_prefs.dart';
+import '../../widgets/morph.dart';
+import '../../widgets/reveal.dart';
 import '../../widgets/silk_panel.dart';
 import '../onboarding/notification_access_copy.dart';
 import '../../platform/upi_handoff.dart' show UpiApp;
@@ -388,28 +390,30 @@ class ImportSection extends ConsumerWidget {
         Semantics(
           liveRegion: true,
           container: true,
-          child: RowGroup(
-            rows: [
-              ListRow(
-                icon: switch (status) {
-                  ImportFailed() ||
-                  ImportPermissionMissing() => Icons.sync_problem_outlined,
-                  ImportDone() => Icons.check_rounded,
-                  _ => Icons.receipt_long_outlined,
-                },
-                title: title,
-                titleMaxLines: null,
-                subtitle: detail,
-                trailing: running
-                    ? const SizedBox.square(
-                        dimension: Space.s24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: Sizes.spinnerStroke,
-                        ),
-                      )
-                    : null,
-              ),
-            ],
+          child: MorphSize(
+            child: RowGroup(
+              rows: [
+                ListRow(
+                  icon: switch (status) {
+                    ImportFailed() ||
+                    ImportPermissionMissing() => Icons.sync_problem_outlined,
+                    ImportDone() => Icons.check_rounded,
+                    _ => Icons.receipt_long_outlined,
+                  },
+                  title: title,
+                  titleMaxLines: null,
+                  subtitle: detail,
+                  trailing: running
+                      ? const SizedBox.square(
+                          dimension: Space.s24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: Sizes.spinnerStroke,
+                          ),
+                        )
+                      : null,
+                ),
+              ],
+            ),
           ),
         ),
         RowGroup(
@@ -524,7 +528,7 @@ class _ExportSectionState extends ConsumerState<ExportSection> {
               ),
             ],
           ),
-          if (_failed) _Note(l10n.exportFailed, error: true),
+          Reveal(child: _failed ? _Note(l10n.exportFailed, error: true) : null),
         ],
       ),
     );

@@ -111,6 +111,7 @@ Scan to pay is switched off (#92, #94). Check the items below only if you turn i
 - [ ] A list that can pass 8 entries has search (`ListSearch`), and totals above it still count the whole list. A typed amount uses `AmountField` or `AmountPad`, never the phone's keyboard.
 - [ ] Anything that shows one payment opens its details on tap (#236); where it can also be chosen, a separate tick or button does that.
 - [ ] Both themes (ink and paper), 320 dp, text scale 2.0, reduced motion, 48 dp targets; the screen was rendered with `test/support/shoot.dart` and compared with its pick in `docs/design/mono/picks/`.
+- [ ] Nothing changes size or content in one frame (#251): `Morph`, `Reveal` or the sheet's own motion. On a pad, the amount being typed stays in view.
 - [ ] A widget test with a `ProviderScope` sets `ambientMotionProvider` to false.
 
 ## Consistency across screens (owner rule, 2026-12-09)

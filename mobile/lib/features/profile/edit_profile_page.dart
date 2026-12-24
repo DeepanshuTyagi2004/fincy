@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/reveal.dart';
 import 'profile_frame.dart';
 import 'profile_providers.dart';
 
@@ -86,20 +87,23 @@ class _EditFormState extends ConsumerState<_EditForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s8),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  _error!,
-                  key: const ValueKey('edit-profile-error'),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium!.copyWith(color: colors.error),
-                ),
-              ),
-            ),
+          Reveal(
+            child: _error == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: Space.s8),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        key: const ValueKey('edit-profile-error'),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium!.copyWith(color: colors.error),
+                      ),
+                    ),
+                  ),
+          ),
           FincyButton(
             label: _saving ? l10n.editProfileSaving : l10n.editProfileSave,
             onPressed: _saving ? null : _save,

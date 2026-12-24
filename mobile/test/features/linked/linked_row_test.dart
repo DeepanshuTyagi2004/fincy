@@ -300,6 +300,10 @@ void main() {
       );
     });
 
+    test('ownEntry keeps the note written on the payment', () {
+      expect(ownEntry(entry(note: 'Lunch with Asha')).note, 'Lunch with Asha');
+    });
+
     test('a grouped row with no group still reads as linked', () {
       expect(entry(ledgerClass: LedgerClass.grouped).txnKind, TxnKind.linked);
     });
