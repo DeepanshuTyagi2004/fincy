@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fincy logo: eight options</title><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Geist; src: url(fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+:root { --page: #f5eedf; --ink: #1d1812; --soft: #6b6052; --line: #1d181233; --raised: #ece2cf; }
+:root[data-theme=ink] { --page: #000; --ink: #f6f0e4; --soft: #a29a8c; --line: #f6f0e424; --raised: #171512; }
+body { font: 400 16px/1.45 Geist, system-ui, sans-serif; background: var(--page); color: var(--ink); padding: 40px clamp(16px, 4vw, 56px) 64px; }
+h1 { font-size: 38px; font-weight: 300; letter-spacing: -.045em; line-height: 1.1; } h2 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; } p { color: var(--soft); max-width: 56ch; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+svg { display: block; }
+.layout { max-width: 1180px; margin: 32px auto 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 56px; align-items: start; } .top { max-width: 1180px; margin: auto; }
+.bar { display: flex; flex-wrap: wrap; gap: 14px 32px; margin-top: 24px; } .set { display: flex; align-items: center; gap: 4px; } .set > span { color: var(--soft); margin-right: 6px; }
+.set button { min-height: 44px; padding: 0 12px; border-bottom: 1px solid transparent; } .set button[aria-pressed=true] { border-color: var(--ink); }
+.sw { width: 44px; padding: 0 !important; } .sw i { display: block; width: 26px; height: 26px; margin: auto; border-radius: 8px; } 
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 36px 24px; align-items: start; }
+.opt { text-align: left; padding: 0; } .opt .big { width: 100%; max-width: 190px; } .opt h2 { margin-top: 16px; } .opt p { font-size: 14px; margin-top: 2px; }
+.opt[aria-pressed=true] h2 { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.small { display: flex; align-items: center; gap: 14px; margin-top: 14px; height: 48px; }
+.side { position: sticky; top: 24px; } .phone { border-radius: 40px; overflow: hidden; border: 8px solid #000; outline: 1px solid var(--line); height: 610px; position: relative; color: #f6f0e4; background: linear-gradient(165deg, #3b332b, #15110d 70%); }
+.view { position: absolute; inset: 0; padding: 20px 20px; } .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 10px; margin-top: 150px; text-align: center; font-size: 12px; } .apps svg, .apps i { width: 56px; height: 56px; margin: 0 auto 6px; display: block; } .apps i { background: #f6f0e41f; }
+.stat { display: flex; justify-content: space-between; align-items: center; font-size: 13px; } .stat span { display: flex; gap: 8px; align-items: center; }
+.note { margin-top: 24px; background: #f6f0e4; color: #1d1812; border-radius: 22px; padding: 14px; display: flex; gap: 12px; font-size: 14px; } .note svg { width: 36px; height: 36px; flex: none; } .note b { font-weight: 500; }
+.splash { display: grid; place-content: center; justify-items: center; gap: 18px; background: #000; } .splash.paper { background: #f5eedf; color: #1d1812; }
+.word { font-size: 34px; font-weight: 400; letter-spacing: -.05em; }
+.pick { width: 100%; min-height: 52px; border-radius: 26px; background: var(--ink); color: var(--page); margin-top: 18px; font-weight: 500; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .side { position: static; max-width: 330px; margin: auto; } }
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr 1fr; gap: 32px 16px; } }
+</style>
+</head>
+<body>
+<div class="top"><h1>A new Fincy logo</h1><p style="margin-top:10px">Eight marks, all built on the letter f. Pick one to see it on a phone, then try it on black, paper or silk.</p>
+<div class="bar"><div class="set" id="ground"><span>Background</span></div><div class="set" id="dye"><span>Silk</span></div><div class="set" id="shape"><span>Shape</span></div><div class="set" id="theme"><span>Page</span></div></div></div>
+<div class="layout"><main class="grid" id="grid"></main>
+<aside class="side"><div class="set" id="where"></div><div class="phone" id="phone"></div><button class="pick" id="copy">Copy my pick</button></aside></div>
+<script>
+const INK = '#000000', PAPER = '#f5eedf', DARK = '#1d1812', LIGHT = '#f6f0e4';
+const DYES = { Ember: ['#c92a06', '#ff9a5c'], Gold: ['#b84300', '#ffb02e'], Cobalt: ['#1f3dff', '#8fb4ff'], Violet: ['#5b21e6', '#b79bff'], Brass: ['#7a5a2c', '#d9bd8c'] };
+let uid = 0;
+const HOOK = 'M44 80V43C44 29 51 22 66 23';
+/* c: a, b = silk colours, or the one flat colour when there is no silk; fg = the plain colour; bg = what is behind. */
+const MARKS = [
+  { name: 'Silk ribbon', note: 'One ribbon folds into an f.', draw: c => { const g = 'g' + ++uid; return `<defs><linearGradient id="${g}a" gradientUnits="userSpaceOnUse" x1="44" y1="82" x2="62" y2="18"><stop stop-color="${c.ra || c.a}"/><stop offset="1" stop-color="${c.rb || c.b}"/></linearGradient><linearGradient id="${g}b" gradientUnits="userSpaceOnUse" x1="26" y1="0" x2="70" y2="0"><stop stop-color="${c.rb || c.b}"/><stop offset=".42" stop-color="${c.ra || c.a}"/><stop offset="1" stop-color="${c.rb || c.b}"/></linearGradient></defs><path d="${HOOK}" fill="none" stroke="url(#${g}a)" stroke-width="13"/><path d="M27 44C36 39 43 52 52 50S62 42 70 46V57C62 53 60 61 52 61S36 50 27 55Z" fill="url(#${g}b)"/>`; } },
+  { name: 'Wave line', note: 'Your month runs through the f.', draw: c => `<path d="${HOOK}" fill="none" stroke="${c.fg}" stroke-width="9"/><path d="${c.mono ? 'M22 54C30 54 32 46 40 48' : 'M-2 58C8 58 12 49 21 51S32 62 40 54'}S52 36 60 46 70 58 78 50${c.mono ? '' : 'S92 44 102 48'}" fill="none" stroke="${c.a2}" stroke-width="6"/>` },
+  { name: 'Folded F', note: 'Three flat folds, sharp corners.', draw: c => `<path d="M31 21 46 36V80H31Z" fill="${c.a}"/><path d="M31 21H72V36H46Z" fill="${c.b}"/><path d="M46 47H65V61H46Z" fill="${c.mid}"/>` },
+  { name: 'Strands', note: 'Fine threads that turn together.', draw: c => [33, 27, 21, 15].map((r, i) => `<path d="M${68 - r} 80V51A${r} ${r} 0 0 1 68 ${51 - r}" fill="none" stroke="${i % 2 ? c.b2 : c.a2}" stroke-width="3.6"/>`).join('') + [55, 61].map((y, i) => `<path d="M53 ${y}H68" stroke="${i ? c.a2 : c.b2}" stroke-width="3.6"/>`).join('') },
+  { name: 'Ledger', note: 'Lines of a statement spell F.', draw: c => [44, 44, 15, 15, 34, 34, 15, 15].map((w, i) => `<path d="M29 ${20 + i * 7.6}h${w}v5h-${w}z" fill="${i === 4 || i === 5 ? c.a2 : c.fg}"/>`).join('') },
+  { name: 'Fine italic', note: 'Thin and light, like the numbers.', draw: c => `<path d="M31 80C42 83 45 74 47 62L52 37C54 25 60 18 71 21" fill="none" stroke="${c.fg}" stroke-width="5"/><path d="M36 45H65" stroke="${c.a2}" stroke-width="5"/>` },
+  { name: 'Paper and ink', note: 'Two themes, one letter.', own: true, draw: c => { const g = 'p' + ++uid, f = col => `<path d="M46 81V44C46 30 53 23 67 24M31 48H67" fill="none" stroke="${col}" stroke-width="13"/>`; return c.mono ? f(c.fg) : `<defs><clipPath id="${g}"><path d="M46 0H100V100H46Z"/></clipPath></defs><path d="M0 0H100V100H0Z" fill="${c.left}"/><path d="M46 0H100V100H46Z" fill="${c.right}"/>${f(c.right)}<g clip-path="url(#${g})">${f(c.left)}</g>`; } },
+  { name: 'Two bars', note: 'The double bar of the rupee sign.', draw: c => `<path d="${HOOK}" fill="none" stroke="${c.fg}" stroke-width="10"/><path d="M28 43H68" stroke="${c.a2}" stroke-width="7"/><path d="M28 57H60" stroke="${c.a2}" stroke-width="7"/>` },
+];
+const st = { mark: 0, ground: 'Black', dye: 'Ember', shape: 'Rounded', theme: 'Paper', where: 'Home screen' };
+const blend = ([a, b]) => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.substr(i, 2), 16) + parseInt(b.substr(i, 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+function colours(ground, dye) {
+  const [a, b] = DYES[dye];
+  if (ground === 'Silk') return { ra: '#dcbfa6', rb: LIGHT, a: '#140a04', b: LIGHT, mid: LIGHT, a2: '#140a04', b2: LIGHT, fg: LIGHT, left: LIGHT, right: '#140a04' };
+  const dark = ground === 'Black';
+  return { a, b, mid: blend([a, b]), a2: dark ? b : a, b2: dark ? a : b, fg: dark ? LIGHT : DARK, left: dark ? PAPER : '#000', right: dark ? '#000' : PAPER };
+}
+const CLIP = { Rounded: '<rect width="100" height="100" rx="25"/>', Circle: '<circle cx="50" cy="50" r="50"/>', Square: '<rect width="100" height="100" rx="0"/>' };
+function silkTile(dye) { const [a, b] = DYES[dye], g = 's' + ++uid;
+  return `<defs><linearGradient id="${g}" x2="1" y2="1"><stop stop-color="${blend([a, b])}"/><stop offset=".55" stop-color="${a}"/><stop offset="1" stop-color="${blend([a, b])}"/></linearGradient><linearGradient id="${g}v" x2="0" y2="1"><stop stop-color="${b}" stop-opacity=".42"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></linearGradient></defs><path d="M0 0H100V100H0Z" fill="url(#${g})"/><path d="M0 34C24 14 46 56 70 34S92 18 100 22V70C80 58 66 84 44 70S14 58 0 72Z" fill="url(#${g}v)"/>`; }
+function icon(i, o = {}) { const ground = o.ground || st.ground, id = 'c' + ++uid;
+  return `<svg viewBox="0 0 100 100" ${o.size ? `width="${o.size}" height="${o.size}"` : ''} class="${o.cls || ''}" aria-hidden="true"><defs><clipPath id="${id}">${CLIP[o.shape || st.shape]}</clipPath></defs><g clip-path="url(#${id})">${ground === 'Silk' ? silkTile(st.dye) : `<path d="M0 0H100V100H0Z" fill="${ground === 'Black' ? INK : PAPER}"/>`}${MARKS[i].draw(colours(ground, st.dye))}</g><g fill="none" stroke="var(--line)">${CLIP[o.shape || st.shape]}</g></svg>`; }
+const mono = (i, size, col = 'currentColor') => `<svg viewBox="16 14 70 70" width="${size}" height="${size}" aria-hidden="true">${MARKS[i].draw({ a: col, b: col, mid: col, a2: col, b2: col, fg: col, mono: true })}</svg>`;
+const bare = (i, ground, size) => { const m = MARKS[i]; return m.own ? icon(i, { ground, size }) : `<svg viewBox="16 14 70 70" width="${size}" height="${size}" aria-hidden="true">${m.draw({ ...colours(ground, st.dye), mono: true })}</svg>`; };
+function draw() {
+  document.documentElement.dataset.theme = st.theme === 'Black' ? 'ink' : 'paper';
+  const set = (id, key, all, label) => { const el = document.getElementById(id), head = el.querySelector('span'); el.innerHTML = (head ? head.outerHTML : '') + all.map(v => `<button data-k="${key}" data-v="${v}" aria-pressed="${st[key] === v}" ${label ? `class="sw" aria-label="${v}" title="${v}"` : ''}>${label ? label(v) : v}</button>`).join(''); };
+  set('ground', 'ground', ['Black', 'Paper', 'Silk']); set('dye', 'dye', Object.keys(DYES), v => `<i style="background:linear-gradient(135deg,${DYES[v][1]},${DYES[v][0]})"></i>`);
+  set('shape', 'shape', ['Rounded', 'Circle', 'Square']); set('theme', 'theme', ['Paper', 'Black']); set('where', 'where', ['Home screen', 'Alert', 'Opening']);
+  document.getElementById('grid').innerHTML = MARKS.map((m, i) => `<button class="opt" data-k="mark" data-v="${i}" aria-pressed="${st.mark === i}">${icon(i, { cls: 'big' })}<h2>${m.name}</h2><p>${m.note}</p><div class="small">${icon(i, { size: 48 })}${icon(i, { size: 28 })}${mono(i, 24)}${mono(i, 16)}</div></button>`).join('');
+  const i = st.mark, r = { Rounded: '25%', Circle: '50%', Square: '0' }[st.shape], stat = `<div class="stat"><span>9:41${mono(i, 16)}</span><span>84%</span></div>`, blank = `<div><i style="border-radius:${r}"></i>&nbsp;</div>`;
+  document.getElementById('phone').innerHTML = st.where === 'Opening' ? `<div class="view splash ${st.ground === 'Paper' ? 'paper' : ''}">${st.ground === 'Silk' ? icon(i, { size: 104 }) : bare(i, st.ground, 104)}<div class="word">Fincy</div></div>`
+    : st.where === 'Alert' ? `<div class="view">${stat}<div class="note">${icon(i, { shape: 'Circle' })}<div><b>Groceries, ₹640?</b><br>Paid to Ramesh Kumar, 9:42 pm</div></div></div>`
+    : `<div class="view">${stat}<div class="apps">${blank.repeat(5)}<div>${icon(i)}Fincy</div>${blank.repeat(6)}</div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const { k, v } = b.dataset; st[k] = k === 'mark' ? +v : v; draw(); document.querySelector(`[data-k="${k}"][data-v="${v}"]`).focus({ preventScroll: true }); });
+document.getElementById('copy').onclick = async e => { const b = e.currentTarget, text = `Fincy logo: ${st.mark + 1} (${MARKS[st.mark].name}), background ${st.ground}, silk ${st.dye}`; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied. Paste it in the chat'; } catch { b.textContent = text; } setTimeout(() => { b.textContent = 'Copy my pick'; }, 4000); };
+draw();
+</script>
+</body>
+</html>
