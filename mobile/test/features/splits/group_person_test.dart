@@ -32,7 +32,7 @@ void main() {
       expect(find.text('Flat 302'), findsWidgets);
       expect(find.text('You get back ₹1,620'), findsOneWidget);
       expect(find.text('BESCOM electricity'), findsOneWidget);
-      expect(find.text('You paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('You paid'), findsOneWidget);
       await openBalances(tester);
       expect(find.text('Rohan Mehta'), findsOneWidget);
       expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
@@ -85,8 +85,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Neha Iyer paid · 5 Dec 2026'), findsOneWidget);
-      expect(find.text('Someone paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Neha Iyer paid'), findsOneWidget);
+      expect(find.text('Someone paid'), findsOneWidget);
       // The split and its edit form name them too.
       await tester.tap(find.text('Gas'));
       await tester.pumpAndSettle();
@@ -168,7 +168,10 @@ void main() {
           '/v1/settlements',
           (_) => down
               ? const FakeReply(500, {})
-              : const FakeReply(200, {'items': <Object?>[], 'nextBefore': null}),
+              : const FakeReply(200, {
+                  'items': <Object?>[],
+                  'nextBefore': null,
+                }),
         );
       await openSplits(tester, api, location: '/group/$flatId');
       final retry = find.byKey(const ValueKey('group-history-retry'));
@@ -248,7 +251,7 @@ void main() {
         location: '/group/$flatId',
       );
       expect(find.text('Shared expense'), findsOneWidget);
-      expect(find.text('Rohan Mehta paid · 5 Dec 2026'), findsOneWidget);
+      expect(find.text('Rohan Mehta paid'), findsOneWidget);
       expect(find.text('Everyone is settled up'), findsOneWidget);
       await openBalances(tester);
       // Both members read settled up.
@@ -269,7 +272,7 @@ void main() {
         location: '/group/$flatId',
       );
       expect(
-        find.text('Rohan Mehta paid · 5 Dec 2026 · Added by Priya Nair'),
+        find.text('Rohan Mehta paid · Added by Priya Nair'),
         findsOneWidget,
       );
     });
@@ -285,10 +288,7 @@ void main() {
         splitsApi(detail: groupDetail(expenses: [added])),
         location: '/group/$flatId',
       );
-      expect(
-        find.text('Rohan Mehta paid · 5 Dec 2026 · Added by you'),
-        findsOneWidget,
-      );
+      expect(find.text('Rohan Mehta paid · Added by you'), findsOneWidget);
     });
 
     shellTest('opening a group saves its members for the popup', (
@@ -393,7 +393,9 @@ void main() {
         splitsApi(detail: detail),
         location: '/group/$flatId',
       );
-      expect(find.text('You paid · 30 Nov 2026'), findsOneWidget);
+      // The heading over the row says the day, so the row does not.
+      expect(find.text('Monday, 30 November'), findsOneWidget);
+      expect(find.text('You paid'), findsOneWidget);
     });
 
     shellTest('a group read again while paging on does not spin for ever', (

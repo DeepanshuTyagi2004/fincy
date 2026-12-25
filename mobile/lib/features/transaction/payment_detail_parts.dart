@@ -314,8 +314,10 @@ class PayeeMonth extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (entry.ledgerClass != LedgerClass.spend &&
-        entry.ledgerClass != LedgerClass.income) {
+    // A hand-added payment's payee is the user's own note, not someone paid.
+    if (entry.isManual ||
+        entry.ledgerClass != LedgerClass.spend &&
+            entry.ledgerClass != LedgerClass.income) {
       return const SizedBox.shrink();
     }
     final all = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];

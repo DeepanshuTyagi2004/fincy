@@ -372,11 +372,8 @@ class _ContentState extends ConsumerState<_Content> {
         subtitle: addedBy(
           e,
           e.payerUserId == me
-              ? l10n.splitsYouPaid(splitDay(e.occurredOn))
-              : l10n.splitsPaidBy(
-                  nameOf(e.payerUserId),
-                  splitDay(e.occurredOn),
-                ),
+              ? l10n.splitsYouPaid
+              : l10n.splitsPaidBy(nameOf(e.payerUserId)),
         ),
         trailing: _expenseTrailing(l10n, e),
         onTap: () => showSplitDetail(context, e.id),

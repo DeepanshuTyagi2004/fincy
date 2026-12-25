@@ -88,6 +88,11 @@ void main() {
       expect(find.byType(LockPage), findsOneWidget);
       expect(find.text('Could not unlock. Try again.'), findsOneWidget);
       expect(find.text('Welcome back'), findsOneWidget);
+      // The message covers none of the card.
+      expect(
+        tester.getRect(find.text('Touch to unlock')).bottom,
+        lessThan(tester.getRect(find.text('Could not unlock. Try again.')).top),
+      );
       expect(f.auth, isA<Locked>());
       denied.result = UnlockResult.success;
       // One button: the phone's own prompt offers the PIN.

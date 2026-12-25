@@ -85,7 +85,7 @@ class TransactionRow extends StatelessWidget {
         underDay || formatIstDate(entry.occurredAt) == formatIstDate(now);
     final when = today
         ? formatIstTime(entry.occurredAt)
-        : formatIstDate(entry.occurredAt);
+        : formatIstShortDate(entry.occurredAt, now: now);
     final payee = entry.payeeLabelText(l10n);
     final guess = entry.incomeGuess;
     final type = entry.typeLabel(l10n, linkedCount: linkedCount);

@@ -108,6 +108,14 @@ String formatIstDate(DateTime utc) {
   return '${ist.day} ${_months[ist.month - 1]} ${ist.year}';
 }
 
+/// [formatIstDate], without the year while it is [now]'s IST year: `6 Dec`.
+String formatIstShortDate(DateTime utc, {required DateTime now}) {
+  final ist = istNow(utc);
+  return ist.year == istNow(now).year
+      ? '${ist.day} ${_months[ist.month - 1]}'
+      : formatIstDate(utc);
+}
+
 /// The IST calendar day of a UTC instant, as a date with no time of day (the
 /// shape a split's `occurredOn` has).
 DateTime istDay(DateTime utc) {
