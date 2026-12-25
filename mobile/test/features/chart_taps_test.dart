@@ -1,3 +1,4 @@
+import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
@@ -229,7 +230,7 @@ void main() {
       semantics.dispose();
     });
 
-    shellTest('a screen reader opens the payee strip on the entry day', (
+    shellTest('a screen reader opens the payments of the payee strip', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -240,9 +241,9 @@ void main() {
           ledgerOf([entry(id: 1, at: DateTime.utc(2026, 11, 10, 6))]),
         ],
       );
-      tester.semantics.tap(find.semantics.byHint('Opens the calendar'));
+      tester.semantics.tap(find.semantics.byHint('Opens these payments'));
       await tester.pumpAndSettle();
-      expect(_where(tester), Routes.calendarOf(2026, 11, day: 10));
+      expect(find.byType(TransactionsPage), findsOneWidget);
       semantics.dispose();
     });
 
@@ -453,7 +454,7 @@ void main() {
       expect(_where(tester), Routes.calendarOf(2026, 12));
     });
 
-    shellTest('the payee strip opens the calendar for that day', (
+    shellTest('the payee strip opens the payments of that month', (
       tester,
     ) async {
       await _open(
@@ -470,7 +471,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byType(PayeeMonth));
       await tester.pumpAndSettle();
-      expect(_where(tester), Routes.calendarOf(2026, 11, day: 10));
+      final page = tester.widget<TransactionsPage>(
+        find.byType(TransactionsPage),
+      );
+      expect(page.initial.from, DateTime.utc(2026, 11));
+      expect(page.initial.to, DateTime.utc(2026, 11, 30));
+      expect(find.byKey(const ValueKey('txn-row-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('txn-row-2')), findsOneWidget);
     });
   });
 
