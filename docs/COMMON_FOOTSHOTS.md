@@ -610,3 +610,11 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 - **A moving snack or card keeps `pumpAndSettle` running (2026-12-24).** Brass silk flows on notices too, so a test that settles after a snack waits until the snack has gone and then finds no text. Override `ambientMotionProvider` with false in the test's own `ProviderScope`.
 - **An empty amount opens the pad by itself (2026-12-24).** The sheet covers the form, so a test that taps the form first finds nothing. Use `tapPastPad`, `typeAmount` or `closePad` from `test/support/amount_field.dart`.
 - **`AppLifecycleListener` asserts on a jump in state (2026-12-24).** It throws when the app goes to `resumed` without the states between. Use a `WidgetsBindingObserver` where any order can come.
+
+## Rules two screens must share (audit, 2026-12-25)
+
+- **A usual month:** use `usualMonth` (`compare_periods.dart`): finished months covered in full from `firstPaymentAt`, ₹0 months included. A partly seen first month pulls it down. A test with a faked `trendsProvider` needs a ledger that starts before those months.
+- **A cash part** (`cashPartOf`) adds to a total, never to a count.
+- **A date preset** must clear picked `from`/`to`, as `withDates` clears the preset.
+- **A capture-then-write action with Undo** needs a busy flag: a second tap captures the half-written state and its Undo replaces the good one.
+
