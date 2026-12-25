@@ -155,6 +155,9 @@ class _FlowState extends ConsumerState<_Flow> {
   /// What is being settled, as typed on the first step.
   int _target = 0;
   List<SettlePart> _parts = [];
+
+  /// The part the Cash way filled with the whole amount.
+  SettlePart? _wholeCash;
   _Over? _over;
 
   /// Money already cut from the parts when the balance moved, and why.
@@ -913,7 +916,7 @@ class _FlowState extends ConsumerState<_Flow> {
           l10n.settleCash,
           l10n.settleCashSub,
           () {
-            _parts = [SettlePart(PartKind.cash, _target)];
+            _parts = [_wholeCash = SettlePart(PartKind.cash, _target)];
             _changed();
             _go(_Step.parts);
           },
@@ -923,14 +926,28 @@ class _FlowState extends ConsumerState<_Flow> {
           Icons.link_rounded,
           l10n.settleByBank,
           l10n.settleByBankSub,
-          _pickPayments,
+          () {
+            // By bank means no hand-added money, such as a Cash choice
+            // the user came back from.
+            _parts = [
+              for (final p in _parts)
+                if (p.payment != null) p,
+            ];
+            _pickPayments();
+          },
         ),
         _way(
           const ValueKey('settle-how-mix'),
           Icons.call_split_rounded,
           l10n.settleMix,
           l10n.settleMixSub,
-          () => _go(_Step.parts),
+          () {
+            _parts = [
+              for (final p in _parts)
+                if (!identical(p, _wholeCash)) p,
+            ];
+            _go(_Step.parts);
+          },
         ),
       ],
     ),

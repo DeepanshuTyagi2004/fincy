@@ -224,6 +224,26 @@ void main() {
       expect(linked.amount.value, 10000000 - 82000);
     });
 
+    shellTest('cash chosen, then another way: the money counts once', (
+      tester,
+    ) async {
+      await _open(tester, _api(), '/settle/$rohanId');
+      final credit = await _idOf(tester, _credit);
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'splits-back');
+      await settleTap(tester, 'settle-how-mix');
+      expect(find.byKey(const ValueKey('settle-part-0')), findsNothing);
+      await settleTap(tester, 'splits-back');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'splits-back');
+      await settleTap(tester, 'settle-how-bank');
+      await settleTap(tester, 'settle-pay-$credit');
+      await settleTap(tester, 'settle-pick-use');
+      expect(partAmount(tester, 0), '₹1,240');
+      expect(find.byKey(const ValueKey('settle-part-1')), findsNothing);
+    });
+
     shellTest('several payments and cash make one settle-up; nothing about '
         'the payments is sent', (tester) async {
       final api = _api();
