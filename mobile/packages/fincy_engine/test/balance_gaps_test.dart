@@ -82,6 +82,18 @@ void main() {
     });
   });
 
+  test('balances are listed with the newest last', () async {
+    await engine.ingest([
+      _credit(100, 100, _at(5), acct: '2773'),
+      _credit(200, 200, _at(6), acct: '773'),
+      _credit(300, 400, _at(7), acct: '2773'),
+    ]);
+    expect((await engine.accountBalances()).keys, [
+      ('Canara', '773'),
+      ('Canara', '2773'),
+    ]);
+  });
+
   test('a missed credit shows as money received', () async {
     await engine.ingest([
       _credit(10000, 10000, _at(5)),

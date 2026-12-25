@@ -1124,13 +1124,16 @@ final class FincyEngine {
                 OrderingTerm.asc(e.id),
               ]))
             .get();
-    // Oldest first, so the newest wins.
-    return {
-      for (final r in rows)
-        (r.read(e.bank)!, r.read(e.accountLast4)!): Paise(
-          r.read(e.balancePaise)!,
-        ),
-    };
+    // Oldest first, so the newest wins. Re-adding moves the account to the
+    // end: the map's order is newest balance last.
+    final balances = <(String, String), Paise>{};
+    for (final r in rows) {
+      final key = (r.read(e.bank)!, r.read(e.accountLast4)!);
+      balances
+        ..remove(key)
+        ..[key] = Paise(r.read(e.balancePaise)!);
+    }
+    return balances;
   }
 
   /// Negative, zero or positive: [gap] against the (time, event id) pair kept
