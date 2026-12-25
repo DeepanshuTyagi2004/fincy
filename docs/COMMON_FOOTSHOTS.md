@@ -614,3 +614,11 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 ## A failed silent token is not "consent gone" (2026-12-25)
 
 `silentToken()` answers null only when the user must act: the plugin's own null (no consent), `canceled` or `userMismatch`. Every other `GoogleSignInException` is thrown, so a poll retries and "Sync now" shows Offline. Catching all of them showed "Reconnect Gmail" after a network failure and switched the background read off.
+
+## `return future` inside `try` is not caught there (2026-12-25)
+
+An `async` method that does `return _firebaseResult(...)` inside `try` lets that future's error skip the `catch`, so a `getIdToken` failure was never mapped to `SignInFailure` and the sign-in screen stayed busy. Write `return await` inside a `try`.
+
+## A default that follows a permission must not be cached (2026-12-25)
+
+The "Payment alerts" default is the notification permission. Read once, it kept the answer from before the user tapped Allow. `enabled()` reads again until the user has set the switch here.
