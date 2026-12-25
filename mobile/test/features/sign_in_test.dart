@@ -55,6 +55,17 @@ Future<void> _type(WidgetTester tester, String code) async {
   await tester.pumpAndSettle();
 }
 
+/// Holds the owner read until [gate] completes.
+class _SlowOwner extends MemoryKeyStore {
+  Completer<void>? gate;
+
+  @override
+  Future<List<int>?> read(String name) async {
+    if (name == 'data_owner') await gate?.future;
+    return super.read(name);
+  }
+}
+
 class _OwnerUnreadable extends MemoryKeyStore {
   bool broken = true;
 
@@ -778,6 +789,31 @@ void main() {
     });
   });
 
+  shellTest('sign-in stays busy until the owner check is done', (tester) async {
+    final keys = _SlowOwner();
+    final f = await pumpFlow(tester, keys: keys);
+    final ctl = f.container.read(signInControllerProvider.notifier);
+    late SignInState during;
+    await tester.runAsync(() async {
+      keys.gate = Completer<void>(); // made in the real zone
+      final first = ctl.google();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Neither a back nor another method makes the screen look ready.
+      ctl.changeNumber();
+      during = f.container.read(signInControllerProvider);
+      final second = ctl.google();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      keys.gate!.complete();
+      await first;
+      await second;
+    });
+    await tester.pumpAndSettle();
+    await settleReal(tester);
+    expect(during.busy, isTrue);
+    expect(f.signIn.calls, 1);
+    expect(f.container.read(signInControllerProvider).busy, isFalse);
+  });
+
   group('code screen', () {
     shellTest('the number goes out as +91 and the code screen opens', (
       tester,
@@ -815,16 +851,49 @@ void main() {
       expect(find.byType(NamePage), findsOneWidget);
     });
 
-    shellTest('fewer than six digits do not confirm; Verify does', (
-      tester,
-    ) async {
+    shellTest('Verify is off until six digits are typed', (tester) async {
       final f = await pumpFlow(tester);
       await _sendOtp(tester);
-      await _type(tester, '4829');
+      for (final code in ['', '4829']) {
+        await _type(tester, code);
+        expect(tester.widget<FincyButton>(_button('Verify')).onPressed, isNull);
+      }
       expect(f.signIn.confirmed, isEmpty);
+      f.signIn.fail['confirm'] = const SignInFailure(
+        SignInFailureKind.invalidCode,
+      );
+      await _type(tester, '482910');
       await tester.tap(_button('Verify'));
       await tester.pumpAndSettle();
-      expect(f.signIn.confirmed, ['4829']);
+      expect(f.signIn.confirmed, ['482910', '482910']);
+    });
+
+    shellTest('an expired code says to ask for a new one', (tester) async {
+      final f = await pumpFlow(tester);
+      await _sendOtp(tester);
+      f.signIn.fail['confirm'] = const SignInFailure(
+        SignInFailureKind.codeExpired,
+      );
+      await _type(tester, '111111');
+      expect(
+        find.text('That code has expired. Ask for a new one.'),
+        findsOneWidget,
+      );
+    });
+
+    shellTest('system back forgets the number', (tester) async {
+      final f = await pumpFlow(tester);
+      await _sendOtp(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(OtpPage), findsNothing);
+      f.signIn.fail['google'] = const SignInFailure(
+        SignInFailureKind.cancelled,
+      );
+      await tester.tap(_button('Continue with Google'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OtpPage), findsNothing);
+      expect(f.container.read(signInControllerProvider).phone, isNull);
     });
 
     shellTest('a wrong code shows the error and stays', (tester) async {

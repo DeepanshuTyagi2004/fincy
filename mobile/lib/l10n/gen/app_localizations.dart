@@ -2770,6 +2770,12 @@ abstract class AppLocalizations {
   /// **'That code is not right. Check it and try again.'**
   String get signInErrorInvalidCode;
 
+  /// The SMS code is too old; the user must send a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Ask for a new one.'**
+  String get signInErrorCodeExpired;
+
   /// Title of the OTP screen.
   ///
   /// In en, this message translates to:
@@ -3129,6 +3135,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the store.'**
   String get paywallPending;
+
+  /// The store is waiting for the money of a pending purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment is waiting for confirmation.'**
+  String get paywallAwaiting;
 
   /// Status while the backend checks a purchase.
   ///

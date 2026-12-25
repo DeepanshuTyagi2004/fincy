@@ -1622,6 +1622,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'That code is not right. Check it and try again.';
 
   @override
+  String get signInErrorCodeExpired =>
+      'That code has expired. Ask for a new one.';
+
+  @override
   String get otpTitle => 'Enter the code';
 
   @override
@@ -1821,6 +1825,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallPending => 'Waiting for the store.';
+
+  @override
+  String get paywallAwaiting => 'Your payment is waiting for confirmation.';
 
   @override
   String get paywallVerifying => 'Confirming your purchase.';

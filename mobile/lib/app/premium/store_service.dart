@@ -64,8 +64,9 @@ abstract interface class StoreService {
   Future<void> restore();
 
   /// Android only: paid purchases the store holds unacknowledged, which means
-  /// the backend has not verified them. Shows nothing and emits nothing on
-  /// [purchases].
+  /// the backend has not verified them, and pending (unpaid) ones. Shows
+  /// nothing and emits nothing on [purchases]. Throws when the store cannot
+  /// be asked.
   Future<List<StorePurchase>> unacknowledged();
 
   /// Tells the store the purchase is delivered. Call only after the backend

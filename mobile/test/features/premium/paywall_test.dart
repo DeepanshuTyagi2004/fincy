@@ -110,13 +110,8 @@ void main() {
     shellTest('busy purchase shows its message above the button', (
       tester,
     ) async {
-      final rig = await _open(tester);
-      rig.store.emit(
-        StorePurchase(
-          productId: 'premium_yearly',
-          status: StorePurchaseStatus.pending,
-        ),
-      );
+      await _open(tester);
+      await tester.tap(find.byKey(const ValueKey('paywall-buy')));
       await tester.pumpAndSettle();
       final msg = tester.getBottomLeft(
         find.byKey(const ValueKey('paywall-message')),
@@ -129,14 +124,9 @@ void main() {
     shellTest('with motion on, a busy purchase shows a spinner', (
       tester,
     ) async {
-      final rig = await _open(tester, reduced: false);
+      await _open(tester, reduced: false);
       await tester.pump(const Duration(milliseconds: 500));
-      rig.store.emit(
-        StorePurchase(
-          productId: 'premium_yearly',
-          status: StorePurchaseStatus.pending,
-        ),
-      );
+      await tester.tap(find.byKey(const ValueKey('paywall-buy')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byIcon(Icons.hourglass_top_rounded), findsNothing);
@@ -243,7 +233,10 @@ void main() {
         expect(find.text(text), findsOneWidget);
       }
 
-      await shows(StorePurchaseStatus.pending, 'Waiting for the store.');
+      await shows(
+        StorePurchaseStatus.pending,
+        'Your payment is waiting for confirmation.',
+      );
       expect(
         tester
             .widget<FincyButton>(find.byKey(const ValueKey('paywall-buy')))

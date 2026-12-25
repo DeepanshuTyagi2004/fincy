@@ -5,6 +5,7 @@ import 'package:fincy/app/gmail/gmail_state.dart';
 import 'package:fincy/app/import_controller.dart' show hostApiProvider;
 import 'package:fincy/app/providers.dart' show keyStoreProvider;
 import 'package:fincy/app/local_data.dart';
+import 'package:fincy/features/alerts/alerts_providers.dart';
 import 'package:fincy/features/alerts/payment_alerts.dart';
 import 'package:fincy_engine/fincy_engine.dart' show HandledHow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -128,6 +129,25 @@ void main() {
     perm.granted = false;
     await _resume(tester);
     expect(_enabled(host).last, 'enabled:false');
+  });
+
+  shellTest('a resume turns alerts on once the permission is granted', (
+    tester,
+  ) async {
+    final host = _Host()..receiveSms = true;
+    final perm = FakeNotifications()..granted = false;
+    // Nothing chosen yet: the switch follows the permission.
+    await _open(tester, host, perm, stored: '');
+    expect(_enabled(host).last, 'enabled:false');
+    perm.granted = true;
+    await _resume(tester);
+    expect(_enabled(host).last, 'enabled:true');
+    expect(
+      ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      ).read(paymentAlertsEnabledProvider),
+      isTrue,
+    );
   });
 
   shellTest('nothing is applied while the user is not ready', (tester) async {

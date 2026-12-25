@@ -60,6 +60,8 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final premium = ent.premium;
 
     final message = switch (state.progress) {
+      PurchaseProgress.idle when state.awaiting.isNotEmpty =>
+        l10n.paywallAwaiting,
       PurchaseProgress.idle when ent.unconfirmed => l10n.paywallUnconfirmed,
       PurchaseProgress.idle =>
         _restored && !premium ? l10n.planRestoreNone : null,
@@ -306,7 +308,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                   label: state.trialOffered
                                       ? l10n.paywallStartTrial
                                       : l10n.paywallSubscribe,
-                                  onPressed: state.busy ? null : controller.buy,
+                                  onPressed: state.canBuy
+                                      ? controller.buy
+                                      : null,
                                 ),
                                 FincyButton(
                                   key: const ValueKey('paywall-restore'),

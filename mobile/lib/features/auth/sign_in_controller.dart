@@ -184,8 +184,10 @@ class SignInController extends Notifier<SignInState> {
     await _sendTo(phone);
   }
 
-  /// Back to the phone field.
+  /// Back to the phone field. Nothing to go back from once a sign-in is being
+  /// finished: that stays busy to its end.
   void changeNumber() {
+    if (_finishing) return;
     _phone = null;
     state = const SignInState();
   }
@@ -214,6 +216,8 @@ class SignInController extends Notifier<SignInState> {
 
   Future<void> _run(Future<SignInResult> Function() method) async {
     if (state.busy || !_referralOk()) return;
+    // Another method leaves the code screen's number behind.
+    _phone = null;
     state = const SignInState(phase: SignInPhase.busy);
     final SignInResult result;
     try {
@@ -239,10 +243,13 @@ class SignInController extends Notifier<SignInState> {
           state = SignInState(phone: _phone, verifiedToken: token);
         }
       } else {
+        state = SignInState(phase: SignInPhase.busy, phone: _phone);
         await _exchange(result);
       }
     } finally {
       _finishing = false;
+      // Busy lasts through the owner check and the wipe, then ends.
+      if (state.busy) state = const SignInState();
     }
   }
 
@@ -293,8 +300,8 @@ class SignInController extends Notifier<SignInState> {
       _fail(SignInFailureKind.failed);
       return;
     }
+    // From here a failure shows on the sign-in screen.
     _phone = null;
-    state = const SignInState();
     ref.read(referralInputProvider.notifier).set('');
     final keys = ref.read(keyStoreProvider);
     final auth = ref.read(authStateProvider.notifier);

@@ -1130,6 +1130,10 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
             ),
             PurchaseProgress.owned => (l10n.planRestoreOwned, true),
             PurchaseProgress.offline => (l10n.paywallOffline, true),
+            _ when purchase.awaiting.isNotEmpty => (
+              l10n.paywallAwaiting,
+              false,
+            ),
             _ => (l10n.planRestoreNone, false),
           };
     return ProfileFrame(

@@ -14,6 +14,7 @@ SignInFailure mapSignInError(Object e) {
     return SignInFailure(switch (e.code) {
       'invalid-verification-code' ||
       'invalid-credential' => SignInFailureKind.invalidCode,
+      'session-expired' || 'code-expired' => SignInFailureKind.codeExpired,
       'too-many-requests' ||
       'quota-exceeded' => SignInFailureKind.tooManyAttempts,
       'network-request-failed' => SignInFailureKind.network,

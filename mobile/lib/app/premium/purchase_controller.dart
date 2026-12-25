@@ -27,6 +27,8 @@ enum PremiumPlan {
 /// Where a buy or restore stands.
 enum PurchaseProgress {
   idle,
+
+  /// The store sheet is open.
   pending,
   verifying,
   success,
@@ -51,6 +53,7 @@ class PurchaseState {
     this.storePrices = const {},
     this.trials = const {},
     this.progress = PurchaseProgress.idle,
+    this.awaiting = const {},
   });
 
   final PremiumPlan plan;
@@ -61,6 +64,13 @@ class PurchaseState {
   /// Plans the store says start with a free trial for this user.
   final Map<PremiumPlan, bool> trials;
   final PurchaseProgress progress;
+
+  /// Plans the store holds as pending: it waits for the money (UPI, cash).
+  /// Not [busy], so Restore and [PurchaseController.recover] still run.
+  final Set<PremiumPlan> awaiting;
+
+  /// Buy is off for every plan while one waits for the money: nobody pays twice.
+  bool get canBuy => !busy && awaiting.isEmpty;
 
   /// Whether buying the chosen plan starts a trial. Unknown (no store answer)
   /// counts as yes, as before.
@@ -77,11 +87,13 @@ class PurchaseState {
     Map<PremiumPlan, String>? storePrices,
     Map<PremiumPlan, bool>? trials,
     PurchaseProgress? progress,
+    Set<PremiumPlan>? awaiting,
   }) => PurchaseState(
     plan: plan ?? this.plan,
     storePrices: storePrices ?? this.storePrices,
     trials: trials ?? this.trials,
     progress: progress ?? this.progress,
+    awaiting: awaiting ?? this.awaiting,
   );
 }
 
@@ -140,7 +152,7 @@ class PurchaseController extends Notifier<PurchaseState> {
   }
 
   Future<void> buy() async {
-    if (state.busy) return;
+    if (!state.canBuy) return;
     state = state.copyWith(progress: PurchaseProgress.pending);
     try {
       final me = await ref.read(apiClientProvider).get('/v1/me');
@@ -172,8 +184,10 @@ class PurchaseController extends Notifier<PurchaseState> {
 
   /// Android: sends the backend any paid purchase it has not verified (the app
   /// closed, or the server was unreachable), which Play would otherwise refund
-  /// after 3 days. Called at start and on resume; shows nothing. iPhone needs
-  /// none: StoreKit redelivers unfinished transactions on [purchases].
+  /// after 3 days. Called at start and on resume; shows no result. It also
+  /// brings [PurchaseState.awaiting] in line with what the store still holds
+  /// as pending. iPhone needs none: StoreKit redelivers unfinished
+  /// transactions on [purchases].
   Future<void> recover() async {
     if (ref.read(platformProvider) != TargetPlatform.android) return;
     if (ref.read(authStateProvider) is SignedOut || _inProgress) return;
@@ -181,13 +195,23 @@ class PurchaseController extends Notifier<PurchaseState> {
     final last = _lastRecovery;
     if (last != null && now.difference(last) < _recoveryGap) return;
     _lastRecovery = now;
+    final awaited = state.awaiting;
     final List<StorePurchase> waiting;
     try {
       waiting = await _store.unacknowledged();
     } on Object {
       return; // The next start or resume asks again.
     }
+    // An update that arrived during the query is newer than its answer.
+    if (!_inProgress && identical(state.awaiting, awaited)) {
+      final held = {
+        for (final p in waiting)
+          if (p.status == StorePurchaseStatus.pending) ?_planOf(p),
+      };
+      if (!setEquals(held, awaited)) state = state.copyWith(awaiting: held);
+    }
     for (final p in waiting) {
+      if (p.status == StorePurchaseStatus.pending) continue;
       // A buy or restore started meanwhile: its own updates take over.
       if (_inProgress) return;
       try {
@@ -202,10 +226,21 @@ class PurchaseController extends Notifier<PurchaseState> {
     }
   }
 
+  static PremiumPlan? _planOf(StorePurchase p) =>
+      PremiumPlan.values.where((v) => v.productId == p.productId).firstOrNull;
+
   Future<void> _onPurchase(StorePurchase p) async {
+    final plan = _planOf(p);
+    if (p.status != StorePurchaseStatus.pending &&
+        state.awaiting.contains(plan)) {
+      state = state.copyWith(awaiting: {...state.awaiting}..remove(plan));
+    }
     switch (p.status) {
       case StorePurchaseStatus.pending:
-        state = state.copyWith(progress: PurchaseProgress.pending);
+        state = state.copyWith(
+          progress: PurchaseProgress.idle,
+          awaiting: {...state.awaiting, ?plan},
+        );
       case StorePurchaseStatus.cancelled:
         state = state.copyWith(progress: PurchaseProgress.cancelled);
         await _complete(p);
