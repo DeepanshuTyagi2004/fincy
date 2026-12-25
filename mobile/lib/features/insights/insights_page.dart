@@ -57,8 +57,9 @@ class InsightsPage extends ConsumerStatefulWidget {
 class _InsightsPageState extends ConsumerState<InsightsPage> {
   _InsightTab _tab = _InsightTab.spent;
 
-  /// The day picked on the month wave.
-  int? _day;
+  /// The day picked on the month wave, with its month: a day number alone
+  /// would carry into the next month.
+  ({YearMonth month, int day})? _day;
 
   static Widget _inset(Widget child) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: Space.screen),
@@ -343,7 +344,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       '$day $month',
       formatRupees(Paise(byDay[day] ?? 0), paise: false),
     );
-    final picked = _day;
+    final YearMonth shown = (year: ist.year, month: ist.month);
+    final picked = _day?.month == shown ? _day!.day : null;
 
     Widget tick(int day, String label, {bool strong = false}) => Align(
       alignment: Alignment(days <= 1 ? 0 : (day - 1) / (days - 1) * 2 - 1, 0),
@@ -363,7 +365,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           today: ist.day,
           payments: payments,
           picked: picked,
-          onPicked: (day) => setState(() => _day = day),
+          onPicked: (day) => setState(() => _day = (month: shown, day: day)),
           semanticsLabel: l10n.insightsWaveLabel(month),
           dayLabel: says,
         ),
