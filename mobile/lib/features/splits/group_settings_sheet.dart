@@ -354,7 +354,12 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
   }
 
   Future<void> _cancelInvite(PendingInvite p) => _run(() async {
-    await ref.read(peopleRepositoryProvider).cancel(p.inviteId);
+    try {
+      await ref.read(peopleRepositoryProvider).cancel(p.inviteId);
+    } on ApiException catch (e) {
+      // Answered since the sheet was drawn: the fresh group says how.
+      if (e.status != 404) rethrow;
+    }
     _refresh();
   });
 
@@ -489,8 +494,12 @@ class _SettingsBodyState extends ConsumerState<_SettingsBody> {
               enabled: !_busy,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
+              maxLength: groupNameMaxLength,
               onSubmitted: (_) => _saveName(),
-              decoration: InputDecoration(labelText: l10n.splitsGroupName),
+              decoration: InputDecoration(
+                labelText: l10n.splitsGroupName,
+                counterText: '',
+              ),
             ),
           ),
           const SizedBox(height: Space.s24),

@@ -2,6 +2,10 @@ import 'split_plan.dart';
 
 export '../../app/money_input.dart' show paiseToInput, parsePaise;
 
+/// The most one split or settle-up can be, ₹1,00,00,000: the server refuses
+/// more.
+const int maxSplitPaise = 1000000000;
+
 /// Equal shares of [total] paise among [count] people. The remainder paise go
 /// one each to the first people, so the shares always sum to [total].
 List<int> equalShares(int total, int count) {

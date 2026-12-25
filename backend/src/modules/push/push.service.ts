@@ -221,7 +221,7 @@ export function createInviteEvents(emFactory: () => EntityManager, enqueue: Push
           : `${inviteeName} joined ${invite.groupName}`
         : invite.groupName === null
           ? `${inviterName} wants to split with you`
-          : `${inviterName} added you to ${invite.groupName}`;
+          : `${inviterName} invited you to ${invite.groupName}`;
       const data: Record<string, string> = { kind: accepted ? 'invite_accepted' : 'invite', inviteId: invite.id };
       if (invite.groupId !== null) data.groupId = invite.groupId;
       await notifyUsers(em, enqueue, [accepted ? invite.inviter.userId : invite.invitee.userId], { title: 'Fincy', body, data });

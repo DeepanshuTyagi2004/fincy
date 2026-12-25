@@ -152,6 +152,7 @@ export async function requireMember(em: EntityManager, groupId: string, userId: 
 /**
  * The creator is the only member at first; everyone in `memberUserIds` gets a pending invite (they join by
  * accepting, so no prior connection is needed). Invite hooks run after the group is saved.
+ * A repeat of `clientId` (the reply was lost) answers with that group and invites nobody again.
  */
 export async function createGroup(
   em: EntityManager,
@@ -160,16 +161,37 @@ export async function createGroup(
   memberUserIds: string[],
   photoFileId?: string,
   events: InviteEvents = noInviteEvents,
+  clientId?: string,
 ) {
+  const saved = async () => {
+    if (clientId === undefined) return undefined;
+    const earlier = await em.findOne(GroupSchema, { createdBy: userId, clientId });
+    if (earlier === null) return undefined;
+    const listed = (await listGroups(em, userId)).find((g) => g.id === earlier.id);
+    // Deleted or left since: there is no group to hand back.
+    if (listed === undefined) throw new HttpError(404, 'not_found');
+    return listed;
+  };
+  const earlier = await saved();
+  if (earlier !== undefined) return earlier;
   const invitees = [...new Set(memberUserIds)].filter((id) => id !== userId);
   if ((await existingUserIds(em, [userId, ...invitees])).size !== invitees.length + 1) throw new HttpError(400, 'invalid_members');
-  const { group, inviteIds } = await em.transactional(async (tem) => {
-    const created = tem.create(GroupSchema, { name, createdBy: userId, photoFileId: photoFileId ?? null } as never);
-    tem.create(GroupMemberSchema, { group: created.id, user: userId } as never);
-    await tem.flush();
-    if (photoFileId !== undefined) await attachFiles(tem, userId, [photoFileId], { groupId: created.id });
-    return { group: created, inviteIds: await createGroupInvites(tem, created.id, userId, invitees) };
-  });
+  let made;
+  try {
+    made = await em.transactional(async (tem) => {
+      const created = tem.create(GroupSchema, { name, createdBy: userId, photoFileId: photoFileId ?? null, clientId: clientId ?? null } as never);
+      tem.create(GroupMemberSchema, { group: created.id, user: userId } as never);
+      await tem.flush();
+      if (photoFileId !== undefined) await attachFiles(tem, userId, [photoFileId], { groupId: created.id });
+      return { group: created, inviteIds: await createGroupInvites(tem, created.id, userId, invitees) };
+    });
+  } catch (err) {
+    // Two tries at once: the unique index let one in, so answer with it.
+    const winner = await saved();
+    if (winner !== undefined) return winner;
+    throw err;
+  }
+  const { group, inviteIds } = made;
   for (const invite of await inviteDtos(em, inviteIds)) await events.onInvite(invite);
   return { id: group.id, name, createdAt: group.createdAt.toISOString(), memberCount: 1, photoFileId: photoFileId ?? null };
 }

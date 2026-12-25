@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../app/dealt.dart';
 import '../../app/routes.dart';
@@ -59,6 +60,9 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   String? _createdId;
   bool _busy = false;
   String? _error;
+
+  /// Sent with every try of this form: a retry never makes a second group.
+  final _clientId = const Uuid().v4();
 
   /// The group's picture, uploaded as soon as it is picked.
   String? _photoId;
@@ -136,14 +140,19 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       _error = null;
     });
     try {
-      _createdId ??= (await ref.read(splitsRepositoryProvider).createGroup(
-        name,
-        [
-          for (final id in _picked)
-            if (!id.startsWith(pendingIdPrefix)) id,
-        ],
-        photoFileId: _photoId,
-      )).id;
+      _createdId ??=
+          (await ref
+                  .read(splitsRepositoryProvider)
+                  .createGroup(
+                    name,
+                    [
+                      for (final id in _picked)
+                        if (!id.startsWith(pendingIdPrefix)) id,
+                    ],
+                    clientId: _clientId,
+                    photoFileId: _photoId,
+                  ))
+              .id;
       // The colour on screen is the colour the group keeps.
       final colour = _colour;
       if (colour != null) {
@@ -347,7 +356,11 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               controller: _group,
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.splitsGroupName),
+              maxLength: groupNameMaxLength,
+              decoration: InputDecoration(
+                labelText: l10n.splitsGroupName,
+                counterText: '',
+              ),
             ),
             const SizedBox(height: Space.s24),
             Row(

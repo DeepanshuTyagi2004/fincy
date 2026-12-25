@@ -7,6 +7,7 @@ import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/settle_steps.dart';
@@ -127,6 +129,56 @@ void main() {
       );
       await openOverview(tester);
       expect(balanceRow('Someone owes you ₹1,240'), findsOneWidget);
+    });
+
+    shellTest('balances list who left or deleted the account and still owes', (
+      tester,
+    ) async {
+      const goneId = '00000000-0000-4000-8000-0000000000b7';
+      final detail = groupDetail();
+      detail['balances'] = [
+        balance(rohanId, 'Rohan Mehta', 124000),
+        balance(goneId, 'Neha Iyer', 38000),
+        balance('00000000-0000-4000-8000-0000000000b8', '', -5000),
+      ];
+      detail['pendingInvites'] = [
+        {'inviteId': 'i1', 'userId': goneId, 'name': 'Neha Iyer'},
+      ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      await openBalances(tester);
+      expect(find.text('Neha Iyer'), findsOneWidget);
+      expect(find.text('+₹380', findRichText: true), findsOneWidget);
+      expect(find.text('Someone'), findsOneWidget);
+      await tester.tap(find.text('Neha Iyer'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonPage), findsOneWidget);
+    });
+
+    shellTest('a failed settle-up load is said, and can be read again', (
+      tester,
+    ) async {
+      var down = true;
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/settlements',
+          (_) => down
+              ? const FakeReply(500, {})
+              : const FakeReply(200, {'items': <Object?>[], 'nextBefore': null}),
+        );
+      await openSplits(tester, api, location: '/group/$flatId');
+      final retry = find.byKey(const ValueKey('group-history-retry'));
+      expect(find.text('Could not load the history.'), findsOneWidget);
+      down = false;
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
     });
 
     shellTest('lists the user as You, then members, then who is invited', (
@@ -599,6 +651,31 @@ void main() {
   });
 
   group('person screen', () {
+    shellTest('Split from a person\'s page starts with them picked', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      await tester.tap(find.byKey(const ValueKey('person-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('person-split')));
+      await tester.pumpAndSettle();
+      final args = tester.widget<SplitForm>(find.byType(SplitForm)).args;
+      expect(args.personId, rohanId);
+      // Past the payment step, Who has them in already.
+      await tester.tap(find.byKey(const ValueKey('split-pay-mode-1')));
+      await tester.pumpAndSettle();
+      await typeAmount(tester, '90');
+      await tapPastPad(tester, find.text('Next'));
+      expect(
+        tester
+            .widget<PersonGridTile>(
+              find.widgetWithText(PersonGridTile, 'Rohan Mehta'),
+            )
+            .selected,
+        isTrue,
+      );
+    });
+
     shellTest('shows who owes what and opens settle', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
       // The name is on the card, and the line names who owes whom.

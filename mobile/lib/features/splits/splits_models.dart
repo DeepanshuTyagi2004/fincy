@@ -489,3 +489,6 @@ class SplitNeedsCountdown extends SplitOutcome {
 class SplitLimitReached extends SplitOutcome {
   const SplitLimitReached();
 }
+
+/// The longest group name the server takes.
+const int groupNameMaxLength = 60;

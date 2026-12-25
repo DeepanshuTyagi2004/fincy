@@ -154,6 +154,28 @@ void main() {
       );
     });
 
+    shellTest('cancelling an invite already answered reads the group again', (
+      tester,
+    ) async {
+      var invited = true;
+      final api = _api()
+        ..on('GET', _group, (_) => FakeReply(200, _detail(invites: invited)))
+        ..on('DELETE', '/v1/invites/$_invite', (_) {
+          invited = false;
+          return const FakeReply(404, {'error': 'not_found'});
+        });
+      await _openSettings(tester, api);
+      await _tap(tester, find.widgetWithText(TextButton, 'Cancel invite'));
+      expect(find.text('Kabir Shah'), findsNothing);
+      expect(find.textContaining('try again'), findsNothing);
+    });
+
+    shellTest('a long name stops at what the server takes', (tester) async {
+      await _openSettings(tester, _api());
+      final name = find.widgetWithText(TextField, 'Group name');
+      expect(tester.widget<TextField>(name).maxLength, 60);
+    });
+
     shellTest('pending invite can be cancelled', (tester) async {
       final api = _api(detail: _detail(invites: true))
         ..on('DELETE', '/v1/invites/$_invite', (_) => _noContent);

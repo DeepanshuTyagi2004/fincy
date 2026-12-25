@@ -63,11 +63,16 @@ class SplitNewArgs {
     this.payee,
     this.sourceLine,
     this.occurredOn,
+    this.personId,
   });
 
   final int? paise;
   final String? note;
   final String? groupId;
+
+  /// Picked from the start, when the split starts from their page. A group
+  /// brings all its members, so it counts only without one.
+  final String? personId;
 
   /// The day the money was spent: the payment's IST day when the split starts
   /// from a payment, else null for today (IST).
@@ -157,7 +162,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         ? widget.editing!.note ?? ''
         : widget.args.note ?? '',
   );
-  final _picked = <String>[];
+  late final _picked = <String>[
+    if (widget.args.groupId == null) ?widget.args.personId,
+  ];
 
   /// People of the split being edited that the user took off the form. They
   /// stay off: only a tap on their chip brings them back.
@@ -168,6 +175,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   final _added = <String, _Who>{};
   late String? _groupId = widget.editing?.groupId ?? widget.args.groupId;
   SplitPlan _plan = const SplitPlan();
+
+  /// The How step's number pad is open: Back closes it before anything else.
+  bool _padOpen = false;
+
+  /// Popup only: where the form tells the popup what Back does.
+  PopupBack? _popupBack;
 
   /// The day the money was spent (IST calendar day).
   late DateTime _day =
@@ -368,7 +381,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _popupBack = PopupBack.maybeOf(context);
+  }
+
+  @override
   void dispose() {
+    _popupBack?.step = null;
     for (final c in [_amount, _note]) {
       c.dispose();
     }
@@ -377,6 +397,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   int? get _total => parsePaise(_amount.text);
+
+  /// More than the server takes: said at once, and nothing goes on or out.
+  bool get _tooLarge => (_total ?? 0) > maxSplitPaise;
 
   String? get _myName {
     final name = ref.watch(userNameProvider);
@@ -535,10 +558,24 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     if (step == SplitStep.how && _total == null) {
       return setState(() => _error = l10n.splitsNeedAmount);
     }
+    if (step == SplitStep.how && _tooLarge) return;
     setState(() {
       _error = null;
       _step = step;
+      _padOpen = false;
     });
+  }
+
+  /// System Back in the drawer: one step back, as the header's arrow does.
+  /// False leaves it to the route: a sheet over the drawer, the number pad, a
+  /// save in flight, or the first step. Not a PopScope, which would also block
+  /// a tap outside and a swipe down.
+  Future<bool> _backStep(VoidCallback? back) async {
+    if (back == null || _padOpen || !ModalRoute.of(context)!.isCurrent) {
+      return false;
+    }
+    back();
+    return true;
   }
 
   /// Opens the add-people sheet. A person already on Fincy is picked at once;
@@ -605,6 +642,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final l10n = AppLocalizations.of(context);
     final total = _total;
     if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
+    if (_tooLarge) return;
     if (_photos.uploading) {
       setState(() {
         _busy = true;
@@ -870,6 +908,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Set again below when a step has one before it.
+    _popupBack?.step = null;
     if (_receipt case final saved?) return _receiptView(l10n, saved);
     ref.listen(splitDataProvider, (_, next) {
       if (next.value case final data?) _dropMissing(data);
@@ -1071,6 +1111,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         () => _error = AppLocalizations.of(context).splitsNeedAmount,
       );
     }
+    if (_tooLarge) return;
     if (_compact) return setState(() => _step = SplitStep.how);
     final plan = await showFincyBottomSheet<SplitPlan>(
       context,
@@ -1146,11 +1187,13 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       controller: _amount,
       label: l10n.splitsAmountLabel,
       autofocus: _pencilTapped,
+      maxPaise: maxSplitPaise,
       onChanged: (_) => setState(() => _error = null),
     );
 
     final noteField = TextField(
       controller: _note,
+      maxLength: splitNoteMaxLength,
       decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
     );
     final ledger = _needsPayment ? ref.watch(ledgerProvider) : null;
@@ -1253,8 +1296,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         (joinWho == null
             ? null
             : state.members.where((m) => m.id == joinWho.id).firstOrNull);
-    final errorText =
-        _error ?? (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
+    final errorText = _tooLarge
+        ? l10n.splitsAmountTooLarge(formatRupees(const Paise(maxSplitPaise)))
+        : _error ??
+              (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
 
     if (_compact) {
       // The How step needs an amount: without one the form stays on Who.
@@ -1320,7 +1365,16 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 child: serverNotice,
               ),
       );
-      return switch (step) {
+      final back = stepAt > 0 && !_busy
+          ? () => _goStep(_steps[stepAt - 1])
+          : null;
+      _popupBack?.step = back == null
+          ? null
+          : () {
+              // The open pad closes itself.
+              if (!_padOpen) back();
+            };
+      final sheet = switch (step) {
         SplitStep.payment => FincyBottomSheet(
           page: step,
           pinned: _manual
@@ -1400,9 +1454,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                         total: total!,
                         people: howPeople,
                         plan: _plan,
+                        onChanged: (plan, padOpen) {
+                          _plan = plan;
+                          _padOpen = padOpen;
+                        },
                         onDone: (plan) => setState(() {
                           _error = null;
                           _plan = plan;
+                          _padOpen = false;
                           _step = SplitStep.details;
                         }),
                       ),
@@ -1450,6 +1509,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
         ),
       };
+      if (widget.host == SplitFormHost.popup) return sheet;
+      return BackButtonListener(
+        onBackButtonPressed: () => _backStep(back),
+        child: sheet,
+      );
     }
 
     return PinnedBody(
@@ -1464,6 +1528,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 const SizedBox(height: Space.s12),
                 TextField(
                   controller: _note,
+                  maxLength: splitNoteMaxLength,
                   decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
                 ),
                 const SizedBox(height: Space.s12),

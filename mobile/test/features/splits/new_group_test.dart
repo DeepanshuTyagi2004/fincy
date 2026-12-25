@@ -89,6 +89,7 @@ void main() {
       expect(api.requests.singleWhere((r) => r.method == 'POST').body, {
         'name': 'Goa trip',
         'memberUserIds': [rohanId],
+        'clientId': anything,
       });
       // The new group's page opens; back goes to the tab, with the group in
       // the list (read again).
@@ -281,6 +282,13 @@ void main() {
       expect(find.byType(GroupPage), findsOneWidget);
     });
 
+    shellTest('a group name stops at what the server takes', (tester) async {
+      await openSplits(tester, _api(), location: '/groups/new');
+      await _fill(tester, 'Group name', 'a' * 80);
+      final name = find.widgetWithText(TextField, 'Group name');
+      expect(tester.widget<TextField>(name).controller!.text, 'a' * 60);
+    });
+
     shellTest('a group needs a name; a failure can be retried', (tester) async {
       final api = _api(
         posts: [
@@ -298,6 +306,14 @@ void main() {
       );
       await _tap(tester, find.text('Create group'));
       expect(find.byType(GroupPage), findsOneWidget);
+      // Both tries carry the form's one id.
+      final ids = [
+        for (final r in api.requests)
+          if (r.method == 'POST' && r.path == '/v1/groups')
+            (r.body! as Map)['clientId'],
+      ];
+      expect(ids, hasLength(2));
+      expect(ids.toSet().single, isNotNull);
     });
 
     shellTest('a failure after the group was made does not make a second', (

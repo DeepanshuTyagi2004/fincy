@@ -11,6 +11,7 @@ import 'package:fincy/widgets/states.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
@@ -271,6 +272,76 @@ void main() {
         expect(await record(tester, api), first);
       });
     }
+
+    shellTest('a lost reply in a group does not reuse its id outside it', (
+      tester,
+    ) async {
+      final api = splitsApi()..reply('POST', '/v1/settlements', [lost]);
+      await openSplits(tester, api, location: '/person/$rohanId');
+      Future<Object?> from(String location) async {
+        GoRouter.of(tester.element(find.byType(Scaffold).first)).push(location);
+        await tester.pumpAndSettle();
+        await settleCash(tester);
+        await settleClose(tester);
+        return (api.requests.lastWhere((r) => r.method == 'POST').body!
+            as Map)['clientId'];
+      }
+
+      final inGroup = await from('/settle/$rohanId?group=$flatId');
+      expect(await from('/settle/$rohanId'), isNot(inGroup));
+      expect(await from('/settle/$rohanId?group=$flatId'), inGroup);
+    });
+
+    shellTest('an id an older app kept for a person is still sent', (
+      tester,
+    ) async {
+      final api = _api();
+      final keys = MemoryKeyStore()
+        ..values[dataOwnerKeyName] = meId.codeUnits
+        ..values[saveTriesKey] = utf8.encode(jsonEncode({rohanId: 'old-id'}));
+      await openSplits(tester, api, location: '/settle/$rohanId', keys: keys);
+      await settleCash(tester);
+      expect(
+        api.requests.lastWhere((r) => r.method == 'POST').body,
+        containsPair('clientId', 'old-id'),
+      );
+    });
+
+    shellTest('an amount above the server limit cannot be sent', (
+      tester,
+    ) async {
+      final api = _api();
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      await settleType(tester, '20000000');
+      expect(find.textContaining('₹1,00,00,000'), findsWidgets);
+      expect(
+        tester
+            .widget<FincyButton>(find.byKey(const ValueKey('settle-next')))
+            .onPressed,
+        isNull,
+      );
+    });
+
+    shellTest('parts that together pass the server limit are not sent', (
+      tester,
+    ) async {
+      final api = splitsApi(
+        balances: [balance(rohanId, 'Rohan Mehta', 1000000000)],
+      );
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'settle-add-other');
+      await settleTap(tester, 'settle-other-upi');
+      await settleType(tester, '1');
+      await settleTap(tester, 'settle-part-save');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-over-carry');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-record');
+      expect(find.textContaining('The most you can split'), findsOneWidget);
+      expect(api.count('POST', '/v1/settlements'), 0);
+    });
 
     test('which failures answer for the id', () {
       for (final status in [400, 403, 404, 409]) {

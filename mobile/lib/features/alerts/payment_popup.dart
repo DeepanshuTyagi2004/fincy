@@ -30,7 +30,7 @@ import '../lock/app_lock.dart';
 import '../sorting/question_when.dart';
 import '../splits/split_form.dart';
 import '../splits/split_form_popup.dart'
-    show SplitFacePlaceholder, SplitPinnedBar;
+    show PopupBack, PopupBackScope, SplitFacePlaceholder, SplitPinnedBar;
 import '../transaction/entry_display.dart';
 import 'payment_alerts.dart';
 import '../../widgets/silk_panel.dart';
@@ -479,13 +479,21 @@ class _SaveFailed extends StatelessWidget {
 }
 
 /// The popup's frame: the scrim (a tap on it closes), the sheet at the bottom
-/// (a tap on it does not), Back closes. Shared by [PaymentPopup] and the
-/// [PopupShell] drawn before the ledger opens, so the two look the same.
-class PopupFrame extends StatelessWidget {
+/// (a tap on it does not), Back closes (a split on a later step goes back one
+/// first). Shared by [PaymentPopup] and the [PopupShell] drawn before the
+/// ledger opens, so the two look the same.
+class PopupFrame extends StatefulWidget {
   const PopupFrame({super.key, required this.onClose, required this.child});
 
   final VoidCallback onClose;
   final Widget child;
+
+  @override
+  State<PopupFrame> createState() => _PopupFrameState();
+}
+
+class _PopupFrameState extends State<PopupFrame> {
+  final _back = PopupBack();
 
   @override
   Widget build(BuildContext context) {
@@ -493,7 +501,7 @@ class PopupFrame extends StatelessWidget {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) onClose();
+        if (!didPop) (_back.step ?? widget.onClose)();
       },
       child: Material(
         type: MaterialType.transparency,
@@ -506,7 +514,7 @@ class PopupFrame extends StatelessWidget {
                 child: GestureDetector(
                   key: const ValueKey('popup-scrim'),
                   behavior: HitTestBehavior.opaque,
-                  onTap: onClose,
+                  onTap: widget.onClose,
                   child: ColoredBox(
                     color: Theme.of(
                       context,
@@ -529,7 +537,10 @@ class PopupFrame extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () {},
                   // Swiping a sheet down closes the popup like the scrim.
-                  child: FincySheetDismiss(onDismiss: onClose, child: child),
+                  child: FincySheetDismiss(
+                    onDismiss: widget.onClose,
+                    child: PopupBackScope(back: _back, child: widget.child),
+                  ),
                 ),
               ),
             ),

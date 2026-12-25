@@ -186,6 +186,19 @@ Finder _group(String name) => find.ancestor(
 
 void main() {
   group('split form', () {
+    shellTest('the page note stops at what the server takes', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/split/new');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.widgetWithText(TextField, 'What was it for?'),
+            )
+            .maxLength,
+        1000,
+      );
+    });
+
     shellTest('save with txnId marks handled split', (tester) async {
       await openSplits(
         tester,

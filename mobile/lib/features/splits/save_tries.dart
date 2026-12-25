@@ -15,7 +15,7 @@ const saveTriesKey = 'settle_tries';
 /// the same id, so the server saves once (or says it already holds it, when the
 /// form changed). An answer drops the id: the next save is a new one.
 ///
-/// A settle-up is known by the person's id, a split by its content
+/// A settle-up is known by the person and group, a split by its content
 /// ([splitTryKey]): a different split gets its own id.
 ///
 /// Best effort: with a store that fails, the id lasts as long as its form.
@@ -24,10 +24,15 @@ class SaveTries {
 
   final KeyStore _keys;
 
-  /// The unanswered id for [key], or [fresh], kept from now on.
-  Future<String> idFor(String key, {required String fresh}) async {
+  /// The unanswered id for [key], or [fresh], kept from now on. [olderKey] is
+  /// where an earlier version of the app may have kept it.
+  Future<String> idFor(
+    String key, {
+    required String fresh,
+    String? olderKey,
+  }) async {
     final tries = await _read();
-    final earlier = tries[key];
+    final earlier = tries[key] ?? tries[olderKey];
     if (earlier != null) return earlier;
     await _write({...tries, key: fresh});
     return fresh;

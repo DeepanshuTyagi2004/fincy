@@ -171,8 +171,8 @@ class SplitSaver {
   /// Records a settle-up with [person]: on the server for a Fincy user (and
   /// links the payments in [parts] to it, on this phone only), on this device
   /// for anyone else. [paid]: the user paid them. [clientId] is the form's id;
-  /// an earlier try for this person with no answer is sent with its own instead
-  /// ([SaveTries]). Returns what the server saved, for an undo; null for a
+  /// an earlier try for this person and group with no answer is sent with its own
+  /// instead ([SaveTries]). Returns what the server saved, for an undo; null for a
   /// person not on Fincy.
   Future<Settlement?> settle(
     PersonView person, {
@@ -198,7 +198,13 @@ class SplitSaver {
     } else {
       final repo = _ref.read(splitsRepositoryProvider);
       final tries = SaveTries(_ref.read(keyStoreProvider));
-      var id = await tries.idFor(person.id, fresh: clientId);
+      final tryKey = '${person.id}|${groupId ?? ''}';
+      var id = await tries.idFor(
+        tryKey,
+        fresh: clientId,
+        // Kept by the person alone before groups counted.
+        olderKey: groupId == null ? person.id : null,
+      );
       Future<Settlement> send() => repo.settle(
         withUserId: person.id,
         paise: paise,
@@ -211,7 +217,7 @@ class SplitSaver {
       // The earlier try got through and was deleted since: save it again.
       Future<Settlement> sendAgain() async {
         await tries.forget(id);
-        id = await tries.idFor(person.id, fresh: const Uuid().v4());
+        id = await tries.idFor(tryKey, fresh: const Uuid().v4());
         return send();
       }
 
