@@ -89,6 +89,7 @@ void main() {
       expect(api.requests.singleWhere((r) => r.method == 'POST').body, {
         'name': 'Goa trip',
         'memberUserIds': [rohanId],
+        'clientId': anything,
       });
       // The new group's page opens; back goes to the tab, with the group in
       // the list (read again).
@@ -298,6 +299,14 @@ void main() {
       );
       await _tap(tester, find.text('Create group'));
       expect(find.byType(GroupPage), findsOneWidget);
+      // Both tries carry the form's one id.
+      final ids = [
+        for (final r in api.requests)
+          if (r.method == 'POST' && r.path == '/v1/groups')
+            (r.body! as Map)['clientId'],
+      ];
+      expect(ids, hasLength(2));
+      expect(ids.toSet().single, isNotNull);
     });
 
     shellTest('a failure after the group was made does not make a second', (

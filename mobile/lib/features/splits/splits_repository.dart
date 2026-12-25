@@ -131,10 +131,12 @@ class SplitsRepository {
       Group.fromJson(g! as Map<String, Object?>),
   ];
 
-  /// Creates a group; the Fincy users in [memberUserIds] become invites.
+  /// Creates a group; the Fincy users in [memberUserIds] become invites. A
+  /// repeat of [clientId] answers with the group the first try made.
   Future<Group> createGroup(
     String name,
     List<String> memberUserIds, {
+    required String clientId,
     String? photoFileId,
   }) async => Group.fromJson(
     await api.post(
@@ -143,6 +145,7 @@ class SplitsRepository {
             'name': name,
             'memberUserIds': memberUserIds,
             'photoFileId': ?photoFileId,
+            'clientId': clientId,
           },
         )
         as Map<String, Object?>,

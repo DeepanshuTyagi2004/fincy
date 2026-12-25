@@ -63,7 +63,12 @@ const PAISE = z.number().int().min(1).max(1_000_000_000);
 // Members are Fincy user ids only: a phone or name-only member fails `uuid`
 // (or `.strict()`), so it never reaches the server (decisions #25, #43).
 const groupBody = z
-  .object({ name: z.string().trim().min(1).max(60), memberUserIds: z.array(z.uuid()).max(50), photoFileId: z.uuid().optional() })
+  .object({
+    name: z.string().trim().min(1).max(60),
+    memberUserIds: z.array(z.uuid()).max(50),
+    photoFileId: z.uuid().optional(),
+    clientId: z.uuid().optional(),
+  })
   .strict();
 
 const groupPatch = z
@@ -156,7 +161,7 @@ export function splitsRouter(deps: SplitsRouterDeps): Router {
 
   router.post('/groups', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {
     const body = parse(groupBody, req.body);
-    res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId, events));
+    res.status(201).json(await createGroup(req.em, req.userId!, body.name, body.memberUserIds, body.photoFileId, events, body.clientId));
   });
 
   router.post('/groups/:id/invites/users', rateLimit('invite_send', 30, 60, (req) => req.userId!), async (req, res) => {

@@ -351,12 +351,13 @@ void main() {
         );
       final g = await _repo(
         api,
-      ).createGroup('Goa', [rohanId], photoFileId: 'f1');
+      ).createGroup('Goa', [rohanId], clientId: 'c1', photoFileId: 'f1');
       expect(g.photoFileId, 'f1');
       expect(_last(api).body, {
         'name': 'Goa',
         'memberUserIds': [rohanId],
         'photoFileId': 'f1',
+        'clientId': 'c1',
       });
     });
 
