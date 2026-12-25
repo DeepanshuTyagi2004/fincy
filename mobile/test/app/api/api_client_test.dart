@@ -144,6 +144,27 @@ void main() {
       );
     });
 
+    test('an answer that stops half way times out as unreachable', () async {
+      final body = StreamController<List<int>>()..add([123]);
+      addTearDown(body.close);
+      final stalled = ApiHarness(
+        FakeApi(),
+        http: MockClient.streaming(
+          (_, _) async => http.StreamedResponse(body.stream, 200),
+        ),
+      );
+      await expectLater(
+        stalled.client.get('/v1/x').timeout(const Duration(seconds: 2)),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unreachable,
+          ),
+        ),
+      );
+    });
+
     test('a 503 is unreachable but did get an answer', () async {
       api.on('GET', '/v1/me', (_) => const FakeReply(503));
       await expectLater(

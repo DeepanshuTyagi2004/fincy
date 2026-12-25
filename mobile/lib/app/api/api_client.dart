@@ -193,8 +193,13 @@ class ApiClient {
         ..body = jsonEncode(body);
     }
     try {
-      return await http.Response.fromStream(
-        await _http.send(request).timeout(timeout),
+      final res = await _http.send(request).timeout(timeout);
+      // An answer can stop half way too: each part gets the same time.
+      final answer = http.ByteStream(res.stream.timeout(timeout));
+      return http.Response.bytes(
+        await answer.toBytes(),
+        res.statusCode,
+        headers: res.headers,
       );
     } on Object catch (e) {
       throw _isOffline(e)
