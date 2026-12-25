@@ -15,16 +15,18 @@ export function mapGoogleSubscription(raw: androidpublisher_v3.Schema$Subscripti
   const item = raw.lineItems?.[0];
   if (item?.productId === undefined || item.productId === null) throw new StoreError('invalid');
   const state = mapGoogleState(raw.subscriptionState);
+  // Bought again on the Play Store's own page: the account is named only by the expired plan, until acknowledged.
+  const account = raw.externalAccountIdentifiers ?? raw.outOfAppPurchaseContext?.expiredExternalAccountIdentifiers;
   return {
     productId: item.productId,
     state,
     /** In grace, Google's `expiryTime` already runs to the end of the grace period. */
     expiresAt: toDate(item.expiryTime),
-    accountLink: raw.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null,
+    accountLink: account?.obfuscatedExternalAccountId ?? null,
     environment: raw.testPurchase ? 'sandbox' : 'production',
     acknowledged: raw.acknowledgementState === ACKNOWLEDGED,
     linkedPurchaseId: raw.linkedPurchaseToken ?? null,
     eventTime: null,
-    raw: { ...raw, linkedPurchaseToken: undefined } as Record<string, unknown>,
+    raw: { ...raw, linkedPurchaseToken: undefined, outOfAppPurchaseContext: undefined } as Record<string, unknown>,
   };
 }

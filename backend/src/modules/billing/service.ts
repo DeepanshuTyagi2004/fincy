@@ -177,8 +177,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     if (!mayUse(userId, snap)) throw new HttpError(400, 'invalid_purchase');
     if (snap.state === 'pending') throw new HttpError(409, 'purchase_pending');
     // The app sets our user id as the account link when it starts the purchase.
-    if (snap.accountLink === null) throw new HttpError(400, 'account_link_missing');
-    const link = snap.accountLink.toLowerCase();
+    const link = snap.accountLink?.toLowerCase() ?? null;
 
     await em.transactional(async (tem) => {
       await lockPurchase(tem, platform, storeId);
@@ -186,10 +185,12 @@ export function createBillingService({ config, verifiers, now = () => new Date()
       // Asked first, so the account is held before any of its rows is written (see `isDeleted`).
       if (await isDeleted(tem, userId)) throw new HttpError(401, 'unauthorized');
       let purchase = await tem.findOne(StorePurchaseSchema, { platform, storePurchaseId: storeId }, { refresh: true });
+      // Play drops the link of a plan bought again in the Play Store once it is acknowledged: the row then says whose it is.
+      if (link === null && purchase === null) throw new HttpError(400, 'account_link_missing');
       const moving = purchase !== null && purchase.user.id !== userId;
       const allowed = moving
-        ? await mayMove(tem, purchase!, userId, link)
-        : link === userId || link === purchase?.accountLink?.toLowerCase();
+        ? link !== null && (await mayMove(tem, purchase!, userId, link))
+        : link === null || link === userId || link === purchase?.accountLink?.toLowerCase();
       if (!allowed) throw ownedElsewhere();
       const wasRevoked = purchase?.state === 'revoked';
       purchase ??= tem.create(StorePurchaseSchema, {
@@ -421,7 +422,6 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     });
   }
 
-  /** Daily job: re-verify live purchases, retry acknowledgements, expire lapsed rows. */
   /** The matching purchases, never more than [size] in memory: each page starts after the last id. */
   async function* pages(em: EntityManager, size: number, where: FilterQuery<PurchaseRow>): AsyncGenerator<PurchaseRow> {
     let after: string | undefined;
@@ -438,6 +438,7 @@ export function createBillingService({ config, verifiers, now = () => new Date()
     }
   }
 
+  /** Daily job: re-verify live purchases, retry acknowledgements, expire lapsed rows. */
   async function reconcile(em: EntityManager, pageSize = 200): Promise<ReconcileResult> {
     const result: ReconcileResult = { checked: 0, failed: 0, acknowledged: 0, expired: 0, purged: 0 };
     // Live rows, plus Apple rows revoked in the last year (a resubscribe keeps the same id). Never deleted accounts.
