@@ -341,7 +341,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final month = monthName(ist.month, locale);
     String says(int day) => l10n.insightsWaveDay(
       '$day $month',
-      formatRupees(Paise(byDay[day] ?? 0), paise: false),
+      formatRupees(Paise(byDay[day] ?? 0)),
     );
     final picked = _day;
 
@@ -441,7 +441,6 @@ class _Spent extends ConsumerWidget {
             child: AmountText(
               total,
               // Whole rupees on this page; the exact total is one tap away.
-              paise: false,
               size: AmountSize.lead,
               alignment: AlignmentDirectional.centerStart,
             ),
@@ -485,7 +484,6 @@ class _StillWithYou extends StatelessWidget {
               AmountText(
                 Paise(left.abs()),
                 // Whole rupees, as on the Spent tab.
-                paise: false,
                 size: AmountSize.hero,
                 alignment: AlignmentDirectional.centerStart,
               ),

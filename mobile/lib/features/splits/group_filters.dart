@@ -1,5 +1,7 @@
+import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart' show DateTimeRange;
 
+import '../../app/format.dart';
 import '../../app/theme/splits_tokens.dart';
 import 'split_receipt.dart' show splitDay;
 import 'splits_models.dart';
@@ -108,6 +110,5 @@ class GroupFilter {
       : openWith.contains(e.payerUserId) &&
             e.shares.any((x) => x.userId == me && x.paise > 0);
 
-  static String _rupees(int paise) =>
-      paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
+  static String _rupees(int paise) => amountSearchText(Paise(paise));
 }

@@ -223,7 +223,7 @@ class _SaveCard extends StatelessWidget {
     return _Glimpse(
       key: const ValueKey('entry-save'),
       title: l10n.insightsSaveEyebrow,
-      figure: empty ? null : formatRupees(report.totalMonthly, paise: false),
+      figure: empty ? null : formatRupees(report.totalMonthly),
       line: empty ? l10n.insightsSaveEmptyTitle : l10n.insightsSaveToKeep,
       onTap: () => context.push(Routes.saveMore),
       picture: empty
@@ -286,12 +286,9 @@ class _CompareCard extends StatelessWidget {
     final before = comparison.b.spend.value;
     final diff = spend - before;
     final (figure, line) = before == 0
-        ? (
-            formatRupees(comparison.a.spend, paise: false),
-            l10n.insightsCompareNone(last),
-          )
+        ? (formatRupees(comparison.a.spend), l10n.insightsCompareNone(last))
         : (
-            formatRupees(Paise(diff.abs()), paise: false),
+            formatRupees(Paise(diff.abs())),
             diff < 0
                 ? l10n.insightsCompareLess(last)
                 : diff > 0
@@ -518,10 +515,7 @@ class _TrendsCard extends ConsumerWidget {
       title: l10n.trendsTitle,
       figure: past.isEmpty
           ? null
-          : formatRupees(
-              Paise(past.fold(0, (a, b) => a + b) ~/ past.length),
-              paise: false,
-            ),
+          : formatRupees(Paise(past.fold(0, (a, b) => a + b) ~/ past.length)),
       line: !premium
           ? l10n.insightsTrendsPremium
           : past.isEmpty

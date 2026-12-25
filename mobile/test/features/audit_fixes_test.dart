@@ -176,7 +176,7 @@ void main() {
       );
       final row = tester.widget<TransactionRow>(find.byType(TransactionRow));
       expect(row.entry.id, received ? 2 : 1);
-      expect(find.text(received ? '₹1,000' : '₹486.50'), findsOneWidget);
+      expect(find.text(received ? '₹1,000' : '₹487'), findsOneWidget);
     });
   }
 
@@ -187,7 +187,7 @@ void main() {
     final heading = tester.getTopLeft(find.text('Not in the total')).dy;
     double y(String text) => tester.getTopLeft(find.text(text)).dy;
     // The one spend line, then the total it adds up to.
-    expect(find.text('₹486.50'), findsNWidgets(2));
+    expect(find.text('₹487'), findsNWidgets(2));
     expect(tester.getTopLeft(find.text('Swiggy')).dy, lessThan(y('Total')));
     expect(y('Total'), lessThan(heading));
     expect(y('+₹1,000'), greaterThan(heading));

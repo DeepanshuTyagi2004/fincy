@@ -125,7 +125,7 @@ class PacePill extends StatelessWidget {
     } else if (diff == 0) {
       label = l10n.insightsPaceSame(range);
     } else {
-      final amount = formatRupees(Paise(diff.abs()), paise: false);
+      final amount = formatRupees(Paise(diff.abs()));
       label = diff < 0
           ? l10n.insightsPaceLess(amount, range)
           : l10n.insightsPaceMore(amount, range);
@@ -150,7 +150,7 @@ class PacePill extends StatelessWidget {
         if (forecast != null)
           Text(
             key: const ValueKey('pace-forecast'),
-            l10n.insightsPaceForecast(formatRupees(forecast, paise: false)),
+            l10n.insightsPaceForecast(formatRupees(forecast)),
             style: FincyType.s.copyWith(color: colors.soft),
           ),
       ],
@@ -240,7 +240,6 @@ class _TopSpendRow extends StatelessWidget {
       ),
       trailing: AmountText(
         spend.total,
-        paise: false,
         sign: AmountSign.spend,
         size: AmountSize.medium,
         color: tone,

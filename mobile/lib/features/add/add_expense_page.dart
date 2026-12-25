@@ -180,7 +180,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final paise = _calc.paise;
     if (paise == null) return;
     final amount = Paise(paise);
-    final withPaise = paise % 100 != 0;
     final DateTime occurredAt = _at ?? ref.read(nowProvider);
     // With no name of its own the entry is titled by its category.
     final label = _details.name.isEmpty
@@ -228,9 +227,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     // After leaving: the snack lifts for the page it shows on (Home's nav).
     showFincySnack(
       messenger,
-      (_received ? l10n.addSavedReceived : l10n.addSaved)(
-        formatRupees(amount, paise: withPaise),
-      ),
+      (_received ? l10n.addSavedReceived : l10n.addSaved)(formatRupees(amount)),
     );
   }
 
@@ -508,9 +505,7 @@ class _AmountCard extends StatelessWidget {
         : switch (calc.error) {
             AmountError.divideByZero => l10n.calcDivideByZero,
             AmountError.notPositive => l10n.calcNotPositive,
-            AmountError.aboveMax => l10n.calcAboveMax(
-              formatRupees(Paise(calc.maxPaise), paise: true),
-            ),
+            AmountError.aboveMax => l10n.calcAboveMax(calc.maxText),
             null => null,
           };
     final words = details.name.isNotEmpty

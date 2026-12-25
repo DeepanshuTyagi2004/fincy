@@ -75,7 +75,6 @@ void main() {
               icon: Icons.storefront,
               trailing: const AmountText(
                 Paise(9999999999),
-                paise: true,
                 sign: AmountSign.spend,
               ),
               onTap: () {},

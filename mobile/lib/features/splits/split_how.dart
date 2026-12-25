@@ -71,13 +71,14 @@ String _rupees(int paise) => formatRupees(Paise(paise.abs()));
 String? splitStatusText(AppLocalizations l10n, SplitCalc calc, SplitType type) {
   if (calc.shares != null) return null;
   if (calc.negative) return l10n.splitBelowZero;
+  if (calc.tooSmall) return l10n.splitShareTooSmall(_rupees(minSplitPaise));
   return switch (calc.unit) {
     SplitUnit.none => l10n.splitNeedShare,
     SplitUnit.paise when type == SplitType.equal => l10n.splitNeedShare,
     SplitUnit.paise =>
       calc.left > 0
-          ? l10n.splitLeftPaise(_rupees(calc.left))
-          : l10n.splitOverPaise(_rupees(calc.left)),
+          ? l10n.splitLeftPaise(formatTypedRupees(Paise(calc.left)))
+          : l10n.splitOverPaise(formatTypedRupees(Paise(-calc.left))),
     SplitUnit.basisPoints =>
       calc.left > 0
           ? l10n.splitLeftPercent(paiseToInput(calc.left))

@@ -459,7 +459,7 @@ void main() {
       await _fill(tester, 'Amount (₹)', '250.50');
       await _fill(tester, 'What was it for?', 'Auto fare');
       await _tap(tester, find.text('Next'));
-      expect(find.text('Split ₹250.50'), findsOneWidget);
+      expect(find.text('Split ₹251'), findsOneWidget);
       await _tap(tester, find.widgetWithText(PersonGridTile, 'Rohan Mehta'));
       await splitNext(tester);
       await splitHowDone(tester);

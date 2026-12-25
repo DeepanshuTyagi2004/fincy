@@ -126,13 +126,8 @@ List<Color> heatLevelColors(FincyColors colors) => [
 const _parts = DayPart.values;
 const _bandsPerPart = 3;
 
-/// A rupee figure short enough for a cell: 261, 1.9k, 2.4L.
-String _short(Paise amount) {
-  final r = amount.value ~/ 100;
-  if (r < 1000) return '$r';
-  if (r < 100000) return '${(r / 1000).toStringAsFixed(1)}k';
-  return '${(r / 100000).toStringAsFixed(1)}L';
-}
+/// A rupee figure short enough for a cell, without its sign.
+String _short(Paise amount) => formatRupeesCompact(amount).substring(1);
 
 /// "Friday 8-10pm" for the peak cell.
 String _when(AppLocalizations l10n, String locale, HeatPeak peak) {
@@ -229,7 +224,7 @@ class _Times extends ConsumerWidget {
     Widget total(int paise) => Align(
       alignment: AlignmentDirectional.centerEnd,
       child: fit(
-        masked ? maskedAmount : formatRupees(Paise(paise), paise: false),
+        masked ? maskedAmount : formatRupees(Paise(paise)),
         axis.copyWith(color: colors.text),
       ),
     );

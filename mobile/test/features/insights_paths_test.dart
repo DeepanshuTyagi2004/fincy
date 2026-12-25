@@ -384,37 +384,38 @@ void main() {
     );
   });
 
-  shellTest('Habits: lakhs are cut short, and large text scrolls the table', (
-    tester,
-  ) async {
-    await _open(
-      tester,
-      Routes.insightsHabits,
-      ledger: [_food(1, 25000000, DateTime.utc(2026, 12, 4, 13))],
-      size: const Size(320, 2400),
-      textScale: 2,
-      overrides: [
-        habitsProvider.overrideWith(
-          (ref) async => HabitsData(
-            heat: [
-              for (var r = 0; r < 7; r++)
-                [
-                  for (var c = 0; c < 12; c++)
-                    Paise(r == 4 && c == 6 ? 25000000 : 0),
-                ],
-            ],
-            peak: (weekday: 5, band: 6, category: 'food'),
-            afterSalary: null,
-            medianPayment: const Paise(25000000),
-            peoplePercent: 0,
-            biggestDay: (weekday: 5, percent: 100),
+  shellTest(
+    'Habits: lakhs are cut short with no decimal point, and large text scrolls the table',
+    (tester) async {
+      await _open(
+        tester,
+        Routes.insightsHabits,
+        ledger: [_food(1, 25000000, DateTime.utc(2026, 12, 4, 13))],
+        size: const Size(320, 2400),
+        textScale: 2,
+        overrides: [
+          habitsProvider.overrideWith(
+            (ref) async => HabitsData(
+              heat: [
+                for (var r = 0; r < 7; r++)
+                  [
+                    for (var c = 0; c < 12; c++)
+                      Paise(r == 4 && c == 6 ? 25000000 : 0),
+                  ],
+              ],
+              peak: (weekday: 5, band: 6, category: 'food'),
+              afterSalary: null,
+              medianPayment: const Paise(25000000),
+              peoplePercent: 0,
+              biggestDay: (weekday: 5, percent: 100),
+            ),
           ),
-        ),
-      ],
-    );
-    final table = find.byKey(const ValueKey('habits-table-scroll'));
-    expect(table, findsOneWidget);
-    expect(find.text('2.5L'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
+        ],
+      );
+      final table = find.byKey(const ValueKey('habits-table-scroll'));
+      expect(table, findsOneWidget);
+      expect(find.text('250k'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

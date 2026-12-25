@@ -21,6 +21,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/drawer_wrap.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/amount_text.dart';
@@ -342,37 +343,39 @@ class _RuleEditSheetState extends ConsumerState<_RuleEditSheet> {
               final columns = large
                   ? ProfileTokens.ruleColumnsLarge
                   : ProfileTokens.ruleColumns;
-              return Wrap(
+              return DrawerWrap(
                 runSpacing: Space.s12,
-                children: [
+                items: [
                   for (final c in shown)
-                    SizedBox(
-                      width: box.maxWidth / columns,
-                      child: _CategoryTile(
-                        key: ValueKey('rule-tile-$c'),
-                        category: c,
-                        selected: c == category,
-                        onTap: () => setState(() => _pick = c),
+                    (
+                      item: SizedBox(
+                        key: ValueKey('rule-item-$c'),
+                        width: box.maxWidth / columns,
+                        child: _CategoryTile(
+                          key: ValueKey('rule-tile-$c'),
+                          category: c,
+                          selected: c == category,
+                          onTap: () => setState(() => _pick = c),
+                        ),
                       ),
+                      drawer: c == category && subcategoriesOf(c).isNotEmpty
+                          ? SubcategoryChips(
+                              category: c,
+                              current: _pick,
+                              onPick: (p) => setState(() => _pick = p),
+                              onAdd: () => addSubcategory(
+                                context,
+                                c,
+                                (p) => setState(() => _pick = p),
+                              ),
+                            )
+                          : null,
                     ),
                 ],
               );
             },
           ),
         ),
-        if (subcategoriesOf(category).isNotEmpty) ...[
-          const SizedBox(height: Space.s12),
-          SubcategoryChips(
-            category: category,
-            current: _pick,
-            onPick: (p) => setState(() => _pick = p),
-            onAdd: () => addSubcategory(
-              context,
-              category,
-              (p) => setState(() => _pick = p),
-            ),
-          ),
-        ],
         Align(
           alignment: Alignment.centerLeft,
           child: FincyButton(

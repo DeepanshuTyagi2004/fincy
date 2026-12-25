@@ -8,6 +8,7 @@ import '../../app/key_store.dart';
 import '../../app/local_data.dart';
 import '../../app/providers.dart';
 import 'phone_number.dart';
+import 'split_math.dart' show openPaise;
 import 'splits_models.dart';
 import 'splits_repository.dart';
 
@@ -94,9 +95,11 @@ class PendingState {
     return null;
   }
 
-  int net(String memberId) => entries
-      .where((e) => e.memberId == memberId)
-      .fold(0, (sum, e) => sum + e.paise);
+  int net(String memberId) => openPaise(
+    entries
+        .where((e) => e.memberId == memberId)
+        .fold(0, (sum, e) => sum + e.paise),
+  );
 }
 
 /// Ids of pending members start with this; server ids are UUIDs.

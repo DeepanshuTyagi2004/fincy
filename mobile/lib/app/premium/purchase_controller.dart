@@ -66,7 +66,11 @@ class PurchaseState {
   /// counts as yes, as before.
   bool get trialOffered => trials[plan] ?? true;
 
-  String priceOf(PremiumPlan p) => storePrices[p] ?? p.fallbackPrice;
+  /// The store writes a whole price as "₹749.00"; the app shows no decimals. A
+  /// price with paise stays as it is: it is what will be charged.
+  String priceOf(PremiumPlan p) =>
+      storePrices[p]?.replaceFirst(RegExp(r'\.00(?!\d)'), '') ??
+      p.fallbackPrice;
 
   bool get busy =>
       progress == PurchaseProgress.pending ||

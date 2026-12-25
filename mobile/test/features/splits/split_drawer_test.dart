@@ -1070,5 +1070,51 @@ void main() {
       await _tap(tester, find.text('Invite'));
       expect(find.text('Invite to Fincy'), findsOneWidget);
     });
+
+    shellTest('a split under ₹1 says so and goes no further (#257)', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester, args: const SplitNewArgs(paise: 99));
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(find.text('A split should be ₹1 or more.'), findsOneWidget);
+      await splitNext(tester);
+      expect(find.byType(SplitHow), findsNothing);
+      expect(api.count('POST', _post), 0);
+    });
+
+    shellTest('a share under ₹1 says so and is not saved (#257)', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester, args: const SplitNewArgs(paise: 150));
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await showWays(tester);
+      expect(
+        find.text("Each person's share should be ₹1 or more."),
+        findsWidgets,
+      );
+      expect(api.count('POST', _post), 0);
+    });
+
+    shellTest('an older split with small shares keeps them (#257)', (
+      tester,
+    ) async {
+      final split = _saved(paise: 90, shares: {meId: 45, rohanId: 45});
+      final api = _api(reply: split);
+      await _open(tester, api);
+      await _drawer(tester, editing: Expense.fromJson(split));
+      await _details(tester);
+      expect(find.textContaining('should be ₹1 or more'), findsNothing);
+      final note = find.byKey(const ValueKey('split-note-field'));
+      await _tap(tester, find.text('Add note'));
+      await tester.enterText(note, 'Tea');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Save split'));
+      expect(api.count('PATCH', _patch), 1);
+    });
   });
 }

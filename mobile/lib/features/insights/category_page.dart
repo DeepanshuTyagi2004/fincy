@@ -323,7 +323,7 @@ String _placeMeta(
   int total,
 ) => l10n.categoryPagePlaceMeta(
   entries.length,
-  formatRupees(Paise(total ~/ entries.length), paise: false),
+  formatRupees(Paise(total ~/ entries.length)),
 );
 
 /// One shop or person of the category, with how often and about how much.

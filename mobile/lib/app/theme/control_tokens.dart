@@ -24,6 +24,14 @@ abstract final class ControlTokens {
   /// How much dye (or ink) tints an unselected chip and a category tile.
   static const double chipTint = .16;
 
+  /// The box of subcategories under an open category: its wash and its line,
+  /// both of the category's dye. Fainter than the chips it holds.
+  static const double boxTint = .07;
+  static const double boxLine = .3;
+
+  /// How much above that box stays in view with it: its category's line.
+  static const double boxLead = 140;
+
   /// The chip on the asking card: less ink, so it stays readable.
   static const double askPress = .12;
 
@@ -69,9 +77,6 @@ abstract final class ControlTokens {
   /// The top bar's large title stops growing here, so it does not push the
   /// page off a small phone.
   static const double titleMaxScale = 1.5;
-
-  /// Paise beside a large figure, as a share of its size (`.num small`).
-  static const double paiseShare = .4;
 
   /// The step numeral.
   static const double numeral = 44;

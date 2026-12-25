@@ -365,7 +365,7 @@ describe('push on settlement delete', () => {
     expect(jobs).toHaveLength(1);
     expect(lastJob()).toEqual({
       userIds: [b.id],
-      msg: { title: 'Fincy', body: 'Asha removed a ₹1,250.50 settle-up', data: { kind: 'settlement', settlementId: s.id } },
+      msg: { title: 'Fincy', body: 'Asha removed a ₹1,251 settle-up', data: { kind: 'settlement', settlementId: s.id } },
     });
   });
 

@@ -176,7 +176,9 @@ void main() {
     expect(_text('What was it?'), findsWidgets);
     expect(_text('Yes, food'), findsOneWidget);
     expect(_text('Or something else'), findsOneWidget);
-    expect(_key('cat-food'), findsNothing);
+    // Food has subcategories: its chip is there to open them under.
+    expect(_key('cat-food'), findsOneWidget);
+    expect(_key('sub-box-food'), findsOneWidget);
     await _tap(tester, _key('cat-split'));
     expect(find.byType(SplitForm), findsWidgets);
   });

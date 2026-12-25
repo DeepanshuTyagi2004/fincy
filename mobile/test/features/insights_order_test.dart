@@ -25,7 +25,6 @@ void main() {
       ),
     );
     expect(total.size, AmountSize.lead);
-    expect(total.paise, isFalse);
     expect(find.textContaining(RegExp(r'₹[\d,]+\.\d')), findsNothing);
   });
 }

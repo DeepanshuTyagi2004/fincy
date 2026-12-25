@@ -92,6 +92,23 @@ void main() {
       );
     });
 
+    shellTest('paying all but a few paise reads as settled (#257)', (
+      tester,
+    ) async {
+      final api = _api()
+        ..on(
+          'GET',
+          '/v1/balances',
+          (_) => FakeReply(200, [balance(rohanId, 'Rohan Mehta', 124033)]),
+        );
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      for (final typed in ['1240', '1240.60']) {
+        await settleType(tester, typed);
+        expect(find.textContaining('₹0'), findsNothing);
+        expect(find.textContaining('stays open'), findsNothing);
+      }
+    });
+
     shellTest('a partial amount is sent, a bad one is refused', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/settle/$rohanId');
@@ -99,7 +116,7 @@ void main() {
       final next = find.byKey(const ValueKey('settle-next'));
       expect(tester.widget<FincyButton>(next).onPressed, isNull);
       await settleType(tester, '500.50');
-      expect(find.text('Out of ₹1,240. ₹739.50 stays open.'), findsOneWidget);
+      expect(find.text('Out of ₹1,240. ₹740 stays open.'), findsOneWidget);
       await settleCash(tester);
       expect((_settlements(api).single! as Map)['paise'], 50050);
     });
