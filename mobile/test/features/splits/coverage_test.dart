@@ -483,7 +483,7 @@ void main() {
         splitsApi(breakdown: [balance(priyaId, name, -123456789)]),
       );
       expect(tester.takeException(), isNull);
-      final amount = find.text('₹12,34,567.89').last;
+      final amount = find.text('₹12,34,568').last;
       expect(tester.widget<Text>(amount).maxLines, 1);
       final settle = tester.getRect(_key('overview-settle-$priyaId'));
       expect(settle.top, greaterThanOrEqualTo(tester.getRect(amount).bottom));

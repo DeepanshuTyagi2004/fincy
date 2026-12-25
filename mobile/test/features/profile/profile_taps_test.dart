@@ -163,6 +163,14 @@ void main() {
     expect(_where(tester), Routes.statementImport);
   });
 
+  shellTest('with no accounts, Add a bank statement opens it too', (
+    tester,
+  ) async {
+    await _open(tester, Routes.banks, ledger: const []);
+    await _tap(tester, find.text('Add a bank statement'));
+    expect(_where(tester), Routes.statementImport);
+  });
+
   shellTest('a screen reader opens a help topic from its question', (
     tester,
   ) async {

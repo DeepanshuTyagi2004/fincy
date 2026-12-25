@@ -375,9 +375,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               builder: (context, box) {
                 // Where [tick] puts a label of [width] for [day].
                 (double, double) span(int day, double width) {
-                  final left = days <= 1
-                      ? (box.maxWidth - width) / 2
-                      : (box.maxWidth - width) * (day - 1) / (days - 1);
+                  final left = (box.maxWidth - width) * (day - 1) / (days - 1);
                   return (left, left + width);
                 }
 

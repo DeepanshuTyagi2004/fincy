@@ -1334,6 +1334,27 @@ void main() {
       );
     });
 
+    shellTest('Turn on asks for SMS access with the disclosure first', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(const [])],
+        smsGranted: false,
+      );
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(
+        GoRouter.of(
+          tester.element(find.byType(Scaffold).last),
+        ).routerDelegate.currentConfiguration.last.matchedLocation,
+        '/onboarding/sms',
+      );
+    });
+
     shellTest('loading', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(

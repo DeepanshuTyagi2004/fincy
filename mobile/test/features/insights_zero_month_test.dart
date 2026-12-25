@@ -34,6 +34,20 @@ const _shops = [
 ];
 
 void main() {
+  shellTest('Other with nothing this month is still called Other', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/insights/category?key=',
+      overrides: [ledgerOf(const [])],
+    );
+    expect(find.text('Other'), findsWidgets);
+  });
+
   shellTest('a category with nothing this month is still titled by name', (
     tester,
   ) async {
