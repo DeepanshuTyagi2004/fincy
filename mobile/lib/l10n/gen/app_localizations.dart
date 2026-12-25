@@ -3130,6 +3130,12 @@ abstract class AppLocalizations {
   /// **'Waiting for the store.'**
   String get paywallPending;
 
+  /// The store is waiting for the money of a pending purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment is waiting for confirmation.'**
+  String get paywallAwaiting;
+
   /// Status while the backend checks a purchase.
   ///
   /// In en, this message translates to:

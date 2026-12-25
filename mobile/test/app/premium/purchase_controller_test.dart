@@ -267,12 +267,15 @@ void main() {
       final r = await _make();
       r.store.emit(_bought(StorePurchaseStatus.pending));
       await pumpEventQueue();
-      expect(r.state.progress, PurchaseProgress.pending);
-      expect(r.state.busy, isTrue);
+      expect(r.state.progress, PurchaseProgress.idle);
+      expect(r.state.awaiting, {PremiumPlan.yearly});
+      expect(r.state.busy, isFalse);
+      expect(r.state.canBuy, isFalse);
 
       r.store.emit(_bought(StorePurchaseStatus.cancelled));
       await pumpEventQueue();
       expect(r.state.progress, PurchaseProgress.cancelled);
+      expect(r.state.awaiting, isEmpty);
 
       r.store.emit(_bought(StorePurchaseStatus.error));
       await pumpEventQueue();
@@ -389,13 +392,25 @@ void main() {
       await r.ctl.buy();
       expect(r.state.progress, PurchaseProgress.error);
 
+      r.store.buyThrows = false;
+      await r.ctl.buy(); // the sheet is open
+      await r.ctl.buy();
+      expect(r.store.bought, hasLength(1));
+      await r.ctl.restore();
+      expect(r.store.restores, 0);
+    });
+
+    test('a pending payment keeps Buy off for that plan only', () async {
+      final r = await _make();
       r.store.emit(_bought(StorePurchaseStatus.pending));
       await pumpEventQueue();
-      r.store.buyThrows = false;
       await r.ctl.buy();
       expect(r.store.bought, isEmpty);
       await r.ctl.restore();
-      expect(r.store.restores, 0);
+      expect(r.store.restores, 1);
+      r.ctl.select(PremiumPlan.monthly);
+      await r.ctl.buy();
+      expect(r.store.bought, ['premium_monthly']);
     });
 
     test('load resets a finished state but not a busy one', () async {
@@ -404,10 +419,13 @@ void main() {
       await pumpEventQueue();
       await r.ctl.load();
       expect(r.state.progress, PurchaseProgress.idle);
+      await r.ctl.buy();
+      await r.ctl.load();
+      expect(r.state.progress, PurchaseProgress.pending);
       r.store.emit(_bought(StorePurchaseStatus.pending));
       await pumpEventQueue();
       await r.ctl.load();
-      expect(r.state.progress, PurchaseProgress.pending);
+      expect(r.state.awaiting, {PremiumPlan.yearly});
     });
   });
 
@@ -497,10 +515,52 @@ void main() {
 
     test('does nothing while a purchase is in progress', () async {
       final r = await _make();
+      await r.ctl.buy();
+      await r.ctl.recover();
+      expect(r.store.queries, 0);
+    });
+
+    test('a paid UPI purchase is verified on resume after pending', () async {
+      final r = await _make();
+      accepts(r);
+      await r.ctl.buy();
+      r.store.emit(_bought(StorePurchaseStatus.pending));
+      await pumpEventQueue();
+      // The user pays in the UPI app; the store now holds a paid purchase.
+      r.store.waiting = [waiting];
+      await r.ctl.recover();
+      expect(posts(r), 1);
+      expect(r.state.awaiting, isEmpty);
+    });
+
+    test('keeps a payment the store still holds as pending, also after a '
+        'restart, and never posts it', () async {
+      final r = await _make();
+      r.store.waiting = [_bought(StorePurchaseStatus.pending)];
+      await r.ctl.recover();
+      expect(r.state.awaiting, {PremiumPlan.yearly});
+      expect(r.state.canBuy, isFalse);
+      expect(posts(r), 0);
+    });
+
+    test('turns Buy on again once the pending purchase is gone', () async {
+      final r = await _make();
       r.store.emit(_bought(StorePurchaseStatus.pending));
       await pumpEventQueue();
       await r.ctl.recover();
-      expect(r.store.queries, 0);
+      expect(r.state.awaiting, isEmpty);
+      expect(r.state.canBuy, isTrue);
+    });
+
+    test('keeps a pending payment the store query missed', () async {
+      final r = await _make();
+      final gate = r.store.gate = Completer<void>();
+      final recovering = r.ctl.recover();
+      r.store.emit(_bought(StorePurchaseStatus.pending));
+      await pumpEventQueue();
+      gate.complete();
+      await recovering;
+      expect(r.state.awaiting, {PremiumPlan.yearly});
     });
 
     test('does nothing while a restore is in progress', () async {

@@ -1984,6 +1984,10 @@
   "@paywallPending": {
     "description": "Status while a purchase is pending."
   },
+  "paywallAwaiting": "Your payment is waiting for confirmation.",
+  "@paywallAwaiting": {
+    "description": "The store is waiting for the money of a pending purchase."
+  },
   "paywallVerifying": "Confirming your purchase.",
   "@paywallVerifying": {
     "description": "Status while the backend checks a purchase."

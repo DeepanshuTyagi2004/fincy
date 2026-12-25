@@ -1823,6 +1823,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallPending => 'Waiting for the store.';
 
   @override
+  String get paywallAwaiting => 'Your payment is waiting for confirmation.';
+
+  @override
   String get paywallVerifying => 'Confirming your purchase.';
 
   @override

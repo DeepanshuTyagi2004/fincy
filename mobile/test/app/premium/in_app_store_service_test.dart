@@ -58,13 +58,14 @@ class _Platform extends InAppPurchasePlatform with MockPlatformInterfaceMixin {
 }
 
 class _Addition implements InAppPurchaseAndroidPlatformAddition {
-  _Addition(this.held);
+  _Addition(this.held, {this.error});
   final List<GooglePlayPurchaseDetails> held;
+  final IAPError? error;
 
   @override
   Future<QueryPurchaseDetailsResponse> queryPastPurchases({
     String? applicationUserName,
-  }) async => QueryPurchaseDetailsResponse(pastPurchases: held);
+  }) async => QueryPurchaseDetailsResponse(pastPurchases: held, error: error);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -179,7 +180,7 @@ void main() {
     expect(platform.completed, hasLength(1));
   });
 
-  test('unacknowledged lists only paid, unacknowledged purchases', () async {
+  test('unacknowledged lists unpaid and unacknowledged purchases', () async {
     GooglePlayPurchaseDetails held(
       String token, {
       bool acknowledged = false,
@@ -209,9 +210,45 @@ void main() {
 
     expect(got.map((p) => (p.proof, p.status, p.id)), [
       ('new', StorePurchaseStatus.purchased, 'GPA.new'),
+      ('unpaid', StorePurchaseStatus.pending, 'GPA.unpaid'),
     ]);
-    expect(got.single.handle, isA<GooglePlayPurchaseDetails>());
+    expect(got.first.handle, isA<GooglePlayPurchaseDetails>());
   });
+
+  test('a failed store query throws instead of listing nothing', () async {
+    InAppPurchasePlatformAddition.instance = _Addition(
+      const [],
+      error: IAPError(source: 'google_play', code: 'x', message: ''),
+    );
+    addTearDown(() => InAppPurchasePlatformAddition.instance = null);
+    await expectLater(service.unacknowledged(), throwsA(isA<IAPError>()));
+  });
+
+  test(
+    'an unpaid purchase that restore marks restored stays pending',
+    () async {
+      final unpaid = GooglePlayPurchaseDetails.fromPurchase(
+        const PurchaseWrapper(
+          orderId: 'GPA.1',
+          packageName: 'p',
+          purchaseTime: 0,
+          purchaseToken: 'tok',
+          signature: '',
+          products: ['premium_yearly'],
+          isAutoRenewing: true,
+          originalJson: '{}',
+          isAcknowledged: false,
+          purchaseState: PurchaseStateWrapper.pending,
+        ),
+      ).single..status = PurchaseStatus.restored;
+      final got = <StorePurchase>[];
+      final sub = service.purchases.listen(got.add);
+      platform.updates.add([unpaid]);
+      await pumpEventQueue();
+      await sub.cancel();
+      expect(got.single.status, StorePurchaseStatus.pending);
+    },
+  );
 
   group('Play offers', () {
     PricingPhaseWrapper phase(
