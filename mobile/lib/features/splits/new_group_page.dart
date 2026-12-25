@@ -356,7 +356,11 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               controller: _group,
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.splitsGroupName),
+              maxLength: groupNameMaxLength,
+              decoration: InputDecoration(
+                labelText: l10n.splitsGroupName,
+                counterText: '',
+              ),
             ),
             const SizedBox(height: Space.s24),
             Row(

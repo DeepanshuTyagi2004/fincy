@@ -1150,5 +1150,21 @@ void main() {
       expect(find.byType(SplitHow), findsNothing);
       expect(api.count('POST', _post), 0);
     });
+
+    shellTest('a note typed by hand stops at what the server takes', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester, args: const SplitNewArgs());
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-1')));
+      expect(
+        tester
+            .widget<TextField>(
+              find.widgetWithText(TextField, 'What was it for?'),
+            )
+            .maxLength,
+        1000,
+      );
+    });
   });
 }

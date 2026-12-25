@@ -1186,6 +1186,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
     final noteField = TextField(
       controller: _note,
+      maxLength: splitNoteMaxLength,
       decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
     );
     final ledger = _needsPayment ? ref.watch(ledgerProvider) : null;
@@ -1520,6 +1521,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 const SizedBox(height: Space.s12),
                 TextField(
                   controller: _note,
+                  maxLength: splitNoteMaxLength,
                   decoration: InputDecoration(labelText: l10n.splitsNoteLabel),
                 ),
                 const SizedBox(height: Space.s12),

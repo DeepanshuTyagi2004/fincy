@@ -282,6 +282,13 @@ void main() {
       expect(find.byType(GroupPage), findsOneWidget);
     });
 
+    shellTest('a group name stops at what the server takes', (tester) async {
+      await openSplits(tester, _api(), location: '/groups/new');
+      await _fill(tester, 'Group name', 'a' * 80);
+      final name = find.widgetWithText(TextField, 'Group name');
+      expect(tester.widget<TextField>(name).controller!.text, 'a' * 60);
+    });
+
     shellTest('a group needs a name; a failure can be retried', (tester) async {
       final api = _api(
         posts: [
