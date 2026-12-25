@@ -166,7 +166,7 @@ describe('invites', () => {
     expect(res.status).toBe(201);
     expect(lastTo(tok)!.msg).toEqual({
       title: 'Fincy',
-      body: 'Asha added you to Goa',
+      body: 'Asha invited you to Goa',
       data: { kind: 'invite', inviteId: res.body.id, groupId: gid },
     });
   });
@@ -176,7 +176,7 @@ describe('invites', () => {
     const tok = await tokenFor(b.id);
     const res = await send('post', '/v1/groups', a.id, { name: 'Flat', memberUserIds: [b.id] });
     expect(res.status).toBe(201);
-    expect(lastTo(tok)!.msg.body).toBe('Maya added you to Flat');
+    expect(lastTo(tok)!.msg.body).toBe('Maya invited you to Flat');
   });
 
   it('one-to-one request and accept notify, and accept notifies the inviter', async () => {
