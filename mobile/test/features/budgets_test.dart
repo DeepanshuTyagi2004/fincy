@@ -509,6 +509,38 @@ void main() {
       expect(find.byType(DragLineChart), findsOneWidget);
     });
 
+    shellTest('takes a shop once, with every name its payments give it', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: [
+          fixtureSms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 6)),
+          fixtureSms(
+            'sbi_upi_debit',
+            receivedAt: DateTime.utc(2026, 12, 7),
+            rename: {'CHAI POINT': 'SWIGGY LIMITED'},
+          ),
+        ],
+      );
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      await _openNew(tester);
+      await build(tester);
+      await _tap(tester, find.text('Add payees'));
+      await _tap(tester, find.text('Swiggy'));
+      await _tap(tester, find.text('Done, 1 chosen'));
+      await _tap(tester, find.text('Set the amount'));
+      await _enter(tester, '5000');
+      final budget = (await tester.runAsync(engine.customBudgets))!.single;
+      expect(budget.payees, unorderedEquals(['swiggy', 'swiggy limited']));
+    });
+
     shellTest('takes fixed dates and is edited and removed', (tester) async {
       final engine = await openEngine(tester, messages: sampleMessages);
       final id = (await tester.runAsync(

@@ -60,6 +60,9 @@ class BudgetNewPage extends ConsumerStatefulWidget {
   ConsumerState<BudgetNewPage> createState() => _BudgetNewPageState();
 }
 
+/// Someone paid, or a shop under all the names its payments give it.
+typedef _Payee = ({String label, Set<String> keys});
+
 class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   late var _step = widget.customId == null ? _Step.one : _Step.build;
 
@@ -307,7 +310,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         firstDay: _range?.start,
         lastDay: _range?.end,
         categories: _categories,
-        payees: _payees,
+        payees: _payeeKeys(ref.read(ledgerProvider).value ?? const []),
       );
       return () => engine.deleteCustomBudget(id);
     });
@@ -642,7 +645,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   (List<Widget>, List<Widget>) _build(AppLocalizations l10n) {
     final range = _range;
-    final labels = _payeeLabels();
+    final payees = _payeeChoices(
+      ref.watch(ledgerProvider).value ?? const [],
+    ).where(_isPicked).toList();
     return (
       [
         TextField(
@@ -680,10 +685,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         ListRow(
           title: _payees.isEmpty
               ? l10n.budgetAddPayees
-              : l10n.budgetPayeesChosen(_payees.length),
+              : l10n.budgetPayeesChosen(payees.length),
           subtitle: _payees.isEmpty
               ? l10n.budgetAddPayeesSub
-              : [for (final k in _payees) labels[k] ?? k].join(', '),
+              : [for (final p in payees) p.label].join(', '),
           leading: const FincyAppTile.icon(Icons.person_outline_rounded),
           chevron: true,
           onTap: () {
@@ -736,37 +741,57 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     );
   }
 
-  /// Payee key to the name shown, from the payments on this phone, the latest
-  /// paid first.
-  Map<String, String> _payeeLabels() {
-    final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-    final labels = <String, String>{};
+  /// Everyone paid, from the payments on this phone, the latest paid first. A
+  /// shop is one payee however its payments spell it, so it holds every key.
+  List<_Payee> _payeeChoices(List<LedgerEntry> entries) {
+    final byShop = <String, _Payee>{};
+    final known = <String>{};
     for (final e in entries) {
       if (e.ledgerClass != LedgerClass.spend) continue;
       final key = payeeKeyOf(upiId: e.upiId, counterparty: e.counterparty);
-      if (key == null) continue;
-      labels.putIfAbsent(
-        key,
-        () => e.merchantName ?? e.counterparty ?? e.upiId ?? key,
-      );
+      if (key == null || !known.add(key)) continue;
+      final shop = e.merchantId;
+      byShop
+          .putIfAbsent(
+            shop == null ? 'payee:$key' : 'shop:$shop',
+            () => (
+              label: e.merchantName ?? e.counterparty ?? e.upiId ?? key,
+              keys: {},
+            ),
+          )
+          .keys
+          .add(key);
     }
-    return labels;
+    return [
+      ...byShop.values,
+      // Chosen ones stay listed even when no payment names them any more.
+      for (final k in _payees)
+        if (!known.contains(k)) (label: k, keys: {k}),
+    ];
   }
 
+  bool _isPicked(_Payee payee) => payee.keys.any(_payees.contains);
+
+  /// The keys to budget: all of a chosen shop's, also of one chosen when it
+  /// had fewer.
+  Set<String> _payeeKeys(List<LedgerEntry> entries) => {
+    for (final p in _payeeChoices(entries))
+      if (_isPicked(p)) ...p.keys,
+  };
+
   (List<Widget>, List<Widget>) _choose(AppLocalizations l10n) {
-    final labels = _payeeLabels();
-    // Chosen ones stay listed even when no payment names them any more.
-    for (final k in _payees) {
-      labels.putIfAbsent(k, () => k);
-    }
+    final choices = _payeeChoices(ref.watch(ledgerProvider).value ?? const []);
+    final chosen = choices.where(_isPicked).length;
     final query = _search.text.trim().toLowerCase();
     final shown = [
-      for (final MapEntry(:key, :value) in labels.entries)
-        if (value.toLowerCase().contains(query) || key.contains(query)) key,
+      for (final p in choices)
+        if (p.label.toLowerCase().contains(query) ||
+            p.keys.any((k) => k.contains(query)))
+          p,
     ];
-    void flip(String key) => setState(() {
-      if (!_payees.remove(key)) _payees.add(key);
-    });
+    void flip(_Payee p) => setState(
+      () => _isPicked(p) ? _payees.removeAll(p.keys) : _payees.addAll(p.keys),
+    );
     return (
       [
         FincySearchField(
@@ -784,25 +809,23 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                   : l10n.budgetNoPayee(_search.text.trim()),
             ),
           ),
-        for (final key in shown)
+        for (final p in shown)
           ListRow(
-            key: ValueKey('payee-$key'),
-            title: labels[key]!,
-            leading: FincyAppTile.initial(labels[key]!),
+            key: ValueKey('payee-${p.keys.first}'),
+            title: p.label,
+            leading: FincyAppTile.initial(p.label),
             keepChildSemantics: true,
             trailing: FincyCheck(
-              value: _payees.contains(key),
-              label: labels[key]!,
-              onChanged: (_) => flip(key),
+              value: _isPicked(p),
+              label: p.label,
+              onChanged: (_) => flip(p),
             ),
-            onTap: () => flip(key),
+            onTap: () => flip(p),
           ),
       ],
       [
         FincyButton(
-          label: _payees.isEmpty
-              ? l10n.budgetDone
-              : l10n.budgetDoneCount(_payees.length),
+          label: chosen == 0 ? l10n.budgetDone : l10n.budgetDoneCount(chosen),
           onPressed: () => _go(_Step.build),
         ),
       ],
@@ -810,10 +833,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   }
 
   (List<Widget>, List<Widget>) _amountStep(AppLocalizations l10n) {
-    final labels = _payeeLabels();
+    final entries = ref.watch(ledgerProvider).value ?? const [];
     final covers = [
       for (final c in _categories) categoryLabel(l10n, c),
-      for (final k in _payees) labels[k] ?? k,
+      for (final p in _payeeChoices(entries))
+        if (_isPicked(p)) p.label,
     ].join(', ');
     final when = switch (_period) {
       BudgetPeriod.week => l10n.budgetEveryWeek,
@@ -843,9 +867,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       ),
     };
     final spent = customPayments(
-      ref.watch(ledgerProvider).value ?? const [],
+      entries,
       categories: _categories,
-      payees: _payees,
+      payees: _payeeKeys(entries),
       first: first,
       last: last,
     ).fold(0, (sum, e) => sum + e.amount.value);
