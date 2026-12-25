@@ -311,6 +311,11 @@ final class Parser {
     if (footer != null &&
         _onOwnAccount(text.substring(0, footer.start), _moved)) {
       text = text.substring(0, footer.start);
+      // "Rs.12,000 spent in Nov. Spend Rs.8,000 more and [get ...]": a sum of
+      // past spending, not a payment with an offer under it.
+      if (_spendMore.hasMatch(text)) {
+        return const NonFinancial(NonFinancialKind.promo);
+      }
     }
     if (_isNoPayment(text)) {
       return const NonFinancial(NonFinancialKind.other);
@@ -666,9 +671,15 @@ final class Parser {
   }
 
   /// Whether [text] says money left the user's own account, not that it may
-  /// ("when Rs 500 is debited") or that a past spend can become an EMI.
+  /// ("when Rs 500 is debited") or that a past spend can become an EMI. It
+  /// must be about one payment: a sum of past spending ("Rs.12,000 spent in
+  /// Nov, spend Rs.8,000 more") names no day, reference or balance.
   static bool _debitDone(String text) =>
-      _onOwnAccount(text, _debitMoved) && !_aboutADebit.hasMatch(text);
+      _onOwnAccount(text, _debitMoved) &&
+      !_aboutADebit.hasMatch(text) &&
+      (_paymentDay.hasMatch(text) ||
+          _balanceLeft.hasMatch(text) ||
+          referenceIn(text) != null);
 
   /// A cashback the message says has reached the account or card by now.
   /// Offers name a condition, a promise or a date to come instead.
@@ -767,10 +778,27 @@ final _debitMoved = RegExp(
   r'|\bdr\s+(?:rs\.?\s*)?\d',
   caseSensitive: false,
 );
+final _spendMore = RegExp(
+  r'\bspend\s+(?:rs\.?|inr|₹)\s*[\d,.]+\s+more\b',
+  caseSensitive: false,
+);
 final _aboutADebit = RegExp(
   r'\b(?:when|whenever|if|once|every time)\b[^\n]{0,80}?\b(?:debited|deducted'
   r'|spent|withdrawn|transferred|sent|paid)\b'
   r'|\b(?:debited|spent|sent|paid)\b[^\n.]{0,80}?\b(?:can|may|eligible)\b',
+  caseSensitive: false,
+);
+
+/// The day of one payment, not an end of a period ("since 01-11-26").
+final _paymentDay = RegExp(
+  r'(?<!\b(?:since|from|to|till|until|by|before|between|and|upto|up to)\s+)'
+  r'\b\d{1,2}(?:[-/.]\d{1,2}[-/.]|[-/ ]?(?:jan|feb|mar|apr|may|jun|jul|aug'
+  r'|sep|oct|nov|dec)[a-z]*[-/ ,]{0,2})(?:20)?\d{2}\b'
+  r'|\b20\d{2}-\d{2}-\d{2}\b',
+  caseSensitive: false,
+);
+final _balanceLeft = RegExp(
+  r'\b(?:avl|avail(?:able)?)\b\.?\s*(?:bal|lmt|limit)',
   caseSensitive: false,
 );
 final _moved = RegExp(

@@ -471,7 +471,7 @@ final _notAPayee = RegExp(
   r'^(?:you-|you$|call\s+(?:on\s+|us\b|\d)|contact\s+(?:us|customer|bank)\b'
   r'|support(?:@|\s+(?:on|at)\b)|manage\s+your\b'
   r'|explore\s+(?:more|possibility)\b|batchid\b)'
-  r'|^emi(?:s|\s+(?:at|for|in|of|with)\b|$)'
+  r'|^emis?(?:\s+(?:at|for|in|of|with)\b|$)'
   r'|^(?:late|annual|service|penalty|penal)\s+(?:fee|charge)s?$'
   r'|-\s*(?:sbi|bob|pnb|iob|cboi|boi|(?:[a-z&]+\s){0,3}bank)\s*\.?$',
   caseSensitive: false,

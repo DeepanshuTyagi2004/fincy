@@ -28,6 +28,7 @@ String paiseToInput(int paise) {
       : '$whole.${fraction.toString().padLeft(2, '0')}';
 }
 
-/// Paise as an amount field shows it, grouped: 214000 -> `2,140`.
+/// Paise as an amount field shows it, grouped and exact, because the field is
+/// read back as the amount: 214000 -> `2,140`, 124050 -> `1,240.50`.
 String paiseToField(int paise) =>
-    formatRupees(Paise(paise)).replaceFirst('₹', '');
+    formatTypedRupees(Paise(paise)).replaceFirst('₹', '');

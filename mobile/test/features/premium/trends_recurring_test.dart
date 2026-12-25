@@ -255,11 +255,17 @@ void main() {
         size: const Size(390, 1800),
         months: _months(),
         extra: [
+          // January is seen in part, so it is not a usual month.
+          ledgerOf([entry(id: 99, at: DateTime.utc(2026, 1, 15))]),
           trendsCategoriesProvider.overrideWith(
             (ref) async => [
               for (var i = 0; i < 12; i++)
                 {
-                  'food': Paise(i == 11 ? 150000 : 100000),
+                  'food': Paise(switch (i) {
+                    0 => 5000,
+                    11 => 150000,
+                    _ => 100000,
+                  }),
                   'rent': const Paise(500000),
                 },
             ],

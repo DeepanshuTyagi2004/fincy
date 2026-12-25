@@ -370,7 +370,14 @@ class _ByCategory extends ConsumerWidget {
       ),
       child: history == null || picked.isEmpty
           ? null
-          : MorphSize(child: _categories(context, history, picked)),
+          : MorphSize(
+              child: _categories(
+                context,
+                history,
+                picked,
+                firstPaymentAt(ref.watch(ledgerProvider).value ?? const []),
+              ),
+            ),
     );
   }
 
@@ -378,15 +385,22 @@ class _ByCategory extends ConsumerWidget {
     BuildContext context,
     List<Map<String, Paise>> history,
     List<MapEntry<String, Paise>> picked,
+    DateTime? firstPayment,
   ) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
-    // The same finished months the total's usual is taken over.
-    final past = [
-      for (var i = 0; i < months.length - 1; i++)
-        if (months[i].spend.value > 0) i,
-    ];
+    // The rule of the total's usual, and of the category's own page.
+    int usual(String category) =>
+        usualMonth([
+          for (var i = 0; i < months.length - 1; i++)
+            (
+              year: months[i].year,
+              month: months[i].month,
+              spend: history[i][category]?.value ?? 0,
+            ),
+        ], firstPayment) ??
+        0;
     return LayoutBuilder(
       builder: (context, box) {
         final two = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
@@ -416,14 +430,7 @@ class _ByCategory extends ConsumerWidget {
                             ),
                           ),
                       ],
-                      usual: past.isEmpty
-                          ? 0
-                          : past.fold(
-                                  0,
-                                  (sum, i) =>
-                                      sum + (history[i][category]?.value ?? 0),
-                                ) ~/
-                                past.length,
+                      usual: usual(category),
                       at: at,
                       onTap: () => context.push(
                         Routes.trendsCategoryOf(

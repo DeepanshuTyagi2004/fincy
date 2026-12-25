@@ -640,3 +640,11 @@ The "Payment alerts" default is the notification permission. Read once, it kept 
 ## Pickers that open in place (2026-12-25, #254)
 
 - **Opening one box closes another, and the page moves under the finger.** When the box that closes is above the tapped category, everything shifts up and the category can leave the screen. `SubcategoryBox` follows until both have finished moving, keeping the line above it in view too. An animation's first tick is at time zero, so "nothing moved this frame" does not mean it has ended.
+
+## Text in an amount field is the amount (2026-12-25)
+
+The split form reads its total back from the field. Built with `formatRupees`, which rounds to whole rupees (#255), a ₹99.50 payment was split as ₹100. Fill an amount field only with `paiseToField` or `paiseToInput`.
+
+## A sum of past spending reads like a payment (2026-12-25)
+
+"Rs.12,000 spent on your card XX1234 in Nov. Reach Rs.20,000 and unlock 5% cashback" has the shape of a payment with an offer under it. The offer is a footer only when the text before it names the day, reference or balance of one payment (`_debitDone` in `parser.dart`).

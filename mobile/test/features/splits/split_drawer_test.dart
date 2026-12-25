@@ -1180,6 +1180,26 @@ void main() {
       expect(api.count('POST', _post), 0);
     });
 
+    shellTest('a payment with paise is split by its exact amount', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester, args: const SplitNewArgs(paise: 9950));
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
+      await _tap(tester, find.text('Save split'));
+      final body = _body(api, 'POST', _post);
+      expect(body['paise'], 9950);
+      expect(
+        [
+          for (final share in body['shares']! as List<Object?>)
+            (share! as Map)['paise'],
+        ],
+        [4975, 4975],
+      );
+    });
+
     shellTest('a share under ₹1 says so and is not saved (#257)', (
       tester,
     ) async {

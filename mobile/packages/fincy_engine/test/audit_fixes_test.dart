@@ -164,6 +164,35 @@ void main() {
       }
     });
 
+    test('a sum of past spending with an offer is no payment', () async {
+      for (final text in [
+        'Rs.12,000 spent on your HDFC Bank Credit Card XX1234 in Nov. Reach '
+            'Rs.20,000 by 31 Dec and unlock 5% cashback. T&C apply',
+        'Rs.12,000 spent on your HDFC Bank Credit Card ending 1234 in '
+            'November. Spend Rs.8,000 more by 31 December and get Rs.500 '
+            'cashback. T&C apply',
+        'You have sent Rs.500 from HDFC Bank A/c XX1234 to 3 friends this '
+            'week. Send to 2 more and win cashback.',
+        'Congratulations! For Rs.2,000 spent on HDFC Bank Credit Card XX1234 '
+            'at AMAZON, you have won Rs.100 cashback.',
+        'You have spent INR 20,000 on HDFC Bank Credit Card XX4321 since '
+            '01-11-26. Spend INR 10,000 more by 31-12-26 to earn INR 500 '
+            'cashback',
+        "You've spent Rs.5,000.00 on your HDFC Bank Credit Card XX1234 this "
+            'month. Spend Rs.5,000 more and get 10% cashback. T&C apply',
+      ]) {
+        expect(await read(text), isNull, reason: text);
+      }
+    });
+
+    test('a payee whose name starts like EMI keeps it', () async {
+      final e = await read(
+        'Rs.500.00 debited from HDFC Bank A/c XX1234 on 04-12-26 towards '
+        'EMISHA SHARMA. Avl bal: Rs.22,310.55',
+      );
+      expect(e?.counterparty, 'EMISHA SHARMA');
+    });
+
     test('an amount in lakh or crore is read whole', () async {
       final e = await read(
         'Rs. 1.5 Lakh credited to your Kotak Bank a/c XX3344 on 04-12-26 by '

@@ -58,6 +58,11 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
   /// The group once the server made it: a retry after a later failure goes on
   /// from here instead of creating a second group.
   String? _createdId;
+
+  /// The group as the server has it. After a lost reply that is the first
+  /// try's, whatever the form says now.
+  Group? _made;
+  bool _tried = false;
   bool _busy = false;
   String? _error;
 
@@ -140,19 +145,32 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       _error = null;
     });
     try {
-      _createdId ??=
-          (await ref
-                  .read(splitsRepositoryProvider)
-                  .createGroup(
-                    name,
-                    [
-                      for (final id in _picked)
-                        if (!id.startsWith(pendingIdPrefix)) id,
-                    ],
-                    clientId: _clientId,
-                    photoFileId: _photoId,
-                  ))
-              .id;
+      final repo = ref.read(splitsRepositoryProvider);
+      final people = ref.read(peopleRepositoryProvider);
+      final again = _tried;
+      _tried = true;
+      final friends = [
+        for (final id in _picked)
+          if (!id.startsWith(pendingIdPrefix)) id,
+      ];
+      final made = _made ??= await repo.createGroup(
+        name,
+        friends,
+        clientId: _clientId,
+        photoFileId: _photoId,
+      );
+      _createdId = made.id;
+      if (again) {
+        // An earlier try may have made it from an older form: bring it up to
+        // date. Someone invited or in already stays so.
+        if (made.name != name) await repo.renameGroup(made.id, name);
+        if (made.photoFileId != _photoId) {
+          await repo.setGroupPhoto(made.id, _photoId);
+        }
+        for (final id in friends) {
+          await _invite(people, id);
+        }
+      }
       // The colour on screen is the colour the group keeps.
       final colour = _colour;
       if (colour != null) {
@@ -165,15 +183,8 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
       ]);
       // Fincy people who are not connected yet are invited, one by one: a
       // person who declined recently or is in already is simply skipped.
-      final people = ref.read(peopleRepositoryProvider);
       for (final m in [..._invitees]) {
-        try {
-          await people.inviteToGroup(_createdId!, m.userId);
-        } on ReinviteTooSoon {
-          // Skipped, see above.
-        } on AlreadyMember {
-          // Skipped, see above.
-        }
+        await _invite(people, m.userId);
         _invitees.remove(m);
       }
       ref.invalidate(invitesProvider);
@@ -190,6 +201,16 @@ class _NewGroupPageState extends ConsumerState<NewGroupPage> {
               : l10n.splitsGroupInviteFailed;
         });
       }
+    }
+  }
+
+  Future<void> _invite(PeopleRepository people, String userId) async {
+    try {
+      await people.inviteToGroup(_createdId!, userId);
+    } on ReinviteTooSoon {
+      // Skipped: they said no recently.
+    } on AlreadyMember {
+      // Skipped: they are in.
     }
   }
 
