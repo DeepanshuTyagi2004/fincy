@@ -251,8 +251,8 @@ class CategoryPayments extends ConsumerWidget {
     ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     final places = <String, List<LedgerEntry>>{};
     for (final e in mine) {
-      final key = e.merchantId ?? (e.payee ?? '').trim().toLowerCase();
-      places.putIfAbsent(key, () => []).add(e);
+      // Grouped as Top spends and the list a tap opens group them.
+      places.putIfAbsent(e.spendKey, () => []).add(e);
     }
     int sum(List<LedgerEntry> list) =>
         list.fold(0, (s, e) => s + e.amount.value);
@@ -283,12 +283,12 @@ class CategoryPayments extends ConsumerWidget {
                 _PlaceRow(
                   entries: place,
                   total: sum(place),
-                  onTap: (place.first.payee ?? '').trim().isEmpty
-                      ? null
-                      : () => open(
-                          merchantId: place.first.merchantId,
-                          payee: place.first.payee!.trim().toLowerCase(),
-                        ),
+                  onTap: () => open(
+                    merchantId: place.first.merchantId,
+                    // The engine's name for payments with no payee.
+                    payee:
+                        place.first.payee?.trim().toLowerCase() ?? 'unknown',
+                  ),
                 ),
             ],
           ),
@@ -315,16 +315,25 @@ class CategoryPayments extends ConsumerWidget {
 }
 
 String _placeName(AppLocalizations l10n, List<LedgerEntry> entries) =>
-    entries.first.merchantName ?? entries.first.payeeLabelText(l10n);
+    entries.first.merchantName ??
+    (entries.first.payee == null
+        ? l10n.insightsTopSpendUnnamed
+        : entries.first.payeeLabelText(l10n));
 
 String _placeMeta(
   AppLocalizations l10n,
   List<LedgerEntry> entries,
   int total,
-) => l10n.categoryPagePlaceMeta(
-  entries.length,
-  formatRupees(Paise(total ~/ entries.length), paise: false),
-);
+) {
+  // A cash part is part of a payment already counted, not another one. A
+  // place with nothing but cash parts still counts them.
+  final own = entries.where((e) => e.cashPartOf == null).length;
+  final count = own == 0 ? entries.length : own;
+  return l10n.categoryPagePlaceMeta(
+    count,
+    formatRupees(Paise(total ~/ count), paise: false),
+  );
+}
 
 /// One shop or person of the category, with how often and about how much.
 class _PlaceRow extends StatelessWidget {
@@ -336,7 +345,7 @@ class _PlaceRow extends StatelessWidget {
 
   final List<LedgerEntry> entries;
   final int total;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
