@@ -337,7 +337,8 @@ class PayeeMonth extends ConsumerWidget {
         continue;
       }
       total += e.amount;
-      count++;
+      // A cash part is part of a payment already counted, not another one.
+      if (e.cashPartOf == null) count++;
     }
     final payee = entry.payee!;
     final income = entry.ledgerClass == LedgerClass.income;
@@ -355,14 +356,22 @@ class PayeeMonth extends ConsumerWidget {
     }
     return MergeSemantics(
       child: Semantics(
-        hint: l10n.chartOpensCalendar,
+        hint: l10n.chartOpensPayments,
         child: ListRow(
           title: title,
           titleMaxLines: 2,
           subtitle: l10n.txnPayeeSummary(formatRupees(total), count),
           chevron: true,
+          // The row stands for several payments, so it opens those (#236).
           onTap: () => context.push(
-            Routes.calendarOf(when.year, when.month, day: when.day),
+            Routes.transactionsFiltered(
+              from: DateTime.utc(when.year, when.month),
+              to: DateTime.utc(when.year, when.month + 1, 0),
+              spentOnly: !income,
+              receivedOnly: income,
+              merchantId: entry.merchantId,
+              payee: payee.trim().toLowerCase(),
+            ),
           ),
         ),
       ),
