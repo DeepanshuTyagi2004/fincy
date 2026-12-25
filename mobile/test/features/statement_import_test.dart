@@ -261,6 +261,24 @@ void main() {
       expect(find.text('Choose PDF'), findsOneWidget);
     });
 
+    shellTest('a file picker that fails says the file did not open', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/import-statement',
+        overrides: [
+          statementFilePickerProvider.overrideWithValue(
+            () async => throw StateError('no picker'),
+          ),
+        ],
+      );
+      await _choose(tester);
+      expect(find.text('Fincy couldn\'t read this statement'), findsOneWidget);
+    });
+
     shellTest('a scan shows the scan message', (tester) async {
       await _open(tester, _FakePdf(['', '  \n ']));
       await _choose(tester);

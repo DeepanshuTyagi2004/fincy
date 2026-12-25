@@ -995,6 +995,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesAdd => 'Save rule';
 
   @override
+  String get rulesPatternEmpty => 'Type a payee name or UPI ID.';
+
+  @override
   String get yearEmptyTitle => 'Set a budget first';
 
   @override

@@ -19,6 +19,7 @@ import '../../app/theme/premium_tokens.dart';
 import '../../app/providers.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../insights/compare_periods.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_card.dart';
@@ -137,6 +138,7 @@ class _TrendsBody extends ConsumerWidget {
         ),
       );
     }
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
     return Morph(
       child: ref
           .watch(trendsProvider)
@@ -167,7 +169,13 @@ class _TrendsBody extends ConsumerWidget {
               );
               return first < 0
                   ? const _TrendsEmpty()
-                  : _TrendsData(months: months.sublist(first));
+                  : _TrendsData(
+                      months: months.sublist(first),
+                      usual: usualMonth([
+                        for (final m in months.take(months.length - 1))
+                          (year: m.year, month: m.month, spend: m.spend.value),
+                      ], firstPaymentAt(ledger)),
+                    );
             },
           ),
     );
@@ -177,9 +185,12 @@ class _TrendsBody extends ConsumerWidget {
 /// The chosen month on colour, its place among the twelve on a line to drag
 /// along, and that month's cash flow. It starts on the current month.
 class _TrendsData extends StatefulWidget {
-  const _TrendsData({required this.months});
+  const _TrendsData({required this.months, required this.usual});
 
   final List<MonthTotals> months;
+
+  /// The spend of a usual month, from [usualMonth].
+  final int? usual;
 
   @override
   State<_TrendsData> createState() => _TrendsDataState();
@@ -196,14 +207,7 @@ class _TrendsDataState extends State<_TrendsData> {
     final at = math.min(_picked ?? months.length - 1, months.length - 1);
     final month = months[at];
     final name = monthName(month.month, locale);
-    // A usual month: the finished months that had any spending.
-    final past = [
-      for (final m in months.take(months.length - 1))
-        if (m.spend.value > 0) m.spend.value,
-    ];
-    final usual = past.isEmpty
-        ? null
-        : past.reduce((a, b) => a + b) ~/ past.length;
+    final usual = widget.usual;
     final diff = usual == null ? 0 : month.spend.value - usual;
     final left = month.income.value - month.spend.value;
     void open() => context.push(Routes.calendarOf(month.year, month.month));

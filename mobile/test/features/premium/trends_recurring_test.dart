@@ -285,7 +285,14 @@ void main() {
     shellTest('Premium: dragging picks a month, which opens its calendar', (
       tester,
     ) async {
-      await _open(tester, '/trends', months: _months());
+      await _open(
+        tester,
+        '/trends',
+        months: _months(),
+        extra: [
+          ledgerOf([entry(id: 99, at: DateTime.utc(2025, 1, 1))]),
+        ],
+      );
       // The other months spent 100 to 1,100: a usual one is 600.
       expect(find.text('₹3,400 above a usual month.'), findsOneWidget);
       final line = tester.getRect(find.byType(DragLineChart).first);

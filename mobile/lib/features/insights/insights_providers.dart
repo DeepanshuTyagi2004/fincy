@@ -90,14 +90,7 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
   if (query.period == ComparePeriod.average3 ||
       query.period == ComparePeriod.average6) {
     final entries = await ledger;
-    past = coveredMonths(
-      past,
-      entries.isEmpty
-          ? null
-          : entries
-                .map((e) => e.occurredAt)
-                .reduce((x, y) => x.isBefore(y) ? x : y),
-    );
+    past = coveredMonths(past, firstPaymentAt(entries));
   }
   final before = [
     for (final r in past)

@@ -373,11 +373,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     final now = ref.read(nowProvider);
+    final linked = linkedCounts(entries);
     final matched = filterEntries(
       entries,
       filter,
       now,
       categoryName: (category) => categoryLabel(l10n, category),
+      rowText: (e) =>
+          '${e.payeeLabelText(l10n)} '
+          '${e.typeLabel(l10n, linkedCount: linked[e.groupId])}',
     );
     if (ref.read(entitlementProvider).premium) {
       return (matched: matched, visible: matched);

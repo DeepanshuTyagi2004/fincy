@@ -75,11 +75,11 @@ class _StatementImportPageState extends ConsumerState<StatementImportPage> {
   int _asked = 0;
 
   Future<void> _choose() async {
-    final path = await ref.read(statementFilePickerProvider)();
-    if (path == null || !mounted) return;
-    setState(() => _phase = _Phase.reading);
     final StatementReading? reading;
     try {
+      final path = await ref.read(statementFilePickerProvider)();
+      if (path == null || !mounted) return;
+      setState(() => _phase = _Phase.reading);
       final pages = await ref
           .read(statementPdfProvider)
           .pagesOf(path, password: _askPassword);

@@ -626,3 +626,11 @@ An `async` method that does `return _firebaseResult(...)` inside `try` lets that
 ## A default that follows a permission must not be cached (2026-12-25)
 
 The "Payment alerts" default is the notification permission. Read once, it kept the answer from before the user tapped Allow. `enabled()` reads again until the user has set the switch here.
+
+## Rules two screens must share (audit, 2026-12-25)
+
+- **A usual month:** use `usualMonth` (`compare_periods.dart`): finished months covered in full from `firstPaymentAt`, ₹0 months included. A partly seen first month pulls it down. A test with a faked `trendsProvider` needs a ledger that starts before those months.
+- **A cash part** (`cashPartOf`) adds to a total, never to a count.
+- **A date preset** must clear picked `from`/`to`, as `withDates` clears the preset.
+- **A capture-then-write action with Undo** needs a busy flag: a second tap captures the half-written state and its Undo replaces the good one.
+

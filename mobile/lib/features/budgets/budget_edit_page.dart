@@ -141,6 +141,7 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
         ?.where((u) => u.category == category)
         .firstOrNull;
     final calc = _calc ??= usage == null ? null : _start(usage.limit.value);
+    final read = ref.watch(budgetUsageProvider);
     final view = usage == null
         ? null
         : BudgetView.monthly(usage, budgetDay(ref.watch(nowProvider)));
@@ -155,7 +156,15 @@ class _BudgetEditPageState extends ConsumerState<BudgetEditPage> {
           // Loading, gone or the form: one fades into the other.
           Morph(
             child: view == null || calc == null
-                ? ref.watch(budgetUsageProvider).hasValue
+                ? read.hasError && !read.hasValue
+                      ? ErrorState(
+                          key: const ValueKey('error'),
+                          title: l10n.budgetsErrorTitle,
+                          message: l10n.budgetsErrorMessage,
+                          actionLabel: l10n.budgetsErrorRetry,
+                          onAction: () => ref.invalidate(budgetUsageProvider),
+                        )
+                      : read.hasValue
                       ? EmptyState(
                           key: const ValueKey('gone'),
                           title: l10n.budgetGone,

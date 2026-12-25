@@ -1112,6 +1112,7 @@
   "rulesAddTitle": "Add a rule",
   "rulesPatternLabel": "Payee name or UPI ID",
   "rulesAdd": "Save rule",
+  "rulesPatternEmpty": "Type a payee name or UPI ID.",
   "yearEmptyTitle": "Set a budget first",
   "yearEmptyMessage": "Your year shows the days you stayed under your overall monthly budget.",
   "yearEmptyAction": "Open Budgets",

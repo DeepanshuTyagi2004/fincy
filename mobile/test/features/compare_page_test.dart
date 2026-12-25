@@ -478,6 +478,22 @@ void main() {
     expect(page.initial.to, DateTime.utc(2026, 11, 9));
   });
 
+  shellTest('with an average, a category with nothing now opens its months', (
+    tester,
+  ) async {
+    final engine = await _engine(tester, more: [_october()]);
+    await _open(tester, engine, overrides: [_premium]);
+    await _period(tester, 'average3');
+    final groceries = find.byKey(const ValueKey('compare-category-groceries'));
+    await tester.ensureVisible(groceries);
+    await tester.tap(groceries);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final page = tester.widget<TransactionsPage>(find.byType(TransactionsPage));
+    expect(page.initial.from, DateTime.utc(2026, 10));
+    expect(page.initial.to, DateTime.utc(2026, 11, 9));
+  });
+
   shellTest('the ring with nothing now opens the earlier period', (
     tester,
   ) async {

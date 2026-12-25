@@ -62,7 +62,7 @@ Future<void> _year(WidgetTester tester) => _open(
   Routes.year,
   seed: (e) => e.setBudget(monthlyPaise: 31000),
   ledger: [
-    entry(id: 3, paise: 2500, at: DateTime.utc(2026, 10, 2, 6)),
+    entry(id: 3, paise: 2500, at: DateTime.utc(2026, 10, 1, 6)),
     entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 2, 6)),
     entry(id: 2, paise: 900, at: DateTime.utc(2026, 12, 3, 6)),
   ],

@@ -3,6 +3,7 @@ import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/insights/insights_providers.dart';
 import 'package:fincy/features/premium/trends_data.dart';
+import 'package:fincy/widgets/month_wave.dart';
 import 'package:fincy/widgets/section_header.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -271,7 +272,7 @@ void main() {
       await _open(
         tester,
         Routes.insights,
-        ledger: spends,
+        ledger: [...spends, _food(99, 100, DateTime.utc(2026, 1, 1))],
         overrides: [
           _premium,
           trendsProvider.overrideWith(
@@ -305,7 +306,7 @@ void main() {
     await _open(
       tester,
       Routes.trends,
-      ledger: const [],
+      ledger: [_food(99, 100, DateTime.utc(2025, 1, 1))],
       overrides: [
         _premium,
         trendsProvider.overrideWith(
@@ -322,6 +323,35 @@ void main() {
       ],
     );
     expect(find.text('The same as a usual month.'), findsOneWidget);
+  });
+
+  shellTest('a day picked on the wave does not outlive its month', (
+    tester,
+  ) async {
+    var clock = DateTime.utc(2026, 12, 31, 6);
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: Routes.insights,
+      reducedMotion: true,
+      clock: () => clock,
+      overrides: [
+        ledgerOf([
+          _food(1, 15000, DateTime.utc(2026, 12, 20, 6)),
+          _food(2, 15000, DateTime.utc(2027, 1, 1, 6)),
+        ]),
+      ],
+    );
+    await settleReal(tester);
+    final wave = find.byType(MonthWave);
+    await tester.tapAt(tester.getRect(wave).centerRight - const Offset(2, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MonthWave>(wave).picked, isNotNull);
+    clock = DateTime.utc(2027, 1, 1, 9);
+    containerOf(tester).invalidate(nowProvider);
+    await tester.pumpAndSettle();
+    expect(tester.widget<MonthWave>(wave).picked, isNull);
   });
 
   shellTest('Save more: a smaller tip shows its payments or is dismissed', (

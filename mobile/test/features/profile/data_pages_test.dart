@@ -66,7 +66,12 @@ void main() {
       expect(find.text('0 rules'), findsOneWidget);
       expect(find.textContaining('No rules yet'), findsOneWidget);
 
-      // An empty payee is ignored.
+      // An empty payee is not saved, and the field says why.
+      await tapText(tester, 'Save rule');
+      expect(find.text('Type a payee name or UPI ID.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), ' ');
+      await tester.pump();
+      expect(find.text('Type a payee name or UPI ID.'), findsNothing);
       await tapText(tester, 'Save rule');
       await tester.drag(find.byType(ListView), const Offset(0, 2000));
       await tester.pumpAndSettle();
@@ -316,7 +321,7 @@ void main() {
         overrides: [
           _premium,
           ledgerOf([
-            entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 2, 6)),
+            entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 1, 6)),
             entry(id: 2, paise: 900, at: DateTime.utc(2026, 12, 3, 6)),
           ]),
         ],

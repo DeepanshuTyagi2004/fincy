@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
 import 'package:fincy/app/auth/entitlement.dart';
 import 'package:fincy/app/categories.dart';
 import 'package:fincy/widgets/amount_calc.dart';
@@ -84,6 +86,23 @@ Future<int> _spentOnFood(WidgetTester tester, FincyEngine engine) async {
   return (await tester.runAsync(
     () => engine.budgetUsage(2026, 12),
   ))!.single.spent.value;
+}
+
+/// Fails the first read of the custom budgets.
+class _BrokenBudgetRead extends QueryInterceptor {
+  int reads = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (statement.contains('custom_budgets') && ++reads == 1) {
+      throw StateError('broken');
+    }
+    return executor.runSelect(statement, args);
+  }
 }
 
 void main() {
@@ -182,6 +201,54 @@ void main() {
   });
 
   group('New budget', () {
+    shellTest('a budget whose limit cannot be read offers a retry', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      var reads = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.budgetEdit(null),
+        reducedMotion: true,
+        overrides: [
+          budgetUsageProvider.overrideWith((ref) async {
+            if (++reads == 1) throw StateError('broken');
+            return const <BudgetUsage>[];
+          }),
+        ],
+      );
+      await settleReal(tester);
+      expect(find.text('Your limits are safe.'), findsOneWidget);
+      await _tap(tester, find.text('Try again'));
+      expect(reads, 2);
+      expect(find.text('Your limits are safe.'), findsNothing);
+    });
+
+    shellTest('a custom budget that cannot be read offers a retry', (
+      tester,
+    ) async {
+      final broken = _BrokenBudgetRead();
+      final engine = (await tester.runAsync(
+        () => openMemoryEngine(
+          executor: NativeDatabase.memory().interceptWith(broken),
+        ),
+      ))!;
+      addTearDown(() => tester.runAsync(engine.close));
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.budgetNewFor(null, custom: 1),
+        reducedMotion: true,
+      );
+      await settleReal(tester);
+      expect(find.text('Your limits are safe.'), findsOneWidget);
+      await _tap(tester, find.text('Try again'));
+      expect(broken.reads, greaterThan(1));
+      // Read this time, and gone: back to the tab.
+      expect(_where(tester), Routes.budgets);
+    });
+
     shellTest('a custom budget that is gone leaves for the tab', (
       tester,
     ) async {

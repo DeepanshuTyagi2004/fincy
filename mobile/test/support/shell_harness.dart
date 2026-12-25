@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show QueryExecutor, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fincy/app/api/api_providers.dart';
 import 'package:fincy/app/auth/auth_state.dart';
@@ -97,10 +97,11 @@ final unbrandedMessages = [
 /// timer behind; pass a delay to exercise the fast tier (#134).
 Future<FincyEngine> openMemoryEngine({
   Duration fullClassifyDelay = Duration.zero,
+  QueryExecutor? executor,
 }) {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   return FincyEngine.open(
-    executor: NativeDatabase.memory(),
+    executor: executor ?? NativeDatabase.memory(),
     parserBundleJson: File('assets/parser/bundle.json').readAsStringSync(),
     merchantsJson: File('assets/parser/merchants.json').readAsStringSync(),
     shopWordsJson: File('assets/parser/shop_words.json').readAsStringSync(),

@@ -142,7 +142,7 @@ void main() {
     expect(find.textContaining('2 payments'), findsOneWidget);
   });
 
-  testWidgets('a tap on a PayeeMonth day opens that day in the calendar', (
+  testWidgets('a tap on a PayeeMonth opens the payments it counts', (
     tester,
   ) async {
     final a = entry();
@@ -161,7 +161,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('To Swiggy this month'));
     await tester.pumpAndSettle();
-    expect(router.pushed, ['/calendar?m=2026-12&d=08']);
+    expect(router.pushed, [
+      '/transactions?from=2026-12-01&to=2026-12-31&dir=spent&payee=swiggy',
+    ]);
   });
 
   testWidgets('a linked group has a type, not a category', (tester) async {
@@ -174,5 +176,53 @@ void main() {
     );
     expect(find.text('Type'), findsOneWidget);
     expect(find.text('Linked'), findsOneWidget);
+  });
+
+  testWidgets('a PayeeMonth of money received opens what was received', (
+    tester,
+  ) async {
+    final a = entry(direction: Direction.credit, merchantId: 'm1');
+    final router = _PushRecorder();
+    await _pump(
+      tester,
+      InheritedGoRouter(
+        goRouter: router,
+        child: PayeeMonth(entry: a),
+      ),
+      overrides: [
+        ledgerOf([a]),
+        nowProvider.overrideWithValue(DateTime.utc(2026, 12, 9)),
+      ],
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('From Swiggy this month'));
+    await tester.pumpAndSettle();
+    expect(router.pushed, [
+      '/transactions?from=2026-12-01&to=2026-12-31&dir=received&merchant=m1',
+    ]);
+  });
+
+  testWidgets('the cash part of a payment is not a second payment', (
+    tester,
+  ) async {
+    final paid = entry(paise: 50000);
+    final cash = entry(
+      id: 2,
+      paise: 10000,
+      cashPartOf: 1,
+      bank: manualBank,
+      channels: const {},
+    );
+    await _pump(
+      tester,
+      PayeeMonth(entry: paid),
+      overrides: [
+        ledgerOf([paid, cash]),
+        nowProvider.overrideWithValue(DateTime.utc(2026, 12, 9)),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 payment'), findsOneWidget);
+    expect(find.textContaining('₹600'), findsOneWidget);
   });
 }
