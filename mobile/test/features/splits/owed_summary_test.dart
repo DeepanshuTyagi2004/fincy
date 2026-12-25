@@ -50,6 +50,16 @@ void main() {
     expect(find.text('Settled up'), findsNothing);
   });
 
+  shellTest('a net under 50 paise reads cancel out, not ₹0', (tester) async {
+    await openSplits(
+      tester,
+      _api(owed: 35033, owe: 35000),
+      location: _overview,
+    );
+    expect(find.text('Balances cancel out'), findsOneWidget);
+    expect(find.text('₹0'), findsNothing);
+  });
+
   shellTest('a zero net with money both ways reads cancel out', (tester) async {
     await openSplits(
       tester,

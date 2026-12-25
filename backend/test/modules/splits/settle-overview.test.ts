@@ -302,3 +302,83 @@ describe('a settle-up from Overview (no group)', () => {
     expect(await history(a, `withUserId=${b.id}`)).toHaveLength(2);
   });
 });
+
+describe('balances that read as ₹0 (#257)', () => {
+  const nets = async (me: User) => ((await send('get', '/v1/balances', me)).body as { netPaise: number }[]).map((b) => b.netPaise);
+  const summary = async (me: User) => (await send('get', '/v1/balances/summary?month=2026-12', me)).body as Record<string, number>;
+
+  it('hides a balance under 50 paise from both people, and shows one of 50', async () => {
+    const [a, b] = await pair();
+    await owes(b, a, 10049);
+    await settle(b, a, 10000, 'paid');
+    expect(await nets(a)).toEqual([]);
+    expect(await nets(b)).toEqual([]);
+    expect(await parts(a, b)).toEqual([]);
+    expect(await summary(a)).toMatchObject({ owedToYouPaise: 0, youOwePaise: 0 });
+    expect((await settle(a, b, 0, 'received')).status).toBe(400);
+    // The paise are kept: they count again with the next split.
+    await owes(b, a, 101);
+    expect(await nets(a)).toEqual([150]);
+    await settle(b, a, 100, 'paid');
+    expect(await nets(a)).toEqual([50]);
+  });
+
+  it('settles parts that cancel out but for a few paise with no money', async () => {
+    const [a, b] = await pair();
+    await owes(b, a, 30020, await group('Flat', a, b));
+    await owes(a, b, 30000, await group('Trip', a, b));
+    expect((await send('get', '/v1/balances/breakdown', a)).body).toMatchObject([{ netPaise: 0, parts: [{ netPaise: 30020 }, { netPaise: -30000 }] }]);
+    expect((await settle(a, b, 0, 'received')).body).toMatchObject({ paise: 0 });
+    expect((await send('get', '/v1/balances/breakdown', a)).body).toEqual([]);
+  });
+
+  it('keeps small parts that add up to a real balance', async () => {
+    const [a, b] = await pair();
+    for (const name of ['One', 'Two']) {
+      const g = await group(name, a, b);
+      await owes(b, a, 140, g);
+      await settle(b, a, 100, 'paid', { groupId: g });
+    }
+    expect((await send('get', '/v1/balances/breakdown', a)).body).toMatchObject([{ netPaise: 80, parts: [{ netPaise: 40 }, { netPaise: 40 }] }]);
+  });
+
+  it('lets someone leave a group with a few paise open', async () => {
+    const [a, b] = await pair();
+    const g = await group('Flat', a, b);
+    await owes(b, a, 10033, g);
+    expect((await send('delete', `/v1/groups/${g}/members/${b.id}`, b)).status).toBe(409);
+    await settle(b, a, 10000, 'paid', { groupId: g });
+    expect((await send('delete', `/v1/groups/${g}/members/${b.id}`, b)).status).toBe(204);
+  });
+});
+
+describe('the least a split can be (#257)', () => {
+  const save = (a: User, paise: number, shares: [User, number][]) =>
+    send('post', '/v1/splits', a, { paise, payerUserId: a.id, shares: shares.map(([u, p]) => ({ userId: u.id, paise: p })) });
+
+  it('refuses a split or an owed share under ₹1', async () => {
+    const [a, b] = await pair();
+    for (const res of [await save(a, 99, [[b, 99]]), await save(a, 150, [[a, 75], [b, 75]])]) {
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('split_too_small');
+    }
+    // What the payer keeps is owed to nobody.
+    expect((await save(a, 150, [[a, 50], [b, 100]])).status).toBe(201);
+  });
+
+  it('still takes a new note on an older, smaller split', async () => {
+    const [a, b] = await pair();
+    const { id } = (await save(a, 200, [[a, 100], [b, 100]])).body as { id: string };
+    await sql('update splits set paise = 100 where id = ?', [id]);
+    await sql('update split_shares set paise = 50 where split_id = ?', [id]);
+    const patch = async (body: object) =>
+      (await request(app).patch(`/v1/splits/${id}`).set('Authorization', `Bearer ${await signAccessToken(db.config, a.id)}`).send(body)).status;
+    const same = { paise: 100, shares: [{ userId: a.id, paise: 50 }, { userId: b.id, paise: 50 }] };
+    expect(await patch({ ...same, note: 'Tea' })).toBe(200);
+    // The app leaves out a share of nothing, which an older split may have.
+    const c = await createUser(db.orm.em.fork(), { name: 'Cy' });
+    await sql('insert into split_shares (id, split_id, user_id, paise, created_at, updated_at) values (gen_random_uuid(), ?, ?, 0, now(), now())', [id, c.id]);
+    expect(await patch({ ...same, note: 'Tea for two' })).toBe(200);
+    expect(await patch({ paise: 100, shares: [{ userId: a.id, paise: 40 }, { userId: b.id, paise: 60 }] })).toBe(400);
+  });
+});

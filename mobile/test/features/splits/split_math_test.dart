@@ -18,6 +18,45 @@ void main() {
     });
   });
 
+  group('small amounts (#257)', () {
+    test('a share under ₹1 that someone would owe is too small', () {
+      for (final plan in const [
+        SplitPlan(),
+        SplitPlan(type: SplitType.shares, inputs: {'me': 1, 'a': 1, 'b': 1}),
+      ]) {
+        final calc = computeSplit(total: 200, ids: ids, plan: plan);
+        expect(calc.tooSmall, isTrue);
+        expect(calc.shares, isNull);
+      }
+      final kept = computeSplit(
+        total: 200,
+        ids: ids,
+        plan: const SplitPlan(),
+        allowSmall: true,
+      );
+      expect(kept.shares, [67, 67, 66]);
+    });
+    test('the payer can keep any share, and nobody needs one', () {
+      final calc = computeSplit(
+        total: 150,
+        ids: ids,
+        plan: const SplitPlan(
+          type: SplitType.exact,
+          inputs: {'me': 50, 'a': 100},
+        ),
+      );
+      expect(calc.shares, [50, 100, 0]);
+    });
+    test('a balance is open from 50 paise, the least that reads ₹1', () {
+      expect(
+        [
+          for (final p in [49, -49, 50, -50]) openPaise(p),
+        ],
+        [0, 0, 50, -50],
+      );
+    });
+  });
+
   group('computeSplit equal', () {
     test('first people get the extra paise', () {
       final calc = computeSplit(total: 1000, ids: ids, plan: const SplitPlan());
@@ -71,14 +110,14 @@ void main() {
   group('computeSplit percent', () {
     test('adds up to 10000 bp', () {
       final calc = computeSplit(
-        total: 100,
+        total: 1000,
         ids: ids,
         plan: const SplitPlan(
           type: SplitType.percent,
           inputs: {'me': 3333, 'a': 3333, 'b': 3334},
         ),
       );
-      expect(calc.shares, [33, 33, 34]);
+      expect(calc.shares, [333, 333, 334]);
       expect(calc.unit, SplitUnit.basisPoints);
     });
     test('under reports basis points left', () {

@@ -71,13 +71,14 @@ String _rupees(int paise) => formatRupees(Paise(paise.abs()));
 String? splitStatusText(AppLocalizations l10n, SplitCalc calc, SplitType type) {
   if (calc.shares != null) return null;
   if (calc.negative) return l10n.splitBelowZero;
+  if (calc.tooSmall) return l10n.splitShareTooSmall(_rupees(minSplitPaise));
   return switch (calc.unit) {
     SplitUnit.none => l10n.splitNeedShare,
     SplitUnit.paise when type == SplitType.equal => l10n.splitNeedShare,
     SplitUnit.paise =>
       calc.left > 0
-          ? l10n.splitLeftPaise(_rupees(calc.left))
-          : l10n.splitOverPaise(_rupees(calc.left)),
+          ? l10n.splitLeftPaise(formatTypedRupees(Paise(calc.left)))
+          : l10n.splitOverPaise(formatTypedRupees(Paise(-calc.left))),
     SplitUnit.basisPoints =>
       calc.left > 0
           ? l10n.splitLeftPercent(paiseToInput(calc.left))
@@ -129,6 +130,7 @@ class SplitHow extends StatefulWidget {
     required this.people,
     required this.plan,
     required this.onDone,
+    this.compute,
     this.onBack,
   });
 
@@ -137,6 +139,10 @@ class SplitHow extends StatefulWidget {
   final List<SplitHowPerson> people;
   final SplitPlan plan;
   final ValueChanged<SplitPlan> onDone;
+
+  /// The shares of a plan; [computeSplit] when null. An edit passes its own,
+  /// which allows the small shares an older split already has (#257).
+  final SplitCalc Function(SplitPlan plan)? compute;
 
   /// Null where the host already has its own back button.
   final VoidCallback? onBack;
@@ -240,6 +246,7 @@ class _SplitHowState extends State<SplitHow> {
         total: widget.total,
         ids: _ids,
         plan: _plan,
+        allowSmall: true,
       ).shares;
       return shares == null ? 0 : shares[_ids.indexOf(id)];
     }
@@ -280,6 +287,7 @@ class _SplitHowState extends State<SplitHow> {
       total: widget.total,
       ids: _ids,
       plan: _plan,
+      allowSmall: true,
     ).shares;
     _switchType(SplitType.exact);
     _plan = _plan.copyWith(
@@ -543,7 +551,9 @@ class _SplitHowState extends State<SplitHow> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final people = widget.people;
-    final calc = computeSplit(total: widget.total, ids: _ids, plan: _plan);
+    final calc =
+        widget.compute?.call(_plan) ??
+        computeSplit(total: widget.total, ids: _ids, plan: _plan);
     final shares = calc.shares;
     final status = splitStatusText(l10n, calc, _plan.type);
     final other = people.length == 2 ? people[1] : null;

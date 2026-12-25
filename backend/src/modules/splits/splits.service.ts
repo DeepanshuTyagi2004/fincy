@@ -306,7 +306,7 @@ export async function deleteGroup(em: EntityManager, blobs: BlobStore, userId: s
 
 /** What `userId` owes each other person in the group. */
 async function debts(em: EntityManager, userId: string, groupId: string): Promise<Map<string, number>> {
-  const owed = (await balances(em, userId, groupId)).filter((b) => b.netPaise < 0);
+  const owed = (await exactBalances(em, userId, groupId)).filter((b) => b.netPaise < 0);
   return new Map(owed.map((b) => [b.userId, -b.netPaise]));
 }
 
@@ -441,11 +441,22 @@ export async function listSplits(em: EntityManager, userId: string, q: SplitQuer
   return pageSplits(em, userId, q);
 }
 
+/** The least a split, or what one person owes from it, can be (#257). */
+const MIN_SPLIT_PAISE = 100;
+
+/** Under 50 paise a balance reads "₹0" in the app, so nobody is told of it (#257). */
+const isOpen = (paise: number): boolean => Math.abs(paise) >= 50;
+
+/** What people are shown, and what stops them leaving a group: `exactBalances` without the ones that read "₹0". */
+export async function balances(em: EntityManager, userId: string, groupId?: string): Promise<Balance[]> {
+  return (await exactBalances(em, userId, groupId)).filter((b) => isOpen(b.netPaise));
+}
+
 /**
  * Net per counterpart, from `userId`'s view: positive = they owe `userId`.
  * Group balances (`groupId` set) use that group's splits and settlements only.
  */
-export async function balances(em: EntityManager, userId: string, groupId?: string): Promise<Balance[]> {
+async function exactBalances(em: EntityManager, userId: string, groupId?: string): Promise<Balance[]> {
   const scope = groupId === undefined ? '' : ' and s.group_id = ?';
   const scopeParams = groupId === undefined ? [] : [groupId];
   const gs = groupId === undefined ? '' : ' and group_id = ?';
@@ -490,13 +501,26 @@ export interface BalanceBreakdown {
 }
 
 /**
- * Net per counterpart (deleted accounts included, as in `balances()`) split into parts: one per group, plus one (`groupId: null`) for splits and
+ * `exactBreakdown` without what reads "₹0" (#257): small parts go, a small total is zero, and a person with
+ * neither is left out. Someone whose small parts add up to a real amount keeps them.
+ */
+export async function balanceBreakdown(em: EntityManager, userId: string): Promise<BalanceBreakdown[]> {
+  return (await exactBreakdown(em, userId)).flatMap((person) => {
+    const open = isOpen(person.netPaise);
+    const parts = person.parts.filter((p) => isOpen(p.netPaise));
+    if (parts.length === 0) return open ? [person] : [];
+    return [{ ...person, netPaise: open ? person.netPaise : 0, parts }];
+  });
+}
+
+/**
+ * Net per counterpart (deleted accounts included, as in `exactBalances()`) split into parts: one per group, plus one (`groupId: null`) for splits and
  * settlements outside any group. Positive = they owe `userId`. Zero parts are dropped, but a person whose
  * open parts add up to zero stays (they can still be settled). Deleted groups keep their part (the debt is
  * real). People are sorted by |net| desc; parts oldest group first, outside groups last: the order a
  * settle-up pays them down (`divideSettleUp`).
  */
-export async function balanceBreakdown(em: EntityManager, userId: string): Promise<BalanceBreakdown[]> {
+async function exactBreakdown(em: EntityManager, userId: string): Promise<BalanceBreakdown[]> {
   const result = await rows(
     em,
     `select t.other_id, t.group_id, g.name as group_name, sum(t.net) as net, u.name, u.orb_hue
@@ -562,10 +586,13 @@ function validateOccurredOn(day: string, now: Date): void {
  * `already` are people who were in the split before an edit: they were checked when it was saved, so a person
  * who has since left the group or deleted their account does not block editing the split.
  */
-async function validateParticipants(em: EntityManager, userId: string, input: SplitInput, already: Set<string> = new Set()): Promise<void> {
+async function validateParticipants(em: EntityManager, userId: string, input: SplitInput, already: Set<string> = new Set(), kept: Map<string, number> = new Map()): Promise<void> {
   const shareIds = input.shares.map((s) => s.userId);
   if (new Set(shareIds).size !== shareIds.length) throw new HttpError(400, 'duplicate_share');
   if (input.shares.reduce((sum, s) => sum + s.paise, 0) !== input.paise) throw new HttpError(400, 'shares_mismatch');
+  // The payer owes nobody, so their own share can be any size. An older small share may stay as it was.
+  const owed = input.shares.filter((s) => s.userId !== input.payerUserId && s.paise > 0);
+  if (owed.some((s) => s.paise < MIN_SPLIT_PAISE && kept.get(s.userId) !== s.paise) || (kept.size === 0 && input.paise < MIN_SPLIT_PAISE)) throw new HttpError(400, 'split_too_small');
   const participants = [...new Set([input.payerUserId, ...shareIds])];
   const added = participants.filter((id) => !already.has(id));
   if (input.groupId === undefined) {
@@ -797,11 +824,11 @@ export async function getSettlement(em: EntityManager, userId: string, id: strin
 }
 
 /**
- * Divides a settle-up made outside any group over the parts of the pair's balance (`balanceBreakdown` order).
+ * Divides a settle-up made outside any group over the parts of the pair's balance (`exactBreakdown` order).
  * `money` and the result are signed like a part's net: positive pays down what they owe the caller. A result
  * entry per scope that moves (`null` is outside groups); the entries add up to `money`.
  *
- * - The whole total or more (in its direction, or a total of zero): every part closes, the ones that point the
+ * - The whole total or more (in its direction, or no money for a total that reads as zero): every part closes, the ones that point the
  *   other way too, so their entries have the opposite direction. What is paid beyond the total stays outside groups.
  * - Less, or against the total: only parts that point the same way as the money are paid down, in order, and
  *   what is left over stays outside groups.
@@ -810,7 +837,7 @@ function divideSettleUp(parts: BalancePart[], money: number): [string | null, nu
   const total = parts.reduce((sum, p) => sum + p.netPaise, 0);
   const moves = new Map<string | null, number>();
   const move = (groupId: string | null, paise: number) => moves.set(groupId, (moves.get(groupId) ?? 0) + paise);
-  if (money * total >= 0 && Math.abs(money) >= Math.abs(total)) {
+  if (money === 0 || (money * total >= 0 && Math.abs(money) >= Math.abs(total))) {
     for (const p of parts) move(p.groupId, p.netPaise);
     move(null, money - total);
   } else {
@@ -861,13 +888,13 @@ async function insertSettlement(
     // One settle-up per pair at a time: the next one reads what this one closed.
     await tem.execute('select pg_advisory_xact_lock(hashtextextended(?, 0))', [[userId, withUserId].sort().join(':')] as never[]);
     const parts =
-      groupId === undefined ? ((await balanceBreakdown(tem, userId)).find((p) => p.userId === withUserId)?.parts ?? []) : [];
+      groupId === undefined ? ((await exactBreakdown(tem, userId)).find((p) => p.userId === withUserId)?.parts ?? []) : [];
     const open =
       groupId === undefined
         ? parts.reduce((sum, p) => sum + p.netPaise, 0)
-        : ((await balances(tem, userId, groupId)).find((b) => b.userId === withUserId)?.netPaise ?? 0);
-    // No money only to cancel parts that add up to nothing.
-    if (paise === 0 && (open !== 0 || parts.length === 0)) throw new HttpError(400, 'bad_request');
+        : ((await exactBalances(tem, userId, groupId)).find((b) => b.userId === withUserId)?.netPaise ?? 0);
+    // No money only to cancel parts that add up to nothing. A few paise outside groups alone have nothing to move.
+    if (paise === 0 && (isOpen(open) || !parts.some((p) => p.groupId !== null))) throw new HttpError(400, 'bad_request');
     const money = direction === 'received' ? paise : -paise;
     // The right direction and at most what is open.
     const paysDown = money * open >= 0 && Math.abs(money) <= Math.abs(open);
@@ -1052,7 +1079,10 @@ export async function updateSplit(
       shares: patch.shares ?? current,
     };
     // Only a real change to the money or the people is validated: a note or photo edit always goes through.
-    if (moneyChanged(row, current, next)) await validateParticipants(tem, userId, next, before);
+    if (moneyChanged(row, current, next)) {
+      const kept = next.payerUserId === row.payer.id && next.paise === row.paise ? new Map(current.map((x) => [x.userId, x.paise])) : undefined;
+      await validateParticipants(tem, userId, next, before, kept);
+    }
     await sparingThoseOut(tem, [groupId], async () => {
       if (patch.paise !== undefined) row.paise = patch.paise;
       if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);

@@ -19,6 +19,7 @@ class FincyChip extends StatelessWidget {
     this.icon,
     this.single = false,
     this.semanticsLabel,
+    this.expanded,
   });
 
   final String label;
@@ -28,6 +29,10 @@ class FincyChip extends StatelessWidget {
   final IconData? icon;
   final bool single;
   final String? semanticsLabel;
+
+  /// Whether what it opens is open, shown by an arrow; null when it opens
+  /// nothing.
+  final bool? expanded;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +49,7 @@ class FincyChip extends StatelessWidget {
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: single,
+      expanded: expanded,
       enabled: onTap != null,
       label: semanticsLabel ?? label,
       excludeSemantics: true,
@@ -83,6 +89,14 @@ class FincyChip extends StatelessWidget {
                         ).textTheme.labelLarge!.copyWith(color: ink),
                       ),
                     ),
+                    if (expanded != null) ...[
+                      const SizedBox(width: Space.s4),
+                      Icon(
+                        expanded! ? Icons.expand_less : Icons.expand_more,
+                        size: ControlTokens.smallIcon,
+                        color: ink,
+                      ),
+                    ],
                   ],
                 ),
               ),

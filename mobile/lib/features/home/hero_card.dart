@@ -5,7 +5,6 @@ import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
-import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/rolling_number.dart';
@@ -47,9 +46,6 @@ class HeroCard extends StatelessWidget {
         : masked
         ? maskedAmount
         : formatRupees(shown);
-    final dot = shown == null || masked ? -1 : text.lastIndexOf('.');
-    final paise = dot < 0 ? '' : text.substring(dot);
-    final whole = text.substring(0, text.length - paise.length);
     final spoken = shown == null || masked
         ? ''
         : formatRupees(shown).replaceFirst('₹', '');
@@ -80,19 +76,11 @@ class HeroCard extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   children: [
                     RollingNumber(
-                      whole,
+                      text,
                       style: FincyType.n74.copyWith(
                         color: shown == null ? colors.soft : colors.text,
                       ),
                     ),
-                    if (paise.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Space.s12),
-                        child: Text(
-                          paise,
-                          style: FincyType.n32.copyWith(color: colors.soft),
-                        ),
-                      ),
                   ],
                 ),
               ),

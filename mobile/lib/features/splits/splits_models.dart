@@ -1,3 +1,5 @@
+import 'split_math.dart' show openPaise;
+
 /// A group as listed by `GET /v1/groups`.
 class Group {
   const Group({
@@ -237,7 +239,7 @@ class GroupDetail {
   final String? nextBefore;
   final List<Balance> balances;
 
-  int get net => balances.fold(0, (sum, b) => sum + b.netPaise);
+  int get net => openPaise(balances.fold(0, (sum, b) => sum + b.netPaise));
 }
 
 /// Someone invited to a group who has not answered yet.

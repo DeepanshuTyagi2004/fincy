@@ -12,6 +12,7 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/reveal.dart';
 import '../../widgets/control_tap.dart';
+import '../../widgets/drawer_wrap.dart';
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_card.dart';
@@ -103,7 +104,8 @@ class CustomCategoryPills extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final open = _OpenScope.of(context);
     final custom = splitCustom(ref.watch(categoryOrderProvider)).custom;
-    final selected = _categoryOf(current);
+    // The one that is open reads as the chosen one.
+    final selected = open.value ?? _categoryOf(current);
     final opened = subcategories && custom.contains(open.value)
         ? open.value
         : null;
@@ -148,14 +150,11 @@ class CustomCategoryPills extends ConsumerWidget {
           ),
           Reveal(
             child: opened != null && _hasSubcategories(opened)
-                ? Padding(
-                    padding: const EdgeInsets.only(top: Space.s8),
-                    child: SubcategoryChips(
-                      category: opened,
-                      current: current,
-                      onPick: onPick,
-                      onAdd: () => addSubcategory(context, opened, onPick),
-                    ),
+                ? SubcategoryChips(
+                    category: opened,
+                    current: current,
+                    onPick: onPick,
+                    onAdd: () => addSubcategory(context, opened, onPick),
                   )
                 : null,
           ),
@@ -258,8 +257,8 @@ class CategoryRows extends ConsumerStatefulWidget {
     this.chips = false,
   });
 
-  /// Chips in place of the grid, for the search-first sheet: the [guess] is
-  /// left to the card above, and "New category" to the foot below.
+  /// Chips in place of the grid, for the search-first sheet: a [guess] with
+  /// no subcategories is left to the card above, and "New category" to the foot below.
   final bool chips;
 
   /// Whether the [guess] tile says so; off where a card above offers it.
@@ -308,7 +307,8 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
     final name = widget.query.trim();
     final guess = widget.guess;
     final open = _OpenScope.of(context);
-    final current = _categoryOf(widget.current);
+    // The one that is open reads as the chosen one.
+    final current = open.value ?? _categoryOf(widget.current);
     final order = ref.watch(categoryOrderProvider);
     final fixed = widget.choices;
     String? note(String category) =>
@@ -344,7 +344,11 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
               category: category,
               label: categoryLabel(l10n, category),
               note: note(category),
-              selected: category == widget.current,
+              selected:
+                  category ==
+                  (splitPick(category).subcategory == null
+                      ? current
+                      : widget.current),
               onTap: () => widget.onPick(category),
             ),
           ),
@@ -372,27 +376,41 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
+          DrawerWrap(
             spacing: Space.s8,
-            children: [
+            items: [
               for (final category in shown)
-                if (name.isNotEmpty || category != guess)
-                  FincyChip(
-                    key: ValueKey('cat-$category'),
-                    category: category,
-                    label: categoryLabel(l10n, category),
-                    single: true,
-                    selected: category == current || category == open.value,
-                    onTap: () => expands && _hasSubcategories(category)
-                        ? open.value = category == open.value ? null : category
-                        : widget.onPick(category),
-                  ),
+                if (name.isNotEmpty ||
+                    category != guess ||
+                    expands && _hasSubcategories(category))
+                  if (expands && _hasSubcategories(category))
+                    (
+                      item: FincyChip(
+                        key: ValueKey('cat-$category'),
+                        category: category,
+                        label: categoryLabel(l10n, category),
+                        single: true,
+                        selected: category == current,
+                        expanded: category == open.value,
+                        onTap: () => open.value = category == open.value
+                            ? null
+                            : category,
+                      ),
+                      drawer: category == open.value ? _opened(category) : null,
+                    )
+                  else
+                    (
+                      item: FincyChip(
+                        key: ValueKey('cat-$category'),
+                        category: category,
+                        label: categoryLabel(l10n, category),
+                        single: true,
+                        selected: category == current,
+                        onTap: () => widget.onPick(category),
+                      ),
+                      drawer: null,
+                    ),
             ],
-          ),
-          Reveal(
-            child: expands && shown.contains(open.value)
-                ? _opened(open.value!)
-                : null,
           ),
           Reveal(child: createRow),
         ],
@@ -438,10 +456,7 @@ class _CategoryRowsState extends ConsumerState<CategoryRows> {
                           for (final (category, _)
                               in tiles.skip(i).take(columns))
                             if (category != null && category == open.value)
-                              Padding(
-                                padding: const EdgeInsets.only(top: Space.s8),
-                                child: _opened(category),
-                              ),
+                              _opened(category),
                         ].firstOrNull,
                       ),
                     ],

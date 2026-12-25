@@ -50,10 +50,7 @@ void main() {
         find.text(left < 0 ? 'Spent over what came in' : 'Still with you'),
         findsOneWidget,
       );
-      expect(
-        find.text(formatRupees(Paise(left.abs()), paise: false)),
-        findsOneWidget,
-      );
+      expect(find.text(formatRupees(Paise(left.abs()))), findsOneWidget);
       // A sum is on brass, never in a category's colour (#246).
       expect(find.byType(CoverCard), findsNothing);
       await see(tester, find.byKey(const ValueKey('insights-spent-row')));

@@ -106,8 +106,8 @@ void main() {
     test('come from the store', () async {
       final r = await _make();
       await r.ctl.load();
-      expect(r.state.priceOf(PremiumPlan.yearly), '₹749.00');
-      expect(r.state.priceOf(PremiumPlan.monthly), '₹95.00');
+      expect(r.state.priceOf(PremiumPlan.yearly), '₹749');
+      expect(r.state.priceOf(PremiumPlan.monthly), '₹95');
     });
 
     test('fall back to 799 and 99 when the store is unavailable', () async {

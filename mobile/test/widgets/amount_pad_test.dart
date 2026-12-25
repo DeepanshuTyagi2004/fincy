@@ -223,4 +223,9 @@ void main() {
     expect(controller.text, '75');
     expect(find.byType(AmountPad), findsNothing);
   });
+
+  test('the most it takes is named exactly, so it is never refused', () {
+    expect(AmountCalc(maxPaise: 48050).maxText, '₹480.50');
+    expect(AmountCalc(maxPaise: 10000).maxText, '₹100');
+  });
 }

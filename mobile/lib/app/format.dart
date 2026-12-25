@@ -24,47 +24,52 @@ const List<String> _months = [
   'Dec',
 ];
 
-/// `₹1,00,000`, or `₹1,00,000.50` when there are paise, from integer paise:
-/// the one way money reads as text, so a total is the same on every screen and
-/// is never rounded. [paise] true prints `.00` too (typed amounts and search);
-/// false rounds half up to whole rupees.
+/// `₹1,00,000` from integer paise, rounded half up to whole rupees: the one way
+/// money reads as text. No amount shows paise; the ledger keeps them, so a
+/// total is summed exactly and rounded once, here.
 /// [AmountSign.spend] prefixes U+2212, [AmountSign.income] a plus, whatever
 /// the sign of [amount] (only its magnitude is shown); with
 /// [AmountSign.none] a negative amount gets U+2212.
-String formatRupees(
-  Paise amount, {
-  bool? paise,
-  AmountSign sign = AmountSign.none,
-}) {
-  final magnitude = amount.value.abs();
-  paise ??= magnitude % 100 != 0;
-  final rupees = paise ? magnitude ~/ 100 : (magnitude + 50) ~/ 100;
-  final whole = _indianGrouping('$rupees');
-  final fraction = paise
-      ? '.${(magnitude % 100).toString().padLeft(2, '0')}'
-      : '';
+String formatRupees(Paise amount, {AmountSign sign = AmountSign.none}) {
+  final rupees = (amount.value.abs() + 50) ~/ 100;
   final prefix = switch (sign) {
     AmountSign.spend => _minus,
     AmountSign.income => '+',
-    AmountSign.none => amount.value < 0 ? _minus : '',
+    AmountSign.none => amount.value < 0 && rupees > 0 ? _minus : '',
   };
-  return '$prefix₹$whole$fraction';
+  return '$prefix₹${_indianGrouping('$rupees')}';
 }
 
-/// A short rupee figure for a chart label: `₹420`, `₹1.2k`, `₹1.5L`.
-String formatRupeesCompact(Paise amount) {
-  final rupees = (amount.value.abs() + 50) ~/ 100;
-  String scaled(int unit, String suffix) {
-    final tenths = (rupees * 10 / unit).round();
-    final text = tenths % 10 == 0
-        ? '${tenths ~/ 10}'
-        : (tenths / 10).toString();
-    return '₹$text$suffix';
-  }
+/// An amount the user is typing, `₹6.50`, with its paise when it has some.
+/// Only for the pad and what it still needs to add up: a rounded figure there
+/// would hide what was typed. Everything else is [formatRupees].
+String formatTypedRupees(Paise amount) {
+  final magnitude = amount.value.abs();
+  final paise = magnitude % 100;
+  final fraction = paise == 0 ? '' : '.${paise.toString().padLeft(2, '0')}';
+  return '${amount.value < 0 ? _minus : ''}'
+      '₹${_indianGrouping('${magnitude ~/ 100}')}$fraction';
+}
 
-  if (rupees >= 100000) return scaled(100000, 'L');
-  if (rupees >= 1000) return scaled(1000, 'k');
-  return '₹$rupees';
+/// What a search by amount looks through: the exact amount and the whole
+/// rupees a row shows, `486.50 487`.
+String amountSearchText(Paise amount) {
+  final magnitude = amount.value.abs();
+  return '${magnitude ~/ 100}.${(magnitude % 100).toString().padLeft(2, '0')}'
+      ' ${(magnitude + 50) ~/ 100}';
+}
+
+/// A rupee figure for a small cell, never with a decimal point: `₹12,345`,
+/// then `₹123k` from 1 lakh and `₹12L` from 10 lakh.
+String formatRupeesCompact(Paise amount) {
+  final paise = amount.value.abs();
+  final rupees = (paise + 50) ~/ 100;
+  // From the paise, so an amount is rounded once.
+  if (rupees >= 1000000) {
+    return '₹${_indianGrouping('${(paise + 5000000) ~/ 10000000}')}L';
+  }
+  if (rupees >= 100000) return '₹${(paise + 50000) ~/ 100000}k';
+  return '₹${_indianGrouping('$rupees')}';
 }
 
 /// Last three digits together, then pairs: 12345678 becomes 1,23,45,678.

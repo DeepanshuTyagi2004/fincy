@@ -23,6 +23,7 @@ import '../../widgets/states.dart';
 import 'balance_rows.dart';
 import 'group_avatar.dart';
 import 'pending_people.dart';
+import 'split_math.dart' show openPaise;
 import 'splits_data.dart';
 import 'splits_models.dart';
 import 'splits_repository.dart';
@@ -342,10 +343,12 @@ class _SplitsOverviewPageState extends ConsumerState<SplitsOverviewPage> {
 
 /// What you get back (positive) or owe (negative) in one group: the sum of
 /// every person's part in it.
-int groupNet(List<BalanceBreakdown> breakdown, String groupId) => breakdown
-    .expand((b) => b.parts)
-    .where((p) => p.groupId == groupId)
-    .fold(0, (sum, p) => sum + p.netPaise);
+int groupNet(List<BalanceBreakdown> breakdown, String groupId) => openPaise(
+  breakdown
+      .expand((b) => b.parts)
+      .where((p) => p.groupId == groupId)
+      .fold(0, (sum, p) => sum + p.netPaise),
+);
 
 /// Your balance in a group, in words: the same on the tab, the overview and the
 /// group's cover.
@@ -402,7 +405,7 @@ class _Total extends ConsumerWidget {
         ? nets.where((n) => n < 0).fold<int>(0, (a, n) => a - n)
         : summary.youOwe + deviceOwe;
     final lent = summary?.lentThisMonth;
-    final net = owed == null ? null : owed - owe;
+    final net = owed == null ? null : openPaise(owed - owe);
 
     final String line;
     final String amount;

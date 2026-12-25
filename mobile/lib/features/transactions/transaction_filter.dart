@@ -270,8 +270,7 @@ bool _matchesQuery(
     }
   }
   final amount = _plainAmount(q);
-  return amount.isNotEmpty &&
-      _plainAmount(formatRupees(e.amount, paise: true)).contains(amount);
+  return amount.isNotEmpty && amountSearchText(e.amount).contains(amount);
 }
 
 /// The top-spends group [e] belongs to.

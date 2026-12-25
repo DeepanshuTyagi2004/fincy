@@ -73,7 +73,7 @@ List<HabitCard> habitCardsOf(
     if (median != null)
       HabitCard(
         key: 'habit-median',
-        figure: formatRupees(median, paise: false).replaceFirst('₹', ''),
+        figure: formatRupees(median).replaceFirst('₹', ''),
         facts: (l10n, _) => l10n.habitFactsMedian,
         route: (_) => periodListRoute(range),
         isAmount: true,

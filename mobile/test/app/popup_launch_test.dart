@@ -70,6 +70,8 @@ void main() {
       // The popup is a layer: Home is still under it.
       await tester.tap(chip);
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sub-just-groceries')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.byType(PaymentPopup), findsNothing);

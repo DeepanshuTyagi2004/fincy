@@ -2465,6 +2465,24 @@
   "@splitsHistory": {
     "description": "Splits: History"
   },
+  "splitsAmountTooSmall": "A split should be {least} or more.",
+  "@splitsAmountTooSmall": {
+    "description": "A split below the least amount.",
+    "placeholders": {
+      "least": {
+        "type": "String"
+      }
+    }
+  },
+  "splitShareTooSmall": "Each person's share should be {least} or more.",
+  "@splitShareTooSmall": {
+    "description": "A split where someone would owe less than the least amount.",
+    "placeholders": {
+      "least": {
+        "type": "String"
+      }
+    }
+  },
   "splitsHistoryFailed": "Could not load the history.",
   "@splitsHistoryFailed": {
     "description": "Person page: the history read failed"

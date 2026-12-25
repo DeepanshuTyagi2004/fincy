@@ -8,9 +8,10 @@ import '../../app/subcategories.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/fincy_chip.dart';
+import 'subcategory_box.dart';
 
-/// The choices inside [category]: "Just {category}", each subcategory and
-/// "+ Add". [current], a category or a pick, is selected when it is one of
+/// The choices inside [category], in its [SubcategoryBox]: "Just {category}",
+/// each subcategory and "+ Add". [current], a category or a pick, is selected when it is one of
 /// them. [onPick] gets the pick. With [oneRow] they scroll sideways instead of
 /// wrapping, for a page that has to keep its height (Add expense's keypad).
 class SubcategoryChips extends ConsumerWidget {
@@ -62,12 +63,14 @@ class SubcategoryChips extends ConsumerWidget {
         onTap: onAdd,
       ),
     ];
-    return oneRow
-        ? SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(spacing: Space.s8, children: chips),
-          )
-        : Wrap(spacing: Space.s8, children: chips);
+    return SubcategoryBox(
+      category: category,
+      child: oneRow
+          ? SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(spacing: Space.s8, children: chips),
+            )
+          : Wrap(spacing: Space.s8, children: chips),
+    );
   }
 }

@@ -42,18 +42,13 @@ void main() {
     expect(find.bySemanticsLabel('minus 50 rupees'), findsOneWidget);
   });
 
-  testWidgets('paise show dimmed in their own span', (tester) async {
+  testWidgets('paise never show, nor are they spoken', (tester) async {
     await pumpFincy(
       tester,
-      const Scaffold(
-        body: AmountText(Paise(4238050), paise: true, size: AmountSize.hero),
-      ),
+      const Scaffold(body: AmountText(Paise(4238050), size: AmountSize.hero)),
     );
-    final root = tester.widget<Text>(find.byType(Text)).textSpan! as TextSpan;
-    final spans = root.children!.cast<TextSpan>();
-    expect(spans.map((s) => s.text), ['₹42,380', '.50']);
-    expect(spans.last.style!.color, isNot(root.style!.color));
-    expect(find.bySemanticsLabel('42,380.50 rupees'), findsOneWidget);
+    expect(find.text('₹42,381'), findsOneWidget);
+    expect(find.bySemanticsLabel('42,381 rupees'), findsOneWidget);
   });
 
   testWidgets('every size uses tabular figures', (tester) async {
@@ -70,7 +65,7 @@ void main() {
     );
     for (final text in tester.widgetList<Text>(find.byType(Text))) {
       expect(
-        (text.textSpan! as TextSpan).style!.fontFeatures,
+        text.style!.fontFeatures,
         contains(const FontFeature.tabularFigures()),
       );
     }
@@ -88,7 +83,6 @@ void main() {
                 Expanded(
                   child: AmountText(
                     Paise(9999999999),
-                    paise: true,
                     size: AmountSize.hero,
                     sign: AmountSign.spend,
                   ),

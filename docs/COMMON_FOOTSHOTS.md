@@ -610,3 +610,7 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 - **A moving snack or card keeps `pumpAndSettle` running (2026-12-24).** Brass silk flows on notices too, so a test that settles after a snack waits until the snack has gone and then finds no text. Override `ambientMotionProvider` with false in the test's own `ProviderScope`.
 - **An empty amount opens the pad by itself (2026-12-24).** The sheet covers the form, so a test that taps the form first finds nothing. Use `tapPastPad`, `typeAmount` or `closePad` from `test/support/amount_field.dart`.
 - **`AppLifecycleListener` asserts on a jump in state (2026-12-24).** It throws when the app goes to `resumed` without the states between. Use a `WidgetsBindingObserver` where any order can come.
+
+## Pickers that open in place (2026-12-25, #254)
+
+- **Opening one box closes another, and the page moves under the finger.** When the box that closes is above the tapped category, everything shifts up and the category can leave the screen. `SubcategoryBox` follows until both have finished moving, keeping the line above it in view too. An animation's first tick is at time zero, so "nothing moved this frame" does not mean it has ended.

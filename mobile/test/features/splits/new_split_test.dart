@@ -103,7 +103,7 @@ void main() {
       await _tap(tester, _chip('Rohan Mehta'));
       await _tap(tester, _chip('Priya Nair'));
       // One pays a paisa more, so it is "about".
-      expect(find.text('3 people · about ₹333.33 each'), findsOneWidget);
+      expect(find.text('3 people · about ₹333 each'), findsOneWidget);
       await _tap(tester, find.text('Save split'));
       expect(_body(_posts(api).single), {
         'paise': 100000,

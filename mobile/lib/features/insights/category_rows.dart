@@ -103,7 +103,7 @@ class _CategoryRow extends StatelessWidget {
                   ),
                   Text(change, style: FincyType.s.copyWith(color: colors.soft)),
                   Text(
-                    formatRupees(slice.amount, paise: false),
+                    formatRupees(slice.amount),
                     style: FincyType.amount.copyWith(color: colors.text),
                   ),
                 ],

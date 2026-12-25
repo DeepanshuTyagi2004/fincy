@@ -276,7 +276,7 @@ void main() {
       expect(find.text('Delete'), findsOneWidget);
     });
 
-    shellTest('a share with paise shows them', (tester) async {
+    shellTest('a share with paise shows whole rupees', (tester) async {
       await _open(
         tester,
         _api({
@@ -288,8 +288,9 @@ void main() {
           ],
         }),
       );
-      expect(find.text('₹100.01'), findsWidgets);
-      expect(find.text('₹50.01'), findsOneWidget);
+      expect(find.text('₹100'), findsWidgets);
+      expect(find.text('₹50'), findsNWidgets(2));
+      expect(find.textContaining('.01'), findsNothing);
     });
 
     shellTest('Share sends a text summary to the share sheet', (tester) async {
