@@ -290,7 +290,6 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
           final count = _tickedOf(top).length;
           final canClub = count >= linkMinChosen;
           return LinkedBottomBar(
-            stackOnLargeText: true,
             ghost: LinkedOutlineButton(
               key: const ValueKey('review-keep'),
               label: l10n.linkedKeepApart,

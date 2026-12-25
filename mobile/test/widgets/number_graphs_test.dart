@@ -297,6 +297,29 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('an end label that would touch the one between is left out', (
+    tester,
+  ) async {
+    Future<void> show(int today) => _pump(
+      tester,
+      DragLineChart(
+        points: _points,
+        semanticsLabel: 'Trend',
+        slots: 31,
+        ticks: {0: '1 Dec', today: 'Today', 30: '31'},
+      ),
+    );
+    await show(1);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('1 Dec'), findsNothing);
+    expect(find.text('31'), findsOneWidget);
+    await show(15);
+    expect(find.text('1 Dec'), findsOneWidget);
+    await show(29);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('31'), findsNothing);
+  });
+
   testWidgets('the line chart takes one point, none, and big text', (
     tester,
   ) async {

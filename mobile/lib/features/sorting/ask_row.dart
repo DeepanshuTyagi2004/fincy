@@ -44,7 +44,14 @@ class AskRow extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(1) >= TextScaling.stackButtons;
     final sum = amount == null
         ? null
-        : Text(amount!, style: FincyType.n24.copyWith(color: colors.text));
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              amount!,
+              maxLines: 1,
+              style: FincyType.n24.copyWith(color: colors.text),
+            ),
+          );
     final head = Row(
       children: [
         if (leading case final leading?) ...[
@@ -82,7 +89,15 @@ class AskRow extends StatelessWidget {
                 ? head
                 : Semantics(
                     button: true,
-                    child: InkWell(onTap: onOpen, child: head),
+                    child: InkWell(
+                      onTap: onOpen,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: Space.minTarget,
+                        ),
+                        child: head,
+                      ),
+                    ),
                   ),
             const SizedBox(height: Space.s12),
             PosterText(
