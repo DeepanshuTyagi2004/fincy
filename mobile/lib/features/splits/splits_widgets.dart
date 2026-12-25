@@ -564,3 +564,33 @@ class CardLed extends StatelessWidget {
     ],
   );
 }
+
+/// Part of a history could not be read: said, with a retry, so it is never
+/// taken for an empty one.
+class HistoryFailed extends StatelessWidget {
+  const HistoryFailed({
+    super.key,
+    required this.retryKey,
+    required this.onRetry,
+  });
+
+  final Key retryKey;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Space.s16),
+        Text(l10n.splitsHistoryFailed, textAlign: TextAlign.center),
+        TextButton(
+          key: retryKey,
+          onPressed: onRetry,
+          child: Text(l10n.splitsErrorRetry),
+        ),
+      ],
+    );
+  }
+}

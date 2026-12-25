@@ -129,6 +129,56 @@ void main() {
       expect(balanceRow('Someone owes you ₹1,240'), findsOneWidget);
     });
 
+    shellTest('balances list who left or deleted the account and still owes', (
+      tester,
+    ) async {
+      const goneId = '00000000-0000-4000-8000-0000000000b7';
+      final detail = groupDetail();
+      detail['balances'] = [
+        balance(rohanId, 'Rohan Mehta', 124000),
+        balance(goneId, 'Neha Iyer', 38000),
+        balance('00000000-0000-4000-8000-0000000000b8', '', -5000),
+      ];
+      detail['pendingInvites'] = [
+        {'inviteId': 'i1', 'userId': goneId, 'name': 'Neha Iyer'},
+      ];
+      await openSplits(
+        tester,
+        splitsApi(detail: detail),
+        location: '/group/$flatId',
+      );
+      await openBalances(tester);
+      expect(find.text('Neha Iyer'), findsOneWidget);
+      expect(find.text('+₹380', findRichText: true), findsOneWidget);
+      expect(find.text('Someone'), findsOneWidget);
+      await tester.tap(find.text('Neha Iyer'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonPage), findsOneWidget);
+    });
+
+    shellTest('a failed settle-up load is said, and can be read again', (
+      tester,
+    ) async {
+      var down = true;
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/settlements',
+          (_) => down
+              ? const FakeReply(500, {})
+              : const FakeReply(200, {'items': [], 'nextBefore': null}),
+        );
+      await openSplits(tester, api, location: '/group/$flatId');
+      final retry = find.byKey(const ValueKey('group-history-retry'));
+      expect(find.text('Could not load the history.'), findsOneWidget);
+      down = false;
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+    });
+
     shellTest('lists the user as You, then members, then who is invited', (
       tester,
     ) async {
