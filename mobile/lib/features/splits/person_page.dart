@@ -134,7 +134,10 @@ class PersonPage extends ConsumerWidget {
             title: l10n.splitsEmptyAction,
             onTap: () {
               Navigator.of(sheet).pop();
-              showSplitDrawer(context, SplitNewArgs(groupId: groupId));
+              showSplitDrawer(
+                context,
+                SplitNewArgs(groupId: groupId, personId: person.id),
+              );
             },
           ),
           // Nothing to record or share when nothing is owed.

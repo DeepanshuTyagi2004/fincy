@@ -63,11 +63,16 @@ class SplitNewArgs {
     this.payee,
     this.sourceLine,
     this.occurredOn,
+    this.personId,
   });
 
   final int? paise;
   final String? note;
   final String? groupId;
+
+  /// Picked from the start, when the split starts from their page. A group
+  /// brings all its members, so it counts only without one.
+  final String? personId;
 
   /// The day the money was spent: the payment's IST day when the split starts
   /// from a payment, else null for today (IST).
@@ -157,7 +162,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         ? widget.editing!.note ?? ''
         : widget.args.note ?? '',
   );
-  final _picked = <String>[];
+  late final _picked = <String>[
+    if (widget.args.groupId == null) ?widget.args.personId,
+  ];
 
   /// People of the split being edited that the user took off the form. They
   /// stay off: only a tap on their chip brings them back.

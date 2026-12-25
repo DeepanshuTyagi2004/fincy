@@ -7,6 +7,7 @@ import 'package:fincy/features/splits/splits_models.dart';
 import 'package:fincy/features/splits/split_form.dart';
 import 'package:fincy/features/splits/splits_repository.dart';
 import 'package:fincy/features/splits/pending_people.dart';
+import 'package:fincy/features/splits/person_grid.dart';
 import 'package:fincy/features/splits/person_page.dart';
 import 'package:fincy/features/splits/settle_page.dart';
 import 'package:fincy/widgets/fincy_button.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/amount_field.dart';
 import '../../support/fake_api.dart';
 import '../../support/memory_key_store.dart';
 import '../../support/settle_steps.dart';
@@ -649,6 +651,31 @@ void main() {
   });
 
   group('person screen', () {
+    shellTest('Split from a person\'s page starts with them picked', (
+      tester,
+    ) async {
+      await openSplits(tester, splitsApi(), location: '/person/$rohanId');
+      await tester.tap(find.byKey(const ValueKey('person-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('person-split')));
+      await tester.pumpAndSettle();
+      final args = tester.widget<SplitForm>(find.byType(SplitForm)).args;
+      expect(args.personId, rohanId);
+      // Past the payment step, Who has them in already.
+      await tester.tap(find.byKey(const ValueKey('split-pay-mode-1')));
+      await tester.pumpAndSettle();
+      await typeAmount(tester, '90');
+      await tapPastPad(tester, find.text('Next'));
+      expect(
+        tester
+            .widget<PersonGridTile>(
+              find.widgetWithText(PersonGridTile, 'Rohan Mehta'),
+            )
+            .selected,
+        isTrue,
+      );
+    });
+
     shellTest('shows who owes what and opens settle', (tester) async {
       await openSplits(tester, splitsApi(), location: '/person/$rohanId');
       // The name is on the card, and the line names who owes whom.
