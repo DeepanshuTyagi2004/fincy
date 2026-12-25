@@ -2288,6 +2288,7 @@ final class FincyEngine {
     String? pattern,
     DateTime Function()? now,
   }) => _db.transaction(() async {
+    txnId = await _categoryOwner(txnId);
     final key = pattern == null ? null : rules_.normalizeRulePattern(pattern);
     final ids = {
       txnId,

@@ -836,12 +836,15 @@ void main() {
         expect((await alertRow()).$2, 'HDFC');
       });
 
-      test('a line with another reference does not move onto it', () async {
-        await bankRow(11);
-        await alert(9, ref: '. UPI Ref 634512345678');
-        expect(await import(lines('SHARMA TEA', reference: '634512345679')), 1);
-        expect((await alertRow()).$2, 'HDFC');
-      });
+      // One of the same kind, and one only this bank writes.
+      for (final other in ['634512345679', 'TXN99817']) {
+        test('a line with reference $other does not move onto it', () async {
+          await bankRow(11);
+          await alert(9, ref: '. UPI Ref 634512345678');
+          expect(await import(lines('SHARMA TEA', reference: other)), 1);
+          expect((await alertRow()).$2, 'HDFC');
+        });
+      }
     });
 
     group('by debit card', () {

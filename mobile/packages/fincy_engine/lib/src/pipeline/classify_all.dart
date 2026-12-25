@@ -367,6 +367,9 @@ bool pairsAsTransfer(
 }) =>
     decided?[decisionTransfer] == null &&
     decided?[decisionExclude] == null &&
+    // Shared with others or settled with one: never the user's own accounts.
+    decided?[decisionSplitShare] == null &&
+    decided?[decisionSettlementLink] == null &&
     _ingestClassOf(r, decided, templateIds, fromPaymentApp) !=
         LedgerClass.needsReview;
 

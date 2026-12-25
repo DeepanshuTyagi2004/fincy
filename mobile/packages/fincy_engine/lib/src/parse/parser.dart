@@ -644,7 +644,12 @@ final class Parser {
 
   NonFinancialKind? _promoKind(String text, DateTime receivedAt) {
     if (_matchesAny(_bundle.loanAd, text)) return NonFinancialKind.loanAd;
-    if (_matchesAny(_bundle.promo, text) && !_cashbackPaid(text, receivedAt)) {
+    // An offer line under a finished debit is a footer.
+    if (_bundle.promo.any((r) {
+          final m = r.firstMatch(text);
+          return m != null && !_debitDone(text.substring(0, m.start));
+        }) &&
+        !_cashbackPaid(text, receivedAt)) {
       return NonFinancialKind.promo;
     }
     // "debited from a/c X for EMI due on 05-12": paid, so the due date after
@@ -659,6 +664,11 @@ final class Parser {
     }
     return null;
   }
+
+  /// Whether [text] says money left the user's own account, not that it may
+  /// ("when Rs 500 is debited") or that a past spend can become an EMI.
+  static bool _debitDone(String text) =>
+      _onOwnAccount(text, _debitMoved) && !_aboutADebit.hasMatch(text);
 
   /// A cashback the message says has reached the account or card by now.
   /// Offers name a condition, a promise or a date to come instead.
@@ -755,6 +765,12 @@ const _notYet =
 final _debitMoved = RegExp(
   '$_notYet(?:debited|deducted|spent|withdrawn|transferred|sent|paid)\\b'
   r'|\bdr\s+(?:rs\.?\s*)?\d',
+  caseSensitive: false,
+);
+final _aboutADebit = RegExp(
+  r'\b(?:when|whenever|if|once|every time)\b[^\n]{0,80}?\b(?:debited|deducted'
+  r'|spent|withdrawn|transferred|sent|paid)\b'
+  r'|\b(?:debited|spent|sent|paid)\b[^\n.]{0,80}?\b(?:can|may|eligible)\b',
   caseSensitive: false,
 );
 final _moved = RegExp(

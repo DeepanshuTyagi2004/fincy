@@ -686,6 +686,12 @@ final _sharedReferenceKinds = [
   RegExp(r'^[A-Z]{4}[A-Z0-9]\d{11}(\d{6})?$', caseSensitive: false),
 ];
 
+/// Whether [a] and [b] are references of one kind every channel shares, and
+/// differ: two payments, not one.
+bool referencesClash(String a, String b) =>
+    a.toUpperCase() != b.toUpperCase() &&
+    _sharedReferenceKinds.any((kind) => kind.hasMatch(a) && kind.hasMatch(b));
+
 /// Two different references of one kind are two payments. A statement row is
 /// on a day only, so a daily same-amount payment could otherwise join the
 /// wrong day: there any two different references are two payments.
@@ -694,8 +700,5 @@ bool _referenceFits(String? incoming, CrossCandidate c) {
   if (incoming == null || incoming.isEmpty) return true;
   if (held == null || held.isEmpty) return true;
   if (incoming.toUpperCase() == held.toUpperCase()) return true;
-  return !isStatementOnly(c.channels) &&
-      !_sharedReferenceKinds.any(
-        (kind) => kind.hasMatch(incoming) && kind.hasMatch(held),
-      );
+  return !isStatementOnly(c.channels) && !referencesClash(incoming, held);
 }

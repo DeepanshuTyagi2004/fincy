@@ -13,7 +13,8 @@ import '../parse/generic.dart';
 import '../pipeline/cash_parts.dart';
 import '../pipeline/ingest.dart' show promoteConfirmed;
 import '../pipeline/same_payment.dart';
-import '../reconcile/cross_channel.dart' show narrationCouldBeCash;
+import '../reconcile/cross_channel.dart'
+    show narrationCouldBeCash, referencesClash;
 import '../store/database.dart';
 import 'statement_reader.dart';
 
@@ -71,6 +72,7 @@ final class _Ledger {
     this.row, {
     required this.payees,
     required this.days,
+    required this.references,
     required this.typedIn,
     this.byCard = false,
     this.card,
@@ -85,6 +87,15 @@ final class _Ledger {
 
   /// The row's day and its copies': the statement may date the payment by any.
   final List<DateTime> days;
+
+  /// The references the row, its copies and their messages carry.
+  final Set<String> references;
+
+  /// Whether [reference] shows a statement line to be another payment.
+  bool isAnother(String? reference) =>
+      reference != null &&
+      !references.any((r) => r.toUpperCase() == reference.toUpperCase()) &&
+      references.any((r) => referencesClash(r, reference));
 
   /// How far [day] is from the nearest of [days].
   int daysFrom(DateTime day) =>
@@ -203,6 +214,10 @@ Future<List<_Planned>> _plan(
     final payees = [
       for (final r in [t, ...under]) (name: r.counterparty, upi: r.upiId),
     ];
+    final references = {
+      for (final r in [t, ...under]) ?r.reference,
+      for (final e in events.values) ?e.reference,
+    };
     _Ledger? otherBank;
     _Ledger? byCard;
     // The messages of every copy are on the kept row: each reading is judged
@@ -229,6 +244,7 @@ Future<List<_Planned>> _plan(
           t,
           payees: payees,
           days: days,
+          references: references,
           typedIn: events.isEmpty,
           otherBank: !sameBank && !anyBank,
         );
@@ -241,6 +257,7 @@ Future<List<_Planned>> _plan(
           t,
           payees: payees,
           days: days,
+          references: references,
           typedIn: false,
           card: row.accountLast4,
           byCard: true,
@@ -269,7 +286,8 @@ Future<List<_Planned>> _plan(
       !used.contains(l.row.id) &&
       l.row.direction == p.row.direction.name &&
       l.row.amountPaise == p.row.amount.value &&
-      l.daysFrom(p.row.day) <= _dayTolerance;
+      l.daysFrom(p.row.day) <= _dayTolerance &&
+      !l.isAnother(p.row.reference);
 
   bool sameUtr(_Planned p, _Ledger l) {
     final ref = p.row.reference;
