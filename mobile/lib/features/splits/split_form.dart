@@ -391,6 +391,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   int? get _total => parsePaise(_amount.text);
 
+  /// More than the server takes: said at once, and nothing goes on or out.
+  bool get _tooLarge => (_total ?? 0) > maxSplitPaise;
+
   String? get _myName {
     final name = ref.watch(userNameProvider);
     return name.isEmpty ? null : name;
@@ -548,6 +551,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     if (step == SplitStep.how && _total == null) {
       return setState(() => _error = l10n.splitsNeedAmount);
     }
+    if (step == SplitStep.how && _tooLarge) return;
     setState(() {
       _error = null;
       _step = step;
@@ -631,6 +635,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final l10n = AppLocalizations.of(context);
     final total = _total;
     if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
+    if (_tooLarge) return;
     if (_photos.uploading) {
       setState(() {
         _busy = true;
@@ -1099,6 +1104,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         () => _error = AppLocalizations.of(context).splitsNeedAmount,
       );
     }
+    if (_tooLarge) return;
     if (_compact) return setState(() => _step = SplitStep.how);
     final plan = await showFincyBottomSheet<SplitPlan>(
       context,
@@ -1174,6 +1180,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       controller: _amount,
       label: l10n.splitsAmountLabel,
       autofocus: _pencilTapped,
+      maxPaise: maxSplitPaise,
       onChanged: (_) => setState(() => _error = null),
     );
 
@@ -1281,8 +1288,10 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         (joinWho == null
             ? null
             : state.members.where((m) => m.id == joinWho.id).firstOrNull);
-    final errorText =
-        _error ?? (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
+    final errorText = _tooLarge
+        ? l10n.splitsAmountTooLarge(formatRupees(const Paise(maxSplitPaise)))
+        : _error ??
+              (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
 
     if (_compact) {
       // The How step needs an amount: without one the form stays on Who.

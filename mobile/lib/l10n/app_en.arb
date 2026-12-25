@@ -2465,6 +2465,15 @@
   "@splitsHistory": {
     "description": "Splits: History"
   },
+  "splitsAmountTooLarge": "The most you can split or settle at once is {limit}. Enter a smaller amount.",
+  "@splitsAmountTooLarge": {
+    "description": "A split or settle-up above the server's limit.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "splitsHistoryFailed": "Could not load the history.",
   "@splitsHistoryFailed": {
     "description": "Person page: the history read failed"

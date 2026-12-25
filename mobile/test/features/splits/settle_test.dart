@@ -307,6 +307,42 @@ void main() {
       );
     });
 
+    shellTest('an amount above the server limit cannot be sent', (
+      tester,
+    ) async {
+      final api = _api();
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      await settleType(tester, '20000000');
+      expect(find.textContaining('₹1,00,00,000'), findsWidgets);
+      expect(
+        tester
+            .widget<FincyButton>(find.byKey(const ValueKey('settle-next')))
+            .onPressed,
+        isNull,
+      );
+    });
+
+    shellTest('parts that together pass the server limit are not sent', (
+      tester,
+    ) async {
+      final api = splitsApi(
+        balances: [balance(rohanId, 'Rohan Mehta', 1000000000)],
+      );
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'settle-add-other');
+      await settleTap(tester, 'settle-other-upi');
+      await settleType(tester, '1');
+      await settleTap(tester, 'settle-part-save');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-over-carry');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-record');
+      expect(find.textContaining('The most you can split'), findsOneWidget);
+      expect(api.count('POST', '/v1/settlements'), 0);
+    });
+
     test('which failures answer for the id', () {
       for (final status in [400, 403, 404, 409]) {
         expect(answersClientId(ApiException(status)), isTrue);

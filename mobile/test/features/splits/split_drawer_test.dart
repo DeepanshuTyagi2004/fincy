@@ -1130,5 +1130,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SplitForm), findsNothing);
     });
+
+    shellTest('more than the server takes is refused before any request', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      // A payment of ₹2 crore.
+      await _drawer(tester, args: const SplitNewArgs(paise: 2000000000));
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(
+        find.text(
+          'The most you can split or settle at once is ₹1,00,00,000. Enter a '
+          'smaller amount.',
+        ),
+        findsOneWidget,
+      );
+      await splitNext(tester);
+      expect(find.byType(SplitHow), findsNothing);
+      expect(api.count('POST', _post), 0);
+    });
   });
 }

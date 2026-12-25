@@ -2192,6 +2192,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsHistory => 'History';
 
   @override
+  String splitsAmountTooLarge(String limit) {
+    return 'The most you can split or settle at once is $limit. Enter a smaller amount.';
+  }
+
+  @override
   String get splitsHistoryFailed => 'Could not load the history.';
 
   @override

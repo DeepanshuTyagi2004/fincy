@@ -36,6 +36,7 @@ import 'people_repository.dart';
 import 'person_view.dart';
 import 'save_tries.dart';
 import 'settle_parts.dart';
+import 'split_math.dart' show maxSplitPaise;
 import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
 import 'split_date_row.dart';
@@ -147,7 +148,14 @@ class _Flow extends ConsumerStatefulWidget {
 }
 
 class _FlowState extends ConsumerState<_Flow> {
-  late AmountCalc _calc = AmountCalc(initialPaise: widget.person.net.abs());
+  /// The server's limit; a person not on Fincy is kept on this phone only.
+  late final int _maxPaise = widget.person.pending
+      ? maxAmountPaise
+      : maxSplitPaise;
+  late AmountCalc _calc = AmountCalc(
+    initialPaise: widget.person.net.abs(),
+    maxPaise: _maxPaise,
+  );
   final _note = TextEditingController();
   final _why = TextEditingController();
   final List<_Step> _steps = [_Step.amount];
@@ -215,7 +223,7 @@ class _FlowState extends ConsumerState<_Flow> {
     _over = null;
     if (_steps.length == 1) {
       if (_calc.paise == (was == 0 ? null : was.abs())) {
-        _calc = AmountCalc(initialPaise: now.abs());
+        _calc = AmountCalc(initialPaise: now.abs(), maxPaise: _maxPaise);
       }
     } else {
       // The extra step is put back only where there is still one to ask about.
@@ -384,7 +392,7 @@ class _FlowState extends ConsumerState<_Flow> {
     final payment = part.payment;
     _partCalc = AmountCalc(
       initialPaise: part.paise,
-      maxPaise: payment == null ? maxAmountPaise : settleLeftPaise(payment),
+      maxPaise: payment == null ? maxSplitPaise : settleLeftPaise(payment),
     );
     _go(_Step.part);
   }
@@ -510,6 +518,12 @@ class _FlowState extends ConsumerState<_Flow> {
     final person = _person;
     final groupId = widget.groupId;
     final net = person.net;
+    // Several payments, the extra carried, can pass the limit together.
+    if (paise > _maxPaise) {
+      return setState(
+        () => _error = l10n.splitsAmountTooLarge(_money(maxSplitPaise)),
+      );
+    }
     // Fixed now, so a retry says the same. A cancel-out has no amount to hold.
     if (paise > 0 && !person.pending) {
       _sentDue = _due;

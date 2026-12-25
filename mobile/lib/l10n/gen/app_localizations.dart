@@ -3730,6 +3730,12 @@ abstract class AppLocalizations {
   /// **'History'**
   String get splitsHistory;
 
+  /// A split or settle-up above the server's limit.
+  ///
+  /// In en, this message translates to:
+  /// **'The most you can split or settle at once is {limit}. Enter a smaller amount.'**
+  String splitsAmountTooLarge(String limit);
+
   /// Person page: the history read failed
   ///
   /// In en, this message translates to:
