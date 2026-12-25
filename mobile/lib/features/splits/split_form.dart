@@ -169,6 +169,12 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   late String? _groupId = widget.editing?.groupId ?? widget.args.groupId;
   SplitPlan _plan = const SplitPlan();
 
+  /// The How step's number pad is open: Back closes it before anything else.
+  bool _padOpen = false;
+
+  /// Popup only: where the form tells the popup what Back does.
+  PopupBack? _popupBack;
+
   /// The day the money was spent (IST calendar day).
   late DateTime _day =
       widget.editing?.occurredOn ??
@@ -368,7 +374,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _popupBack = PopupBack.maybeOf(context);
+  }
+
+  @override
   void dispose() {
+    _popupBack?.step = null;
     for (final c in [_amount, _note]) {
       c.dispose();
     }
@@ -538,7 +551,20 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     setState(() {
       _error = null;
       _step = step;
+      _padOpen = false;
     });
+  }
+
+  /// System Back in the drawer: one step back, as the header's arrow does.
+  /// False leaves it to the route: a sheet over the drawer, the number pad, a
+  /// save in flight, or the first step. Not a PopScope, which would also block
+  /// a tap outside and a swipe down.
+  Future<bool> _backStep(VoidCallback? back) async {
+    if (back == null || _padOpen || !ModalRoute.of(context)!.isCurrent) {
+      return false;
+    }
+    back();
+    return true;
   }
 
   /// Opens the add-people sheet. A person already on Fincy is picked at once;
@@ -870,6 +896,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Set again below when a step has one before it.
+    _popupBack?.step = null;
     if (_receipt case final saved?) return _receiptView(l10n, saved);
     ref.listen(splitDataProvider, (_, next) {
       if (next.value case final data?) _dropMissing(data);
@@ -1320,7 +1348,16 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                 child: serverNotice,
               ),
       );
-      return switch (step) {
+      final back = stepAt > 0 && !_busy
+          ? () => _goStep(_steps[stepAt - 1])
+          : null;
+      _popupBack?.step = back == null
+          ? null
+          : () {
+              // The open pad closes itself.
+              if (!_padOpen) back();
+            };
+      final sheet = switch (step) {
         SplitStep.payment => FincyBottomSheet(
           page: step,
           pinned: _manual
@@ -1400,9 +1437,14 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                         total: total!,
                         people: howPeople,
                         plan: _plan,
+                        onChanged: (plan, padOpen) {
+                          _plan = plan;
+                          _padOpen = padOpen;
+                        },
                         onDone: (plan) => setState(() {
                           _error = null;
                           _plan = plan;
+                          _padOpen = false;
                           _step = SplitStep.details;
                         }),
                       ),
@@ -1450,6 +1492,11 @@ class _SplitFormState extends ConsumerState<SplitForm> {
           ),
         ),
       };
+      if (widget.host == SplitFormHost.popup) return sheet;
+      return BackButtonListener(
+        onBackButtonPressed: () => _backStep(back),
+        child: sheet,
+      );
     }
 
     return PinnedBody(

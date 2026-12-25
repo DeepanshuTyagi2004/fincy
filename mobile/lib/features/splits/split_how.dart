@@ -130,6 +130,7 @@ class SplitHow extends StatefulWidget {
     required this.plan,
     required this.onDone,
     this.onBack,
+    this.onChanged,
   });
 
   /// Paise to split.
@@ -140,6 +141,10 @@ class SplitHow extends StatefulWidget {
 
   /// Null where the host already has its own back button.
   final VoidCallback? onBack;
+
+  /// Every change, so a host that replaces this step keeps what was typed;
+  /// [padOpen] says that Back closes the number pad here first.
+  final void Function(SplitPlan plan, bool padOpen)? onChanged;
 
   @override
   State<SplitHow> createState() => _SplitHowState();
@@ -175,6 +180,12 @@ class _SplitHowState extends State<SplitHow> {
   var _less = false;
 
   List<String> get _ids => [for (final p in widget.people) p.id];
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    widget.onChanged?.call(_plan, _padFor != null);
+  }
 
   /// What exact and percent inputs add up to (paise or basis points); null
   /// for the tabs that have no target and so no lock.

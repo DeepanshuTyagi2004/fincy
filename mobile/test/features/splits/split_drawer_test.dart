@@ -1070,5 +1070,65 @@ void main() {
       await _tap(tester, find.text('Invite'));
       expect(find.text('Invite to Fincy'), findsOneWidget);
     });
+
+    shellTest('system Back goes a step back and keeps what was typed', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await showWays(tester);
+      await _tap(tester, find.byKey(const ValueKey('split-how-tab-1')));
+      await splitPadType(tester, 'me', '900');
+      await splitPadType(tester, rohanId, '300');
+      final typed = splitAmountText(tester, 'me');
+      // Back closes the open pad first, and only that.
+      await _tap(tester, find.byKey(const ValueKey('split-how-amount-me')));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(splitAmountText(tester, 'me'), typed);
+      // How → Who, with the amounts still there on the way back.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await splitNext(tester);
+      expect(splitAmountText(tester, 'me'), typed);
+      await splitHowDone(tester);
+      // Details → How → Who, then Back leaves.
+      for (var i = 0; i < 2; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(SplitForm), findsOneWidget);
+      }
+      expect(find.text('Next'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+    });
+
+    shellTest('a tap outside and a swipe down still dismiss a later step', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await showWays(tester);
+      await _tap(tester, find.byKey(const ValueKey('split-how-amount-me')));
+      await tester.fling(
+        find.byKey(const ValueKey('sheet-grab')),
+        const Offset(0, 500),
+        1500,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+    });
   });
 }

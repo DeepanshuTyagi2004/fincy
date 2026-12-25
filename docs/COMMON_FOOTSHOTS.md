@@ -610,3 +610,7 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 - **A moving snack or card keeps `pumpAndSettle` running (2026-12-24).** Brass silk flows on notices too, so a test that settles after a snack waits until the snack has gone and then finds no text. Override `ambientMotionProvider` with false in the test's own `ProviderScope`.
 - **An empty amount opens the pad by itself (2026-12-24).** The sheet covers the form, so a test that taps the form first finds nothing. Use `tapPastPad`, `typeAmount` or `closePad` from `test/support/amount_field.dart`.
 - **`AppLifecycleListener` asserts on a jump in state (2026-12-24).** It throws when the app goes to `resumed` without the states between. Use a `WidgetsBindingObserver` where any order can come.
+
+## A `PopScope` in a modal sheet blocks more than Back
+
+A tap on the barrier and the sheet's swipe down both close through `maybePop`, so a `PopScope(canPop: false)` in a sheet stops them too (a swiped sheet then slides away and never pops). The split drawer takes system Back with a `BackButtonListener` (check `ModalRoute.isCurrent`: it also hears Back meant for a sheet above) and dismisses a swipe with `pop` (`FincySheetDismiss`). The payment popup has no `Router`; its form hands its step back to `PopupFrame` (`PopupBack`).

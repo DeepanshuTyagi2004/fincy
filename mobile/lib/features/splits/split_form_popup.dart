@@ -432,3 +432,21 @@ class _RenderBleed extends RenderShiftedBox {
     );
   }
 }
+
+/// What system Back does inside the payment popup, which closes on Back
+/// unless its form has a step to go back to.
+class PopupBack {
+  VoidCallback? step;
+
+  static PopupBack? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PopupBackScope>()?.back;
+}
+
+class PopupBackScope extends InheritedWidget {
+  const PopupBackScope({super.key, required this.back, required super.child});
+
+  final PopupBack back;
+
+  @override
+  bool updateShouldNotify(PopupBackScope old) => back != old.back;
+}
