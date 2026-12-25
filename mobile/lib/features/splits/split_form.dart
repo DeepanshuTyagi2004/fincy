@@ -466,19 +466,19 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   SplitCalc? _calc(List<_Who> people) {
     final total = _total;
-    return total == null ? null : _compute(total, _ids(people));
+    return total == null ? null : _compute(total, _ids(people), _plan);
   }
 
   /// The shares, with small ones allowed only where a saved split already has
   /// them: its note or photos can still be changed.
-  SplitCalc _compute(int total, List<String> ids) {
-    final calc = computeSplit(total: total, ids: ids, plan: _plan);
+  SplitCalc _compute(int total, List<String> ids, SplitPlan plan) {
+    final calc = computeSplit(total: total, ids: ids, plan: plan);
     final saved = widget.editing;
     if (!calc.tooSmall || saved == null) return calc;
     final small = computeSplit(
       total: total,
       ids: ids,
-      plan: _plan,
+      plan: plan,
       allowSmall: true,
     );
     final me = ref.read(meIdProvider).value;
@@ -491,7 +491,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
       for (final s in saved.shares)
         if (s.paise > 0) s.userId: s.paise,
     };
-    return server(_plan.payerId) == saved.payerUserId && mapEquals(now, before)
+    return server(plan.payerId) == saved.payerUserId && mapEquals(now, before)
         ? small
         : calc;
   }
@@ -657,7 +657,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     }
     final ids = _ids(people);
     final note = _note.text.trim();
-    final shares = _compute(total, ids).shares;
+    final shares = _compute(total, ids, _plan).shares;
     final draft = buildSplitDraft(
       total: total,
       ids: ids,
@@ -1117,6 +1117,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         total: total,
         people: people,
         plan: _plan,
+        compute: (plan) =>
+            _compute(total, [for (final p in people) p.id], plan),
         onDone: (plan) => Navigator.of(sheet).pop(plan),
         onBack: () => Navigator.of(sheet).pop(),
       ),
@@ -1443,6 +1445,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                         total: total!,
                         people: howPeople,
                         plan: _plan,
+                        compute: (plan) => _compute(total, [
+                          for (final p in howPeople) p.id,
+                        ], plan),
                         onDone: (plan) => setState(() {
                           _error = null;
                           _plan = plan;

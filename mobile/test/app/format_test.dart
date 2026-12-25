@@ -61,6 +61,9 @@ void main() {
   test('a small cell never has a decimal point', () {
     String cell(int rupees) => formatRupeesCompact(Paise(rupees * 100));
     expect(cell(420), '₹420');
+    // Rounded once, from the paise.
+    expect(formatRupeesCompact(const Paise(10049950)), '₹100k');
+    expect(formatRupeesCompact(const Paise(124999950)), '₹12L');
     expect(cell(1234), '₹1,234');
     expect(cell(99999), '₹99,999');
     expect(cell(123456), '₹123k');

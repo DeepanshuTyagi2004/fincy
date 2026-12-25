@@ -1109,6 +1109,10 @@ void main() {
       await _drawer(tester, editing: Expense.fromJson(split));
       await _details(tester);
       expect(find.textContaining('should be ₹1 or more'), findsNothing);
+      // The How step takes them too.
+      await _tap(tester, splitStep('how'));
+      expect(find.textContaining('should be ₹1 or more'), findsNothing);
+      await splitHowDone(tester);
       final note = find.byKey(const ValueKey('split-note-field'));
       await _tap(tester, find.text('Add note'));
       await tester.enterText(note, 'Tea');

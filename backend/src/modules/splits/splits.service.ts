@@ -586,13 +586,13 @@ function validateOccurredOn(day: string, now: Date): void {
  * `already` are people who were in the split before an edit: they were checked when it was saved, so a person
  * who has since left the group or deleted their account does not block editing the split.
  */
-async function validateParticipants(em: EntityManager, userId: string, input: SplitInput, already: Set<string> = new Set()): Promise<void> {
+async function validateParticipants(em: EntityManager, userId: string, input: SplitInput, already: Set<string> = new Set(), kept: Map<string, number> = new Map()): Promise<void> {
   const shareIds = input.shares.map((s) => s.userId);
   if (new Set(shareIds).size !== shareIds.length) throw new HttpError(400, 'duplicate_share');
   if (input.shares.reduce((sum, s) => sum + s.paise, 0) !== input.paise) throw new HttpError(400, 'shares_mismatch');
-  // The payer owes nobody, so their own share can be any size.
+  // The payer owes nobody, so their own share can be any size. An older small share may stay as it was.
   const owed = input.shares.filter((s) => s.userId !== input.payerUserId && s.paise > 0);
-  if (input.paise < MIN_SPLIT_PAISE || owed.some((s) => s.paise < MIN_SPLIT_PAISE)) throw new HttpError(400, 'split_too_small');
+  if (owed.some((s) => s.paise < MIN_SPLIT_PAISE && kept.get(s.userId) !== s.paise) || (kept.size === 0 && input.paise < MIN_SPLIT_PAISE)) throw new HttpError(400, 'split_too_small');
   const participants = [...new Set([input.payerUserId, ...shareIds])];
   const added = participants.filter((id) => !already.has(id));
   if (input.groupId === undefined) {
@@ -893,8 +893,8 @@ async function insertSettlement(
       groupId === undefined
         ? parts.reduce((sum, p) => sum + p.netPaise, 0)
         : ((await exactBalances(tem, userId, groupId)).find((b) => b.userId === withUserId)?.netPaise ?? 0);
-    // No money only to cancel parts that add up to nothing.
-    if (paise === 0 && (isOpen(open) || parts.length === 0)) throw new HttpError(400, 'bad_request');
+    // No money only to cancel parts that add up to nothing. A few paise outside groups alone have nothing to move.
+    if (paise === 0 && (isOpen(open) || !parts.some((p) => p.groupId !== null))) throw new HttpError(400, 'bad_request');
     const money = direction === 'received' ? paise : -paise;
     // The right direction and at most what is open.
     const paysDown = money * open >= 0 && Math.abs(money) <= Math.abs(open);
@@ -1079,7 +1079,10 @@ export async function updateSplit(
       shares: patch.shares ?? current,
     };
     // Only a real change to the money or the people is validated: a note or photo edit always goes through.
-    if (moneyChanged(row, current, next)) await validateParticipants(tem, userId, next, before);
+    if (moneyChanged(row, current, next)) {
+      const kept = next.payerUserId === row.payer.id && next.paise === row.paise ? new Map(current.map((x) => [x.userId, x.paise])) : undefined;
+      await validateParticipants(tem, userId, next, before, kept);
+    }
     await sparingThoseOut(tem, [groupId], async () => {
       if (patch.paise !== undefined) row.paise = patch.paise;
       if (patch.payerUserId !== undefined) row.payer = tem.getReference(UserSchema, patch.payerUserId);

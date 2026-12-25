@@ -160,8 +160,8 @@ class AmountCalc {
   /// The amount to use, or null while there is an [error].
   int? get paise => error == null ? totalPaise : null;
 
-  /// The largest whole amount it takes; rounded down, so it is never refused.
-  String get maxText => formatRupees(Paise(maxPaise ~/ 100 * 100));
+  /// The most it takes, exactly: what the error names is never refused.
+  String get maxText => formatTypedRupees(Paise(maxPaise));
 
   static String _grouped(String number) {
     final dot = number.indexOf('.');

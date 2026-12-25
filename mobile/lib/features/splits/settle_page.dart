@@ -269,7 +269,8 @@ class _FlowState extends ConsumerState<_Flow> {
   bool _leftOut(_Over how) =>
       _cutOff?.over == how || (_overDue && _over == how);
 
-  bool get _overDue => _sum > _due;
+  /// More than is owed, by enough to read as an amount (#257).
+  bool get _overDue => openPaise(_sum - _due) > 0;
 
   /// The parts that count: an extra that is not carried is cut from the last.
   List<SettlePart> get _counted =>

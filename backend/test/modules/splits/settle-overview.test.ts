@@ -315,6 +315,7 @@ describe('balances that read as ₹0 (#257)', () => {
     expect(await nets(b)).toEqual([]);
     expect(await parts(a, b)).toEqual([]);
     expect(await summary(a)).toMatchObject({ owedToYouPaise: 0, youOwePaise: 0 });
+    expect((await settle(a, b, 0, 'received')).status).toBe(400);
     // The paise are kept: they count again with the next split.
     await owes(b, a, 101);
     expect(await nets(a)).toEqual([150]);
@@ -374,6 +375,10 @@ describe('the least a split can be (#257)', () => {
       (await request(app).patch(`/v1/splits/${id}`).set('Authorization', `Bearer ${await signAccessToken(db.config, a.id)}`).send(body)).status;
     const same = { paise: 100, shares: [{ userId: a.id, paise: 50 }, { userId: b.id, paise: 50 }] };
     expect(await patch({ ...same, note: 'Tea' })).toBe(200);
+    // The app leaves out a share of nothing, which an older split may have.
+    const c = await createUser(db.orm.em.fork(), { name: 'Cy' });
+    await sql('insert into split_shares (id, split_id, user_id, paise, created_at, updated_at) values (gen_random_uuid(), ?, ?, 0, now(), now())', [id, c.id]);
+    expect(await patch({ ...same, note: 'Tea for two' })).toBe(200);
     expect(await patch({ paise: 100, shares: [{ userId: a.id, paise: 40 }, { userId: b.id, paise: 60 }] })).toBe(400);
   });
 });

@@ -109,6 +109,24 @@ void main() {
       }
     });
 
+    shellTest('parts a few paise over are not asked about (#257)', (
+      tester,
+    ) async {
+      final api = splitsApi(
+        balances: [balance(rohanId, 'Rohan Mehta', 124000)],
+      );
+      await openSplits(tester, api, location: '/settle/$rohanId');
+      await settleTap(tester, 'settle-next');
+      await settleTap(tester, 'settle-how-cash');
+      await settleTap(tester, 'settle-add-other');
+      await settleTap(tester, 'settle-other-upi');
+      await settleType(tester, '0.27');
+      await settleTap(tester, 'settle-part-save');
+      await settleTap(tester, 'settle-next');
+      expect(find.byKey(const ValueKey('settle-over-carry')), findsNothing);
+      expect(find.byKey(const ValueKey('settle-record')), findsOneWidget);
+    });
+
     shellTest('a partial amount is sent, a bad one is refused', (tester) async {
       final api = _api();
       await openSplits(tester, api, location: '/settle/$rohanId');

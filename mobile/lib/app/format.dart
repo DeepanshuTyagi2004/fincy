@@ -62,11 +62,13 @@ String amountSearchText(Paise amount) {
 /// A rupee figure for a small cell, never with a decimal point: `₹12,345`,
 /// then `₹123k` from 1 lakh and `₹12L` from 10 lakh.
 String formatRupeesCompact(Paise amount) {
-  final rupees = (amount.value.abs() + 50) ~/ 100;
+  final paise = amount.value.abs();
+  final rupees = (paise + 50) ~/ 100;
+  // From the paise, so an amount is rounded once.
   if (rupees >= 1000000) {
-    return '₹${_indianGrouping('${(rupees + 50000) ~/ 100000}')}L';
+    return '₹${_indianGrouping('${(paise + 5000000) ~/ 10000000}')}L';
   }
-  if (rupees >= 100000) return '₹${(rupees + 500) ~/ 1000}k';
+  if (rupees >= 100000) return '₹${(paise + 50000) ~/ 100000}k';
   return '₹${_indianGrouping('$rupees')}';
 }
 
