@@ -2770,6 +2770,12 @@ abstract class AppLocalizations {
   /// **'That code is not right. Check it and try again.'**
   String get signInErrorInvalidCode;
 
+  /// The SMS code is too old; the user must send a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Ask for a new one.'**
+  String get signInErrorCodeExpired;
+
   /// Title of the OTP screen.
   ///
   /// In en, this message translates to:

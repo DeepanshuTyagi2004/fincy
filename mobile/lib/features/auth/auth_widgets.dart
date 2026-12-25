@@ -14,6 +14,7 @@ String? signInErrorText(AppLocalizations l10n, SignInFailureKind? kind) =>
       SignInFailureKind.unavailable => l10n.signInErrorUnavailable,
       SignInFailureKind.invalidPhone => l10n.signInErrorInvalidPhone,
       SignInFailureKind.invalidCode => l10n.signInErrorInvalidCode,
+      SignInFailureKind.codeExpired => l10n.signInErrorCodeExpired,
       SignInFailureKind.tooManyAttempts => l10n.signInErrorTooMany,
       SignInFailureKind.network => l10n.signInErrorNetwork,
       SignInFailureKind.identityConflict => l10n.signInErrorConflict,

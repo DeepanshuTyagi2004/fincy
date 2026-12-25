@@ -1724,6 +1724,10 @@
   "@signInErrorInvalidCode": {
     "description": "OTP error: wrong code."
   },
+  "signInErrorCodeExpired": "That code has expired. Ask for a new one.",
+  "@signInErrorCodeExpired": {
+    "description": "The SMS code is too old; the user must send a new one."
+  },
   "otpTitle": "Enter the code",
   "@otpTitle": {
     "description": "Title of the OTP screen."

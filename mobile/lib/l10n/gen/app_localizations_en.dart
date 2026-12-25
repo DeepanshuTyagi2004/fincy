@@ -1622,6 +1622,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'That code is not right. Check it and try again.';
 
   @override
+  String get signInErrorCodeExpired =>
+      'That code has expired. Ask for a new one.';
+
+  @override
   String get otpTitle => 'Enter the code';
 
   @override

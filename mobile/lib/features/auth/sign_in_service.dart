@@ -10,6 +10,9 @@ enum SignInFailureKind {
   unavailable,
   invalidPhone,
   invalidCode,
+
+  /// The code is too old to be accepted: a new one is needed.
+  codeExpired,
   tooManyAttempts,
   network,
 
