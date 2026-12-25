@@ -428,11 +428,53 @@ describe('account deletion', () => {
       .set('Authorization', `Bearer ${si.body.accessToken}`)
       .send({ recentIdToken: fbToken({ uid, phoneNumber, authAgeSec: 30 }) });
     expect(del.status).toBe(204);
+    // Removed after the reply, which does not wait for the store.
+    await vi.waitFor(async () => expect(await sql('select 1 from files where owner_id = ?', [id])).toHaveLength(0));
     expect(exists(mine)).toBe(false);
     expect(exists(photo)).toBe(false);
-    expect(await sql('select 1 from files where owner_id = ?', [id])).toHaveLength(0);
     expect(g.status).toBe(201);
     expect(exists(kept)).toBe(true);
+  });
+
+  it('a store failure leaves nothing others can read, and the purge finishes it; their photos stay', async () => {
+    const uid = 'files-del-2';
+    const phoneNumber = '+919655522222';
+    const si = await request(t.app)
+      .post('/v1/auth/firebase')
+      .send({ idToken: fbToken({ uid, phoneNumber }), deviceId: 'files-dev-2', devicePlatform: 'android' });
+    const id = si.body.user.id as string;
+    tokens.set(id, `Bearer ${si.body.accessToken}`);
+    const other = await user();
+    const gid = await group({ id }, other);
+    const groupPhoto = await up(id, 'group_photo');
+    expect((await api('patch', `/v1/groups/${gid}`, id).send({ photoFileId: groupPhoto })).status).toBe(200);
+    const mine = await up(id);
+    const theirs = await up(other.id);
+    const a = await api('post', '/v1/splits', id).send(splitBody(id, other.id, { groupId: gid, fileIds: [mine] }));
+    const b = await api('post', '/v1/splits', other.id).send(splitBody(other.id, id, { groupId: gid, fileIds: [theirs] }));
+    expect([a.status, b.status]).toEqual([201, 201]);
+
+    const errs = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const del = vi.spyOn(blobs, 'delete').mockRejectedValueOnce(new Error('s3 down'));
+    try {
+      const res = await request(t.app)
+        .delete('/v1/me')
+        .set('Authorization', `Bearer ${si.body.accessToken}`)
+        .send({ recentIdToken: fbToken({ uid, phoneNumber, authAgeSec: 30 }) });
+      expect(res.status).toBe(204);
+      // Unreadable at once, whether or not the removal has run.
+      expect((await get(other.id, mine)).status).toBe(404);
+      expect((await get(other.id, groupPhoto)).status).toBe(404);
+      await vi.waitFor(() => expect(errs).toHaveBeenCalledWith('after_delete_failed', expect.anything()));
+    } finally {
+      del.mockRestore();
+      errs.mockRestore();
+    }
+    expect((await sql('select photo_file_id from groups where id = ?', [gid]))[0].photo_file_id).toBeNull();
+    expect((await get(other.id, theirs)).status).toBe(200);
+    await purgeUnattachedFiles(em(), blobs, new Date());
+    expect(exists(mine) || exists(groupPhoto)).toBe(false);
+    expect(exists(theirs)).toBe(true);
   });
 });
 
