@@ -36,6 +36,10 @@ class ApiException implements Exception {
       code = 'storage',
       settlementId = null;
 
+  /// The [code] when the server refused the session and its refresh too: the
+  /// user is signed out.
+  static const sessionEnded = 'session_ended';
+
   /// The HTTP status, or 0 when there was no response.
   final int status;
 

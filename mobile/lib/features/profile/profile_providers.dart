@@ -254,6 +254,18 @@ class DataNotCleared implements Exception {
   const DataNotCleared();
 }
 
+/// How [AccountActions.deleteAccount] ended.
+enum DeleteOutcome {
+  /// The server deleted the account and this phone is wiped.
+  deleted,
+
+  /// This phone is wiped; the server never said the account is deleted.
+  unconfirmed,
+
+  /// As [unconfirmed], and the phone's data could not be erased either.
+  unconfirmedDataKept,
+}
+
 /// Sign out and delete account.
 class AccountActions {
   AccountActions(this._ref);
@@ -300,9 +312,14 @@ class AccountActions {
   /// everything as it was. If the wipe fails the user stays signed in, so the
   /// screen can tell them ([DataNotCleared]) before [leave].
   ///
+  /// A session the server refuses outright (an earlier try's answer may have
+  /// been lost, or it was ended elsewhere) does not prove the account is gone.
+  /// The user did confirm deleting everything, so this phone is still wiped and
+  /// signed out, and the answer says the deletion is not confirmed.
+  ///
   /// [verifiedToken] is the token of an in-app phone re-verify, for users the
   /// reauth service could not give one (phone and Truecaller sign-ins).
-  Future<void> deleteAccount({String? verifiedToken}) async {
+  Future<DeleteOutcome> deleteAccount({String? verifiedToken}) async {
     try {
       final token =
           verifiedToken ??
@@ -310,7 +327,17 @@ class AccountActions {
       await _ref
           .read(apiClientProvider)
           .delete('/v1/me', body: {'recentIdToken': token});
-    } on Object {
+    } on Object catch (e) {
+      if (e is ApiException && e.code == ApiException.sessionEnded) {
+        var outcome = DeleteOutcome.unconfirmed;
+        try {
+          await _wipeLocal();
+        } on DataNotCleared {
+          outcome = DeleteOutcome.unconfirmedDataKept;
+        }
+        await leave();
+        return outcome;
+      }
       // The re-verify made a Firebase sign-in only for this delete.
       if (verifiedToken != null) {
         await _ref.read(signInServiceProvider).signOut();
@@ -319,6 +346,7 @@ class AccountActions {
     }
     await _wipeLocal();
     await leave();
+    return DeleteOutcome.deleted;
   }
 }
 

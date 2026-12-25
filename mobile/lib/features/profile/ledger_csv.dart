@@ -76,7 +76,9 @@ List<String> _row(
     // The class decides, so a self-transfer or a guess held in review is not
     // labelled as money spent or received. Every payment in a clubbed group,
     // its anchor too, is "Linked": the anchor's class is the group's net.
-    e.groupStatus == GroupStatus.clubbed
+    e.excluded
+        ? 'Not a payment'
+        : e.groupStatus == GroupStatus.clubbed
         ? 'Linked'
         : switch (e.ledgerClass) {
             LedgerClass.spend => 'Spent',

@@ -881,7 +881,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileEmail => 'Email (optional)';
 
   @override
-  String get editProfileEmailError => 'Enter a valid email';
+  String get editProfileEmailError =>
+      'Enter an email like name@example.com, without spaces';
 
   @override
   String get editProfileSave => 'Save';
@@ -2773,6 +2774,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get banksRequestDone => 'Done';
+
+  @override
+  String get banksRequestLimit =>
+      'You have sent 5 requests today. Try again tomorrow.';
 
   @override
   String get banksRequestFailed =>
@@ -8493,6 +8498,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeletedStart => 'Back to the start';
+
+  @override
+  String get accountUnconfirmedHead => 'Signed out';
+
+  @override
+  String get accountUnconfirmedTitle => 'Signed out.';
+
+  @override
+  String get accountUnconfirmedBody =>
+      'The data on this phone is removed. We could not confirm that your account is deleted. Sign in again to check, or to delete it.';
+
+  @override
+  String get accountUnconfirmedKept =>
+      'We could not clear this phone\'s data, or confirm that your account is deleted. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app. Then sign in to check the account.';
+
+  @override
+  String get accountUnconfirmedKeptIos =>
+      'We could not clear this phone\'s data, or confirm that your account is deleted. Delete Fincy from your iPhone and install it again. Then sign in to check the account.';
 
   @override
   String get privacyReadsHead => 'Fincy reads';

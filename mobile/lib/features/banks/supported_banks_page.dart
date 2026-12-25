@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/api/api_exception.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/providers.dart';
 import '../../app/theme/bank_tokens.dart';
@@ -265,7 +266,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-enum _Sending { idle, busy, sent, failed }
+enum _Sending { idle, busy, sent, failed, limit }
 
 /// The sheet where the user types the bank to add. Nothing is kept when the
 /// request fails.
@@ -297,7 +298,9 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
       : null;
 
   void _edited() => setState(() {
-    if (_status == _Sending.failed) _status = _Sending.idle;
+    if (_status == _Sending.failed || _status == _Sending.limit) {
+      _status = _Sending.idle;
+    }
   });
 
   /// A new message must be read and ticked again.
@@ -318,15 +321,17 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
     final name = _name.text.trim();
     final sample = _include ? _masked : null;
     setState(() => _status = _Sending.busy);
-    var sent = true;
+    var outcome = _Sending.sent;
     try {
       await ref.read(bankRequestProvider).send(name, sample: sample);
+    } on ApiException catch (e) {
+      outcome = e.status == 429 ? _Sending.limit : _Sending.failed;
     } on Object {
-      sent = false;
+      outcome = _Sending.failed;
     }
     if (!mounted) return;
     setState(() {
-      _status = sent ? _Sending.sent : _Sending.failed;
+      _status = outcome;
       _sentName = name;
     });
   }
@@ -432,6 +437,7 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
           onChanged: (_) => _edited(),
         ),
         if (_status == _Sending.failed) AuthError(l10n.banksRequestFailed),
+        if (_status == _Sending.limit) AuthError(l10n.banksRequestLimit),
         const SizedBox(height: Space.s16),
         FincyButton(
           label: l10n.banksRequestSend,

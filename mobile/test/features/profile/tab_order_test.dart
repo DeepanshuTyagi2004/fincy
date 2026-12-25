@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fincy/app/providers.dart';
@@ -22,6 +23,25 @@ List<int> _barOrder(WidgetTester tester) {
 
 MemoryKeyStore _stored(String value) =>
     MemoryKeyStore()..values['tab_order'] = utf8.encode(value);
+
+/// Holds every save back until [gate] is completed.
+class _SlowKeyStore extends MemoryKeyStore {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> write(String name, List<int> value) async {
+    if (name == 'tab_order') await gate.future;
+    await super.write(name, value);
+  }
+}
+
+class _FullKeyStore extends MemoryKeyStore {
+  @override
+  Future<void> write(String name, List<int> value) async {
+    if (name == 'tab_order') throw Exception('full');
+    await super.write(name, value);
+  }
+}
 
 void main() {
   shellTest('default order matches today', (tester) async {
@@ -52,6 +72,41 @@ void main() {
     await tester.tap(find.byTooltip('Move Splits down'));
     await tester.pumpAndSettle();
     expect(containerOf(tester).read(tabOrderProvider), [0, 3, 1, 2]);
+  });
+
+  shellTest('a second move before the first is saved keeps both', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final keys = _SlowKeyStore();
+    await pumpApp(
+      tester,
+      engine,
+      keys: keys,
+      initialLocation: '/settings/tab-order',
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Move Splits up'));
+      await tester.pumpAndSettle();
+    }
+    keys.gate.complete();
+    await tester.pumpAndSettle();
+    expect(containerOf(tester).read(tabOrderProvider), [0, 3, 1, 2]);
+    expect(utf8.decode(keys.values['tab_order']!), '0,3,1,2');
+  });
+
+  shellTest('a move that cannot be saved is put back', (tester) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      keys: _FullKeyStore(),
+      initialLocation: '/settings/tab-order',
+    );
+    await tester.tap(find.byTooltip('Move Splits up'));
+    await tester.pumpAndSettle();
+    expect(containerOf(tester).read(tabOrderProvider), [0, 1, 2, 3]);
+    expect(find.text('That did not work. Try again.'), findsOneWidget);
   });
 
   shellTest('the ends cannot move further', (tester) async {

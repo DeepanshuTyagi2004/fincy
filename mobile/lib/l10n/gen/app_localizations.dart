@@ -1585,7 +1585,7 @@ abstract class AppLocalizations {
   /// No description provided for @editProfileEmailError.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid email'**
+  /// **'Enter an email like name@example.com, without spaces'**
   String get editProfileEmailError;
 
   /// No description provided for @editProfileSave.
@@ -4683,6 +4683,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get banksRequestDone;
+
+  /// The daily limit of bank requests is reached
+  ///
+  /// In en, this message translates to:
+  /// **'You have sent 5 requests today. Try again tomorrow.'**
+  String get banksRequestLimit;
 
   /// Shown when the bank request could not be sent.
   ///
@@ -13511,6 +13517,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the start'**
   String get accountDeletedStart;
+
+  /// No description provided for @accountUnconfirmedHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get accountUnconfirmedHead;
+
+  /// No description provided for @accountUnconfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out.'**
+  String get accountUnconfirmedTitle;
+
+  /// No description provided for @accountUnconfirmedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this phone is removed. We could not confirm that your account is deleted. Sign in again to check, or to delete it.'**
+  String get accountUnconfirmedBody;
+
+  /// No description provided for @accountUnconfirmedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not clear this phone\'s data, or confirm that your account is deleted. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app. Then sign in to check the account.'**
+  String get accountUnconfirmedKept;
+
+  /// No description provided for @accountUnconfirmedKeptIos.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not clear this phone\'s data, or confirm that your account is deleted. Delete Fincy from your iPhone and install it again. Then sign in to check the account.'**
+  String get accountUnconfirmedKeptIos;
 
   /// No description provided for @privacyReadsHead.
   ///

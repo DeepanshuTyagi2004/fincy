@@ -26,6 +26,12 @@ class EditProfilePage extends ConsumerWidget {
   );
 }
 
+/// The server's own rule (zod's `z.email()`), so it never refuses what passes.
+final _emailRule = RegExp(
+  r"^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@"
+  r'(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$',
+);
+
 class _EditForm extends ConsumerStatefulWidget {
   const _EditForm({required this.user});
 
@@ -55,7 +61,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
   Future<void> _save() async {
     final name = _name.text.trim();
     final email = _email.text.trim();
-    final bad = name.isEmpty || (email.isNotEmpty && !email.contains('@'));
+    final bad =
+        name.isEmpty || (email.isNotEmpty && !_emailRule.hasMatch(email));
     setState(() => _invalid = bad);
     if (bad) return;
     setState(() {
@@ -134,7 +141,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             errorText:
                 _invalid &&
                     _email.text.trim().isNotEmpty &&
-                    !_email.text.contains('@')
+                    !_emailRule.hasMatch(_email.text.trim())
                 ? l10n.editProfileEmailError
                 : null,
           ),
