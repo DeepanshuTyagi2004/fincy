@@ -453,6 +453,9 @@ describe('account deletion', () => {
     const a = await api('post', '/v1/splits', id).send(splitBody(id, other.id, { groupId: gid, fileIds: [mine] }));
     const b = await api('post', '/v1/splits', other.id).send(splitBody(other.id, id, { groupId: gid, fileIds: [theirs] }));
     expect([a.status, b.status]).toEqual([201, 201]);
+    // Readable until the deletion.
+    expect((await get(other.id, mine)).status).toBe(200);
+    expect((await get(other.id, groupPhoto)).status).toBe(200);
 
     const errs = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const del = vi.spyOn(blobs, 'delete').mockRejectedValueOnce(new Error('s3 down'));
