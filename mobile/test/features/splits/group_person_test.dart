@@ -168,7 +168,7 @@ void main() {
           '/v1/settlements',
           (_) => down
               ? const FakeReply(500, {})
-              : const FakeReply(200, {'items': [], 'nextBefore': null}),
+              : const FakeReply(200, {'items': <Object?>[], 'nextBefore': null}),
         );
       await openSplits(tester, api, location: '/group/$flatId');
       final retry = find.byKey(const ValueKey('group-history-retry'));
