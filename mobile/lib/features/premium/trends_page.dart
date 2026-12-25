@@ -526,6 +526,7 @@ class _TrendsEmpty extends StatelessWidget {
         icon: Icons.bar_chart_rounded,
         title: l10n.trendsEmptyTitle,
         message: l10n.trendsEmptyMessage,
+        flush: true,
       ),
     );
   }

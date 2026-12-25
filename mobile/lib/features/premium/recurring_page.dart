@@ -128,6 +128,7 @@ class _RecurringEmpty extends StatelessWidget {
         icon: Icons.autorenew_rounded,
         title: l10n.recurringEmptyTitle,
         message: l10n.recurringEmptyMessage,
+        flush: true,
       ),
     );
   }
