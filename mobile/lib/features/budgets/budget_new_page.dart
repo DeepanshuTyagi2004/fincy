@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +31,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/states.dart';
 import '../../widgets/search_field.dart';
 import '../categories/category_editor.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
@@ -93,6 +96,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   /// The custom budget being edited, once read.
   CustomBudget? _editing;
+
+  /// The custom budget to edit could not be read.
+  bool _loadFailed = false;
   String? _error;
   bool _saving = false;
 
@@ -103,7 +109,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   }
 
   Future<void> _load(int id) async {
-    final all = await ref.read(engineProvider).customBudgets();
+    if (_loadFailed) setState(() => _loadFailed = false);
+    final List<CustomBudget> all;
+    try {
+      all = await ref.read(engineProvider).customBudgets();
+    } on Object {
+      if (mounted) setState(() => _loadFailed = true);
+      return;
+    }
     final found = all.where((b) => b.id == id).firstOrNull;
     if (!mounted) return;
     if (found == null) return _leave();
@@ -389,6 +402,24 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       _existing ??= usage.any((u) => u.category == widget.category);
     }
     if (_existing == true) return BudgetEditPage(category: widget.category);
+    // An empty form here would save over the budget that was not read.
+    if (_loadFailed) {
+      return FincyScaffold(
+        body: Column(
+          children: [
+            FincyScreenHeader(title: l10n.budgetEditTitle, onBack: _leave),
+            Expanded(
+              child: ErrorState(
+                title: l10n.budgetsErrorTitle,
+                message: l10n.budgetsErrorMessage,
+                actionLabel: l10n.budgetsErrorRetry,
+                onAction: () => unawaited(_load(widget.customId!)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final title = switch (_step) {
       _Step.one => l10n.budgetNewTitle,
       _Step.build =>
