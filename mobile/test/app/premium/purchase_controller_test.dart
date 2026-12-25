@@ -400,7 +400,7 @@ void main() {
       expect(r.store.restores, 0);
     });
 
-    test('a pending payment keeps Buy off for that plan only', () async {
+    test('a pending payment keeps Buy off for both plans, not Restore', () async {
       final r = await _make();
       r.store.emit(_bought(StorePurchaseStatus.pending));
       await pumpEventQueue();
@@ -410,7 +410,7 @@ void main() {
       expect(r.store.restores, 1);
       r.ctl.select(PremiumPlan.monthly);
       await r.ctl.buy();
-      expect(r.store.bought, ['premium_monthly']);
+      expect(r.store.bought, isEmpty);
     });
 
     test('load resets a finished state but not a busy one', () async {

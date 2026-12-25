@@ -69,8 +69,8 @@ class PurchaseState {
   /// Not [busy], so Restore and [PurchaseController.recover] still run.
   final Set<PremiumPlan> awaiting;
 
-  /// Buy is off while the chosen plan's payment is pending: nobody pays twice.
-  bool get canBuy => !busy && !awaiting.contains(plan);
+  /// Buy is off for every plan while one waits for the money: nobody pays twice.
+  bool get canBuy => !busy && awaiting.isEmpty;
 
   /// Whether buying the chosen plan starts a trial. Unknown (no store answer)
   /// counts as yes, as before.
