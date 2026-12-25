@@ -1,5 +1,4 @@
 import '../support/entries.dart';
-import 'package:fincy/widgets/list_row.dart';
 import 'package:fincy/features/profile/ledger_insights.dart';
 import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/providers.dart';
