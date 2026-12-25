@@ -4,6 +4,7 @@ import 'package:fincy/features/onboarding/alert_sample.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/onboarding_flag.dart';
+import 'package:fincy/app/user_name.dart';
 import 'package:fincy/features/banks/supported_banks_page.dart';
 import 'package:fincy/features/onboarding/notif_access_page.dart';
 import 'package:fincy/features/home/home_page.dart';
@@ -54,6 +55,27 @@ void main() {
       expect(patch.path, '/v1/me');
       expect(patch.body, {'name': 'Asha'});
       expect(find.byType(SwipesPage), findsOneWidget);
+    });
+
+    shellTest('the typed name is the one the app uses at once', (tester) async {
+      final f = await pumpFlow(
+        tester,
+        initial: const Onboarding(OnboardingStep.name),
+      );
+      f.api
+        ..on('GET', '/v1/me', (_) {
+          return const FakeReply(200, {'id': 'u1', 'name': 'Asha'});
+        })
+        ..on('PATCH', '/v1/me', (_) {
+          return const FakeReply(200, {'id': 'u1', 'name': 'Meera'});
+        });
+      f.container.listen(userNameProvider, (_, _) {});
+      await tester.pumpAndSettle();
+      expect(f.container.read(userNameProvider), 'Asha');
+      await tester.enterText(find.byType(TextField), 'Meera');
+      await tester.pump();
+      await _tap(tester, 'Continue');
+      expect(f.container.read(userNameProvider), 'Meera');
     });
 
     shellTest('a failed save shows an error; typing clears it; Skip moves on', (
