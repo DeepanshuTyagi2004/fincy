@@ -3664,17 +3664,17 @@ abstract class AppLocalizations {
   /// **'Settled up'**
   String get splitsSettledUp;
 
-  /// Splits: You paid · {date}
+  /// Splits: a split under a day heading that the user paid.
   ///
   /// In en, this message translates to:
-  /// **'You paid · {date}'**
-  String splitsYouPaid(String date);
+  /// **'You paid'**
+  String get splitsYouPaid;
 
-  /// Splits: {name} paid · {date}
+  /// Splits: a split under a day heading that someone else paid.
   ///
   /// In en, this message translates to:
-  /// **'{name} paid · {date}'**
-  String splitsPaidBy(String name, String date);
+  /// **'{name} paid'**
+  String splitsPaidBy(String name);
 
   /// Splits: an expense's line, what was paid and who added it, on an expense its adder is not part of
   ///
@@ -6164,22 +6164,22 @@ abstract class AppLocalizations {
   /// **'Nothing needs your OK right now.'**
   String get habitsPatternsNone;
 
-  /// Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.
+  /// Habit row title beside the share of spend on the busiest weekday, e.g. Spent on Fridays.
   ///
   /// In en, this message translates to:
-  /// **'of your spending lands on {weekday}s'**
+  /// **'Spent on {weekday}s'**
   String habitFactsBiggestDay(String weekday);
 
-  /// Habit card sentence under the typical (median) payment amount.
+  /// Habit row title beside the typical (median) payment amount.
   ///
   /// In en, this message translates to:
-  /// **'your typical payment'**
+  /// **'Typical payment'**
   String get habitFactsMedian;
 
-  /// Habit card sentence under the share of spend that goes to people.
+  /// Habit row title beside the share of spend that goes to people.
   ///
   /// In en, this message translates to:
-  /// **'goes to people, not shops'**
+  /// **'Paid to people, not shops'**
   String get habitFactsPeople;
 
   /// Row word of a received payment nobody sorted: Fincy's unconfirmed guess at its category, shown muted.
@@ -10965,13 +10965,13 @@ abstract class AppLocalizations {
   /// No description provided for @insightsKept.
   ///
   /// In en, this message translates to:
-  /// **'You kept {percent}% of the {amount} that came in in {month}.'**
+  /// **'You kept {percent}% of the {amount} you received in {month}.'**
   String insightsKept(int percent, String amount, String month);
 
   /// No description provided for @insightsOverIncomeBody.
   ///
   /// In en, this message translates to:
-  /// **'{amount} came in in {month}.'**
+  /// **'You received {amount} in {month}.'**
   String insightsOverIncomeBody(String amount, String month);
 
   /// No description provided for @insightsCameIn.

@@ -151,6 +151,14 @@ Future<void> _pumpGuess(
 );
 
 void main() {
+  testWidgets('a date in this year leaves the year out', (tester) async {
+    await _pump(tester, entry(at: DateTime.utc(2026, 12, 5, 6)));
+    expect(find.textContaining('· 5 Dec'), findsOneWidget);
+    expect(find.textContaining('2026'), findsNothing);
+    await _pump(tester, entry(at: DateTime.utc(2025, 12, 5, 6)));
+    expect(find.textContaining('· 5 Dec 2025'), findsOneWidget);
+  });
+
   group('income guess confirm button', () {
     final button = find.byKey(const ValueKey('row-confirm-guess'));
 

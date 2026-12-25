@@ -2148,13 +2148,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsSettledUp => 'Settled up';
 
   @override
-  String splitsYouPaid(String date) {
-    return 'You paid · $date';
-  }
+  String get splitsYouPaid => 'You paid';
 
   @override
-  String splitsPaidBy(String name, String date) {
-    return '$name paid · $date';
+  String splitsPaidBy(String name) {
+    return '$name paid';
   }
 
   @override
@@ -3767,14 +3765,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String habitFactsBiggestDay(String weekday) {
-    return 'of your spending lands on ${weekday}s';
+    return 'Spent on ${weekday}s';
   }
 
   @override
-  String get habitFactsMedian => 'your typical payment';
+  String get habitFactsMedian => 'Typical payment';
 
   @override
-  String get habitFactsPeople => 'goes to people, not shops';
+  String get habitFactsPeople => 'Paid to people, not shops';
 
   @override
   String txnTypeIncomeGuess(String category) {
@@ -6836,12 +6834,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsKept(int percent, String amount, String month) {
-    return 'You kept $percent% of the $amount that came in in $month.';
+    return 'You kept $percent% of the $amount you received in $month.';
   }
 
   @override
   String insightsOverIncomeBody(String amount, String month) {
-    return '$amount came in in $month.';
+    return 'You received $amount in $month.';
   }
 
   @override

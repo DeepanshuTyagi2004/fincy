@@ -261,6 +261,10 @@ void main() {
         overrides: [ledgerOf(const [])],
       );
       expect(find.text('No accounts yet'), findsOneWidget);
+      expect(find.text('Add a bank statement'), findsOneWidget);
+      await tester.tap(find.text('Supported banks'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SupportedBanksPage), findsOneWidget);
     });
 
     shellTest('UPI IDs says it cannot list them yet', (tester) async {

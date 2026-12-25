@@ -168,9 +168,9 @@ void main() {
     expect(find.byType(HabitRow), findsNWidgets(5));
     expect(find.textContaining('Food delivery: 4 orders'), findsOneWidget);
     expect(find.textContaining('Quick delivery: 2.5 orders'), findsOneWidget);
-    expect(find.text('your typical payment'), findsOneWidget);
+    expect(find.text('Typical payment'), findsOneWidget);
     expect(find.text('₹180'), findsOneWidget);
-    expect(find.text('goes to people, not shops'), findsOneWidget);
+    expect(find.text('Paid to people, not shops'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('habits-patterns')),

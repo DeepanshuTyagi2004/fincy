@@ -142,6 +142,22 @@ void main() {
     expect(find.textContaining('2 payments'), findsOneWidget);
   });
 
+  testWidgets('PayeeMonth says nothing for a hand-added payment', (
+    tester,
+  ) async {
+    final a = entry(bank: manualBank, channels: const {});
+    await _pump(
+      tester,
+      PayeeMonth(entry: a),
+      overrides: [
+        ledgerOf([a]),
+        nowProvider.overrideWithValue(DateTime.utc(2026, 12, 9)),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('this month'), findsNothing);
+  });
+
   testWidgets('a tap on a PayeeMonth opens the payments it counts', (
     tester,
   ) async {

@@ -59,6 +59,10 @@ abstract final class Sizes {
   /// Text scale above which a list row puts its amount under the title.
   static const double rowStackScale = 1.3;
 
+  /// From this screen height on (less the keyboard), a number pad is pinned
+  /// over its Save button; a shorter screen scrolls it with the page.
+  static const double pinnedPadHeight = 700;
+
   /// Height of the empty-state card that stands in for a chart or a list.
   static const double emptyCardHeight = 280;
 

@@ -155,7 +155,7 @@ class SplitForm extends ConsumerStatefulWidget {
 class _SplitFormState extends ConsumerState<SplitForm> {
   late final int? _startPaise = widget.editing?.paise ?? widget.args.paise;
   late final TextEditingController _amount = TextEditingController(
-    text: _startPaise == null ? '' : paiseToInput(_startPaise),
+    text: _startPaise == null ? '' : paiseToField(_startPaise),
   );
   late final TextEditingController _note = TextEditingController(
     text: widget.editing != null
@@ -518,7 +518,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     setState(() {
       _error = null;
       _payment = args;
-      _amount.text = paiseToInput(args.paise!);
+      _amount.text = paiseToField(args.paise!);
       _note.text = args.note ?? '';
       _day = args.occurredOn!;
       _step = SplitStep.who;

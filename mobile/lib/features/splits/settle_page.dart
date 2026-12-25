@@ -13,6 +13,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/amount_calc.dart';
 import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_pad.dart';
@@ -1260,7 +1261,7 @@ class _FlowState extends ConsumerState<_Flow> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          PosterText(
             _iOwe
                 ? l10n.settleExtraYou(_money(extra))
                 : l10n.settleExtraThem(_money(extra), _first),
@@ -1309,28 +1310,51 @@ class _FlowState extends ConsumerState<_Flow> {
     final total = _countedTotal;
     final today = istDay(ref.read(nowProvider));
     final payment = counted.where((p) => p.payment != null).firstOrNull;
-    Widget line(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s8),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: _soft)),
-          const SizedBox(width: Space.s12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: FincyType.body),
-          ),
-        ],
-      ),
-    );
+    // A sum stays on one line, shrunk to fit; words may wrap. At large text
+    // the value goes under its label.
+    Widget line(String label, String value, {bool sum = false}) {
+      final text = Text(
+        value,
+        textAlign: TextAlign.end,
+        maxLines: sum ? 1 : null,
+        style: FincyType.body,
+      );
+      final shown = sum ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.s8),
+        child: stackButtons(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(label, style: _soft),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: shown,
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: Text(label, style: _soft)),
+                  const SizedBox(width: Space.s12),
+                  Flexible(child: shown),
+                ],
+              ),
+      );
+    }
+
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        // Shrinks rather than breaking a long sum.
+        PosterText(
           '${_iOwe ? l10n.settleYouPaidThem(_first) : l10n.settleTheyPaidYou(_first)} '
           '${_money(total)}',
           style: FincyType.say26,
         ),
         const SizedBox(height: Space.s16),
-        for (final p in counted) line(_partTitle(l10n, p), _money(p.paise)),
+        for (final p in counted)
+          line(_partTitle(l10n, p), _money(p.paise), sum: true),
         line(l10n.settleAfterThis, _after(l10n, _leftAfter(total))),
         InkWell(
           key: const ValueKey('settle-when'),

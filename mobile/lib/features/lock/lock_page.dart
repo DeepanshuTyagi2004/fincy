@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/auth/auth_state.dart';
+import '../../app/theme/fincy_motion.dart';
 import '../../app/theme/first_run_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -67,24 +68,36 @@ class _LockPageState extends ConsumerState<LockPage> {
     return FirstRunScaffold(
       hero: Semantics(
         container: true,
-        child: FirstRunSilkCard(
-          minHeight: MediaQuery.sizeOf(context).height * LockTokens.cardShare,
-          onTap: unlock,
-          children: [
-            FirstRunHero(
-              title: l10n.lockWelcome,
-              subtitle: l10n.lockBody,
-              color: FirstRunSilkCard.ink,
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: Space.s24),
-              child: Icon(Icons.fingerprint, size: FirstRunTokens.bigGlyph),
-            ),
-            PosterText(
-              l10n.lockTouch,
-              style: FincyType.say48.copyWith(color: FirstRunSilkCard.ink),
-            ),
-          ],
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(
+            end:
+                MediaQuery.sizeOf(context).height *
+                (_noLock || _failed
+                    ? LockTokens.cardShareWithNote
+                    : LockTokens.cardShare),
+          ),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : FincyDurations.m,
+          builder: (context, height, _) => FirstRunSilkCard(
+            minHeight: height,
+            onTap: unlock,
+            children: [
+              FirstRunHero(
+                title: l10n.lockWelcome,
+                subtitle: l10n.lockBody,
+                color: FirstRunSilkCard.ink,
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: Space.s24),
+                child: Icon(Icons.fingerprint, size: FirstRunTokens.bigGlyph),
+              ),
+              PosterText(
+                l10n.lockTouch,
+                style: FincyType.say48.copyWith(color: FirstRunSilkCard.ink),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [

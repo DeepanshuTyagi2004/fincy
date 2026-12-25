@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/categories.dart';
 import '../../app/async_keep.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
@@ -57,7 +58,10 @@ class CategoryPage extends ConsumerWidget {
             .where((s) => sliceKey.isEmpty ? s.isOther : s.key == sliceKey)
             .firstOrNull;
     final title = slice == null
-        ? (sliceKey.isEmpty ? l10n.categoryOther : l10n.compareSheetCategory)
+        // Nothing this month: the category is still the page's subject.
+        ? (sliceKey.isEmpty
+              ? l10n.categoryOther
+              : categoryLabel(l10n, sliceKey))
         : sliceLabel(l10n, slice);
     Widget fill(Widget state) => SliverFillRemaining(child: state);
     return FincyScaffold(

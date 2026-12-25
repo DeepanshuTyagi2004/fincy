@@ -409,6 +409,8 @@ void main() {
       await _open(tester);
       expect(_text('Nothing to decide right now.'), findsOneWidget);
       expect(_club, findsNothing);
+      await _tap(tester, find.text('Done'));
+      expect(find.byType(LinkedReviewPage), findsNothing);
     });
 
     for (final dark in [true, false]) {

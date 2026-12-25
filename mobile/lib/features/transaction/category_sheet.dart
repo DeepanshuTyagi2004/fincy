@@ -120,9 +120,19 @@ Future<CategoryChoice?> showCategorySheet(
           );
           final remember = [
             if (scopeChoice)
-              Row(
+              // At large text the switch goes under, so the words keep a line.
+              Flex(
+                direction: stackButtons(context)
+                    ? Axis.vertical
+                    : Axis.horizontal,
+                crossAxisAlignment: stackButtons(context)
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                spacing: Space.s12,
                 children: [
-                  Expanded(
+                  Flexible(
+                    fit: stackButtons(context) ? FlexFit.loose : FlexFit.tight,
                     child: ExcludeSemantics(
                       child: Text(
                         l10n.catSheetRemember(payee),
@@ -130,7 +140,6 @@ Future<CategoryChoice?> showCategorySheet(
                       ),
                     ),
                   ),
-                  const SizedBox(width: Space.s12),
                   FincyToggle(
                     key: const ValueKey('cat-scope'),
                     label: l10n.catSheetRemember(payee),

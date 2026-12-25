@@ -34,6 +34,19 @@ const _shops = [
 ];
 
 void main() {
+  shellTest('a category with nothing this month is still titled by name', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/insights/category?key=food',
+    );
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Category'), findsNothing);
+  });
+
   shellTest('a month of ₹0 spending still lists and opens its payment', (
     tester,
   ) async {

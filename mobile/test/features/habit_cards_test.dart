@@ -161,9 +161,9 @@ void main() {
       ))!;
       final cards = await _cards(tester, [_insight('food')], _data());
       expect(cards.map((c) => c.facts(l10n, 'en')).skip(1).toList(), [
-        'of your spending lands on Fridays',
-        'your typical payment',
-        'goes to people, not shops',
+        'Spent on Fridays',
+        'Typical payment',
+        'Paid to people, not shops',
       ]);
     });
   });
@@ -183,15 +183,12 @@ void main() {
       expect(find.text(maskedAmount), findsOneWidget);
       expect(find.text('₹${median.figure}'), findsNothing);
       expect(find.bySemanticsLabel(RegExp(median.figure)), findsNothing);
-      expect(find.text('your typical payment'), findsOneWidget);
+      expect(find.text('Typical payment'), findsOneWidget);
       await _pump(tester, engine, row(false));
       expect(find.text(maskedAmount), findsNothing);
       // A screen reader hears the figure with what it counts.
       expect(find.text('₹${median.figure}'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(RegExp('your typical payment')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp('Typical payment')), findsOneWidget);
       semantics.dispose();
     });
 

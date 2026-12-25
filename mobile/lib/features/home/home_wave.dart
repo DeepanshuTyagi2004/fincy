@@ -109,17 +109,19 @@ class HomeWave extends StatelessWidget {
                         ),
                       ),
                     );
+                final word = picked == null ? l10n.transactionsToday : '$shown';
+                final half = waveLabelWidth(context, word, strong: true) / 2;
+                // A day gives way to the one shown when they would touch.
+                bool clear(int day) =>
+                    (day - shown).abs() > WaveTokens.nearDays &&
+                    (day - shown).abs() * step >=
+                        half + waveLabelWidth(context, '$day') / 2 + Space.s4;
                 return Stack(
                   clipBehavior: Clip.none,
                   children: [
                     for (final day in [1, 8, 15, 23, days])
-                      if ((day - shown).abs() > WaveTokens.nearDays)
-                        at(day, '$day'),
-                    at(
-                      shown,
-                      picked == null ? l10n.transactionsToday : '$shown',
-                      bright: true,
-                    ),
+                      if (clear(day)) at(day, '$day'),
+                    at(shown, word, bright: true),
                   ],
                 );
               },

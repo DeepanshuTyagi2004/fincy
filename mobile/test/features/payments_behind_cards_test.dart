@@ -270,7 +270,7 @@ void main() {
       );
       final handle = tester.ensureSemantics();
       expect(
-        find.bySemanticsLabel(RegExp('your typical payment\\s+₹1,250')),
+        find.bySemanticsLabel(RegExp('Typical payment\\s+₹1,250')),
         findsOneWidget,
       );
       handle.dispose();

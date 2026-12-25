@@ -2387,23 +2387,15 @@
   "@splitsSettledUp": {
     "description": "Splits: Settled up"
   },
-  "splitsYouPaid": "You paid · {date}",
+  "splitsYouPaid": "You paid",
   "@splitsYouPaid": {
-    "description": "Splits: You paid · {date}",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
+    "description": "Splits: a split under a day heading that the user paid."
   },
-  "splitsPaidBy": "{name} paid · {date}",
+  "splitsPaidBy": "{name} paid",
   "@splitsPaidBy": {
-    "description": "Splits: {name} paid · {date}",
+    "description": "Splits: a split under a day heading that someone else paid.",
     "placeholders": {
       "name": {
-        "type": "String"
-      },
-      "date": {
         "type": "String"
       }
     }
@@ -4604,22 +4596,22 @@
   "@habitsPatternsNone": {
     "description": "Your habits: no pattern waits for an answer."
   },
-  "habitFactsBiggestDay": "of your spending lands on {weekday}s",
+  "habitFactsBiggestDay": "Spent on {weekday}s",
   "@habitFactsBiggestDay": {
-    "description": "Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.",
+    "description": "Habit row title beside the share of spend on the busiest weekday, e.g. Spent on Fridays.",
     "placeholders": {
       "weekday": {
         "type": "String"
       }
     }
   },
-  "habitFactsMedian": "your typical payment",
+  "habitFactsMedian": "Typical payment",
   "@habitFactsMedian": {
-    "description": "Habit card sentence under the typical (median) payment amount."
+    "description": "Habit row title beside the typical (median) payment amount."
   },
-  "habitFactsPeople": "goes to people, not shops",
+  "habitFactsPeople": "Paid to people, not shops",
   "@habitFactsPeople": {
-    "description": "Habit card sentence under the share of spend that goes to people."
+    "description": "Habit row title beside the share of spend that goes to people."
   },
   "txnTypeIncomeGuess": "{category}?",
   "@txnTypeIncomeGuess": {
@@ -8106,9 +8098,9 @@
   "@insightsStillWithYou": {},
   "insightsOverIncome": "Spent over what came in",
   "@insightsOverIncome": {},
-  "insightsKept": "You kept {percent}% of the {amount} that came in in {month}.",
+  "insightsKept": "You kept {percent}% of the {amount} you received in {month}.",
   "@insightsKept": {"placeholders": {"percent": {"type": "int"}, "amount": {"type": "String"}, "month": {"type": "String"}}},
-  "insightsOverIncomeBody": "{amount} came in in {month}.",
+  "insightsOverIncomeBody": "You received {amount} in {month}.",
   "@insightsOverIncomeBody": {"placeholders": {"amount": {"type": "String"}, "month": {"type": "String"}}},
   "insightsCameIn": "Came in",
   "@insightsCameIn": {},

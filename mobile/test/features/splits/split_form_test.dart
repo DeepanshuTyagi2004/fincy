@@ -749,7 +749,7 @@ void main() {
       final field = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Amount (₹)'),
       );
-      expect(field.controller!.text, '1200');
+      expect(field.controller!.text, '1,200');
       // With the pad open on it.
       expect(find.byKey(const ValueKey('amount-done')), findsOneWidget);
       expect(find.widgetWithText(TextField, 'What was it for?'), findsNothing);

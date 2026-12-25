@@ -371,22 +371,48 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         ),
         _inset(
           ExcludeSemantics(
-            child: Stack(
-              children: [
-                for (final day in [
-                  // Every week, and always the last day.
-                  for (
-                    var day = 1;
-                    day < days - InsightsTokens.waveTickClear;
-                    day += InsightsTokens.waveTickStep
-                  )
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Where [tick] puts a label of [width] for [day].
+                (double, double) span(int day, double width) {
+                  final left = days <= 1
+                      ? (box.maxWidth - width) / 2
+                      : (box.maxWidth - width) * (day - 1) / (days - 1);
+                  return (left, left + width);
+                }
+
+                final today = span(
+                  ist.day,
+                  waveLabelWidth(context, l10n.insightsWaveToday, strong: true),
+                );
+                // A day gives way to today when they would touch.
+                bool clear(int day) {
+                  final (left, right) = span(
                     day,
-                  days,
-                ])
-                  if ((day - ist.day).abs() > InsightsTokens.waveTickClear)
-                    tick(day, '$day'),
-                tick(ist.day, l10n.insightsWaveToday, strong: true),
-              ],
+                    waveLabelWidth(context, '$day'),
+                  );
+                  return (day - ist.day).abs() > InsightsTokens.waveTickClear &&
+                      (right + Space.s4 <= today.$1 ||
+                          left >= today.$2 + Space.s4);
+                }
+
+                return Stack(
+                  children: [
+                    for (final day in [
+                      // Every week, and always the last day.
+                      for (
+                        var day = 1;
+                        day < days - InsightsTokens.waveTickClear;
+                        day += InsightsTokens.waveTickStep
+                      )
+                        day,
+                      days,
+                    ])
+                      if (clear(day)) tick(day, '$day'),
+                    tick(ist.day, l10n.insightsWaveToday, strong: true),
+                  ],
+                );
+              },
             ),
           ),
         ),

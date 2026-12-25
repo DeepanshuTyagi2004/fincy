@@ -191,16 +191,16 @@ void main() {
     await _tap(tester, '+0.25');
     await tester.tap(find.byKey(const ValueKey('amount-done')));
     await tester.pumpAndSettle();
-    expect(controller.text, '1240.75');
-    expect(controller.selection.baseOffset, 7);
-    expect(changes, ['1240.75']);
+    expect(controller.text, '1,240.75');
+    expect(controller.selection.baseOffset, 8);
+    expect(changes, ['1,240.75']);
 
     // Closing changes nothing.
     await tester.tap(find.byType(AmountField));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    expect(controller.text, '1240.75');
+    expect(controller.text, '1,240.75');
     expect(changes, hasLength(1));
   });
 

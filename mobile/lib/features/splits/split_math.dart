@@ -1,6 +1,6 @@
 import 'split_plan.dart';
 
-export '../../app/money_input.dart' show paiseToInput, parsePaise;
+export '../../app/money_input.dart' show paiseToField, paiseToInput, parsePaise;
 
 /// The most one split or settle-up can be, ₹1,00,00,000: the server refuses
 /// more.

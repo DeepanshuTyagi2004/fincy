@@ -349,6 +349,9 @@ void main() {
 
     shellTest('Done for someone already on Premium goes Home', (tester) async {
       await _open(tester, premium: true);
+      expect(find.text('You have Premium.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('plan-yearly')), findsNothing);
+      expect(find.byKey(const ValueKey('plan-monthly')), findsNothing);
       final done = find.byKey(const ValueKey('paywall-done'));
       await tester.ensureVisible(done);
       await tester.pumpAndSettle();

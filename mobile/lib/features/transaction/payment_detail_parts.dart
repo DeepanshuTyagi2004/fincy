@@ -12,6 +12,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/control_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/reveal.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_chip.dart';
@@ -255,6 +256,15 @@ class DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final text = Theme.of(context).textTheme;
+    // At large text each takes its own line, so no word breaks.
+    final stacked = stackButtons(context);
+    Widget name() =>
+        Text(label, style: text.bodyMedium!.copyWith(color: colors.soft));
+    Widget what({TextAlign? align}) => Text(
+      value,
+      textAlign: align,
+      style: text.titleSmall!.copyWith(color: colors.text),
+    );
     return Semantics(
       container: true,
       child: DecoratedBox(
@@ -263,32 +273,28 @@ class DetailRow extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.s16),
-          child: LayoutBuilder(
-            builder: (context, box) => Row(
-              children: [
-                // The label takes what it needs up to a share of the row; the
-                // value gets the rest, so a date does not wrap beside a short
-                // label.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: box.maxWidth * Sizes.rowTrailingShare,
-                  ),
-                  child: Text(
-                    label,
-                    style: text.bodyMedium!.copyWith(color: colors.soft),
+          child: stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [name(), what()],
+                )
+              : LayoutBuilder(
+                  builder: (context, box) => Row(
+                    children: [
+                      // The label takes what it needs up to a share of the
+                      // row; the value gets the rest, so a date does not wrap
+                      // beside a short label.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * Sizes.rowTrailingShare,
+                        ),
+                        child: name(),
+                      ),
+                      const SizedBox(width: Space.s12),
+                      Expanded(child: what(align: TextAlign.end)),
+                    ],
                   ),
                 ),
-                const SizedBox(width: Space.s12),
-                Expanded(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    style: text.titleSmall!.copyWith(color: colors.text),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -314,8 +320,10 @@ class PayeeMonth extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (entry.ledgerClass != LedgerClass.spend &&
-        entry.ledgerClass != LedgerClass.income) {
+    // A hand-added payment's payee is the user's own note, not someone paid.
+    if (entry.isManual ||
+        entry.ledgerClass != LedgerClass.spend &&
+            entry.ledgerClass != LedgerClass.income) {
       return const SizedBox.shrink();
     }
     final all = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];

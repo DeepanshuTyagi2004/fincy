@@ -91,7 +91,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rohan Mehta').last);
     await tester.pumpAndSettle();
-    expect(find.text('Rohan Mehta paid'), findsOneWidget);
+    // The filter's chip and the row.
+    expect(find.text('Rohan Mehta paid'), findsNWidgets(2));
     expect(find.text('Cab home'), findsOneWidget);
     expect(find.text('BESCOM electricity'), findsNothing);
   });
