@@ -138,9 +138,41 @@ void main() {
       expect((await _repo(api).expense('e1')).id, 'e1');
     });
 
+    test('a photo edit keeps what someone else did to the photos', () async {
+      // Since the form opened the other person added f4 and removed f2.
+      final api = splitsApi()
+        ..on(
+          'GET',
+          '/v1/splits/e1',
+          (_) => FakeReply(200, {
+            ...expense(),
+            'fileIds': ['f1', 'f4'],
+          }),
+        )
+        ..on('PATCH', '/v1/splits/e1', (_) => FakeReply(200, expense()));
+      final from = Expense.fromJson({
+        ...expense(),
+        'fileIds': ['f1', 'f2', 'f3'],
+      });
+      await _repo(api).updateSplit(
+        from,
+        SplitRequest(
+          groupId: flatId,
+          paise: from.paise,
+          note: from.note,
+          payerUserId: from.payerUserId,
+          shares: from.shares,
+          // This user removed f3 and added f5.
+          fileIds: const ['f1', 'f2', 'f5'],
+        ),
+      );
+      expect((_last(api).body! as Map)['fileIds'], ['f1', 'f4', 'f5']);
+    });
+
     test('updateSplit sends only what changed', () async {
       final api = splitsApi()
         ..on('PATCH', '/v1/splits/e1', (_) => FakeReply(200, expense()));
+      api.on('GET', '/v1/splits/e1', (_) => FakeReply(200, expense()));
       final from = Expense.fromJson(expense(paise: 1000));
       SplitRequest request({
         int paise = 1000,

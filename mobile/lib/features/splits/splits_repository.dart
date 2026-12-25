@@ -250,6 +250,20 @@ class SplitsRepository {
   Future<Expense> updateSplit(Expense from, SplitRequest request) async {
     final patch = request.toPatchJson(from);
     if (patch.isEmpty) return from;
+    if (patch.containsKey('fileIds')) {
+      // The list replaces the split's photos, which someone else may have
+      // changed since the form opened: apply what this user did to them.
+      // ponytail: a change between this read and the save is still lost; the
+      // server would need add and remove lists to close that.
+      final current = (await expense(from.id)).fileIds;
+      final removed = from.fileIds.toSet().difference(request.fileIds.toSet());
+      patch['fileIds'] = [
+        for (final id in current)
+          if (!removed.contains(id)) id,
+        for (final id in request.fileIds)
+          if (!from.fileIds.contains(id) && !current.contains(id)) id,
+      ];
+    }
     return Expense.fromJson(
       await api.patch('/v1/splits/${from.id}', body: patch)
           as Map<String, Object?>,
