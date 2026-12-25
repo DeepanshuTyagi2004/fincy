@@ -185,7 +185,7 @@ class _DragLineChartState extends State<DragLineChart> {
                     child: Stack(
                       children: [
                         for (final MapEntry(key: i, value: word)
-                            in widget.ticks.entries)
+                            in _ticksThatFit(width).entries)
                           Positioned.fill(
                             child: CustomSingleChildLayout(
                               delegate: _Over(_x(i)),
@@ -205,6 +205,41 @@ class _DragLineChartState extends State<DragLineChart> {
         },
       ),
     );
+  }
+
+  /// The words that fit under the plot: one at an end gives way to one between
+  /// the ends that it would touch.
+  Map<int, String> _ticksThatFit(double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    (double, double) span(MapEntry<int, String> tick) {
+      final words = TextPainter(
+        text: TextSpan(text: tick.value, style: FincyType.s),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final left = _Over.leftOf(_x(tick.key), width, words.width);
+      final right = left + words.width;
+      words.dispose();
+      return (left, right);
+    }
+
+    bool atEnd(int i) => i == 0 || i == _slots - 1;
+    final between = [
+      for (final t in widget.ticks.entries)
+        if (!atEnd(t.key)) span(t),
+    ];
+    bool touches(MapEntry<int, String> tick) {
+      final (left, right) = span(tick);
+      return between.any(
+        (b) => left < b.$2 + Space.s8 && b.$1 < right + Space.s8,
+      );
+    }
+
+    return {
+      for (final t in widget.ticks.entries)
+        if (!atEnd(t.key) || !touches(t)) t.key: t.value,
+    };
   }
 
   /// The picked point's amount and, beside it, the earlier period's.
@@ -249,10 +284,16 @@ class _Over extends SingleChildLayoutDelegate {
       constraints.loosen();
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final room = math.max(0.0, size.width - childSize.width);
-    return Offset((x * size.width - childSize.width / 2).clamp(0.0, room), 0);
-  }
+  Offset getPositionForChild(Size size, Size childSize) =>
+      Offset(leftOf(x, size.width, childSize.width), 0);
+
+  /// The left edge of a child [childWidth] wide, centred over [x] and kept
+  /// inside [width].
+  static double leftOf(double x, double width, double childWidth) =>
+      (x * width - childWidth / 2).clamp(
+        0.0,
+        math.max(0.0, width - childWidth),
+      );
 
   @override
   bool shouldRelayout(_Over old) => old.x != x;
@@ -342,16 +383,6 @@ class _LinePainter extends CustomPainter {
         CurveTokens.limitDash,
         colors.soft,
       );
-      final words = TextPainter(
-        text: TextSpan(
-          text: cap.label,
-          style: FincyType.s.copyWith(color: colors.soft),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-      )..layout(maxWidth: size.width);
-      words.paint(canvas, Offset(0, y(cap.value) - words.height));
-      words.dispose();
     }
     canvas.drawPath(
       line,
@@ -362,6 +393,21 @@ class _LinePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..color = color,
     );
+    // Over the line, on the page's colour, so it can be read.
+    if (cap != null) {
+      final words = TextPainter(
+        text: TextSpan(
+          text: cap.label,
+          style: FincyType.s.copyWith(color: colors.soft),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+      )..layout(maxWidth: size.width);
+      final at = Offset(0, y(cap.value) - words.height);
+      canvas.drawRect(at & words.size, Paint()..color = colors.bg);
+      words.paint(canvas, at);
+      words.dispose();
+    }
     final picked = at;
     final mark = points[picked ?? points.length - 1];
     if (picked != null) {

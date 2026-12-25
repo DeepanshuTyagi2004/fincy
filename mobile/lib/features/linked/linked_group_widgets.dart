@@ -390,15 +390,13 @@ class LinkedOutlineButton extends StatelessWidget {
 }
 
 /// The buttons under the page, over the screen's bottom inset. [ghost] and
-/// [primary] sit side by side; with [stackOnLargeText], large text puts the
-/// primary over the ghost, so neither label wraps letter by letter. [stacked]
-/// does that at every size.
+/// [primary] sit side by side; large text puts the primary over the ghost, so
+/// neither label wraps letter by letter. [stacked] does that at every size.
 class LinkedBottomBar extends StatelessWidget {
   const LinkedBottomBar({
     super.key,
     required this.ghost,
     required this.primary,
-    this.stackOnLargeText = false,
     this.stacked = false,
   });
 
@@ -406,7 +404,6 @@ class LinkedBottomBar extends StatelessWidget {
 
   final Widget ghost;
   final Widget primary;
-  final bool stackOnLargeText;
 
   @override
   Widget build(BuildContext context) => FincyBottomBar(
@@ -419,9 +416,8 @@ class LinkedBottomBar extends StatelessWidget {
       ),
       child:
           stacked ||
-              stackOnLargeText &&
-                  MediaQuery.textScalerOf(context).scale(1) >
-                      _GroupTokens.stackTextScale
+              MediaQuery.textScalerOf(context).scale(1) >
+                  _GroupTokens.stackTextScale
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

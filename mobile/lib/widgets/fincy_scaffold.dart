@@ -214,6 +214,8 @@ class _FincyScaffoldState extends State<FincyScaffold> {
       value: FincyScaffold.barsOver(colors.bg, dark: dark),
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
+        // Else a screen reader finds the whole page as one button.
+        excludeFromSemantics: true,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: Scaffold(
           backgroundColor: colors.bg,
