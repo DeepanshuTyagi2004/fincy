@@ -1624,11 +1624,14 @@ final class FincyEngine {
       for (final (txn, _) in rows)
         txn.id: ?payeeKeyOf(upiId: txn.upiId, counterparty: txn.counterparty),
     };
+    // As the rule itself matches: the payee, or the recognised shop's name.
+    bool wanted(String? name) =>
+        name != null && rules_.normalizeRulePattern(name) == want;
     return [
       for (final e in entries)
         if (isTodayPayment(e, now) &&
             keys[e.id] != null &&
-            rules_.normalizeRulePattern(keys[e.id]!) == want)
+            (wanted(keys[e.id]) || wanted(e.merchantName)))
           e.id,
     ];
   }
@@ -2238,8 +2241,9 @@ final class FincyEngine {
   }
 
   /// Drops the user's own category for [txnId] so the new rule applies to it.
-  /// A rule matches the stored row, not a payee a scan supplied: where it
-  /// cannot match, the choice takes [pick] instead.
+  /// A rule matches the stored row (and the shop recognised from it), not a
+  /// payee a scan supplied: where it cannot match, the choice takes [pick]
+  /// instead.
   Future<void> _yieldToRule(int txnId, String pattern, String pick) async {
     if (!await _hasDecision(txnId, decisionCategory)) return;
     final row = await (_db.select(
@@ -2253,7 +2257,13 @@ final class FincyEngine {
             category: category,
             source: 'you',
           ),
-        ]).ruleCategoryOf(upiId: row.upiId, counterparty: row.counterparty) !=
+        ]).ruleOf(
+          upiId: row.upiId,
+          counterparty: row.counterparty,
+          merchantName: _merchants
+              .match(counterparty: row.counterparty, upiId: row.upiId)
+              ?.name,
+        ) !=
         null;
     if (!matches) {
       return _storeDecision(

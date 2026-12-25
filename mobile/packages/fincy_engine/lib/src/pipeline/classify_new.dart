@@ -101,7 +101,11 @@ Future<bool> classifyNew(
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         userSubcategory: subcategories[r.id],
-        rule: resolver.ruleOf(upiId: r.upiId, counterparty: r.counterparty),
+        rule: resolver.ruleOf(
+          upiId: r.upiId,
+          counterparty: r.counterparty,
+          merchantName: merchantOf[r.id]?.name,
+        ),
       ),
   ];
   final scanCategory = await _scanCategories(db, unscanned, fresh, nowUtc);
