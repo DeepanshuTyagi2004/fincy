@@ -57,8 +57,9 @@ class InsightsPage extends ConsumerStatefulWidget {
 class _InsightsPageState extends ConsumerState<InsightsPage> {
   _InsightTab _tab = _InsightTab.spent;
 
-  /// The day picked on the month wave.
-  int? _day;
+  /// The day picked on the month wave, with its month: a day number alone
+  /// would carry into the next month.
+  ({YearMonth month, int day})? _day;
 
   static Widget _inset(Widget child) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: Space.screen),
@@ -343,7 +344,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       '$day $month',
       formatRupees(Paise(byDay[day] ?? 0)),
     );
-    final picked = _day;
+    final YearMonth shown = (year: ist.year, month: ist.month);
+    final picked = _day?.month == shown ? _day!.day : null;
 
     Widget tick(int day, String label, {bool strong = false}) => Align(
       alignment: Alignment(days <= 1 ? 0 : (day - 1) / (days - 1) * 2 - 1, 0),
@@ -363,28 +365,52 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           today: ist.day,
           payments: payments,
           picked: picked,
-          onPicked: (day) => setState(() => _day = day),
+          onPicked: (day) => setState(() => _day = (month: shown, day: day)),
           semanticsLabel: l10n.insightsWaveLabel(month),
           dayLabel: says,
         ),
         _inset(
           ExcludeSemantics(
-            child: Stack(
-              children: [
-                for (final day in [
-                  // Every week, and always the last day.
-                  for (
-                    var day = 1;
-                    day < days - InsightsTokens.waveTickClear;
-                    day += InsightsTokens.waveTickStep
-                  )
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Where [tick] puts a label of [width] for [day].
+                (double, double) span(int day, double width) {
+                  final left = (box.maxWidth - width) * (day - 1) / (days - 1);
+                  return (left, left + width);
+                }
+
+                final today = span(
+                  ist.day,
+                  waveLabelWidth(context, l10n.insightsWaveToday, strong: true),
+                );
+                // A day gives way to today when they would touch.
+                bool clear(int day) {
+                  final (left, right) = span(
                     day,
-                  days,
-                ])
-                  if ((day - ist.day).abs() > InsightsTokens.waveTickClear)
-                    tick(day, '$day'),
-                tick(ist.day, l10n.insightsWaveToday, strong: true),
-              ],
+                    waveLabelWidth(context, '$day'),
+                  );
+                  return (day - ist.day).abs() > InsightsTokens.waveTickClear &&
+                      (right + Space.s4 <= today.$1 ||
+                          left >= today.$2 + Space.s4);
+                }
+
+                return Stack(
+                  children: [
+                    for (final day in [
+                      // Every week, and always the last day.
+                      for (
+                        var day = 1;
+                        day < days - InsightsTokens.waveTickClear;
+                        day += InsightsTokens.waveTickStep
+                      )
+                        day,
+                      days,
+                    ])
+                      if (clear(day)) tick(day, '$day'),
+                    tick(ist.day, l10n.insightsWaveToday, strong: true),
+                  ],
+                );
+              },
             ),
           ),
         ),

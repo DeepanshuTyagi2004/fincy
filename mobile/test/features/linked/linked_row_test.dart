@@ -124,7 +124,7 @@ void main() {
       testWidgets('clubbed row is in ink and shows the net', (tester) async {
         await _pump(tester, _grouped(), dark: dark);
         expect(_text('Ravi Kumar'), findsOneWidget);
-        expect(_text('Linked · 3 payments · 8 Dec 2026'), findsOneWidget);
+        expect(_text('Linked · 3 payments · 8 Dec'), findsOneWidget);
         expect(_text('−₹100'), findsOneWidget);
         expect(_amountColour(tester, '−₹100'), c.text);
         expect(find.byIcon(Icons.link_rounded), findsOneWidget);
@@ -147,12 +147,12 @@ void main() {
           dark: dark,
         );
         expect(_text('Settled · ₹0'), findsOneWidget);
-        expect(_text('Linked · 3 payments · 8 Dec 2026'), findsOneWidget);
+        expect(_text('Linked · 3 payments · 8 Dec'), findsOneWidget);
       });
 
       testWidgets('a group of unknown size says Linked', (tester) async {
         await _pump(tester, _grouped(), dark: dark, count: null);
-        expect(_text('Linked · 8 Dec 2026'), findsOneWidget);
+        expect(_text('Linked · 8 Dec'), findsOneWidget);
       });
 
       testWidgets('the Linked? chip shows on a suggested payment', (

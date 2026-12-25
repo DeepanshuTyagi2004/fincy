@@ -1,3 +1,6 @@
+import '../support/entries.dart';
+import 'package:fincy/features/profile/ledger_insights.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/app/providers.dart';
 import 'package:fincy/app/theme/tokens.dart';
 import 'package:fincy/features/add/add_expense_page.dart';
@@ -416,5 +419,45 @@ void main() {
         expect(_none, findsOneWidget);
       });
     }
+  });
+
+  shellTest('Balance checks lists the accounts Bank accounts lists', (
+    tester,
+  ) async {
+    final ledger = [
+      entry(id: 1, last4: '2773'),
+      entry(id: 2, last4: '773'),
+      entry(id: 3, last4: null),
+      entry(id: 4, bank: 'SBI', last4: '2773'),
+      entry(id: 5, bank: 'ICICI', last4: '1555'),
+      entry(id: 6, bank: 'ICICI', last4: '2555'),
+    ];
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      size: const Size(390, 2000),
+      initialLocation: Routes.balanceChecks,
+      overrides: [
+        ledgerOf(ledger),
+        balanceGapsProvider.overrideWith((ref) async => const []),
+        accountBalancesProvider.overrideWith(
+          (ref) async => const {
+            ('HDFC', '2773'): Paise(100),
+            // The newer mask of the same account.
+            ('HDFC', '773'): Paise(200),
+            // Fits both ICICI accounts, so neither.
+            ('ICICI', '555'): Paise(300),
+          },
+        ),
+      ],
+    );
+    final rows = find.byWidgetPredicate((w) => '${w.key}'.contains('account-'));
+    expect(rows, findsNWidgets(bankAccounts(ledger).length));
+    expect(find.text('HDFC ••2773'), findsOneWidget);
+    expect(find.text('HDFC ••773'), findsNothing);
+    expect(find.text('₹2'), findsOneWidget);
+    expect(find.text('₹3'), findsNothing);
   });
 }

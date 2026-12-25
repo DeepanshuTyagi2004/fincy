@@ -372,11 +372,8 @@ class _ContentState extends ConsumerState<_Content> {
         subtitle: addedBy(
           e,
           e.payerUserId == me
-              ? l10n.splitsYouPaid(splitDay(e.occurredOn))
-              : l10n.splitsPaidBy(
-                  nameOf(e.payerUserId),
-                  splitDay(e.occurredOn),
-                ),
+              ? l10n.splitsYouPaid
+              : l10n.splitsPaidBy(nameOf(e.payerUserId)),
         ),
         trailing: _expenseTrailing(l10n, e),
         onTap: () => showSplitDetail(context, e.id),
@@ -422,11 +419,9 @@ class _ContentState extends ConsumerState<_Content> {
       _moreSettles.clear();
       _settleNextKnown = false;
     });
+    final firstSettles = ref.watch(groupSettlementsProvider(group.id));
     final settles = [
-      for (final x in [
-        ...?ref.watch(groupSettlementsProvider(group.id)).value?.items,
-        ..._moreSettles,
-      ])
+      for (final x in [...?firstSettles.value?.items, ..._moreSettles])
         if (!x.deleted) x,
     ];
     // A deleted account has no name. The user is never named in a settle-up:
@@ -548,6 +543,15 @@ class _ContentState extends ConsumerState<_Content> {
                   : null,
             ),
             ..._days(context, history, today, cutoff),
+            Reveal(
+              child: firstSettles.hasError && !firstSettles.hasValue
+                  ? HistoryFailed(
+                      retryKey: const ValueKey('group-history-retry'),
+                      onRetry: () =>
+                          ref.invalidate(groupSettlementsProvider(group.id)),
+                    )
+                  : null,
+            ),
             Reveal(
               child: !_loading
                   ? null
@@ -837,6 +841,13 @@ class _ContentState extends ConsumerState<_Content> {
 
     String owed(int net, String otherwise) =>
         net == 0 ? otherwise : _signed(net);
+    // Left the group or deleted the account, but still in the totals.
+    final gone = [
+      for (final b in group.balances)
+        if (b.netPaise != 0 && !group.members.any((m) => m.userId == b.userId))
+          b,
+    ];
+    final goneIds = {for (final b in gone) b.userId};
     return showFincyBottomSheet<void>(
       context,
       title: l10n.splitsBalancesButton,
@@ -872,6 +883,15 @@ class _ContentState extends ConsumerState<_Content> {
               onTap: () =>
                   open(sheet, Routes.personOf(m.userId, groupId: group.id)),
             ),
+          for (final b in gone)
+            tile(
+              b.userId,
+              b.name.isEmpty ? l10n.splitsSomeone : b.name,
+              note: _signed(b.netPaise),
+              away: true,
+              onTap: () =>
+                  open(sheet, Routes.personOf(b.userId, groupId: group.id)),
+            ),
           for (final m in pending.inGroup(group.id))
             tile(
               m.id,
@@ -880,14 +900,16 @@ class _ContentState extends ConsumerState<_Content> {
               away: true,
               onTap: () => open(sheet, Routes.personOf(m.id)),
             ),
+          // Invited back while something is open: listed above with it.
           for (final p in group.pendingInvites)
-            tile(
-              p.userId,
-              p.name,
-              key: ValueKey('invited-${p.userId}'),
-              note: l10n.addPersonInvitedWaiting,
-              away: true,
-            ),
+            if (!goneIds.contains(p.userId))
+              tile(
+                p.userId,
+                p.name,
+                key: ValueKey('invited-${p.userId}'),
+                note: l10n.addPersonInvitedWaiting,
+                away: true,
+              ),
         ];
         return ListSearch<({String text, Widget tile})>(
           items: tiles,

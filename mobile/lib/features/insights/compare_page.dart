@@ -460,13 +460,14 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                 thenLabel: then,
                 filters: _insight,
                 onCategory: (c) {
-                  // A row with nothing now has its money in the earlier period.
+                  // A row with nothing now has its money in the earlier
+                  // period, or in the months an average is made of.
                   final onlyBefore =
-                      result.b.length == 1 &&
+                      result.b.isNotEmpty &&
                       (result.comparison.a.byCategory[c]?.value ?? 0) == 0;
                   context.push(
                     periodListRoute(
-                      onlyBefore ? result.b.single : result.a,
+                      onlyBefore ? spanOf(result.b) : result.a,
                       category: c,
                       insight: _insight,
                     ),

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/categories.dart';
 import '../../app/category_order.dart';
+import '../../app/clock.dart';
 import '../../app/format.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
@@ -180,7 +181,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final paise = _calc.paise;
     if (paise == null) return;
     final amount = Paise(paise);
-    final DateTime occurredAt = _at ?? ref.read(nowProvider);
+    final DateTime occurredAt = _at ?? ref.read(clockSourceProvider)();
     // With no name of its own the entry is titled by its category.
     final label = _details.name.isEmpty
         ? categoryLabel(l10n, splitPick(_category).category)

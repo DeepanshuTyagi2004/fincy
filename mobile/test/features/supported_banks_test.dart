@@ -170,6 +170,23 @@ void main() {
     expect(bankNameMaxLength, 80);
   });
 
+  shellTest('the daily limit says so instead of blaming the connection', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    final rig = _Rig();
+    rig.api.on('POST', '/v1/bank-requests', (_) => const FakeReply(429));
+    await rig.profile(tester, engine);
+    await rig.request(tester, 'Kotak Mahindra');
+    await tester.pumpAndSettle();
+    const limit = 'You have sent 5 requests today. Try again tomorrow.';
+    expect(find.text(limit), findsOneWidget);
+    expect(find.textContaining('Could not send'), findsNothing);
+    await tester.enterText(_sheetField, 'Kotak Mahindra Bank');
+    await tester.pump();
+    expect(find.text(limit), findsNothing);
+  });
+
   shellTest('a failed request says it could not send and keeps nothing', (
     tester,
   ) async {

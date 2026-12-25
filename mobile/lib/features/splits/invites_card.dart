@@ -156,6 +156,7 @@ class _InvitesCardState extends ConsumerState<InvitesCard> {
                     icon: Icons.mail_outline_rounded,
                     title: l10n.invitesEmptyTitle,
                     message: l10n.invitesEmptyMessage,
+                    flush: true,
                   ),
                 ),
         ),

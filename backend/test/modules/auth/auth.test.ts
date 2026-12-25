@@ -541,6 +541,24 @@ describe('/v1/me', () => {
     );
   });
 
+  it.each([
+    ['', { name: 'Asha Rao', email: 'asha@example.com' }],
+    ['/registry-opt-in', { optIn: true }],
+  ])('a save to /me%s that meets the deletion writes nothing back', async (path, change) => {
+    const a = await me();
+    const phoneNumber = (await em().findOneOrFail(UserSchema, { id: a.s.user.id } as never)).phoneE164!;
+    const recentIdToken = fbToken({ uid: 'fresh', phoneNumber, authAgeSec: 30 });
+    const [removed, saved] = await interleave(
+      t.db,
+      { sql: 'select 1 from users where id = ? for update', params: [a.s.user.id] },
+      () => request(t.app).delete('/v1/me').set(a.auth).send({ recentIdToken }).then((r) => r),
+      () => request(t.app).patch(`/v1/me${path}`).set(a.auth).send(change).then((r) => r),
+    );
+    expect([removed.status, saved.status]).toEqual([204, 401]);
+    const row = await em().findOneOrFail(UserSchema, { id: a.s.user.id } as never);
+    expect([row.name, row.email, row.registryOptIn]).toEqual(['', null, false]);
+  });
+
   describe('DELETE /v1/me', () => {
     const del = (auth: Record<string, string>, token: string) => request(t.app).delete('/v1/me').set(auth).send({ recentIdToken: token });
 

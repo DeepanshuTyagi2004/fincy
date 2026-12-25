@@ -1585,7 +1585,7 @@ abstract class AppLocalizations {
   /// No description provided for @editProfileEmailError.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid email'**
+  /// **'Enter an email like name@example.com, without spaces'**
   String get editProfileEmailError;
 
   /// No description provided for @editProfileSave.
@@ -1785,6 +1785,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save rule'**
   String get rulesAdd;
+
+  /// No description provided for @rulesPatternEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a payee name or UPI ID.'**
+  String get rulesPatternEmpty;
 
   /// No description provided for @yearEmptyTitle.
   ///
@@ -2770,6 +2776,12 @@ abstract class AppLocalizations {
   /// **'That code is not right. Check it and try again.'**
   String get signInErrorInvalidCode;
 
+  /// The SMS code is too old; the user must send a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Ask for a new one.'**
+  String get signInErrorCodeExpired;
+
   /// Title of the OTP screen.
   ///
   /// In en, this message translates to:
@@ -3129,6 +3141,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the store.'**
   String get paywallPending;
+
+  /// The store is waiting for the money of a pending purchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment is waiting for confirmation.'**
+  String get paywallAwaiting;
 
   /// Status while the backend checks a purchase.
   ///
@@ -3646,17 +3664,17 @@ abstract class AppLocalizations {
   /// **'Settled up'**
   String get splitsSettledUp;
 
-  /// Splits: You paid · {date}
+  /// Splits: a split under a day heading that the user paid.
   ///
   /// In en, this message translates to:
-  /// **'You paid · {date}'**
-  String splitsYouPaid(String date);
+  /// **'You paid'**
+  String get splitsYouPaid;
 
-  /// Splits: {name} paid · {date}
+  /// Splits: a split under a day heading that someone else paid.
   ///
   /// In en, this message translates to:
-  /// **'{name} paid · {date}'**
-  String splitsPaidBy(String name, String date);
+  /// **'{name} paid'**
+  String splitsPaidBy(String name);
 
   /// Splits: an expense's line, what was paid and who added it, on an expense its adder is not part of
   ///
@@ -3729,6 +3747,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'History'**
   String get splitsHistory;
+
+  /// A split or settle-up above the server's limit.
+  ///
+  /// In en, this message translates to:
+  /// **'The most you can split or settle at once is {limit}. Enter a smaller amount.'**
+  String splitsAmountTooLarge(String limit);
 
   /// A split below the least amount.
   ///
@@ -4678,6 +4702,12 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get banksRequestDone;
 
+  /// The daily limit of bank requests is reached
+  ///
+  /// In en, this message translates to:
+  /// **'You have sent 5 requests today. Try again tomorrow.'**
+  String get banksRequestLimit;
+
   /// Shown when the bank request could not be sent.
   ///
   /// In en, this message translates to:
@@ -5001,6 +5031,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} payment} other{{count} payments}} · usually {range} · {hours}'**
   String patternFactsPayments(int count, String range, String hours);
+
+  /// Pattern facts: a pattern the user answered that has no payments left, for example after they were deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments right now'**
+  String get patternFactsNone;
 
   /// Pattern facts: a recurring payment's count and usual amounts.
   ///
@@ -6146,22 +6182,22 @@ abstract class AppLocalizations {
   /// **'Nothing needs your OK right now.'**
   String get habitsPatternsNone;
 
-  /// Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.
+  /// Habit row title beside the share of spend on the busiest weekday, e.g. Spent on Fridays.
   ///
   /// In en, this message translates to:
-  /// **'of your spending lands on {weekday}s'**
+  /// **'Spent on {weekday}s'**
   String habitFactsBiggestDay(String weekday);
 
-  /// Habit card sentence under the typical (median) payment amount.
+  /// Habit row title beside the typical (median) payment amount.
   ///
   /// In en, this message translates to:
-  /// **'your typical payment'**
+  /// **'Typical payment'**
   String get habitFactsMedian;
 
-  /// Habit card sentence under the share of spend that goes to people.
+  /// Habit row title beside the share of spend that goes to people.
   ///
   /// In en, this message translates to:
-  /// **'goes to people, not shops'**
+  /// **'Paid to people, not shops'**
   String get habitFactsPeople;
 
   /// Row word of a received payment nobody sorted: Fincy's unconfirmed guess at its category, shown muted.
@@ -10947,13 +10983,13 @@ abstract class AppLocalizations {
   /// No description provided for @insightsKept.
   ///
   /// In en, this message translates to:
-  /// **'You kept {percent}% of the {amount} that came in in {month}.'**
+  /// **'You kept {percent}% of the {amount} you received in {month}.'**
   String insightsKept(int percent, String amount, String month);
 
   /// No description provided for @insightsOverIncomeBody.
   ///
   /// In en, this message translates to:
-  /// **'{amount} came in in {month}.'**
+  /// **'You received {amount} in {month}.'**
   String insightsOverIncomeBody(String amount, String month);
 
   /// No description provided for @insightsCameIn.
@@ -13505,6 +13541,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the start'**
   String get accountDeletedStart;
+
+  /// No description provided for @accountUnconfirmedHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get accountUnconfirmedHead;
+
+  /// No description provided for @accountUnconfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out.'**
+  String get accountUnconfirmedTitle;
+
+  /// No description provided for @accountUnconfirmedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this phone is removed. We could not confirm that your account is deleted. Sign in again to check, or to delete it.'**
+  String get accountUnconfirmedBody;
+
+  /// No description provided for @accountUnconfirmedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not clear this phone\'s data, or confirm that your account is deleted. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app. Then sign in to check the account.'**
+  String get accountUnconfirmedKept;
+
+  /// No description provided for @accountUnconfirmedKeptIos.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not clear this phone\'s data, or confirm that your account is deleted. Delete Fincy from your iPhone and install it again. Then sign in to check the account.'**
+  String get accountUnconfirmedKeptIos;
 
   /// No description provided for @privacyReadsHead.
   ///

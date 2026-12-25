@@ -201,7 +201,15 @@ void main() {
       await tester.enterText(find.byType(TextField).last, 'nope');
       await tapText(tester, 'Save');
       expect(find.text('Enter your name'), findsOneWidget);
-      expect(find.text('Enter a valid email'), findsOneWidget);
+      const emailError = 'Enter an email like name@example.com, without spaces';
+      expect(find.text(emailError), findsOneWidget);
+      // What the server refuses is refused here, with a way to fix it.
+      await tester.enterText(find.byType(TextField).first, 'Aarav');
+      for (final bad in ['asha@gmail', 'asha rao@gmail.com']) {
+        await tester.enterText(find.byType(TextField).last, bad);
+        await tapText(tester, 'Save');
+        expect(find.text(emailError), findsOneWidget, reason: bad);
+      }
       expect(rig.api.count('PATCH', '/v1/me'), 0);
     });
 
@@ -253,6 +261,10 @@ void main() {
         overrides: [ledgerOf(const [])],
       );
       expect(find.text('No accounts yet'), findsOneWidget);
+      expect(find.text('Add a bank statement'), findsOneWidget);
+      await tester.tap(find.text('Supported banks'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SupportedBanksPage), findsOneWidget);
     });
 
     shellTest('UPI IDs says it cannot list them yet', (tester) async {

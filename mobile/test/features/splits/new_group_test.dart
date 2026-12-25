@@ -21,6 +21,16 @@ import '../../support/shell_harness.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
 
+FakeReply groupReply(String name) => FakeReply(200, {
+  'id': 'g-new',
+  'name': name,
+  'members': [
+    {'userId': meId, 'name': 'Me'},
+  ],
+  'expenses': <Object?>[],
+  'balances': <Object?>[],
+});
+
 /// A backend where a posted group shows up in the next group list.
 FakeApi _api({List<FakeReply>? posts, bool priya = false}) {
   final groups = <Object?>[];
@@ -89,6 +99,7 @@ void main() {
       expect(api.requests.singleWhere((r) => r.method == 'POST').body, {
         'name': 'Goa trip',
         'memberUserIds': [rohanId],
+        'clientId': anything,
       });
       // The new group's page opens; back goes to the tab, with the group in
       // the list (read again).
@@ -281,6 +292,13 @@ void main() {
       expect(find.byType(GroupPage), findsOneWidget);
     });
 
+    shellTest('a group name stops at what the server takes', (tester) async {
+      await openSplits(tester, _api(), location: '/groups/new');
+      await _fill(tester, 'Group name', 'a' * 80);
+      final name = find.widgetWithText(TextField, 'Group name');
+      expect(tester.widget<TextField>(name).controller!.text, 'a' * 60);
+    });
+
     shellTest('a group needs a name; a failure can be retried', (tester) async {
       final api = _api(
         posts: [
@@ -297,6 +315,61 @@ void main() {
         findsOneWidget,
       );
       await _tap(tester, find.text('Create group'));
+      expect(find.byType(GroupPage), findsOneWidget);
+      // Both tries carry the form's one id.
+      final ids = [
+        for (final r in api.requests)
+          if (r.method == 'POST' && r.path == '/v1/groups')
+            (r.body! as Map)['clientId'],
+      ];
+      expect(ids, hasLength(2));
+      expect(ids.toSet().single, isNotNull);
+    });
+
+    shellTest('a changed form after a lost reply updates the group it made', (
+      tester,
+    ) async {
+      final api = _api(priya: true);
+      var lost = true;
+      api
+        ..on('POST', '/v1/groups', (_) {
+          if (lost) {
+            lost = false;
+            return const FakeReply(500, {'error': 'x'});
+          }
+          // The server answers with the group of the first try.
+          return const FakeReply(201, {
+            'id': 'g-new',
+            'name': 'Flat',
+            'memberCount': 1,
+            'photoFileId': 'f-old',
+          });
+        })
+        ..on('PATCH', '/v1/groups/g-new', (r) => groupReply('Goa trip'))
+        ..on('GET', '/v1/groups/g-new', (r) => groupReply('Goa trip'))
+        ..on(
+          'POST',
+          '/v1/groups/g-new/invites/users',
+          (_) => const FakeReply(409, {'error': 'already_member'}),
+        );
+      await openSplits(tester, api, location: '/groups/new');
+      await _fill(tester, 'Group name', 'Flat');
+      await _tap(tester, find.text('Create group'));
+      await _fill(tester, 'Group name', 'Goa trip');
+      await _tap(tester, _person('Rohan Mehta'));
+      await _tap(tester, find.text('Create and invite 1'));
+      expect(
+        [
+          for (final r in api.requests)
+            if (r.path.startsWith('/v1/groups/g-new') && r.method != 'GET')
+              r.body,
+        ],
+        [
+          {'name': 'Goa trip'},
+          {'photoFileId': null},
+          {'userId': rohanId},
+        ],
+      );
       expect(find.byType(GroupPage), findsOneWidget);
     });
 

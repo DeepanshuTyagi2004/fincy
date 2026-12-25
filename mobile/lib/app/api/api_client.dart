@@ -158,7 +158,9 @@ class ApiClient {
     final used = public ? null : (await _session())?.accessToken;
     var res = await _once(method, path, body, used, bytes, headers, accept);
     if (res.statusCode == 401 && !public) {
-      if (!await _refresh(used)) throw const ApiException(401);
+      if (!await _refresh(used)) {
+        throw const ApiException(401, code: ApiException.sessionEnded);
+      }
       res = await _once(
         method,
         path,
@@ -193,9 +195,9 @@ class ApiClient {
         ..body = jsonEncode(body);
     }
     try {
-      return await http.Response.fromStream(
-        await _http.send(request).timeout(timeout),
-      );
+      final res = await _http.send(request).timeout(timeout);
+      // An answer can stop half way too.
+      return await http.Response.fromStream(res).timeout(timeout);
     } on Object catch (e) {
       throw _isOffline(e)
           ? const ApiException.offline()

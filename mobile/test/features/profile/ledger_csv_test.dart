@@ -122,6 +122,14 @@ void main() {
       expect(lines(csv, 1), contains(',Credit,486.00,0.00,personal_transfer,'));
     });
 
+    test('a payment marked "Not a payment" is not exported as in review', () {
+      final csv = ledgerCsv([
+        entry(excluded: true, ledgerClass: LedgerClass.needsReview),
+      ]);
+      expect(csv, contains(',Not a payment,'));
+      expect(csv, isNot(contains('Needs review')));
+    });
+
     test('the class labels the row, so a transfer is a Transfer', () {
       final csv = ledgerCsv([
         entry(ledgerClass: LedgerClass.transfer),

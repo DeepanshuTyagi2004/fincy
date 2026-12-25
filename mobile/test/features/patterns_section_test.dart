@@ -267,7 +267,7 @@ void main() {
         facts: {},
       );
       expect(patternTitle(l10n, c), 'Regular morning rides');
-      expect(patternFacts(l10n, c), '0 payments · usually ₹0 · 12-12am');
+      expect(patternFacts(l10n, c), 'No payments right now');
     });
 
     test('every kind has a title and facts', () {

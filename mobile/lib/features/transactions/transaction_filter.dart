@@ -190,7 +190,8 @@ class TransactionFilter {
 
   /// A copy with the given parts changed. [category] and [direction] are
   /// wrapped so a caller can set them to null (All), as is [subcategory].
-  /// Another category clears the subcategory.
+  /// Another category clears the subcategory, and a date preset replaces picked
+  /// days, the mirror of [withDates].
   TransactionFilter copyWith({
     String? query,
     String? Function()? category,
@@ -209,8 +210,8 @@ class TransactionFilter {
     direction: direction == null ? this.direction : direction(),
     date: date ?? this.date,
     unsureOnly: unsureOnly ?? this.unsureOnly,
-    from: from,
-    to: to,
+    from: date == null ? from : null,
+    to: date == null ? to : null,
     weekday: weekday,
     band: band,
     spendKey: spendKey,
@@ -256,6 +257,7 @@ bool _matchesQuery(
   LedgerEntry e,
   String query,
   String Function(String category)? categoryName,
+  String Function(LedgerEntry entry)? rowText,
 ) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return true;
@@ -264,13 +266,20 @@ bool _matchesQuery(
   if ((e.note ?? '').toLowerCase().contains(q)) return true;
   // The name the row and Top spends show for a known merchant (#121).
   if ((e.merchantName ?? '').toLowerCase().contains(q)) return true;
+  // The title and type a row shows, when its payment has no payee.
+  if (rowText != null && rowText(e).toLowerCase().contains(q)) return true;
   if (categoryName != null) {
     if (_searchCategory(e) case final category?) {
       if (categoryName(category).toLowerCase().contains(q)) return true;
     }
   }
   final amount = _plainAmount(q);
-  return amount.isNotEmpty && amountSearchText(e.amount).contains(amount);
+  // Both amounts a row shows: the share, and what was paid.
+  return amount.isNotEmpty &&
+      [
+        e.amount,
+        e.paidAmount,
+      ].any((shown) => amountSearchText(shown).contains(amount));
 }
 
 /// The top-spends group [e] belongs to.
@@ -356,13 +365,14 @@ bool matchesCategory(LedgerEntry e, String? category) => switch (category) {
 };
 
 /// The entries that pass [filter], in their order. [nowUtc] anchors the date
-/// presets and [categoryName] is what a category is called, so a search finds
-/// it.
+/// presets, [categoryName] is what a category is called and [rowText] the words
+/// a payment's row shows, so a search finds them.
 List<LedgerEntry> filterEntries(
   List<LedgerEntry> entries,
   TransactionFilter filter,
   DateTime nowUtc, {
   String Function(String category)? categoryName,
+  String Function(LedgerEntry entry)? rowText,
 }) => [
   for (final e in entries)
     if (matchesCategory(e, filter.category) &&
@@ -373,7 +383,7 @@ List<LedgerEntry> filterEntries(
         (!filter.needsReviewOnly || e.showsNeedsReview) &&
         _inDate(e, filter.date, nowUtc) &&
         _inLinked(e, filter) &&
-        _matchesQuery(e, filter.query, categoryName))
+        _matchesQuery(e, filter.query, categoryName, rowText))
       e,
 ];
 

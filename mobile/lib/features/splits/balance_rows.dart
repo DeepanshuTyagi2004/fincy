@@ -12,7 +12,6 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/swipe_action.dart';
@@ -227,9 +226,13 @@ class PersonBalanceRow extends ConsumerWidget {
         children: [
           // No sign: the word under it says which way it goes.
           if (net != 0)
-            Text(
-              plainRupees(net),
-              style: FincyType.amount.copyWith(color: colors.text),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                plainRupees(net),
+                maxLines: 1,
+                style: FincyType.amount.copyWith(color: colors.text),
+              ),
             ),
           Text(
             direction,
@@ -245,31 +248,16 @@ class PersonBalanceRow extends ConsumerWidget {
       container: true,
       // The sentence says who owes whom.
       label: balanceSentence(l10n, person),
+      // Under the row: beside it, the button squeezes the name and the amount.
       child: act == null
           ? content
-          // Beside the row where there is room, else under it.
-          : LayoutBuilder(
-              builder: (context, box) =>
-                  !stackButtons(context) &&
-                      box.maxWidth >= SplitsTokens.inlineActionWidth
-                  ? Row(
-                      children: [
-                        Expanded(child: content),
-                        const SizedBox(width: Space.s12),
-                        act,
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        content,
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: act,
-                        ),
-                        const SizedBox(height: Space.s8),
-                      ],
-                    ),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                content,
+                Align(alignment: AlignmentDirectional.centerEnd, child: act),
+                const SizedBox(height: Space.s8),
+              ],
             ),
     );
     if (person.phone == null) return row;

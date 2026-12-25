@@ -143,6 +143,22 @@ class SplitPopupHeader extends StatelessWidget {
         ],
       );
     }
+    // At large text the words take their own line under the icons, short, so
+    // the fields below keep their room.
+    final large = stackButtons(context);
+    final words = _payment([
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          maxLines: large ? Sizes.payeeMaxLines : null,
+          overflow: large ? TextOverflow.ellipsis : null,
+          style: text.titleLarge,
+        ),
+      ),
+      if (sourceLine != null && !large)
+        Text(sourceLine!, style: text.bodySmall!.copyWith(color: colors.text2)),
+    ]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -163,19 +179,7 @@ class SplitPopupHeader extends StatelessWidget {
                 icon: backChevron,
                 onPressed: onBack,
               ),
-            Expanded(
-              child: _payment([
-                Semantics(
-                  header: true,
-                  child: Text(title, style: text.titleLarge),
-                ),
-                if (sourceLine != null)
-                  Text(
-                    sourceLine!,
-                    style: text.bodySmall!.copyWith(color: colors.text2),
-                  ),
-              ]),
-            ),
+            Expanded(child: large ? const SizedBox.shrink() : words),
             if (!editing && canEditAmount)
               IconButton(
                 key: const ValueKey('split-edit-amount'),
@@ -203,6 +207,7 @@ class SplitPopupHeader extends StatelessWidget {
             ),
           ],
         ),
+        if (large) words,
         if (editing) ...[const SizedBox(height: Space.s12), amountField],
       ],
     );
@@ -431,4 +436,22 @@ class _RenderBleed extends RenderShiftedBox {
       Size(constraints.maxWidth, child!.size.height - top),
     );
   }
+}
+
+/// What system Back does inside the payment popup, which closes on Back
+/// unless its form has a step to go back to.
+class PopupBack {
+  VoidCallback? step;
+
+  static PopupBack? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PopupBackScope>()?.back;
+}
+
+class PopupBackScope extends InheritedWidget {
+  const PopupBackScope({super.key, required this.back, required super.child});
+
+  final PopupBack back;
+
+  @override
+  bool updateShouldNotify(PopupBackScope old) => back != old.back;
 }

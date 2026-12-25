@@ -110,6 +110,8 @@ Future<MoreAction?> showMoreSheet(
           ),
       ];
       final colors = sheet.fincyColors;
+      // Two tiles to a line, one at large text so no word breaks.
+      final across = stackButtons(sheet) ? 1 : 2;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -119,13 +121,13 @@ Future<MoreAction?> showMoreSheet(
             child: _Payment(entry: entry),
           ),
           const SizedBox(height: Space.s12),
-          for (var i = 0; i < main.length; i += 2) ...[
+          for (var i = 0; i < main.length; i += across) ...[
             if (i > 0) const SizedBox(height: Space.s8),
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var j = i; j < i + 2; j++) ...[
+                  for (var j = i; j < i + across; j++) ...[
                     if (j > i) const SizedBox(width: Space.s8),
                     Expanded(
                       child: j < main.length

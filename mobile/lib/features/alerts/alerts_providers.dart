@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,23 +17,23 @@ const paymentAlertsKey = 'payment_alerts';
 /// background job follow it); off also cancels every posted alert.
 class PaymentAlertsEnabled extends Notifier<bool> {
   bool _chosen = false;
-  late Future<bool> _loading;
 
   @override
   bool build() {
-    _loading = _load();
+    unawaited(_load());
     return false;
   }
 
   /// The switch once its stored value is read. A headless engine that calls
   /// this right after start sees the stored choice, not the initial false.
+  /// Unless set here, it reads again each time: with nothing stored the answer
+  /// follows the permission, which the user can grant at any moment.
   Future<bool> enabled() async {
-    if (_chosen) return state;
-    await _loading;
+    if (!_chosen) await _load();
     return state;
   }
 
-  Future<bool> _load() async {
+  Future<void> _load() async {
     var on = false;
     try {
       final stored = await ref.read(keyStoreProvider).read(paymentAlertsKey);
@@ -44,7 +45,6 @@ class PaymentAlertsEnabled extends Notifier<bool> {
     }
     // A choice made while this read ran wins.
     if (ref.mounted && !_chosen) state = on;
-    return on;
   }
 
   Future<void> set(bool on) async {

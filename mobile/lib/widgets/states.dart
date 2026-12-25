@@ -43,6 +43,7 @@ class EmptyState extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.busy = false,
+    this.flush = false,
   });
 
   final String title;
@@ -56,6 +57,9 @@ class EmptyState extends StatelessWidget {
   /// The action is running: the wave shows.
   final bool busy;
 
+  /// The caller already has the screen's side margins.
+  final bool flush;
+
   @override
   Widget build(BuildContext context) => _StateLayout(
     icon: icon,
@@ -66,6 +70,7 @@ class EmptyState extends StatelessWidget {
     secondaryLabel: secondaryLabel,
     onSecondary: onSecondary,
     busy: busy,
+    flush: flush,
   );
 }
 
@@ -271,6 +276,7 @@ class _StateLayout extends StatelessWidget {
     this.wave = false,
     this.liveRegion = false,
     this.pinAction = false,
+    this.flush = false,
   });
 
   final IconData? icon;
@@ -291,6 +297,7 @@ class _StateLayout extends StatelessWidget {
   /// The caller already stands this state on the floating nav, so only the
   /// home indicator is left to clear.
   final bool pinAction;
+  final bool flush;
 
   @override
   Widget build(BuildContext context) {
@@ -312,12 +319,8 @@ class _StateLayout extends StatelessWidget {
                     ? MediaQuery.paddingOf(context).bottom
                     : FincyContentInset.of(context),
               );
-        final padding = EdgeInsets.fromLTRB(
-          Space.screen,
-          gap,
-          Space.screen,
-          foot,
-        );
+        final side = flush ? 0.0 : Space.screen;
+        final padding = EdgeInsets.fromLTRB(side, gap, side, foot);
         final words = title ?? (big ? posterTitle : null);
         final head = Column(
           crossAxisAlignment: CrossAxisAlignment.start,

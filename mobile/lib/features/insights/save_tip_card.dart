@@ -115,6 +115,17 @@ class SaveTipCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final copy = tipCopy(l10n, tip);
+    final title = Text(
+      copy.title,
+      maxLines: InsightsTokens.titleLines,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleMedium,
+    );
+    final saving = Text(
+      formatRupees(tip.monthlySaving),
+      maxLines: 1,
+      style: FincyType.amount.copyWith(color: colors.text),
+    );
     // Tile and amount sit level with the title, the actions under the words.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.s12),
@@ -127,24 +138,20 @@ class SaveTipCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        copy.title,
-                        maxLines: InsightsTokens.titleLines,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    const SizedBox(width: Space.s12),
-                    Text(
-                      formatRupees(tip.monthlySaving),
-                      style: FincyType.amount.copyWith(color: colors.text),
-                    ),
-                  ],
-                ),
+                // At large text the amount goes under, so the title keeps
+                // its width.
+                if (stackButtons(context)) ...[
+                  title,
+                  FittedBox(fit: BoxFit.scaleDown, child: saving),
+                ] else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: title),
+                      const SizedBox(width: Space.s12),
+                      saving,
+                    ],
+                  ),
                 Text(copy.why, style: FincyType.s.copyWith(color: colors.soft)),
                 const SizedBox(height: Space.s8),
                 Wrap(

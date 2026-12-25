@@ -33,16 +33,17 @@ import '../../support/shell_harness.dart';
 
 /// A purchase controller whose restore ends in a chosen state.
 class _Restore extends PurchaseController {
-  _Restore(this.result, [this.hold]);
+  _Restore(this.result, [this.hold, this.awaiting = const {}]);
 
   final PurchaseProgress result;
   final Completer<void>? hold;
+  final Set<PremiumPlan> awaiting;
 
   @override
   Future<void> restore() async {
     state = state.copyWith(progress: PurchaseProgress.pending);
     await hold?.future;
-    state = state.copyWith(progress: result);
+    state = state.copyWith(progress: result, awaiting: awaiting);
   }
 }
 
@@ -160,6 +161,7 @@ void main() {
       bool throws = false,
       PurchaseProgress? restore,
       Completer<void>? hold,
+      Set<PremiumPlan> awaiting = const {},
       bool premium = false,
     }) async {
       final opened = <Uri>[];
@@ -175,7 +177,7 @@ void main() {
           }),
           if (restore != null)
             purchaseControllerProvider.overrideWith(
-              () => _Restore(restore, hold),
+              () => _Restore(restore, hold, awaiting),
             ),
           if (premium)
             entitlementProvider.overrideWithValue(
@@ -224,6 +226,20 @@ void main() {
       await tester.tap(find.text('Manage subscription'));
       await settleReal(tester);
       expect(find.text('Could not open the store page.'), findsOneWidget);
+    });
+
+    shellTest('restore that finds an unpaid purchase says so', (tester) async {
+      await openPlan(
+        tester,
+        restore: PurchaseProgress.idle,
+        awaiting: {PremiumPlan.yearly},
+      );
+      await tester.tap(find.text('Restore purchases'));
+      await settleReal(tester);
+      expect(
+        find.text('Your payment is waiting for confirmation.'),
+        findsOneWidget,
+      );
     });
 
     shellTest('restore shows busy, then the result', (tester) async {

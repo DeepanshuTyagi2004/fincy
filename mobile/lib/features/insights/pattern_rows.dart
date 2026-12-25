@@ -403,6 +403,10 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
     final on = c.status == PatternStatus.confirmed;
     final category = c.category;
     final title = patternTitle(l10n, c);
+    // An empty id list would open every transaction.
+    final route = c.txnIds.isEmpty
+        ? null
+        : Routes.transactionsFiltered(ids: c.txnIds, title: title);
     return ListRow(
       leading: category == null
           ? const FincyAppTile.icon(Icons.auto_awesome_outlined)
@@ -419,7 +423,7 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
         ].join(' · '),
         style: FincyType.s.copyWith(color: colors.soft),
       ),
-      semanticsLabel: l10n.habitShowPayments(title),
+      semanticsLabel: route == null ? null : l10n.habitShowPayments(title),
       keepChildSemantics: true,
       trailing: Semantics(
         label: title,
@@ -428,9 +432,7 @@ class _PatternAutoRowState extends ConsumerState<PatternAutoRow>
           onChanged: on && !busy ? (_) => _offer() : null,
         ),
       ),
-      onTap: () => context.push(
-        Routes.transactionsFiltered(ids: c.txnIds, title: title),
-      ),
+      onTap: route == null ? null : () => context.push(route),
     );
   }
 }

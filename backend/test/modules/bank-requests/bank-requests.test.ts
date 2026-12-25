@@ -136,6 +136,14 @@ describe('POST /v1/bank-requests', () => {
     expect(await purgeBankSamples(em(), new Date(Date.now() + 181 * day))).toBe(0);
   });
 
+  it('a token that outlived its account stores nothing', async () => {
+    const u = await signedIn();
+    await t.db.orm.em.fork().getConnection().execute('update users set deleted_at = now() where id = ?', [u.id]);
+    const res = await post(u.auth, { bankName: 'Fino Payments' }).expect(401);
+    expect(res.body.error).toBe('unauthorized');
+    expect(await rows(u.id)).toEqual([]);
+  });
+
   it('account deletion removes the requests', async () => {
     const u = await signedIn();
     const keep = await signedIn();

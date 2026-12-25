@@ -5,6 +5,8 @@ import 'package:fincy/features/today/today_page.dart';
 import 'package:fincy/features/today/today_providers.dart';
 import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/widgets/fincy_button.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
 import 'package:fincy/widgets/states.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
@@ -49,7 +51,77 @@ Future<FincyEngine> _open(
   return engine;
 }
 
+/// Holds back, or fails, writes of a handled mark: the second and the third,
+/// each until its gate opens.
+class _MarkWrites extends QueryInterceptor {
+  final gates = {2: Completer<void>(), 3: Completer<void>()};
+  bool armed = false;
+  bool fail = false;
+  int _writes = 0;
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (armed && statement.contains('payment_prompts')) {
+      if (++_writes == 2 && fail) throw StateError('broken');
+      await gates[_writes]?.future;
+    }
+    return executor.runInsert(statement, args);
+  }
+}
+
+Future<(FincyEngine, _MarkWrites)> _openTwoSorted(WidgetTester tester) async {
+  final writes = _MarkWrites();
+  final engine = (await tester.runAsync(
+    () => openMemoryEngine(
+      executor: NativeDatabase.memory().interceptWith(writes),
+    ),
+  ))!;
+  addTearDown(() => tester.runAsync(engine.close));
+  final other = fixtureSms(
+    'icici_upi_debit',
+    receivedAt: DateTime.utc(2026, 12, 10, 3),
+    rename: const {'1,499.00': '250.00', '634533344455': '634533399999'},
+  );
+  await tester.runAsync(() => engine.ingest([known(), other]));
+  await mountToday(tester, const TodayPage(), engine: engine, scroll: false);
+  writes.armed = true;
+  return (engine, writes);
+}
+
 void main() {
+  final looksRight = find.byKey(const ValueKey('today-looks-right'));
+
+  shellTest('a second tap on Looks right leaves Undo whole', (tester) async {
+    final (engine, writes) = await _openTwoSorted(tester);
+    expect(await todayOf(tester, engine), hasLength(2));
+    await _tap(tester, looksRight);
+    // The first tap is still writing.
+    await _tap(tester, looksRight);
+    // A second tap that got through would finish after the first.
+    for (final gate in writes.gates.values) {
+      gate.complete();
+      await settleReal(tester);
+    }
+    expect(await todayOf(tester, engine), isEmpty);
+    await _tap(tester, find.text('Undo'));
+    expect(await todayOf(tester, engine), hasLength(2));
+  });
+
+  shellTest('Looks right that cannot be saved says so', (tester) async {
+    final (_, writes) = await _openTwoSorted(tester);
+    writes.fail = true;
+    await _tap(tester, looksRight);
+    expect(find.text('Could not save that. Try again.'), findsOneWidget);
+    // The button works again.
+    writes.armed = false;
+    await _tap(tester, looksRight);
+    expect(find.text('All caught up for today'), findsOneWidget);
+  });
+
   shellTest('unsorted payments are asked, with the day and its payments', (
     tester,
   ) async {

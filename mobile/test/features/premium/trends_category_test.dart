@@ -1,3 +1,4 @@
+import '../../support/entries.dart';
 import 'dart:async';
 
 import 'package:fincy/app/auth/entitlement.dart';
@@ -22,6 +23,8 @@ final _december = Routes.trendsCategoryOf('food', year: 2026, month: 12);
 
 /// Twelve months: food at ₹1,000, then ₹1,500 in December; none in November.
 final _figures = <Override>[
+  // Fincy has payments from before these months: each is covered in full.
+  ledgerOf([entry(id: 99, at: DateTime.utc(2025, 1, 1))]),
   trendsProvider.overrideWith(
     (ref) async => [
       for (var i = 0; i < 12; i++)
@@ -111,7 +114,7 @@ void main() {
       tester,
       _december,
       extra: [
-        _figures.first,
+        ..._figures.take(2),
         trendsCategoriesProvider.overrideWith(
           (ref) async => [
             for (var i = 0; i < 12; i++) {'food': const Paise(100000)},

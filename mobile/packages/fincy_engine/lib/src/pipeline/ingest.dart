@@ -1018,9 +1018,12 @@ Future<int> recordTransaction(
       if (generic) {
         hold = true;
       } else {
-        await (db.update(
-          db.transactions,
-        )..where((t) => t.id.isIn([for (final r in found.rivals) r.id]))).write(
+        // What the user answered about stays as they left it.
+        final open = [
+          for (final r in found.rivals)
+            if (!await _decided(db, r.id)) r.id,
+        ];
+        await (db.update(db.transactions)..where((t) => t.id.isIn(open))).write(
           TransactionsCompanion(
             ledgerClass: Value(LedgerClass.needsReview.name),
           ),

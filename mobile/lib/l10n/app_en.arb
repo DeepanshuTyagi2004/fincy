@@ -1072,7 +1072,7 @@
   "editProfileName": "Name",
   "editProfileNameError": "Enter your name",
   "editProfileEmail": "Email (optional)",
-  "editProfileEmailError": "Enter a valid email",
+  "editProfileEmailError": "Enter an email like name@example.com, without spaces",
   "editProfileSave": "Save",
   "editProfileSaving": "Saving…",
   "banksEmptyTitle": "No accounts yet",
@@ -1112,6 +1112,7 @@
   "rulesAddTitle": "Add a rule",
   "rulesPatternLabel": "Payee name or UPI ID",
   "rulesAdd": "Save rule",
+  "rulesPatternEmpty": "Type a payee name or UPI ID.",
   "yearEmptyTitle": "Set a budget first",
   "yearEmptyMessage": "Your year shows the days you stayed under your overall monthly budget.",
   "yearEmptyAction": "Open Budgets",
@@ -1724,6 +1725,10 @@
   "@signInErrorInvalidCode": {
     "description": "OTP error: wrong code."
   },
+  "signInErrorCodeExpired": "That code has expired. Ask for a new one.",
+  "@signInErrorCodeExpired": {
+    "description": "The SMS code is too old; the user must send a new one."
+  },
   "otpTitle": "Enter the code",
   "@otpTitle": {
     "description": "Title of the OTP screen."
@@ -1983,6 +1988,10 @@
   "paywallPending": "Waiting for the store.",
   "@paywallPending": {
     "description": "Status while a purchase is pending."
+  },
+  "paywallAwaiting": "Your payment is waiting for confirmation.",
+  "@paywallAwaiting": {
+    "description": "The store is waiting for the money of a pending purchase."
   },
   "paywallVerifying": "Confirming your purchase.",
   "@paywallVerifying": {
@@ -2378,23 +2387,15 @@
   "@splitsSettledUp": {
     "description": "Splits: Settled up"
   },
-  "splitsYouPaid": "You paid · {date}",
+  "splitsYouPaid": "You paid",
   "@splitsYouPaid": {
-    "description": "Splits: You paid · {date}",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
+    "description": "Splits: a split under a day heading that the user paid."
   },
-  "splitsPaidBy": "{name} paid · {date}",
+  "splitsPaidBy": "{name} paid",
   "@splitsPaidBy": {
-    "description": "Splits: {name} paid · {date}",
+    "description": "Splits: a split under a day heading that someone else paid.",
     "placeholders": {
       "name": {
-        "type": "String"
-      },
-      "date": {
         "type": "String"
       }
     }
@@ -2464,6 +2465,15 @@
   "splitsHistory": "History",
   "@splitsHistory": {
     "description": "Splits: History"
+  },
+  "splitsAmountTooLarge": "The most you can split or settle at once is {limit}. Enter a smaller amount.",
+  "@splitsAmountTooLarge": {
+    "description": "A split or settle-up above the server's limit.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
   },
   "splitsAmountTooSmall": "A split should be {least} or more.",
   "@splitsAmountTooSmall": {
@@ -3154,6 +3164,8 @@
   "@banksRequestDone": {
     "description": "Button that closes the request sheet after it was sent."
   },
+  "banksRequestLimit": "You have sent 5 requests today. Try again tomorrow.",
+  "@banksRequestLimit": {"description": "The daily limit of bank requests is reached"},
   "banksRequestFailed": "Could not send. Try again when you're online.",
   "@banksRequestFailed": {
     "description": "Shown when the bank request could not be sent."
@@ -3467,6 +3479,10 @@
         "type": "String"
       }
     }
+  },
+  "patternFactsNone": "No payments right now",
+  "@patternFactsNone": {
+    "description": "Pattern facts: a pattern the user answered that has no payments left, for example after they were deleted."
   },
   "patternFactsRecurring": "{count, plural, one{{count} payment} other{{count} payments}} · usually {range}",
   "@patternFactsRecurring": {
@@ -4602,22 +4618,22 @@
   "@habitsPatternsNone": {
     "description": "Your habits: no pattern waits for an answer."
   },
-  "habitFactsBiggestDay": "of your spending lands on {weekday}s",
+  "habitFactsBiggestDay": "Spent on {weekday}s",
   "@habitFactsBiggestDay": {
-    "description": "Habit card sentence under the share of spend on the busiest weekday, e.g. of your spending lands on Fridays.",
+    "description": "Habit row title beside the share of spend on the busiest weekday, e.g. Spent on Fridays.",
     "placeholders": {
       "weekday": {
         "type": "String"
       }
     }
   },
-  "habitFactsMedian": "your typical payment",
+  "habitFactsMedian": "Typical payment",
   "@habitFactsMedian": {
-    "description": "Habit card sentence under the typical (median) payment amount."
+    "description": "Habit row title beside the typical (median) payment amount."
   },
-  "habitFactsPeople": "goes to people, not shops",
+  "habitFactsPeople": "Paid to people, not shops",
   "@habitFactsPeople": {
-    "description": "Habit card sentence under the share of spend that goes to people."
+    "description": "Habit row title beside the share of spend that goes to people."
   },
   "txnTypeIncomeGuess": "{category}?",
   "@txnTypeIncomeGuess": {
@@ -8104,9 +8120,9 @@
   "@insightsStillWithYou": {},
   "insightsOverIncome": "Spent over what came in",
   "@insightsOverIncome": {},
-  "insightsKept": "You kept {percent}% of the {amount} that came in in {month}.",
+  "insightsKept": "You kept {percent}% of the {amount} you received in {month}.",
   "@insightsKept": {"placeholders": {"percent": {"type": "int"}, "amount": {"type": "String"}, "month": {"type": "String"}}},
-  "insightsOverIncomeBody": "{amount} came in in {month}.",
+  "insightsOverIncomeBody": "You received {amount} in {month}.",
   "@insightsOverIncomeBody": {"placeholders": {"amount": {"type": "String"}, "month": {"type": "String"}}},
   "insightsCameIn": "Came in",
   "@insightsCameIn": {},
@@ -9305,6 +9321,11 @@
   "accountDeletedTitle": "Go well.",
   "accountDeletedBody": "Your account and personal details are deleted from our servers, and this phone is cleared.",
   "accountDeletedStart": "Back to the start",
+  "accountUnconfirmedHead": "Signed out",
+  "accountUnconfirmedTitle": "Signed out.",
+  "accountUnconfirmedBody": "The data on this phone is removed. We could not confirm that your account is deleted. Sign in again to check, or to delete it.",
+  "accountUnconfirmedKept": "We could not clear this phone's data, or confirm that your account is deleted. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app. Then sign in to check the account.",
+  "accountUnconfirmedKeptIos": "We could not clear this phone's data, or confirm that your account is deleted. Delete Fincy from your iPhone and install it again. Then sign in to check the account.",
   "privacyReadsHead": "Fincy reads",
   "privacyStaysHead": "It stays here",
   "privacyStays": "Your payments and categories stay on this phone.",

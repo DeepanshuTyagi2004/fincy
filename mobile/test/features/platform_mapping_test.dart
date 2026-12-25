@@ -51,6 +51,8 @@ void main() {
       for (final (code, kind) in [
         ('invalid-verification-code', SignInFailureKind.invalidCode),
         ('invalid-credential', SignInFailureKind.invalidCode),
+        ('session-expired', SignInFailureKind.codeExpired),
+        ('code-expired', SignInFailureKind.codeExpired),
         ('too-many-requests', SignInFailureKind.tooManyAttempts),
         ('quota-exceeded', SignInFailureKind.tooManyAttempts),
         ('network-request-failed', SignInFailureKind.network),

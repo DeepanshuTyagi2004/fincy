@@ -362,11 +362,14 @@ void main() {
             'memberCount': 2,
           }),
         );
-      final group = await _repo(api).createGroup('Goa', [rohanId]);
+      final group = await _repo(
+        api,
+      ).createGroup('Goa', [rohanId], clientId: 'c1');
       expect(group.id, 'g9');
       expect(api.requests.single.body, {
         'name': 'Goa',
         'memberUserIds': [rohanId],
+        'clientId': 'c1',
       });
     });
 

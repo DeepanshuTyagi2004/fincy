@@ -255,11 +255,17 @@ void main() {
         size: const Size(390, 1800),
         months: _months(),
         extra: [
+          // January is seen in part, so it is not a usual month.
+          ledgerOf([entry(id: 99, at: DateTime.utc(2026, 1, 15))]),
           trendsCategoriesProvider.overrideWith(
             (ref) async => [
               for (var i = 0; i < 12; i++)
                 {
-                  'food': Paise(i == 11 ? 150000 : 100000),
+                  'food': Paise(switch (i) {
+                    0 => 5000,
+                    11 => 150000,
+                    _ => 100000,
+                  }),
                   'rent': const Paise(500000),
                 },
             ],
@@ -285,7 +291,14 @@ void main() {
     shellTest('Premium: dragging picks a month, which opens its calendar', (
       tester,
     ) async {
-      await _open(tester, '/trends', months: _months());
+      await _open(
+        tester,
+        '/trends',
+        months: _months(),
+        extra: [
+          ledgerOf([entry(id: 99, at: DateTime.utc(2025, 1, 1))]),
+        ],
+      );
       // The other months spent 100 to 1,100: a usual one is 600.
       expect(find.text('₹3,400 above a usual month.'), findsOneWidget);
       final line = tester.getRect(find.byType(DragLineChart).first);

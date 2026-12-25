@@ -21,6 +21,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/profile_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../insights/compare_periods.dart';
 import '../../widgets/drawer_wrap.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/cover_card.dart';
@@ -59,6 +60,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   final _pattern = TextEditingController();
   String _category = kCategories.last;
 
+  /// Set when a rule was saved with no name; typing clears it.
+  bool _noPattern = false;
+
   @override
   void dispose() {
     _pattern.dispose();
@@ -67,7 +71,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
 
   Future<void> _add() async {
     final pattern = _pattern.text.trim();
-    if (pattern.isEmpty) return;
+    if (pattern.isEmpty) return setState(() => _noPattern = true);
     final ok = await runGuarded(
       context,
       () => ref.read(engineProvider).upsertRule(pattern, _category),
@@ -245,7 +249,13 @@ class _RulesPageState extends ConsumerState<RulesPage> {
             const SizedBox(height: Space.s8),
             TextField(
               controller: _pattern,
-              decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
+              decoration: InputDecoration(
+                labelText: l10n.rulesPatternLabel,
+                errorText: _noPattern ? l10n.rulesPatternEmpty : null,
+              ),
+              onChanged: (_) {
+                if (_noPattern) setState(() => _noPattern = false);
+              },
             ),
             const SizedBox(height: Space.s12),
             ListRow(
@@ -630,14 +640,17 @@ class _YearBodyState extends State<_YearBody> {
       for (final (i, m) in months.indexed)
         if (tracked(m)) i,
     ];
-    // A usual month, and the lowest: of the finished months Fincy saw.
+    // A usual month, and the lowest: of the finished months Fincy saw in full.
+    final first = firstPaymentAt(widget.entries);
+    int? usualOf(Iterable<int> of) => usualMonth([
+      for (final i in of)
+        (year: months[i].year, month: months[i].month, spend: spent[i]),
+    ], first);
     final finished = [
       for (final i in seen)
-        if (i < months.length - 1) i,
+        if (i < months.length - 1 && usualOf([i]) != null) i,
     ];
-    final usual = finished.isEmpty
-        ? null
-        : finished.fold(0, (s, i) => s + spent[i]) ~/ finished.length;
+    final usual = usualOf(finished);
     final lowest = finished.isEmpty
         ? null
         : finished.reduce((a, b) => spent[b] < spent[a] ? b : a);

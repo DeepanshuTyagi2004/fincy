@@ -265,6 +265,25 @@ class LinkedPaymentRow extends ConsumerWidget {
           ? AmountSign.income
           : AmountSign.spend,
     );
+    final shown = on
+        ? amount
+        : Stack(
+            key: ValueKey('linked-strike-${entry.id}'),
+            alignment: Alignment.center,
+            children: [
+              amount,
+              Positioned.fill(
+                child: Center(
+                  child: SizedBox(
+                    height: _GroupTokens.strike,
+                    child: ColoredBox(color: colors.text3),
+                  ),
+                ),
+              ),
+            ],
+          );
+    // At large text the amount goes under the words, shrunk if it must.
+    final stacked = stackButtons(context);
     final body = Row(
       children: [
         if (tiled) ...[
@@ -298,29 +317,12 @@ class LinkedPaymentRow extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (stacked) FittedBox(fit: BoxFit.scaleDown, child: shown),
               ],
             ),
           ),
         ),
-        const SizedBox(width: Space.s12),
-        if (on)
-          amount
-        else
-          Stack(
-            key: ValueKey('linked-strike-${entry.id}'),
-            alignment: Alignment.center,
-            children: [
-              amount,
-              Positioned.fill(
-                child: Center(
-                  child: SizedBox(
-                    height: _GroupTokens.strike,
-                    child: ColoredBox(color: colors.text3),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        if (!stacked) ...[const SizedBox(width: Space.s12), shown],
       ],
     );
     final card = Opacity(
@@ -390,15 +392,13 @@ class LinkedOutlineButton extends StatelessWidget {
 }
 
 /// The buttons under the page, over the screen's bottom inset. [ghost] and
-/// [primary] sit side by side; with [stackOnLargeText], large text puts the
-/// primary over the ghost, so neither label wraps letter by letter. [stacked]
-/// does that at every size.
+/// [primary] sit side by side; large text puts the primary over the ghost, so
+/// neither label wraps letter by letter. [stacked] does that at every size.
 class LinkedBottomBar extends StatelessWidget {
   const LinkedBottomBar({
     super.key,
     required this.ghost,
     required this.primary,
-    this.stackOnLargeText = false,
     this.stacked = false,
   });
 
@@ -406,7 +406,6 @@ class LinkedBottomBar extends StatelessWidget {
 
   final Widget ghost;
   final Widget primary;
-  final bool stackOnLargeText;
 
   @override
   Widget build(BuildContext context) => FincyBottomBar(
@@ -419,9 +418,8 @@ class LinkedBottomBar extends StatelessWidget {
       ),
       child:
           stacked ||
-              stackOnLargeText &&
-                  MediaQuery.textScalerOf(context).scale(1) >
-                      _GroupTokens.stackTextScale
+              MediaQuery.textScalerOf(context).scale(1) >
+                  _GroupTokens.stackTextScale
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

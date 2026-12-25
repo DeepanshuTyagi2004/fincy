@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/entries.dart';
 import '../support/pump_fincy.dart' show smallPhone;
@@ -1307,6 +1308,51 @@ void main() {
       );
       expect(find.text('No transactions yet'), findsOneWidget);
       expect(_search, findsNothing);
+      expect(find.text('Add a payment'), findsOneWidget);
+    });
+
+    shellTest('empty with SMS access off says so and offers Turn on', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(const [])],
+        smsGranted: false,
+      );
+      expect(find.text('Let Fincy read bank messages'), findsOneWidget);
+      expect(find.text('Turn on'), findsOneWidget);
+      await tester.tap(find.text('Add a payment'));
+      await tester.pumpAndSettle();
+      expect(
+        GoRouter.of(
+          tester.element(find.byType(Scaffold).last),
+        ).routerDelegate.currentConfiguration.last.matchedLocation,
+        Routes.add,
+      );
+    });
+
+    shellTest('Turn on asks for SMS access with the disclosure first', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/transactions',
+        overrides: [ledgerOf(const [])],
+        smsGranted: false,
+      );
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(
+        GoRouter.of(
+          tester.element(find.byType(Scaffold).last),
+        ).routerDelegate.currentConfiguration.last.matchedLocation,
+        '/onboarding/sms',
+      );
     });
 
     shellTest('loading', (tester) async {

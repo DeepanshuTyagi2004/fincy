@@ -136,6 +136,8 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
     });
   }
 
+  void _done() => context.canPop() ? context.pop() : context.go(Routes.home);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -155,6 +157,8 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
             ? EmptyState(
                 title: l10n.linkedGroupTitle,
                 message: l10n.linkedNoSuggestions,
+                actionLabel: l10n.linkedReviewDone,
+                onAction: _done,
               )
             : _body(context, l10n);
       },
@@ -270,9 +274,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
                   title: l10n.linkedReviewDoneTitle,
                   message: l10n.linkedReviewDoneCounts(_clubbed, _kept),
                   actionLabel: l10n.linkedReviewDone,
-                  onAction: () => context.canPop()
-                      ? context.pop()
-                      : context.go(Routes.home),
+                  onAction: _done,
                 ),
               ),
             ),
@@ -290,7 +292,6 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
           final count = _tickedOf(top).length;
           final canClub = count >= linkMinChosen;
           return LinkedBottomBar(
-            stackOnLargeText: true,
             ghost: LinkedOutlineButton(
               key: const ValueKey('review-keep'),
               label: l10n.linkedKeepApart,

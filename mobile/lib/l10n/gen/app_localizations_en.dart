@@ -881,7 +881,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileEmail => 'Email (optional)';
 
   @override
-  String get editProfileEmailError => 'Enter a valid email';
+  String get editProfileEmailError =>
+      'Enter an email like name@example.com, without spaces';
 
   @override
   String get editProfileSave => 'Save';
@@ -993,6 +994,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesAdd => 'Save rule';
+
+  @override
+  String get rulesPatternEmpty => 'Type a payee name or UPI ID.';
 
   @override
   String get yearEmptyTitle => 'Set a budget first';
@@ -1622,6 +1626,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'That code is not right. Check it and try again.';
 
   @override
+  String get signInErrorCodeExpired =>
+      'That code has expired. Ask for a new one.';
+
+  @override
   String get otpTitle => 'Enter the code';
 
   @override
@@ -1821,6 +1829,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paywallPending => 'Waiting for the store.';
+
+  @override
+  String get paywallAwaiting => 'Your payment is waiting for confirmation.';
 
   @override
   String get paywallVerifying => 'Confirming your purchase.';
@@ -2137,13 +2148,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitsSettledUp => 'Settled up';
 
   @override
-  String splitsYouPaid(String date) {
-    return 'You paid · $date';
-  }
+  String get splitsYouPaid => 'You paid';
 
   @override
-  String splitsPaidBy(String name, String date) {
-    return '$name paid · $date';
+  String splitsPaidBy(String name) {
+    return '$name paid';
   }
 
   @override
@@ -2190,6 +2199,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitsHistory => 'History';
+
+  @override
+  String splitsAmountTooLarge(String limit) {
+    return 'The most you can split or settle at once is $limit. Enter a smaller amount.';
+  }
 
   @override
   String splitsAmountTooSmall(String least) {
@@ -2773,6 +2787,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get banksRequestDone => 'Done';
 
   @override
+  String get banksRequestLimit =>
+      'You have sent 5 requests today. Try again tomorrow.';
+
+  @override
   String get banksRequestFailed =>
       'Could not send. Try again when you\'re online.';
 
@@ -2987,6 +3005,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 · usually $range · $hours';
   }
+
+  @override
+  String get patternFactsNone => 'No payments right now';
 
   @override
   String patternFactsRecurring(int count, String range) {
@@ -3757,14 +3778,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String habitFactsBiggestDay(String weekday) {
-    return 'of your spending lands on ${weekday}s';
+    return 'Spent on ${weekday}s';
   }
 
   @override
-  String get habitFactsMedian => 'your typical payment';
+  String get habitFactsMedian => 'Typical payment';
 
   @override
-  String get habitFactsPeople => 'goes to people, not shops';
+  String get habitFactsPeople => 'Paid to people, not shops';
 
   @override
   String txnTypeIncomeGuess(String category) {
@@ -6826,12 +6847,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsKept(int percent, String amount, String month) {
-    return 'You kept $percent% of the $amount that came in in $month.';
+    return 'You kept $percent% of the $amount you received in $month.';
   }
 
   @override
   String insightsOverIncomeBody(String amount, String month) {
-    return '$amount came in in $month.';
+    return 'You received $amount in $month.';
   }
 
   @override
@@ -8491,6 +8512,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeletedStart => 'Back to the start';
+
+  @override
+  String get accountUnconfirmedHead => 'Signed out';
+
+  @override
+  String get accountUnconfirmedTitle => 'Signed out.';
+
+  @override
+  String get accountUnconfirmedBody =>
+      'The data on this phone is removed. We could not confirm that your account is deleted. Sign in again to check, or to delete it.';
+
+  @override
+  String get accountUnconfirmedKept =>
+      'We could not clear this phone\'s data, or confirm that your account is deleted. Open Settings, then Apps, then Fincy, then Clear storage, or reinstall the app. Then sign in to check the account.';
+
+  @override
+  String get accountUnconfirmedKeptIos =>
+      'We could not clear this phone\'s data, or confirm that your account is deleted. Delete Fincy from your iPhone and install it again. Then sign in to check the account.';
 
   @override
   String get privacyReadsHead => 'Fincy reads';

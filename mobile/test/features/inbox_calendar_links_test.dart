@@ -1,3 +1,5 @@
+import 'package:fincy/features/calendar/calendar_page.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/home/home_page.dart';
 import 'package:fincy/features/insights/compare_page.dart';
 import 'package:fincy/features/insights/patterns_page.dart';
@@ -50,5 +52,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('calendar-compare')));
     await tester.pumpAndSettle();
     expect(find.byType(ComparePage), findsOneWidget);
+  });
+
+  shellTest('a past month offers no compare of other months', (tester) async {
+    await _open(tester, Routes.calendarOf(2026, 11), messages: true);
+    expect(find.byType(CalendarPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('calendar-compare')), findsNothing);
   });
 }

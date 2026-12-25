@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { OnNewUser } from './auth/auth.service.js';
 import { billingEntitlements } from './billing/entitlements.js';
 import type { Config } from '../config.js';
+import { detachOwnedFiles } from './files/file-attach.js';
 import { redeemReferral, refereeHashes } from './referrals/referrals.service.js';
 import type { EntitlementPort } from './ports.js';
 
@@ -42,9 +43,10 @@ export function referralOnNewUser(
  * referral rows where the user was the referrer, the user's referral code,
  * every entitlement row, devices (ids and attestation keys), refresh tokens, push
  * tokens and security events, the personal data on store purchases (account link and raw
- * store payload), and the free-text note on splits the user created.
- * Photos the user uploaded are removed from the store and the table after this transaction commits
- * (`removeOwnedFiles`, wired in `v1Router`); the hourly purge job also sweeps any a failure left behind.
+ * store payload), and the free-text note on splits and settle-ups the user created.
+ * Photos the user uploaded are detached from their split or group here. They are removed from the store and
+ * the table after this transaction commits (`removeOwnedFiles`, wired in `v1Router`); the hourly purge job
+ * takes unattached files of deleted accounts, so it finishes a removal that failed or never ran.
  * Later store syncs (reconcile, webhooks) only update a deleted user's purchase
  * state and expiry: never the raw payload, account link or entitlements.
  *
@@ -61,6 +63,8 @@ export async function cleanupDeletedAccount(em: EntityManager, userId: string): 
   await run('delete from split_tickets where user_id = ?');
   await run('delete from split_counters where user_id = ?');
   await run('update splits set note = null, updated_at = now() where created_by_id = ? and note is not null');
+  await run('update settlements set note = null, updated_at = now() where user_id = ? and note is not null');
+  await detachOwnedFiles(em, userId);
   // Groups where the leaver is the only CURRENT member go first (members who left do not count; cascade removes
   // their splits, memberships and pending invites), so no old invite code can reach a group nobody is in.
   await em.execute(

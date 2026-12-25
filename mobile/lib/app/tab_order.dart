@@ -56,10 +56,17 @@ class TabOrderNotifier extends Notifier<List<int>> {
   Future<void> set(List<int> order) async {
     if (!_valid(order)) return;
     final next = List<int>.unmodifiable(order);
-    await ref
-        .read(keyStoreProvider)
-        .write(_tabOrderKey, utf8.encode(next.join(',')));
+    final before = state;
+    // Shown at once, so a second move while this one saves starts from it.
     state = next;
+    try {
+      await ref
+          .read(keyStoreProvider)
+          .write(_tabOrderKey, utf8.encode(next.join(',')));
+    } on Object {
+      if (identical(state, next)) state = before;
+      rethrow;
+    }
   }
 
   Future<void> reset() => set(defaultTabOrder);

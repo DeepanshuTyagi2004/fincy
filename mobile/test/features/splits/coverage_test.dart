@@ -474,6 +474,21 @@ void main() {
       expect(find.text('You paid Priya'), findsOneWidget);
     });
 
+    shellTest('a long name and a big amount keep Settle up under the row', (
+      tester,
+    ) async {
+      const name = 'Venkataraghavan Subramanian Iyerx';
+      await overview(
+        tester,
+        splitsApi(breakdown: [balance(priyaId, name, -123456789)]),
+      );
+      expect(tester.takeException(), isNull);
+      final amount = find.text('₹12,34,568').last;
+      expect(tester.widget<Text>(amount).maxLines, 1);
+      final settle = tester.getRect(_key('overview-settle-$priyaId'));
+      expect(settle.top, greaterThanOrEqualTo(tester.getRect(amount).bottom));
+    });
+
     shellTest('no groups: the Groups part says what one is for', (
       tester,
     ) async {

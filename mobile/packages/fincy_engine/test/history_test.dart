@@ -742,7 +742,7 @@ void main() {
         expect(upgraded.read<String>('outcome'), 'parsed');
         expect(upgraded.read<String?>('template_id'), isNotNull);
         expect(upgraded.read<int?>('amount_paise'), isNotNull);
-        expect(upgraded.read<int>('bundle_version'), 13);
+        expect(upgraded.read<int>('bundle_version'), 14);
         expect(upgraded.read<String?>('reason'), isNull);
         final linked = await column(
           e,
@@ -1798,26 +1798,23 @@ void main() {
       expect(await engine.needsRescan(), isFalse);
     });
 
-    test(
-      'a pattern saved without payment ids is refreshed after reopen',
-      () async {
-        engine = await openOn(bundleJson());
-        await engine.catchUp(inbox()).drain<void>();
-        // Rows from before #130 kept no payment ids; one the detectors no
-        // longer find (turned off) must not stay without them.
-        await engine.database.customStatement(
-          "INSERT INTO pattern_candidates (id, kind, status, evidence, facts_json, "
-          "updated_at) VALUES ('old', 'rides', 'off', 3, '{\"count\":3}', 0)",
-        );
-        expect(await engine.database.hasPatternsWithoutIds(), isTrue);
-        await engine.close();
+    test('a pattern saved without payment ids is refreshed after reopen', () async {
+      engine = await openOn(bundleJson());
+      await engine.catchUp(inbox()).drain<void>();
+      // Rows from before #130 kept no payment ids; one the detectors no
+      // longer find (dismissed) must not stay without them.
+      await engine.database.customStatement(
+        "INSERT INTO pattern_candidates (id, kind, status, evidence, facts_json, "
+        "updated_at) VALUES ('old', 'rides', 'dismissed', 3, '{\"count\":3}', 0)",
+      );
+      expect(await engine.database.hasPatternsWithoutIds(), isTrue);
+      await engine.close();
 
-        engine = await openOn(bundleJson());
-        await engine.monthSummary(2026, 3);
-        // The first read classifies once: every pattern now carries its ids.
-        expect(await engine.database.hasPatternsWithoutIds(), isFalse);
-      },
-    );
+      engine = await openOn(bundleJson());
+      await engine.monthSummary(2026, 3);
+      // The first read classifies once: every pattern now carries its ids.
+      expect(await engine.database.hasPatternsWithoutIds(), isFalse);
+    });
 
     test('rows of a cancelled backfill are classified after reopen', () async {
       engine = await openOn(bundleJson());

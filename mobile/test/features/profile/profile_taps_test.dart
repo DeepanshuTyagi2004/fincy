@@ -62,7 +62,7 @@ Future<void> _year(WidgetTester tester) => _open(
   Routes.year,
   seed: (e) => e.setBudget(monthlyPaise: 31000),
   ledger: [
-    entry(id: 3, paise: 2500, at: DateTime.utc(2026, 10, 2, 6)),
+    entry(id: 3, paise: 2500, at: DateTime.utc(2026, 10, 1, 6)),
     entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 2, 6)),
     entry(id: 2, paise: 900, at: DateTime.utc(2026, 12, 3, 6)),
   ],
@@ -159,6 +159,14 @@ void main() {
   shellTest('Add a bank statement opens the statement import', (tester) async {
     await _open(tester, Routes.banks, ledger: [entry(id: 1)]);
     await _see(tester, find.text('Add a bank statement'));
+    await _tap(tester, find.text('Add a bank statement'));
+    expect(_where(tester), Routes.statementImport);
+  });
+
+  shellTest('with no accounts, Add a bank statement opens it too', (
+    tester,
+  ) async {
+    await _open(tester, Routes.banks, ledger: const []);
     await _tap(tester, find.text('Add a bank statement'));
     expect(_where(tester), Routes.statementImport);
   });

@@ -20,6 +20,7 @@ import '../../widgets/list_search.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/screen_header.dart';
 import '../../widgets/states.dart';
+import '../profile/ledger_insights.dart';
 import 'balance_gaps.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/section_header.dart';
@@ -197,13 +198,11 @@ class _Accounts extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final counts = <(String, String), int>{};
-    for (final e in ref.watch(ledgerProvider).value ?? const <LedgerEntry>[]) {
-      final last4 = e.accountLast4;
-      if (last4 == null || e.bank.isEmpty) continue;
-      counts[(e.bank, last4)] = (counts[(e.bank, last4)] ?? 0) + 1;
-    }
-    if (counts.isEmpty) return const SizedBox.shrink();
+    // The accounts the Bank accounts page lists, counted the same way.
+    final accounts = bankAccounts(
+      ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
+    );
+    if (accounts.isEmpty) return const SizedBox.shrink();
     // No balance to show is not a mistake: the row then says so.
     final balances = ref.watch(accountBalancesProvider).value;
     final colors = context.fincyColors;
@@ -211,24 +210,67 @@ class _Accounts extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(title: l10n.balanceByAccount),
-        for (final MapEntry(key: (bank, last4), value: count) in counts.entries)
+        for (final account in accounts)
           DecoratedBox(
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: colors.line)),
             ),
-            child: ListRow(
-              key: ValueKey('account-$bank-$last4'),
-              title: l10n.askGapAccount(bank, last4),
-              subtitle: balances == null || balances[(bank, last4)] != null
-                  ? l10n.askPayments(count)
-                  : l10n.balanceNoneInMessages,
-              trailing: switch (balances?[(bank, last4)]) {
-                final balance? => AmountText(balance),
-                null => null,
-              },
+            child: _AccountRow(
+              key: ValueKey('account-${account.bank}-${account.last4}'),
+              account: account,
+              balances: balances,
+              accounts: accounts,
             ),
           ),
       ],
+    );
+  }
+}
+
+/// One account: its payments and, when a message gave one, its balance.
+class _AccountRow extends StatelessWidget {
+  const _AccountRow({
+    super.key,
+    required this.account,
+    required this.balances,
+    required this.accounts,
+  });
+
+  final BankAccount account;
+
+  /// Keyed by the exact mask of the message; null while unread.
+  final Map<(String, String), Paise>? balances;
+  final List<BankAccount> accounts;
+
+  /// Whether the balance read under [mask] is this account's: its own mask, or
+  /// a shorter or longer one that fits no other account of the bank.
+  bool _isOwn(String mask) =>
+      mask == account.last4 ||
+      sameAccount(mask, account.last4) &&
+          accounts
+                  .where(
+                    (a) => a.bank == account.bank && sameAccount(a.last4, mask),
+                  )
+                  .length ==
+              1;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final last4 = account.last4;
+    // The newest last, so it wins over an older one under another mask.
+    final balance = balances?.entries
+        .where((b) => b.key.$1 == account.bank && _isOwn(b.key.$2))
+        .lastOrNull
+        ?.value;
+    return ListRow(
+      title: last4 == null
+          ? account.bank
+          : l10n.askGapAccount(account.bank, last4),
+      subtitle: balances == null || balance != null
+          ? l10n.askPayments(account.payments)
+          : l10n.balanceNoneInMessages,
+      trailing: balance == null ? null : AmountText(balance),
     );
   }
 }

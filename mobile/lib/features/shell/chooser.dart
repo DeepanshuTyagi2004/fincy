@@ -10,6 +10,7 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../transaction/entry_display.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/control_tap.dart';
 import '../../widgets/fincy_icon_button.dart';
 import '../../widgets/silk.dart';
@@ -85,6 +86,18 @@ class _ChooserState extends State<Chooser> {
     final colors = context.fincyColors;
     final l10n = AppLocalizations.of(context);
 
+    _Tile addPayment(bool row) => _Tile(
+      icon: Icons.add_rounded,
+      label: l10n.chooserAddPayment,
+      onTap: widget.onAddExpense,
+      row: row,
+    );
+    _Tile addReceived(bool row) => _Tile(
+      icon: Icons.south_rounded,
+      label: l10n.chooserAddReceived,
+      onTap: widget.onAddReceived,
+      row: row,
+    );
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
@@ -156,28 +169,22 @@ class _ChooserState extends State<Chooser> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _Tile(
-                                icon: Icons.add_rounded,
-                                label: l10n.chooserAddPayment,
-                                onTap: widget.onAddExpense,
-                              ),
-                            ),
-                            const SizedBox(width: Space.s8),
-                            Expanded(
-                              child: _Tile(
-                                icon: Icons.south_rounded,
-                                label: l10n.chooserAddReceived,
-                                onTap: widget.onAddReceived,
-                              ),
-                            ),
-                          ],
+                      // Side by side, stacked at large text so no word breaks.
+                      if (stackButtons(context)) ...[
+                        addPayment(true),
+                        const SizedBox(height: Space.s8),
+                        addReceived(true),
+                      ] else
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: addPayment(false)),
+                              const SizedBox(width: Space.s8),
+                              Expanded(child: addReceived(false)),
+                            ],
+                          ),
                         ),
-                      ),
                       const SizedBox(height: Space.s8),
                       _Tile(
                         icon: Icons.description_outlined,

@@ -234,6 +234,30 @@ describe('a first purchase the app never posted', () => {
     expect((await sql('select outcome from store_notifications where purchase_id is not null order by received_at desc limit 1'))[0].outcome).toBe('granted');
   });
 
+  it('is granted when it was bought again from the Play Store, which names the account only in the expired plan', async () => {
+    const u = await fresh();
+    const t = bought(u);
+    const raw = h.play.subs.get(t)!;
+    raw.outOfAppPurchaseContext = { expiredExternalAccountIdentifiers: raw.externalAccountIdentifiers!, expiredPurchaseToken: 'expired-token' };
+    delete raw.externalAccountIdentifiers;
+    await purchased(t);
+    expect(await entitlementState(u)).toBe('active');
+    expect(h.play.acked).toContain(t);
+    expect(JSON.stringify(await sql('select raw_last_verified from store_purchases where store_purchase_id = ?', [t]))).not.toContain('expired-token');
+
+    // Google drops the context once it is acknowledged: the owner can still restore, nobody else can.
+    delete raw.outOfAppPurchaseContext;
+    const verify = async (userId: string) =>
+      request(h.app)
+        .post('/v1/purchases/google')
+        .set('Authorization', await h.bearer(userId))
+        .send({ productId: 'premium_monthly', purchaseToken: t });
+    expect((await verify(u)).body).toMatchObject({ premium: true, state: 'active' });
+    const other = await verify(await fresh());
+    expect(other.status).toBe(409);
+    expect(other.body.error).toBe('purchase_owned');
+  });
+
   it('is granted without a second acknowledgement when Play already has one', async () => {
     const u = await fresh();
     const t = bought(u);

@@ -1,6 +1,10 @@
 import 'split_plan.dart';
 
-export '../../app/money_input.dart' show paiseToInput, parsePaise;
+export '../../app/money_input.dart' show paiseToField, paiseToInput, parsePaise;
+
+/// The most one split or settle-up can be, ₹1,00,00,000: the server refuses
+/// more.
+const int maxSplitPaise = 1000000000;
 
 /// The least a split, or what one person owes from it, can be (#257): less
 /// would show as ₹0 or be a debt nobody can see.

@@ -161,4 +161,45 @@ void main() {
     await _tap(tester, 'active-unsure');
     expect(_row(2), findsOneWidget);
   });
+
+  for (final (preset, shown) in [
+    ('any', [1, 2, 3]),
+    ('thisMonth', [1, 2]),
+    ('lastMonth', [3]),
+  ]) {
+    shellTest('the $preset preset replaces picked dates', (tester) async {
+      await _open(tester, [
+        entry(id: 1, paise: 48600),
+        entry(id: 2, paise: 20000, at: DateTime.utc(2026, 12, 2, 5)),
+        entry(id: 3, paise: 30000, at: DateTime.utc(2026, 11, 20, 5)),
+      ]);
+      await _tap(tester, 'transactions-dates');
+      await _tap(tester, 'date-day-1');
+      await _tap(tester, 'date-day-2');
+      await _tap(tester, 'date-done');
+      await _tap(tester, 'transactions-filter');
+      await _tap(tester, 'filter-date-$preset');
+      await _tap(tester, 'filter-done');
+      expect([
+        for (final id in [1, 2, 3])
+          if (_row(id).evaluate().isNotEmpty) id,
+      ], shown);
+    });
+  }
+
+  shellTest('search finds the title a row with no payee shows', (tester) async {
+    await _open(tester, [
+      entry(id: 1),
+      entry(
+        id: 2,
+        counterparty: null,
+        ledgerClass: LedgerClass.transfer,
+        transfer: TransferKind.cardBill,
+      ),
+    ]);
+    await tester.enterText(find.byType(TextField), 'HDFC');
+    await tester.pumpAndSettle();
+    expect(_row(2), findsOneWidget);
+    expect(_row(1), findsNothing);
+  });
 }

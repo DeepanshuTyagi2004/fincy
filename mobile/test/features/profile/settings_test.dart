@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fincy/app/user_name.dart';
 import 'package:fincy/app/auth/auth_state.dart';
 import 'package:fincy/app/auth/entitlement.dart';
@@ -5,6 +7,7 @@ import 'package:fincy/app/fincy_config.dart';
 import 'package:fincy/app/import_controller.dart';
 import 'package:fincy/app/key_store.dart';
 import 'package:fincy/app/onboarding_flag.dart';
+import 'package:fincy/app/routes.dart';
 import 'package:fincy/features/auth/sign_in_page.dart';
 import 'package:fincy/features/auth/sign_in_service.dart';
 import 'package:fincy/features/splits/url_opener.dart';
@@ -691,6 +694,62 @@ void main() {
         );
         expect(find.textContaining('Premium subscription'), findsNothing);
       }
+    });
+
+    for (final kept in [false, true]) {
+      shellTest('a refused session wipes the phone and claims no deletion '
+          '(wipe fails: $kept)', (tester) async {
+        final (rig, _, engine) = await open(tester);
+        rig.api.on(
+          'DELETE',
+          '/v1/me',
+          (_) => const FakeReply(401, {'error': 'unauthorized'}),
+        );
+        rig.api.on(
+          'POST',
+          '/v1/auth/refresh',
+          (_) => const FakeReply(401, {'error': 'invalid_refresh'}),
+        );
+        if (kept) await tester.runAsync(engine.close);
+        await _confirmDelete(tester);
+        await settleReal(tester);
+        expect(containerOf(tester).read(authStateProvider), isA<SignedOut>());
+        expect(find.text('Go well.'), findsNothing);
+        expect(find.text('Signed out.'), findsOneWidget);
+        expect(
+          find.textContaining(
+            kept
+                ? 'could not clear this phone'
+                : 'The data on this phone is removed.',
+          ),
+          findsOneWidget,
+        );
+        if (!kept) expect(await ledgerSize(tester, engine), 0);
+        expect(find.text('Create a new account'), findsNothing);
+      });
+    }
+
+    shellTest('iPhone: the unconfirmed farewell names no Android screen', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester);
+      await ProfileRig(FakeApi()).pump(
+        tester,
+        engine,
+        location: Routes.accountDeletedAs('unconfirmedDataKept'),
+        overrides: [platformProvider.overrideWithValue(TargetPlatform.iOS)],
+      );
+      expect(find.textContaining('from your iPhone'), findsOneWidget);
+      expect(find.textContaining('Clear storage'), findsNothing);
+    });
+
+    shellTest('no answer from the server wipes nothing', (tester) async {
+      final (rig, _, engine) = await open(tester);
+      final before = await ledgerSize(tester, engine);
+      rig.api.on('DELETE', '/v1/me', (_) => throw const SocketException('off'));
+      await _confirmDelete(tester);
+      expect(await ledgerSize(tester, engine), before);
+      expect(containerOf(tester).read(authStateProvider), isA<Ready>());
     });
 
     shellTest('no fresh sign-in: nothing is deleted', (tester) async {

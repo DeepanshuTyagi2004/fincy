@@ -270,6 +270,8 @@ Home "N unsure" counted one rule in the engine (`monthSummary`) while the list i
 
 **Fix:** when adding a count that opens a list, put the rule in one function, call it from both sides, and test count == list length.
 
+A stored count goes stale too. A confirmed or turned off pattern keeps its row when the detectors stop finding it, so `_refreshUndetected` (`classify_all.dart`) counts its payments again on every full classify. A card with no payments must not open a list: an empty `ids` means no filter, so it would show every transaction.
+
 ## `when` swaps settled content for a spinner during a re-read (2026-12-09)
 
 A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`) rebuilds during a read and goes to `AsyncLoading` with the old value attached. Plain `.when(loading: ...)` shows the loading card then, so the Home month card became a "Loading your transactions" spinner for about 5 seconds after a pull, against #115. The settled-snapshot tests missed it because they only ingested rows (no rebuild).
@@ -611,6 +613,38 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 - **An empty amount opens the pad by itself (2026-12-24).** The sheet covers the form, so a test that taps the form first finds nothing. Use `tapPastPad`, `typeAmount` or `closePad` from `test/support/amount_field.dart`.
 - **`AppLifecycleListener` asserts on a jump in state (2026-12-24).** It throws when the app goes to `resumed` without the states between. Use a `WidgetsBindingObserver` where any order can come.
 
+## A `PopScope` in a modal sheet blocks more than Back
+
+A tap on the barrier and the sheet's swipe down both close through `maybePop`, so a `PopScope(canPop: false)` in a sheet stops them too (a swiped sheet then slides away and never pops). The split drawer takes system Back with a `BackButtonListener` (check `ModalRoute.isCurrent`: it also hears Back meant for a sheet above) and dismisses a swipe with `pop` (`FincySheetDismiss`). The payment popup has no `Router`; its form hands its step back to `PopupFrame` (`PopupBack`).
+
+## A failed silent token is not "consent gone" (2026-12-25)
+
+`silentToken()` answers null only when the user must act: the plugin's own null (no consent), `canceled` or `userMismatch`. Every other `GoogleSignInException` is thrown, so a poll retries and "Sync now" shows Offline. Catching all of them showed "Reconnect Gmail" after a network failure and switched the background read off.
+
+## `return future` inside `try` is not caught there (2026-12-25)
+
+An `async` method that does `return _firebaseResult(...)` inside `try` lets that future's error skip the `catch`, so a `getIdToken` failure was never mapped to `SignInFailure` and the sign-in screen stayed busy. Write `return await` inside a `try`.
+
+## A default that follows a permission must not be cached (2026-12-25)
+
+The "Payment alerts" default is the notification permission. Read once, it kept the answer from before the user tapped Allow. `enabled()` reads again until the user has set the switch here.
+
+## Rules two screens must share (audit, 2026-12-25)
+
+- **A usual month:** use `usualMonth` (`compare_periods.dart`): finished months covered in full from `firstPaymentAt`, ₹0 months included. A partly seen first month pulls it down. A test with a faked `trendsProvider` needs a ledger that starts before those months.
+- **A cash part** (`cashPartOf`) adds to a total, never to a count.
+- **A date preset** must clear picked `from`/`to`, as `withDates` clears the preset.
+- **A capture-then-write action with Undo** needs a busy flag: a second tap captures the half-written state and its Undo replaces the good one.
+
+
 ## Pickers that open in place (2026-12-25, #254)
 
 - **Opening one box closes another, and the page moves under the finger.** When the box that closes is above the tapped category, everything shifts up and the category can leave the screen. `SubcategoryBox` follows until both have finished moving, keeping the line above it in view too. An animation's first tick is at time zero, so "nothing moved this frame" does not mean it has ended.
+
+## Text in an amount field is the amount (2026-12-25)
+
+The split form reads its total back from the field. Built with `formatRupees`, which rounds to whole rupees (#255), a ₹99.50 payment was split as ₹100. Fill an amount field only with `paiseToField` or `paiseToInput`.
+
+## A sum of past spending reads like a payment (2026-12-25)
+
+"Rs.12,000 spent on your card XX1234 in Nov. Reach Rs.20,000 and unlock 5% cashback" has the shape of a payment with an offer under it. The offer is a footer only when the text before it names the day, reference or balance of one payment (`_debitDone` in `parser.dart`).

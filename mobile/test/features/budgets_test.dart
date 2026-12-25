@@ -63,6 +63,55 @@ String _where(WidgetTester tester) => GoRouter.of(
 Finder _card(Object key) => find.byKey(ValueKey('budget-card-$key'));
 
 void main() {
+  group('New budget number pad', () {
+    void padAboveSave(WidgetTester tester) {
+      final save = tester.getRect(find.text('Save budget'));
+      for (final key in ['1', '7', '0']) {
+        final rect = tester.getRect(find.byKey(ValueKey('amount-key-$key')));
+        expect(rect.bottom, lessThanOrEqualTo(save.top), reason: key);
+      }
+    }
+
+    shellTest('the whole pad is in view without scrolling', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        reducedMotion: true,
+      );
+      padAboveSave(tester);
+      expect(
+        find.ancestor(
+          of: find.byType(AmountPad),
+          matching: find.byType(ListView),
+        ),
+        findsNothing,
+      );
+    });
+
+    shellTest('a small phone at large text scrolls the pad instead', (
+      tester,
+    ) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budget/new',
+        size: smallPhone,
+        textScale: 2,
+        reducedMotion: true,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('amount-key-0')),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Budgets tab', () {
     shellTest('the silk card says what may be spent a day', (tester) async {
       final engine = await openEngine(tester);
@@ -507,6 +556,38 @@ void main() {
       );
       expect(find.text('1 payment'), findsOneWidget);
       expect(find.byType(DragLineChart), findsOneWidget);
+    });
+
+    shellTest('takes a shop once, with every name its payments give it', (
+      tester,
+    ) async {
+      final engine = await openEngine(
+        tester,
+        messages: [
+          fixtureSms('hdfc_upi_sent', receivedAt: DateTime.utc(2026, 12, 6)),
+          fixtureSms(
+            'sbi_upi_debit',
+            receivedAt: DateTime.utc(2026, 12, 7),
+            rename: {'CHAI POINT': 'SWIGGY LIMITED'},
+          ),
+        ],
+      );
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/budgets',
+        reducedMotion: true,
+        overrides: [entitlementProvider.overrideWithValue(_premium)],
+      );
+      await _openNew(tester);
+      await build(tester);
+      await _tap(tester, find.text('Add payees'));
+      await _tap(tester, find.text('Swiggy'));
+      await _tap(tester, find.text('Done, 1 chosen'));
+      await _tap(tester, find.text('Set the amount'));
+      await _enter(tester, '5000');
+      final budget = (await tester.runAsync(engine.customBudgets))!.single;
+      expect(budget.payees, unorderedEquals(['swiggy', 'swiggy limited']));
     });
 
     shellTest('takes fixed dates and is edited and removed', (tester) async {

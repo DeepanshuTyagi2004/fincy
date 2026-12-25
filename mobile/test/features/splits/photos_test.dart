@@ -309,6 +309,7 @@ void main() {
         'name': 'Goa trip',
         'memberUserIds': <String>[],
         'photoFileId': 'f1',
+        'clientId': anything,
       });
     });
 

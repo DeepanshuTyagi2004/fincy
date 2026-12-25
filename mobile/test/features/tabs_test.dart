@@ -51,6 +51,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(formatRupees(Paise(left.abs()))), findsOneWidget);
+      expect(
+        find.textContaining('you received in December.', skipOffstage: false),
+        findsOneWidget,
+      );
       // A sum is on brass, never in a category's colour (#246).
       expect(find.byType(CoverCard), findsNothing);
       await see(tester, find.byKey(const ValueKey('insights-spent-row')));

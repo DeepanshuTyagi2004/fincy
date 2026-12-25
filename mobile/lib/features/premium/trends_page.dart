@@ -19,6 +19,8 @@ import '../../app/theme/premium_tokens.dart';
 import '../../app/providers.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../insights/compare_periods.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_card.dart';
@@ -137,6 +139,7 @@ class _TrendsBody extends ConsumerWidget {
         ),
       );
     }
+    final ledger = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
     return Morph(
       child: ref
           .watch(trendsProvider)
@@ -167,7 +170,13 @@ class _TrendsBody extends ConsumerWidget {
               );
               return first < 0
                   ? const _TrendsEmpty()
-                  : _TrendsData(months: months.sublist(first));
+                  : _TrendsData(
+                      months: months.sublist(first),
+                      usual: usualMonth([
+                        for (final m in months.take(months.length - 1))
+                          (year: m.year, month: m.month, spend: m.spend.value),
+                      ], firstPaymentAt(ledger)),
+                    );
             },
           ),
     );
@@ -177,9 +186,12 @@ class _TrendsBody extends ConsumerWidget {
 /// The chosen month on colour, its place among the twelve on a line to drag
 /// along, and that month's cash flow. It starts on the current month.
 class _TrendsData extends StatefulWidget {
-  const _TrendsData({required this.months});
+  const _TrendsData({required this.months, required this.usual});
 
   final List<MonthTotals> months;
+
+  /// The spend of a usual month, from [usualMonth].
+  final int? usual;
 
   @override
   State<_TrendsData> createState() => _TrendsDataState();
@@ -196,14 +208,7 @@ class _TrendsDataState extends State<_TrendsData> {
     final at = math.min(_picked ?? months.length - 1, months.length - 1);
     final month = months[at];
     final name = monthName(month.month, locale);
-    // A usual month: the finished months that had any spending.
-    final past = [
-      for (final m in months.take(months.length - 1))
-        if (m.spend.value > 0) m.spend.value,
-    ];
-    final usual = past.isEmpty
-        ? null
-        : past.reduce((a, b) => a + b) ~/ past.length;
+    final usual = widget.usual;
     final diff = usual == null ? 0 : month.spend.value - usual;
     final left = month.income.value - month.spend.value;
     void open() => context.push(Routes.calendarOf(month.year, month.month));
@@ -293,32 +298,42 @@ class _TrendsDataState extends State<_TrendsData> {
         _ByCategory(months: months, at: at),
         const SizedBox(height: Space.s24),
         SectionHeader(title: l10n.trendsCashFlow(name)),
-        ListRow(
-          title: l10n.trendsMoneyIn,
-          trailing: AmountText(
+        _cashRow(
+          context,
+          l10n.trendsMoneyIn,
+          AmountText(
             month.income,
             sign: _signOf(month.income, AmountSign.income),
           ),
         ),
-        ListRow(
-          title: l10n.trendsMoneyOut,
-          trailing: AmountText(
-            month.spend,
-            sign: _signOf(month.spend, AmountSign.spend),
-          ),
+        _cashRow(
+          context,
+          l10n.trendsMoneyOut,
+          AmountText(month.spend, sign: _signOf(month.spend, AmountSign.spend)),
         ),
-        ListRow(
-          title: left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
+        _cashRow(
+          context,
+          left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
           // "Overspent" already says which way it went.
-          trailing: AmountText(
+          AmountText(
             Paise(left.abs()),
             sign: left > 0 ? AmountSign.income : AmountSign.none,
           ),
-          titleMaxLines: InsightsTokens.titleLines,
         ),
       ],
     );
   }
+}
+
+/// A cash flow figure beside its name, under it at large text.
+Widget _cashRow(BuildContext context, String title, Widget amount) {
+  final stacked = stackButtons(context);
+  return ListRow(
+    title: title,
+    titleMaxLines: InsightsTokens.titleLines,
+    trailing: stacked ? null : amount,
+    footer: stacked ? amount : null,
+  );
 }
 
 /// The category history of the last [count] months, the ones on show.
@@ -355,7 +370,14 @@ class _ByCategory extends ConsumerWidget {
       ),
       child: history == null || picked.isEmpty
           ? null
-          : MorphSize(child: _categories(context, history, picked)),
+          : MorphSize(
+              child: _categories(
+                context,
+                history,
+                picked,
+                firstPaymentAt(ref.watch(ledgerProvider).value ?? const []),
+              ),
+            ),
     );
   }
 
@@ -363,15 +385,22 @@ class _ByCategory extends ConsumerWidget {
     BuildContext context,
     List<Map<String, Paise>> history,
     List<MapEntry<String, Paise>> picked,
+    DateTime? firstPayment,
   ) {
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final locale = Localizations.localeOf(context).toString();
-    // The same finished months the total's usual is taken over.
-    final past = [
-      for (var i = 0; i < months.length - 1; i++)
-        if (months[i].spend.value > 0) i,
-    ];
+    // The rule of the total's usual, and of the category's own page.
+    int usual(String category) =>
+        usualMonth([
+          for (var i = 0; i < months.length - 1; i++)
+            (
+              year: months[i].year,
+              month: months[i].month,
+              spend: history[i][category]?.value ?? 0,
+            ),
+        ], firstPayment) ??
+        0;
     return LayoutBuilder(
       builder: (context, box) {
         final two = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
@@ -401,14 +430,7 @@ class _ByCategory extends ConsumerWidget {
                             ),
                           ),
                       ],
-                      usual: past.isEmpty
-                          ? 0
-                          : past.fold(
-                                  0,
-                                  (sum, i) =>
-                                      sum + (history[i][category]?.value ?? 0),
-                                ) ~/
-                                past.length,
+                      usual: usual(category),
                       at: at,
                       onTap: () => context.push(
                         Routes.trendsCategoryOf(
@@ -526,6 +548,7 @@ class _TrendsEmpty extends StatelessWidget {
         icon: Icons.bar_chart_rounded,
         title: l10n.trendsEmptyTitle,
         message: l10n.trendsEmptyMessage,
+        flush: true,
       ),
     );
   }

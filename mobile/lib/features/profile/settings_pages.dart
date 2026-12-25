@@ -1130,6 +1130,10 @@ class _PlanSectionState extends ConsumerState<_PlanSection> {
             ),
             PurchaseProgress.owned => (l10n.planRestoreOwned, true),
             PurchaseProgress.offline => (l10n.paywallOffline, true),
+            _ when purchase.awaiting.isNotEmpty => (
+              l10n.paywallAwaiting,
+              false,
+            ),
             _ => (l10n.planRestoreNone, false),
           };
     return ProfileFrame(
@@ -1572,17 +1576,18 @@ class _DeleteSectionState extends ConsumerState<_DeleteSection> {
     // Read now: deleting signs out, which leaves this page.
     final router = GoRouter.of(context);
     try {
+      DeleteOutcome outcome;
       try {
-        await actions.deleteAccount();
+        outcome = await actions.deleteAccount();
       } on ReauthNeedsPhone {
         // Phone and Truecaller users confirm their number here, without
         // signing out (which would also wipe people kept only on this phone).
         if (!mounted) rethrow;
         final token = await context.push<String>(Routes.reverify);
         if (token == null || !mounted) throw const ReauthNeedsPhone();
-        await actions.deleteAccount(verifiedToken: token);
+        outcome = await actions.deleteAccount(verifiedToken: token);
       }
-      router.go(Routes.accountDeleted);
+      router.go(Routes.accountDeletedAs(outcome.name));
     } on DataNotCleared {
       setState(() => _dataRemains = true);
     }

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/api/api_providers.dart';
 import '../../app/auth/auth_state.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -12,6 +11,7 @@ import '../../widgets/first_run_scaffold.dart';
 import '../../widgets/reveal.dart';
 import '../auth/auth_widgets.dart';
 import '../auth/sign_in_controller.dart';
+import '../profile/profile_providers.dart';
 import 'onboarding_flow.dart';
 import 'step_top.dart';
 
@@ -45,7 +45,8 @@ class _NamePageState extends ConsumerState<NamePage> {
       _failed = false;
     });
     try {
-      await ref.read(apiClientProvider).patch('/v1/me', body: {'name': name});
+      // Through the profile, so the greeting and the engine see it at once.
+      await ref.read(profileProvider.notifier).save({'name': name});
     } on Object {
       if (mounted) {
         setState(() {

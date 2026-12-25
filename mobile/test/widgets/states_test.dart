@@ -68,6 +68,21 @@ void main() {
     expect(find.text('Empty'), findsOneWidget);
   });
 
+  testWidgets('a flush EmptyState adds no margin of its own', (tester) async {
+    for (final flush in [false, true]) {
+      await pumpFincy(
+        tester,
+        Scaffold(
+          body: EmptyState(title: 'Nothing', message: 'Words', flush: flush),
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.text('Words')).dx,
+        flush ? 0 : Space.screen,
+      );
+    }
+  });
+
   testWidgets('EmptyState with and without an action', (tester) async {
     var taps = 0;
     await pumpFincy(

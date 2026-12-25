@@ -82,6 +82,68 @@ void main() {
       });
     });
 
+    test(
+      'a rule also matches the recognised shop name, exact text first',
+      () async {
+        final t = DateTime.utc(2026, 11, 5);
+        await add(100, t, payee: 'SWIGGY PVT LTD FOOD2');
+        await add(200, t, payee: 'SWIGGY LIMITED');
+        await add(300, t, payee: 'Swiggy', upi: 'swiggy@icici');
+        await add(400, t, payee: 'Swiggy Instamart');
+        await engine.upsertRule('swiggy limited', 'groceries');
+        await engine.upsertRule('swiggy@icici', 'health');
+        await engine.upsertRule('Swiggy', 'travel');
+        final byAmount = {
+          for (final e in await engine.watchLedger().first)
+            e.amount.value ~/ 100: (e.category, e.categorySource),
+        };
+        expect(byAmount[100], ('travel', CategorySource.userRule));
+        expect(byAmount[200]!.$1, 'groceries');
+        expect(byAmount[300]!.$1, 'health');
+        // Another shop of the same brand is not the one named.
+        expect(byAmount[400]!.$1, isNot('travel'));
+      },
+    );
+
+    test('a payment read after the rule takes it by shop name', () async {
+      await engine.close();
+      // The quick classify of new payments only, never the full one.
+      engine = await openTestEngine(
+        fullClassifyDelay: const Duration(hours: 1),
+      );
+      final at = DateTime.utc(2026, 12, 5, 10);
+      await engine.ingest([smsOf('Rs 100.00 debited from A/c XX1111', at)]);
+      await engine.upsertRule('Swiggy', 'travel');
+      final card = loadFixtures().firstWhere(
+        (f) => f['name'] == 'hdfc_card_spent_lower',
+      );
+      await engine.ingest([smsFromFixture(card)]);
+      final entry = (await engine.watchLedger().first).firstWhere(
+        (e) => e.counterparty == 'SWIGGY PVT LTD FOOD2',
+      );
+      expect(entry.category, 'travel');
+    });
+
+    test('the corrected payment and others of the shop give way', () async {
+      final now = DateTime.utc(2026, 11, 5, 12);
+      final first = await add(100, now, payee: 'SWIGGY PVT LTD FOOD2');
+      await add(200, now, payee: 'SWIGGY LIMITED');
+      await engine.reclassify();
+      await engine.setCategory(first, 'food');
+      await engine.upsertRule(
+        'Swiggy',
+        'travel',
+        handledTxnId: first,
+        now: () => now,
+      );
+      final entries = await engine.watchLedger().first;
+      expect(entries.map((e) => e.category), ['travel', 'travel']);
+      final handled = await engine.database
+          .select(engine.database.paymentPrompts)
+          .get();
+      expect(handled, hasLength(2));
+    });
+
     test('messy payee and UPI id whitespace still match the rule', () async {
       final t = DateTime.utc(2026, 11, 5);
       await add(100, t, payee: '  Swiggy   Instamart ');

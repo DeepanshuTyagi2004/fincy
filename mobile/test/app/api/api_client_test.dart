@@ -144,6 +144,27 @@ void main() {
       );
     });
 
+    test('an answer that stops half way times out as unreachable', () async {
+      final body = StreamController<List<int>>()..add([123]);
+      addTearDown(body.close);
+      final stalled = ApiHarness(
+        FakeApi(),
+        http: MockClient.streaming(
+          (_, _) async => http.StreamedResponse(body.stream, 200),
+        ),
+      );
+      await expectLater(
+        stalled.client.get('/v1/x').timeout(const Duration(seconds: 2)),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unreachable,
+          ),
+        ),
+      );
+    });
+
     test('a 503 is unreachable but did get an answer', () async {
       api.on('GET', '/v1/me', (_) => const FakeReply(503));
       await expectLater(
@@ -197,6 +218,22 @@ void main() {
       final s = await h.sessions.read();
       expect((s!.accessToken, s.refreshToken), ('new', 'r2'));
       expect(h.signedOut, 0);
+    });
+
+    test('only a refused refresh says the session ended', () async {
+      api
+        ..on('DELETE', '/v1/me', (_) => const FakeReply(401))
+        ..on('POST', '/v1/auth/refresh', (_) => const FakeReply(401));
+      await expectLater(
+        h.client.delete('/v1/me'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.code,
+            'code',
+            ApiException.sessionEnded,
+          ),
+        ),
+      );
     });
 
     test('a second 401 after the refresh is an error, no loop', () async {

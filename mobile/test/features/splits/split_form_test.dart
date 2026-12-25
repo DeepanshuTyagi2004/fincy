@@ -186,6 +186,19 @@ Finder _group(String name) => find.ancestor(
 
 void main() {
   group('split form', () {
+    shellTest('the page note stops at what the server takes', (tester) async {
+      await openSplits(tester, splitsApi(), location: '/split/new');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.widgetWithText(TextField, 'What was it for?'),
+            )
+            .maxLength,
+        1000,
+      );
+    });
+
     shellTest('save with txnId marks handled split', (tester) async {
       await openSplits(
         tester,
@@ -736,7 +749,7 @@ void main() {
       final field = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Amount (₹)'),
       );
-      expect(field.controller!.text, '1200');
+      expect(field.controller!.text, '1,200');
       // With the pad open on it.
       expect(find.byKey(const ValueKey('amount-done')), findsOneWidget);
       expect(find.widgetWithText(TextField, 'What was it for?'), findsNothing);

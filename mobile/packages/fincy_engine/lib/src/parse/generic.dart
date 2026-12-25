@@ -382,10 +382,20 @@ bool hasTransactionAmount(String text) => _transactionAmount(text) != null;
 bool balanceIsOnlyAmount(String text) =>
     _currency.hasMatch(text) && !hasTransactionAmount(text);
 
+/// "Rs 1.5 Lakh", "Rs 2 crore". Never "Cr": that is also a credit.
+final _bigUnit = RegExp(
+  r'\s*(?:(lakhs?|lacs?)|crores?)\b',
+  caseSensitive: false,
+);
+
 /// The first amount that does not start inside the balance phrase.
 Paise? _firstAmount(String text) {
   final m = _transactionAmount(text);
-  return m == null ? null : Paise.tryParseRupees(m.group(1)!);
+  if (m == null) return null;
+  final amount = Paise.tryParseRupees(m.group(1)!);
+  final unit = _bigUnit.matchAsPrefix(text, m.end);
+  if (amount == null || unit == null) return amount;
+  return Paise(amount.value * (unit.group(1) == null ? 10000000 : 100000));
 }
 
 /// A limit, a bill total or an outstanding sum quoted next to a payment: never
@@ -398,7 +408,12 @@ final _notThePayment = RegExp(
   r'|withdrawal|paid|purchase|transfer(?:red)?|sent|received|deposited)\b)'
   r'(?:[^\d,;.\n]|[x*]\d{3,6}|\d{1,2}[-/ ][a-z\d]{2,3}[-/ ]\d{2,4})){0,40}?'
   r'|(?:total|min(?:imum)?)\.?\s*(?:amt\.?|amount)?\s*due|outstanding)'
-  r'[:\s-]*(?:is\s*)?(?:rs\.?|inr|₹)\s*:?\s*[\d,]+(?:\.\d+)?',
+  r'[:\s-]*(?:is\s*)?(?:rs\.?|inr|₹)\s*:?\s*[\d,]+(?:\.\d+)?'
+  // The principal of a deposit that ended, when what was paid out follows.
+  r'|\b(?:fd|rd|deposit)\b[^\n;]{0,40}?\bof\s+(?:rs\.?|inr|₹)\s*[\d,]+'
+  r'(?:\.\d+)?(?=\s+(?:has\s+|is\s+|was\s+)?(?:been\s+)?(?:matured|closed)\b'
+  r'[^\n]*?(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d+)?\s+'
+  r'(?:has been |is |was )?credited\b)',
   caseSensitive: false,
 );
 
@@ -456,6 +471,7 @@ final _notAPayee = RegExp(
   r'^(?:you-|you$|call\s+(?:on\s+|us\b|\d)|contact\s+(?:us|customer|bank)\b'
   r'|support(?:@|\s+(?:on|at)\b)|manage\s+your\b'
   r'|explore\s+(?:more|possibility)\b|batchid\b)'
+  r'|^emis?(?:\s+(?:at|for|in|of|with)\b|$)'
   r'|^(?:late|annual|service|penalty|penal)\s+(?:fee|charge)s?$'
   r'|-\s*(?:sbi|bob|pnb|iob|cboi|boi|(?:[a-z&]+\s){0,3}bank)\s*\.?$',
   caseSensitive: false,

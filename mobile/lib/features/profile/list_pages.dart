@@ -50,6 +50,10 @@ class BanksPage extends ConsumerWidget {
           icon: Icons.account_balance_outlined,
           title: l10n.banksEmptyTitle,
           message: l10n.banksEmptyMessage,
+          actionLabel: l10n.banksAddStatement,
+          onAction: () => context.push(Routes.statementImport),
+          secondaryLabel: l10n.banksSupportedRow,
+          onSecondary: () => context.push(Routes.supportedBanks),
         ),
       );
     }

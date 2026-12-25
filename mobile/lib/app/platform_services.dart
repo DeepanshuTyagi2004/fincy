@@ -166,8 +166,10 @@ class PlatformSignInService implements SignInService {
                 await auth.signInWithCredential(credential),
               ),
             );
-          } on Object {
-            // The user can still type the code.
+          } on Object catch (e) {
+            // Once a code was sent the user can still type it; before that,
+            // sendCode must end.
+            if (!sent.isCompleted) sent.completeError(mapSignInError(e));
           }
         },
         verificationFailed: (e) {
@@ -192,7 +194,7 @@ class PlatformSignInService implements SignInService {
     if (id == null) throw const SignInFailure(SignInFailureKind.failed);
     try {
       final auth = await _auth();
-      return _firebaseResult(
+      return await _firebaseResult(
         await auth.signInWithCredential(
           PhoneAuthProvider.credential(verificationId: id, smsCode: code),
         ),
@@ -209,7 +211,8 @@ class PlatformSignInService implements SignInService {
       await ensureGoogleSignIn();
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
-      return _firebaseResult(
+      // Awaited here, so a token failure is mapped too.
+      return await _firebaseResult(
         await auth.signInWithCredential(
           GoogleAuthProvider.credential(idToken: idToken),
         ),
@@ -368,8 +371,14 @@ class GoogleGmailAuthorizer implements GmailAuthorizer {
       final authz = await GoogleSignIn.instance.authorizationClient
           .authorizationForScopes(_scopes);
       return authz?.accessToken;
-    } on GoogleSignInException {
-      return null;
+    } on GoogleSignInException catch (e) {
+      // Null means "the user must act" (no consent is already null). Anything
+      // else (no network, Play services) is thrown, so the caller retries.
+      if (e.code == GoogleSignInExceptionCode.canceled ||
+          e.code == GoogleSignInExceptionCode.userMismatch) {
+        return null;
+      }
+      rethrow;
     }
   }
 

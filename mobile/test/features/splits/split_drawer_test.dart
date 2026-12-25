@@ -1071,6 +1071,102 @@ void main() {
       expect(find.text('Invite to Fincy'), findsOneWidget);
     });
 
+    shellTest('system Back goes a step back and keeps what was typed', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await showWays(tester);
+      await _tap(tester, find.byKey(const ValueKey('split-how-tab-1')));
+      await splitPadType(tester, 'me', '900');
+      await splitPadType(tester, rohanId, '300');
+      final typed = splitAmountText(tester, 'me');
+      // Back closes the open pad first, and only that.
+      await _tap(tester, find.byKey(const ValueKey('split-how-amount-me')));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(splitAmountText(tester, 'me'), typed);
+      // How → Who, with the amounts still there on the way back.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await splitNext(tester);
+      expect(splitAmountText(tester, 'me'), typed);
+      await splitHowDone(tester);
+      // Details → How → Who, then Back leaves.
+      for (var i = 0; i < 2; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(SplitForm), findsOneWidget);
+      }
+      expect(find.text('Next'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+    });
+
+    shellTest('a tap outside and a swipe down still dismiss a later step', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+
+      await _drawer(tester);
+      await _tap(tester, _chip('Rohan Mehta'));
+      await splitNext(tester);
+      await showWays(tester);
+      await _tap(tester, find.byKey(const ValueKey('split-how-amount-me')));
+      await tester.fling(
+        find.byKey(const ValueKey('sheet-grab')),
+        const Offset(0, 500),
+        1500,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SplitForm), findsNothing);
+    });
+
+    shellTest('more than the server takes is refused before any request', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      // A payment of ₹2 crore.
+      await _drawer(tester, args: const SplitNewArgs(paise: 2000000000));
+      await _tap(tester, _chip('Rohan Mehta'));
+      expect(
+        find.text(
+          'The most you can split or settle at once is ₹1,00,00,000. Enter a '
+          'smaller amount.',
+        ),
+        findsOneWidget,
+      );
+      await splitNext(tester);
+      expect(find.byType(SplitHow), findsNothing);
+      expect(api.count('POST', _post), 0);
+    });
+
+    shellTest('a note typed by hand stops at what the server takes', (
+      tester,
+    ) async {
+      await _open(tester, _api());
+      await _drawer(tester, args: const SplitNewArgs());
+      await _tap(tester, find.byKey(const ValueKey('split-pay-mode-1')));
+      expect(
+        tester
+            .widget<TextField>(
+              find.widgetWithText(TextField, 'What was it for?'),
+            )
+            .maxLength,
+        1000,
+      );
+    });
+
     shellTest('a split under ₹1 says so and goes no further (#257)', (
       tester,
     ) async {
@@ -1082,6 +1178,26 @@ void main() {
       await splitNext(tester);
       expect(find.byType(SplitHow), findsNothing);
       expect(api.count('POST', _post), 0);
+    });
+
+    shellTest('a payment with paise is split by its exact amount', (
+      tester,
+    ) async {
+      final api = _api();
+      await _open(tester, api);
+      await _drawer(tester, args: const SplitNewArgs(paise: 9950));
+      await _tap(tester, _chip('Rohan Mehta'));
+      await _details(tester);
+      await _tap(tester, find.text('Save split'));
+      final body = _body(api, 'POST', _post);
+      expect(body['paise'], 9950);
+      expect(
+        [
+          for (final share in body['shares']! as List<Object?>)
+            (share! as Map)['paise'],
+        ],
+        [4975, 4975],
+      );
     });
 
     shellTest('a share under ₹1 says so and is not saved (#257)', (

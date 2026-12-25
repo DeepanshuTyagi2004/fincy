@@ -60,6 +60,8 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final premium = ent.premium;
 
     final message = switch (state.progress) {
+      PurchaseProgress.idle when state.awaiting.isNotEmpty =>
+        l10n.paywallAwaiting,
       PurchaseProgress.idle when ent.unconfirmed => l10n.paywallUnconfirmed,
       PurchaseProgress.idle =>
         _restored && !premium ? l10n.planRestoreNone : null,
@@ -159,40 +161,49 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     ),
                   ),
                   const SizedBox(height: Space.s12),
-                  _Plans(
-                    children: [
-                      _PlanOption(
-                        key: const ValueKey('plan-yearly'),
-                        name: l10n.paywallYearlyName,
-                        price: state.priceOf(PremiumPlan.yearly),
-                        note: l10n.paywallYearlySave,
-                        spoken:
-                            '${l10n.paywallYearly(state.priceOf(PremiumPlan.yearly))}'
-                            '. ${l10n.paywallYearlyNote}',
-                        selected: state.plan == PremiumPlan.yearly,
-                        onTap: () => controller.select(PremiumPlan.yearly),
-                      ),
-                      _PlanOption(
-                        key: const ValueKey('plan-monthly'),
-                        name: l10n.paywallMonthlyName,
-                        price: state.priceOf(PremiumPlan.monthly),
-                        note: l10n.paywallMonthlyNote,
-                        spoken:
-                            '${l10n.paywallMonthly(state.priceOf(PremiumPlan.monthly))}'
-                            '. ${l10n.paywallMonthlyNote}',
-                        selected: state.plan == PremiumPlan.monthly,
-                        onTap: () => controller.select(PremiumPlan.monthly),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.s12),
-                  Text(
-                    state.storePrices.isEmpty
-                        ? l10n.paywallFallbackNote
-                        : l10n.paywallFootnote,
-                    textAlign: TextAlign.center,
-                    style: text.bodySmall!.copyWith(color: colors.soft),
-                  ),
+                  // Nothing is sold to someone who has it.
+                  if (premium)
+                    Text(
+                      l10n.planPremiumBody,
+                      textAlign: TextAlign.center,
+                      style: text.bodyMedium!.copyWith(color: colors.text),
+                    )
+                  else ...[
+                    _Plans(
+                      children: [
+                        _PlanOption(
+                          key: const ValueKey('plan-yearly'),
+                          name: l10n.paywallYearlyName,
+                          price: state.priceOf(PremiumPlan.yearly),
+                          note: l10n.paywallYearlySave,
+                          spoken:
+                              '${l10n.paywallYearly(state.priceOf(PremiumPlan.yearly))}'
+                              '. ${l10n.paywallYearlyNote}',
+                          selected: state.plan == PremiumPlan.yearly,
+                          onTap: () => controller.select(PremiumPlan.yearly),
+                        ),
+                        _PlanOption(
+                          key: const ValueKey('plan-monthly'),
+                          name: l10n.paywallMonthlyName,
+                          price: state.priceOf(PremiumPlan.monthly),
+                          note: l10n.paywallMonthlyNote,
+                          spoken:
+                              '${l10n.paywallMonthly(state.priceOf(PremiumPlan.monthly))}'
+                              '. ${l10n.paywallMonthlyNote}',
+                          selected: state.plan == PremiumPlan.monthly,
+                          onTap: () => controller.select(PremiumPlan.monthly),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.s12),
+                    Text(
+                      state.storePrices.isEmpty
+                          ? l10n.paywallFallbackNote
+                          : l10n.paywallFootnote,
+                      textAlign: TextAlign.center,
+                      style: text.bodySmall!.copyWith(color: colors.soft),
+                    ),
+                  ],
                   Wrap(
                     alignment: WrapAlignment.center,
                     children: [
@@ -306,7 +317,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                   label: state.trialOffered
                                       ? l10n.paywallStartTrial
                                       : l10n.paywallSubscribe,
-                                  onPressed: state.busy ? null : controller.buy,
+                                  onPressed: state.canBuy
+                                      ? controller.buy
+                                      : null,
                                 ),
                                 FincyButton(
                                   key: const ValueKey('paywall-restore'),

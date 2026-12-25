@@ -15,6 +15,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../insights/compare_periods.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/cover_card.dart';
 import '../../widgets/drag_line_chart.dart';
@@ -122,7 +123,22 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
         message: l10n.trendsEmptyMessage,
       );
     }
-    return _data(l10n, all.sublist(first), spends.sublist(first), entries);
+    // Usual as Trends counts it, over the same finished months.
+    final usual = usualMonth([
+      for (var i = 0; i < all.length - 1; i++)
+        (
+          year: all[i].year,
+          month: all[i].month,
+          spend: spends[i][widget.category]?.value ?? 0,
+        ),
+    ], firstPaymentAt(entries));
+    return _data(
+      l10n,
+      all.sublist(first),
+      spends.sublist(first),
+      entries,
+      usual,
+    );
   }
 
   Widget _data(
@@ -130,6 +146,7 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
     List<MonthTotals> months,
     List<Map<String, Paise>> history,
     List<LedgerEntry> entries,
+    int? usual,
   ) {
     final locale = Localizations.localeOf(context).toString();
     Paise spent(int i) => history[i][widget.category] ?? const Paise(0);
@@ -140,14 +157,6 @@ class _TrendsCategoryPageState extends ConsumerState<TrendsCategoryPage> {
     final at = math.min(_picked ?? (start < 0 ? last : start), last);
     final month = months[at];
     final name = monthName(month.month, locale);
-    // Usual as Trends counts it: the finished months with any spending.
-    final past = [
-      for (var i = 0; i < last; i++)
-        if (months[i].spend.value > 0) spent(i).value,
-    ];
-    final usual = past.isEmpty
-        ? null
-        : past.fold(0, (a, b) => a + b) ~/ past.length;
     final diff = usual == null ? 0 : spent(at).value - usual;
     final range = (
       fromUtc: istDayStartUtc(month.year, month.month, 1),

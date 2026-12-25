@@ -80,6 +80,12 @@ class InAppStoreService implements StoreService {
   StorePurchase _toStorePurchase(PurchaseDetails d) => StorePurchase(
     productId: d.productID,
     status: switch (d.status) {
+      // Play's restore marks every held purchase as restored, unpaid ones too.
+      _
+          when d is GooglePlayPurchaseDetails &&
+              d.billingClientPurchase.purchaseState ==
+                  PurchaseStateWrapper.pending =>
+        StorePurchaseStatus.pending,
       PurchaseStatus.pending => StorePurchaseStatus.pending,
       PurchaseStatus.purchased => StorePurchaseStatus.purchased,
       PurchaseStatus.restored => StorePurchaseStatus.restored,
@@ -129,10 +135,12 @@ class InAppStoreService implements StoreService {
     final held = await _iap
         .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
         .queryPastPurchases();
+    // A failed query is not "the store holds nothing".
+    if (held.error != null && held.pastPurchases.isEmpty) throw held.error!;
     return [
       for (final d in held.pastPurchases)
-        // A pending (unpaid) purchase is unacknowledged too: skip it.
-        if (d.status == PurchaseStatus.purchased && d.pendingCompletePurchase)
+        if (d.status == PurchaseStatus.pending ||
+            d.status == PurchaseStatus.purchased && d.pendingCompletePurchase)
           _toStorePurchase(d),
     ];
   }

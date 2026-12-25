@@ -106,14 +106,20 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       if (token != null) context.pop(token);
     });
     final entry = widget.reverify && state.phone == null;
-    return Morph(
-      fill: true,
-      child: KeyedSubtree(
-        key: ValueKey(entry),
+    // System back forgets the number, like the page's own buttons.
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) ref.read(_provider.notifier).changeNumber();
+      },
+      child: Morph(
+        fill: true,
+        child: KeyedSubtree(
+          key: ValueKey(entry),
 
-        child: entry
-            ? _reverifyEntry(context, state, error)
-            : _codeScreen(context, state, error),
+          child: entry
+              ? _reverifyEntry(context, state, error)
+              : _codeScreen(context, state, error),
+        ),
       ),
     );
   }
@@ -196,12 +202,17 @@ class _OtpPageState extends ConsumerState<OtpPage> {
         Semantics(
           liveRegion: state.busy,
           label: state.busy ? l10n.signInBusy : null,
-          child: FincyButton(
-            label: l10n.otpVerify,
-            busy: state.busy,
-            onPressed: state.error == SignInFailureKind.tooManyAttempts
-                ? null
-                : () => unawaited(controller.confirm(_code.text)),
+          child: ListenableBuilder(
+            listenable: _code,
+            builder: (context, _) => FincyButton(
+              label: l10n.otpVerify,
+              busy: state.busy,
+              onPressed:
+                  _code.text.length < otpDigits ||
+                      state.error == SignInFailureKind.tooManyAttempts
+                  ? null
+                  : () => unawaited(controller.confirm(_code.text)),
+            ),
           ),
         ),
       ],

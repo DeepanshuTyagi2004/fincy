@@ -300,22 +300,26 @@ class _MonthPage extends ConsumerWidget {
                                       ),
                                     ),
                             ),
-                            const SizedBox(height: Space.s16),
-                            FincyButton(
-                              key: const ValueKey('calendar-compare'),
-                              label: l10n.calendarCompare(
-                                monthName(
-                                  DateTime.utc(
-                                    month.year,
-                                    month.month - 1,
-                                  ).month,
-                                  Localizations.localeOf(context).toString(),
+                            // Compare sets this month against the one before:
+                            // on a past month it would show other months.
+                            if (month == istYearMonth(now)) ...[
+                              const SizedBox(height: Space.s16),
+                              FincyButton(
+                                key: const ValueKey('calendar-compare'),
+                                label: l10n.calendarCompare(
+                                  monthName(
+                                    DateTime.utc(
+                                      month.year,
+                                      month.month - 1,
+                                    ).month,
+                                    Localizations.localeOf(context).toString(),
+                                  ),
                                 ),
+                                kind: FincyButtonKind.secondary,
+                                onPressed: () =>
+                                    context.push(Routes.insightsCompare),
                               ),
-                              kind: FincyButtonKind.secondary,
-                              onPressed: () =>
-                                  context.push(Routes.insightsCompare),
-                            ),
+                            ],
                           ],
                         ),
                       ),

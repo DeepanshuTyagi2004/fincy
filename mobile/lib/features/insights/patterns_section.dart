@@ -60,6 +60,7 @@ class PatternsSection extends ConsumerWidget {
                     icon: Icons.auto_awesome_outlined,
                     title: l10n.patternsEmptyTitle,
                     message: l10n.patternsEmptyMessage,
+                    flush: true,
                   ),
                 );
               }

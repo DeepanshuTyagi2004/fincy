@@ -1,3 +1,9 @@
+import '../support/pump_fincy.dart' show pumpFincy;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart';
+import 'package:fincy/widgets/list_row.dart';
+import 'package:fincy/features/insights/category_page.dart';
+import 'package:fincy/app/providers.dart';
 import 'package:fincy/features/insights/breakdown.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,5 +169,69 @@ void main() {
     ]);
     // Nothing has a subcategory: no split.
     expect(slices.last.subcategories, isEmpty);
+  });
+
+  Future<void> places(WidgetTester tester, List<LedgerEntry> entries) =>
+      pumpFincy(
+        tester,
+        ProviderScope(
+          overrides: [
+            ledgerOf(entries),
+            nowProvider.overrideWithValue(DateTime.utc(2026, 12, 9, 6)),
+          ],
+          child: Material(
+            child: SingleChildScrollView(
+              child: CategoryPayments(
+                entries: entries,
+                categories: const {'food'},
+                range: (
+                  fromUtc: DateTime.utc(2026, 11, 30, 18, 30),
+                  toUtc: DateTime.utc(2026, 12, 31, 18, 30),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  List<ListRow> placeRows(WidgetTester tester) => tester
+      .widgetList<ListRow>(
+        find.byWidgetPredicate(
+          (w) => w is ListRow && '${w.key}'.contains('place-'),
+        ),
+      )
+      .toList();
+
+  testWidgets('payments with no payee open as one unnamed place', (
+    tester,
+  ) async {
+    await places(tester, [
+      entry(id: 1, counterparty: null, category: 'food', bank: 'HDFC'),
+      entry(id: 2, counterparty: null, category: 'food', bank: 'SBI'),
+    ]);
+    await tester.pumpAndSettle();
+    final row = placeRows(tester).single;
+    expect(row.title, 'Unnamed payments');
+    expect(row.onTap, isNotNull);
+  });
+
+  testWidgets('a cash part is not another payment to a place', (tester) async {
+    await places(tester, [
+      entry(id: 1, paise: 50000, category: 'food'),
+      entry(id: 2, paise: 10000, category: 'food', cashPartOf: 1),
+      // Its payment sits under another category: it still counts here.
+      entry(
+        id: 3,
+        paise: 7000,
+        category: 'food',
+        counterparty: 'Chai',
+        cashPartOf: 9,
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(placeRows(tester).map((r) => r.subtitle), [
+      '1 payment',
+      '1 payment',
+    ]);
   });
 }

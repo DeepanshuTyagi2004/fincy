@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/import_controller.dart' show platformProvider;
 import '../../app/theme/frame_tokens.dart';
 import '../../app/routes.dart';
 import '../../app/theme/fincy_colors.dart';
@@ -13,15 +15,28 @@ import '../../widgets/cover_card.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_scaffold.dart';
 import 'profile_frame.dart';
+import 'profile_providers.dart' show DeleteOutcome;
 
-/// Shown once, right after the account and this phone's data were deleted.
+/// Shown once, right after the account and this phone's data were deleted, or
+/// the phone was signed out without the server confirming ([outcome]).
 /// It holds no data of the person who left.
-class AccountDeletedPage extends StatelessWidget {
-  const AccountDeletedPage({super.key});
+class AccountDeletedPage extends ConsumerWidget {
+  const AccountDeletedPage({super.key, this.outcome = DeleteOutcome.deleted});
+
+  final DeleteOutcome outcome;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final deleted = outcome == DeleteOutcome.deleted;
+    final body = switch (outcome) {
+      DeleteOutcome.deleted => l10n.accountDeletedBody,
+      DeleteOutcome.unconfirmed => l10n.accountUnconfirmedBody,
+      DeleteOutcome.unconfirmedDataKept =>
+        ref.watch(platformProvider) == TargetPlatform.iOS
+            ? l10n.accountUnconfirmedKeptIos
+            : l10n.accountUnconfirmedKept,
+    };
     return FincyScaffold(
       body: SafeArea(
         child: ListView(
@@ -36,7 +51,9 @@ class AccountDeletedPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.accountDeletedHead,
+                        deleted
+                            ? l10n.accountDeletedHead
+                            : l10n.accountUnconfirmedHead,
                         style: FincyType.body.copyWith(color: ink),
                       ),
                       const SizedBox(height: ProfileTokens.farewellGap),
@@ -45,21 +62,22 @@ class AccountDeletedPage extends StatelessWidget {
                         child: MediaQuery.withClampedTextScaling(
                           maxScaleFactor: FrameTokens.posterMaxScale,
                           child: Text(
-                            l10n.accountDeletedTitle,
+                            deleted
+                                ? l10n.accountDeletedTitle
+                                : l10n.accountUnconfirmedTitle,
                             style: FincyType.n74.copyWith(color: ink),
                           ),
                         ),
                       ),
                       const SizedBox(height: Space.s16),
-                      Text(
-                        l10n.accountDeletedBody,
-                        style: FincyType.p.copyWith(color: ink),
-                      ),
-                      const SizedBox(height: Space.s8),
-                      Text(
-                        l10n.accountDeletedShared,
-                        style: FincyType.p.copyWith(color: ink),
-                      ),
+                      Text(body, style: FincyType.p.copyWith(color: ink)),
+                      if (deleted) ...[
+                        const SizedBox(height: Space.s8),
+                        Text(
+                          l10n.accountDeletedShared,
+                          style: FincyType.p.copyWith(color: ink),
+                        ),
+                      ],
                     ],
                   );
                 },
@@ -71,11 +89,12 @@ class AccountDeletedPage extends StatelessWidget {
               onPressed: () => context.go(Routes.signIn),
             ),
             // Signing in with a new number or address makes the account.
-            FincyButton(
-              label: l10n.accountDeletedNew,
-              kind: FincyButtonKind.text,
-              onPressed: () => context.go(Routes.signIn),
-            ),
+            if (deleted)
+              FincyButton(
+                label: l10n.accountDeletedNew,
+                kind: FincyButtonKind.text,
+                onPressed: () => context.go(Routes.signIn),
+              ),
           ]),
         ),
       ),

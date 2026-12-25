@@ -62,6 +62,24 @@ Future<void> fillDetails(
 
 void main() {
   group('Add expense', () {
+    shellTest('a payment added now is stamped now', (tester) async {
+      var clock = DateTime.utc(2026, 12, 9, 6);
+      final engine = await openEngine(tester);
+      await pumpApp(
+        tester,
+        engine,
+        clock: () => clock,
+        initialLocation: '/add',
+      );
+      clock = clock.add(const Duration(minutes: 40));
+      await tester.tap(_key('5'));
+      await tester.pump();
+      await tester.tap(_save);
+      await _settle(tester);
+      final all = await _ledger(tester, engine);
+      expect(all.single.occurredAt.toUtc(), clock);
+    });
+
     shellTest('a snack leaves the Save button uncovered', (tester) async {
       final engine = await openEngine(tester);
       await pumpApp(tester, engine, initialLocation: '/add');

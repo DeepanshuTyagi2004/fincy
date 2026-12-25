@@ -13,6 +13,7 @@ import '../../app/theme/insights_tokens.dart';
 import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'compare_periods.dart';
 import '../../widgets/fincy_badge.dart';
 import '../../widgets/fincy_card.dart';
 import '../../widgets/morph.dart';
@@ -505,20 +506,20 @@ class _TrendsCard extends ConsumerWidget {
     final spends = [
       for (final m in months ?? const <MonthTotals>[]) m.spend.value,
     ];
-    // A usual month is the average of the finished ones Fincy has seen.
-    final past = [
-      for (var i = 0; i < spends.length - 1; i++)
-        if (spends[i] > 0) spends[i],
-    ];
+    final usual = usualMonth(
+      [
+        for (final m in months?.take(months.length - 1) ?? <MonthTotals>[])
+          (year: m.year, month: m.month, spend: m.spend.value),
+      ],
+      firstPaymentAt(ref.watch(ledgerProvider).value ?? const <LedgerEntry>[]),
+    );
     return _Glimpse(
       key: const ValueKey('entry-trends'),
       title: l10n.trendsTitle,
-      figure: past.isEmpty
-          ? null
-          : formatRupees(Paise(past.fold(0, (a, b) => a + b) ~/ past.length)),
+      figure: usual == null ? null : formatRupees(Paise(usual)),
       line: !premium
           ? l10n.insightsTrendsPremium
-          : past.isEmpty
+          : usual == null
           ? l10n.insightsTrendsSoon
           : l10n.insightsTrendsUsual,
       onTap: () =>
@@ -529,7 +530,7 @@ class _TrendsCard extends ConsumerWidget {
                 child: Icon(Icons.lock_outline_rounded, color: colors.soft),
               ),
             )
-          : past.isEmpty
+          : usual == null
           ? null
           : ExcludeSemantics(
               child: CustomPaint(

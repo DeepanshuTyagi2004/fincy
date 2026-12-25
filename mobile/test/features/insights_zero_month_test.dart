@@ -34,6 +34,33 @@ const _shops = [
 ];
 
 void main() {
+  shellTest('Other with nothing this month is still called Other', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      initialLocation: '/insights/category?key=',
+      overrides: [ledgerOf(const [])],
+    );
+    expect(find.text('Other'), findsWidgets);
+  });
+
+  shellTest('a category with nothing this month is still titled by name', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      initialLocation: '/insights/category?key=food',
+    );
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Category'), findsNothing);
+  });
+
   shellTest('a month of ₹0 spending still lists and opens its payment', (
     tester,
   ) async {

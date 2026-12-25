@@ -1,3 +1,4 @@
+import '../support/entries.dart';
 import 'package:fincy/app/format.dart';
 import 'package:fincy/features/insights/compare_periods.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -133,5 +134,20 @@ void main() {
       final r = compareRanges(ComparePeriod.custom, now, custom: custom);
       expect(pastSide(r, now), r.b.single);
     });
+  });
+
+  test('a usual month is the mean of the months covered in full', () {
+    final months = [
+      (year: 2026, month: 9, spend: 100),
+      (year: 2026, month: 10, spend: 600),
+      (year: 2026, month: 11, spend: 0),
+    ];
+    // September is seen only from the 25th: left out. A covered month of
+    // nothing counts.
+    final first = DateTime.utc(2026, 9, 25);
+    expect(firstPaymentAt([entry(at: first), entry(id: 2)]), first);
+    expect(usualMonth(months, first), 300);
+    expect(usualMonth(months, DateTime.utc(2026, 9)), 233);
+    expect(usualMonth(months, firstPaymentAt(const [])), isNull);
   });
 }

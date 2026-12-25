@@ -13,6 +13,7 @@ import '../../app/theme/fincy_type.dart';
 import '../../app/theme/splits_tokens.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/poster_text.dart';
 import '../../widgets/amount_calc.dart';
 import '../../widgets/amount_calculator.dart';
 import '../../widgets/amount_pad.dart';
@@ -36,7 +37,7 @@ import 'people_repository.dart';
 import 'person_view.dart';
 import 'save_tries.dart';
 import 'settle_parts.dart';
-import 'split_math.dart' show openPaise;
+import 'split_math.dart' show maxSplitPaise, openPaise;
 import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
 import 'split_date_row.dart';
@@ -148,7 +149,14 @@ class _Flow extends ConsumerStatefulWidget {
 }
 
 class _FlowState extends ConsumerState<_Flow> {
-  late AmountCalc _calc = AmountCalc(initialPaise: widget.person.net.abs());
+  /// The server's limit; a person not on Fincy is kept on this phone only.
+  late final int _maxPaise = widget.person.pending
+      ? maxAmountPaise
+      : maxSplitPaise;
+  late AmountCalc _calc = AmountCalc(
+    initialPaise: widget.person.net.abs(),
+    maxPaise: _maxPaise,
+  );
   final _note = TextEditingController();
   final _why = TextEditingController();
   final List<_Step> _steps = [_Step.amount];
@@ -156,6 +164,9 @@ class _FlowState extends ConsumerState<_Flow> {
   /// What is being settled, as typed on the first step.
   int _target = 0;
   List<SettlePart> _parts = [];
+
+  /// The part the Cash way filled with the whole amount.
+  SettlePart? _wholeCash;
   _Over? _over;
 
   /// Money already cut from the parts when the balance moved, and why.
@@ -213,7 +224,7 @@ class _FlowState extends ConsumerState<_Flow> {
     _over = null;
     if (_steps.length == 1) {
       if (_calc.paise == (was == 0 ? null : was.abs())) {
-        _calc = AmountCalc(initialPaise: now.abs());
+        _calc = AmountCalc(initialPaise: now.abs(), maxPaise: _maxPaise);
       }
     } else {
       // The extra step is put back only where there is still one to ask about.
@@ -383,7 +394,7 @@ class _FlowState extends ConsumerState<_Flow> {
     final payment = part.payment;
     _partCalc = AmountCalc(
       initialPaise: part.paise,
-      maxPaise: payment == null ? maxAmountPaise : settleLeftPaise(payment),
+      maxPaise: payment == null ? maxSplitPaise : settleLeftPaise(payment),
     );
     _go(_Step.part);
   }
@@ -509,6 +520,12 @@ class _FlowState extends ConsumerState<_Flow> {
     final person = _person;
     final groupId = widget.groupId;
     final net = person.net;
+    // Several payments, the extra carried, can pass the limit together.
+    if (paise > _maxPaise) {
+      return setState(
+        () => _error = l10n.splitsAmountTooLarge(_money(maxSplitPaise)),
+      );
+    }
     // Fixed now, so a retry says the same. A cancel-out has no amount to hold.
     if (paise > 0 && !person.pending) {
       _sentDue = _due;
@@ -915,7 +932,7 @@ class _FlowState extends ConsumerState<_Flow> {
           l10n.settleCash,
           l10n.settleCashSub,
           () {
-            _parts = [SettlePart(PartKind.cash, _target)];
+            _parts = [_wholeCash = SettlePart(PartKind.cash, _target)];
             _changed();
             _go(_Step.parts);
           },
@@ -925,14 +942,28 @@ class _FlowState extends ConsumerState<_Flow> {
           Icons.link_rounded,
           l10n.settleByBank,
           l10n.settleByBankSub,
-          _pickPayments,
+          () {
+            // By bank means no hand-added money, such as a Cash choice
+            // the user came back from.
+            _parts = [
+              for (final p in _parts)
+                if (p.payment != null) p,
+            ];
+            _pickPayments();
+          },
         ),
         _way(
           const ValueKey('settle-how-mix'),
           Icons.call_split_rounded,
           l10n.settleMix,
           l10n.settleMixSub,
-          () => _go(_Step.parts),
+          () {
+            _parts = [
+              for (final p in _parts)
+                if (!identical(p, _wholeCash)) p,
+            ];
+            _go(_Step.parts);
+          },
         ),
       ],
     ),
@@ -1231,7 +1262,7 @@ class _FlowState extends ConsumerState<_Flow> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          PosterText(
             _iOwe
                 ? l10n.settleExtraYou(_money(extra))
                 : l10n.settleExtraThem(_money(extra), _first),
@@ -1280,28 +1311,51 @@ class _FlowState extends ConsumerState<_Flow> {
     final total = _countedTotal;
     final today = istDay(ref.read(nowProvider));
     final payment = counted.where((p) => p.payment != null).firstOrNull;
-    Widget line(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.s8),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: _soft)),
-          const SizedBox(width: Space.s12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: FincyType.body),
-          ),
-        ],
-      ),
-    );
+    // A sum stays on one line, shrunk to fit; words may wrap. At large text
+    // the value goes under its label.
+    Widget line(String label, String value, {bool sum = false}) {
+      final text = Text(
+        value,
+        textAlign: TextAlign.end,
+        maxLines: sum ? 1 : null,
+        style: FincyType.body,
+      );
+      final shown = sum ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.s8),
+        child: stackButtons(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(label, style: _soft),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: shown,
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: Text(label, style: _soft)),
+                  const SizedBox(width: Space.s12),
+                  Flexible(child: shown),
+                ],
+              ),
+      );
+    }
+
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        // Shrinks rather than breaking a long sum.
+        PosterText(
           '${_iOwe ? l10n.settleYouPaidThem(_first) : l10n.settleTheyPaidYou(_first)} '
           '${_money(total)}',
           style: FincyType.say26,
         ),
         const SizedBox(height: Space.s16),
-        for (final p in counted) line(_partTitle(l10n, p), _money(p.paise)),
+        for (final p in counted)
+          line(_partTitle(l10n, p), _money(p.paise), sum: true),
         line(l10n.settleAfterThis, _after(l10n, _leftAfter(total))),
         InkWell(
           key: const ValueKey('settle-when'),

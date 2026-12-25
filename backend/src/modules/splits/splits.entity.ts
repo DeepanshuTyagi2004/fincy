@@ -7,12 +7,15 @@ export const GroupSchema = defineEntity({
   tableName: 'groups',
   extends: BaseSchema,
   indexes: [{ properties: ['createdBy'] }],
+  uniques: [{ properties: ['createdBy', 'clientId'] }],
   properties: {
     name: p.string(),
     createdBy: () => p.manyToOne(UserSchema).deleteRule('cascade').updateRule('cascade'),
     /** Set in the files task; no FK so a removed file never blocks the group. */
     photoFileId: p.uuid().nullable(),
     deletedAt: p.datetime().nullable(),
+    /** The form's id: a retry after a lost reply answers with this group. Null for older apps. */
+    clientId: p.uuid().nullable(),
   },
 });
 

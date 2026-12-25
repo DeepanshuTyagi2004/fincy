@@ -195,11 +195,11 @@ class _AmountFieldState extends State<AmountField> {
     _focus.requestFocus();
     final paise = await showAmountCalculator(
       context,
-      initialPaise: parsePaise(widget.controller.text.replaceAll(',', '')) ?? 0,
+      initialPaise: parsePaise(widget.controller.text) ?? 0,
       maxPaise: widget.maxPaise,
     );
     if (paise == null) return;
-    final text = paiseToInput(paise);
+    final text = paiseToField(paise);
     widget.controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),

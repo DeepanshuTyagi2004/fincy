@@ -134,7 +134,10 @@ class PersonPage extends ConsumerWidget {
             title: l10n.splitsEmptyAction,
             onTap: () {
               Navigator.of(sheet).pop();
-              showSplitDrawer(context, SplitNewArgs(groupId: groupId));
+              showSplitDrawer(
+                context,
+                SplitNewArgs(groupId: groupId, personId: person.id),
+              );
             },
           ),
           // Nothing to record or share when nothing is owed.
@@ -565,19 +568,11 @@ class _ContentState extends ConsumerState<_Content> {
       Reveal(
         child: !failed
             ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: Space.s16),
-                  Text(l10n.splitsHistoryFailed, textAlign: TextAlign.center),
-                  TextButton(
-                    key: const ValueKey('person-history-retry'),
-                    onPressed: () => ref
-                      ..invalidate(personSplitsProvider(_key))
-                      ..invalidate(personSettlementsProvider(_key)),
-                    child: Text(l10n.splitsErrorRetry),
-                  ),
-                ],
+            : HistoryFailed(
+                retryKey: const ValueKey('person-history-retry'),
+                onRetry: () => ref
+                  ..invalidate(personSplitsProvider(_key))
+                  ..invalidate(personSettlementsProvider(_key)),
               ),
       ),
     ];

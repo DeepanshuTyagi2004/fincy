@@ -9,9 +9,6 @@ abstract final class SplitsTokens {
   /// A person chip's blank while the people load.
   static const int waitSeconds = 10;
 
-  /// The narrowest row with room for its button on the right.
-  static const double inlineActionWidth = 320;
-
   /// Most members shown on a group before the rest are left out.
   static const int maxRingOrbs = 5;
 

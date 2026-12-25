@@ -3,6 +3,12 @@ import 'package:fincy/features/splits/split_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('an amount field reads back as the amount it was given', () {
+    for (final paise in [45, 140, 650, 9950, 124050, 214000]) {
+      expect(parsePaise(paiseToField(paise)), paise);
+    }
+  });
+
   const ids = ['me', 'a', 'b'];
 
   group('apportion', () {

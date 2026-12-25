@@ -26,6 +26,9 @@ import '../../support/fake_api.dart';
 import '../../support/fake_host_api.dart';
 import '../../support/profile_harness.dart' show settleReal;
 import '../../support/shell_harness.dart';
+import '../../support/split_pad.dart';
+import '../../support/amount_field.dart';
+import '../../support/split_steps.dart';
 import '../../support/splits_app.dart';
 import '../../support/splits_harness.dart';
 import 'alerts_harness.dart' show alertsNow, todaySms;
@@ -595,6 +598,32 @@ void main() {
   });
 
   group('PaymentPopup split', () {
+    shellTest('system Back goes a step back before it closes', (tester) async {
+      final rig = await _open(tester, PopupAction.split);
+      await tester.tap(find.byKey(const ValueKey('split-who-tab-1')));
+      await tester.pumpAndSettle();
+      await tapPastPad(
+        tester,
+        find.widgetWithText(PersonGridTile, 'Rohan Mehta'),
+      );
+      await splitNext(tester);
+      await showWays(tester);
+      await tapPastPad(
+        tester,
+        find.byKey(const ValueKey('split-how-amount-me')),
+      );
+      // The pad, then How: the popup stays.
+      for (var i = 0; i < 2; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(rig.closed, isEmpty);
+      }
+      expect(find.text('Next'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(rig.closed, [rig.id]);
+    });
+
     shellTest('saves through the form, then syncs and closes', (tester) async {
       final api = _api();
       final rig = await _open(tester, PopupAction.split, api: api);

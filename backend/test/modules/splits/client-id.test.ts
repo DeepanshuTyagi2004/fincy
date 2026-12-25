@@ -158,3 +158,46 @@ describe('a split repeat and the free daily limit', () => {
     expect(fourth.body.error).toBe('countdown_required');
   });
 });
+
+describe('POST /v1/groups with a clientId', () => {
+  const groupsOf = async (userId: string) => (await sql('select id from groups where created_by_id = ?', [userId])).length;
+
+  it('answers a repeat with the first group, and another form makes its own', async () => {
+    const [a, b] = await pair();
+    const body = { name: 'Flat', memberUserIds: [b.id], clientId: crypto.randomUUID() };
+    const first = await post('/v1/groups', a.id, body);
+    const again = await post('/v1/groups', a.id, body);
+    expect([first.status, again.status]).toEqual([201, 201]);
+    expect(again.body).toEqual(first.body);
+    expect(await groupsOf(a.id)).toBe(1);
+    expect(await sql('select id from group_member_invites where inviter_id = ?', [a.id])).toHaveLength(1);
+    await post('/v1/groups', a.id, { ...body, clientId: crypto.randomUUID() });
+    expect(await groupsOf(a.id)).toBe(2);
+    // The id is the creator's own: another user's is a new group.
+    expect((await post('/v1/groups', b.id, { ...body, memberUserIds: [] })).body.id).not.toBe(first.body.id);
+  });
+
+  it('saves one group when two tries race', async () => {
+    const [a, b] = await pair();
+    const body = { name: 'Trip', memberUserIds: [b.id], clientId: crypto.randomUUID() };
+    const [x, y] = await race('groups', () => post('/v1/groups', a.id, body));
+    expect([x.status, y.status]).toEqual([201, 201]);
+    expect(x.body.id).toBe(y.body.id);
+    expect(await groupsOf(a.id)).toBe(1);
+  });
+
+  it('does not hand back a group deleted since', async () => {
+    const [a] = await pair();
+    const body = { name: 'Gone', memberUserIds: [], clientId: crypto.randomUUID() };
+    const { id } = (await post('/v1/groups', a.id, body)).body as { id: string };
+    await sql('update groups set deleted_at = now() where id = ?', [id]);
+    expect((await post('/v1/groups', a.id, body)).status).toBe(404);
+  });
+
+  it('passes on a failure that is not a repeat', async () => {
+    const [a] = await pair();
+    const body = { name: 'No photo', memberUserIds: [], photoFileId: crypto.randomUUID(), clientId: crypto.randomUUID() };
+    expect((await post('/v1/groups', a.id, body)).status).toBe(400);
+    expect(await groupsOf(a.id)).toBe(0);
+  });
+});

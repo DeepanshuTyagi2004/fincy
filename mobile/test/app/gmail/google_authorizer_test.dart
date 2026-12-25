@@ -126,11 +126,28 @@ void main() {
       expect(platform.authenticates, 0);
     });
 
-    test('is null when Google fails', () async {
-      platform.tokenError = const GoogleSignInException(
-        code: GoogleSignInExceptionCode.unknownError,
-      );
-      expect(await authorizer.silentToken(), isNull);
+    test('throws when Google fails, so that is not "no consent"', () async {
+      for (final code in [
+        GoogleSignInExceptionCode.unknownError,
+        GoogleSignInExceptionCode.interrupted,
+        GoogleSignInExceptionCode.providerConfigurationError,
+      ]) {
+        platform.tokenError = GoogleSignInException(code: code);
+        await expectLater(
+          authorizer.silentToken(),
+          throwsA(isA<GoogleSignInException>()),
+        );
+      }
+    });
+
+    test('is null when the user must act', () async {
+      for (final code in [
+        GoogleSignInExceptionCode.canceled,
+        GoogleSignInExceptionCode.userMismatch,
+      ]) {
+        platform.tokenError = GoogleSignInException(code: code);
+        expect(await authorizer.silentToken(), isNull);
+      }
     });
   });
 

@@ -31,6 +31,21 @@ void main() {
     expect(body.width, 390);
   });
 
+  testWidgets('a screen reader does not find the page itself to tap', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpFincy(
+      tester,
+      const FincyScaffold(body: Center(child: Text('Add a payment'))),
+    );
+    expect(
+      tester.getSemantics(find.text('Add a payment')),
+      isNot(isSemantics(hasTapAction: true)),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('bottom nav floats over the body, which keeps its full height', (
     tester,
   ) async {

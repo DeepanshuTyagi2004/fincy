@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +31,7 @@ import '../../widgets/fincy_scaffold.dart';
 import '../../widgets/fincy_segmented.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/screen_header.dart';
+import '../../widgets/states.dart';
 import '../../widgets/search_field.dart';
 import '../categories/category_editor.dart';
 import '../profile/profile_providers.dart' show overallBudgetProvider;
@@ -60,6 +63,9 @@ class BudgetNewPage extends ConsumerStatefulWidget {
   ConsumerState<BudgetNewPage> createState() => _BudgetNewPageState();
 }
 
+/// Someone paid, or a shop under all the names its payments give it.
+typedef _Payee = ({String label, Set<String> keys});
+
 class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   late var _step = widget.customId == null ? _Step.one : _Step.build;
 
@@ -90,6 +96,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   /// The custom budget being edited, once read.
   CustomBudget? _editing;
+
+  /// The custom budget to edit could not be read.
+  bool _loadFailed = false;
   String? _error;
   bool _saving = false;
 
@@ -100,7 +109,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   }
 
   Future<void> _load(int id) async {
-    final all = await ref.read(engineProvider).customBudgets();
+    if (_loadFailed) setState(() => _loadFailed = false);
+    final List<CustomBudget> all;
+    try {
+      all = await ref.read(engineProvider).customBudgets();
+    } on Object {
+      if (mounted) setState(() => _loadFailed = true);
+      return;
+    }
     final found = all.where((b) => b.id == id).firstOrNull;
     if (!mounted) return;
     if (found == null) return _leave();
@@ -307,7 +323,7 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         firstDay: _range?.start,
         lastDay: _range?.end,
         categories: _categories,
-        payees: _payees,
+        payees: _payeeKeys(ref.read(ledgerProvider).value ?? const []),
       );
       return () => engine.deleteCustomBudget(id);
     });
@@ -386,6 +402,24 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       _existing ??= usage.any((u) => u.category == widget.category);
     }
     if (_existing == true) return BudgetEditPage(category: widget.category);
+    // An empty form here would save over the budget that was not read.
+    if (_loadFailed) {
+      return FincyScaffold(
+        body: Column(
+          children: [
+            FincyScreenHeader(title: l10n.budgetEditTitle, onBack: _leave),
+            Expanded(
+              child: ErrorState(
+                title: l10n.budgetsErrorTitle,
+                message: l10n.budgetsErrorMessage,
+                actionLabel: l10n.budgetsErrorRetry,
+                onAction: () => unawaited(_load(widget.customId!)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final title = switch (_step) {
       _Step.one => l10n.budgetNewTitle,
       _Step.build =>
@@ -477,6 +511,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   Widget _quiet(String text) =>
       Text(text, style: FincyType.s.copyWith(color: context.fincyColors.soft));
 
+  /// Whether there is room to keep the pad over Save, so it is never scrolled
+  /// to. Large text and short screens scroll it with the page instead.
+  bool get _padPinned {
+    final media = MediaQuery.of(context);
+    return !stackButtons(context) &&
+        media.size.height - media.viewInsets.bottom >= Sizes.pinnedPadHeight;
+  }
+
   /// The pad and what was typed on it.
   List<Widget> _pad() => [
     AmountReadout(calc: _calc),
@@ -523,6 +565,47 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
             ...open.take(_chipCount),
             if (open.contains(picked)) picked!,
           }.toList();
+    final pad = [
+      // Over the pad, so it is seen without scrolling.
+      Reveal(
+        child: link == null
+            ? null
+            : Center(
+                child: TextButton(
+                  key: const ValueKey('budget-use-suggestion'),
+                  onPressed: () => setState(() {
+                    _edited = true;
+                    _calc = AmountCalc(
+                      initialPaise: link.amount.value,
+                      maxPaise: maxBudgetPaise,
+                    );
+                    _error = null;
+                  }),
+                  child: Text(
+                    l10n.budgetUseSuggestion(
+                      formatRupees(link.amount),
+                      link.months,
+                    ),
+                    style: FincyType.p.copyWith(
+                      color: colors.text,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+      ),
+      ..._pad(),
+      Reveal(
+        child: offer != null && !_edited
+            ? Padding(
+                padding: const EdgeInsets.only(top: Space.s8),
+                child: Center(
+                  child: _quiet(l10n.budgetSuggestBasis(offer.months)),
+                ),
+              )
+            : null,
+      ),
+    ];
     return (
       [
         _quiet(l10n.budgetNewCategoryTitle),
@@ -590,47 +673,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
           _quiet(l10n.budgetNewCategoryHint),
         ],
         const SizedBox(height: Space.s16),
-        // Over the pad, so it is seen without scrolling.
-        Reveal(
-          child: link == null
-              ? null
-              : Center(
-                  child: TextButton(
-                    key: const ValueKey('budget-use-suggestion'),
-                    onPressed: () => setState(() {
-                      _edited = true;
-                      _calc = AmountCalc(
-                        initialPaise: link.amount.value,
-                        maxPaise: maxBudgetPaise,
-                      );
-                      _error = null;
-                    }),
-                    child: Text(
-                      l10n.budgetUseSuggestion(
-                        formatRupees(link.amount),
-                        link.months,
-                      ),
-                      style: FincyType.p.copyWith(
-                        color: colors.text,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-        ..._pad(),
-        Reveal(
-          child: offer != null && !_edited
-              ? Padding(
-                  padding: const EdgeInsets.only(top: Space.s8),
-                  child: Center(
-                    child: _quiet(l10n.budgetSuggestBasis(offer.months)),
-                  ),
-                )
-              : null,
-        ),
+        if (!_padPinned) ...pad,
       ],
       [
+        if (_padPinned) ...pad,
         FincyButton(
           label: l10n.budgetNewSave,
           onPressed: _saveOne,
@@ -642,7 +688,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
 
   (List<Widget>, List<Widget>) _build(AppLocalizations l10n) {
     final range = _range;
-    final labels = _payeeLabels();
+    final payees = _payeeChoices(
+      ref.watch(ledgerProvider).value ?? const [],
+    ).where(_isPicked).toList();
     return (
       [
         TextField(
@@ -680,10 +728,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         ListRow(
           title: _payees.isEmpty
               ? l10n.budgetAddPayees
-              : l10n.budgetPayeesChosen(_payees.length),
+              : l10n.budgetPayeesChosen(payees.length),
           subtitle: _payees.isEmpty
               ? l10n.budgetAddPayeesSub
-              : [for (final k in _payees) labels[k] ?? k].join(', '),
+              : [for (final p in payees) p.label].join(', '),
           leading: const FincyAppTile.icon(Icons.person_outline_rounded),
           chevron: true,
           onTap: () {
@@ -736,37 +784,57 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
     );
   }
 
-  /// Payee key to the name shown, from the payments on this phone, the latest
-  /// paid first.
-  Map<String, String> _payeeLabels() {
-    final entries = ref.watch(ledgerProvider).value ?? const <LedgerEntry>[];
-    final labels = <String, String>{};
+  /// Everyone paid, from the payments on this phone, the latest paid first. A
+  /// shop is one payee however its payments spell it, so it holds every key.
+  List<_Payee> _payeeChoices(List<LedgerEntry> entries) {
+    final byShop = <String, _Payee>{};
+    final known = <String>{};
     for (final e in entries) {
       if (e.ledgerClass != LedgerClass.spend) continue;
       final key = payeeKeyOf(upiId: e.upiId, counterparty: e.counterparty);
-      if (key == null) continue;
-      labels.putIfAbsent(
-        key,
-        () => e.merchantName ?? e.counterparty ?? e.upiId ?? key,
-      );
+      if (key == null || !known.add(key)) continue;
+      final shop = e.merchantId;
+      byShop
+          .putIfAbsent(
+            shop == null ? 'payee:$key' : 'shop:$shop',
+            () => (
+              label: e.merchantName ?? e.counterparty ?? e.upiId ?? key,
+              keys: {},
+            ),
+          )
+          .keys
+          .add(key);
     }
-    return labels;
+    return [
+      ...byShop.values,
+      // Chosen ones stay listed even when no payment names them any more.
+      for (final k in _payees)
+        if (!known.contains(k)) (label: k, keys: {k}),
+    ];
   }
 
+  bool _isPicked(_Payee payee) => payee.keys.any(_payees.contains);
+
+  /// The keys to budget: all of a chosen shop's, also of one chosen when it
+  /// had fewer.
+  Set<String> _payeeKeys(List<LedgerEntry> entries) => {
+    for (final p in _payeeChoices(entries))
+      if (_isPicked(p)) ...p.keys,
+  };
+
   (List<Widget>, List<Widget>) _choose(AppLocalizations l10n) {
-    final labels = _payeeLabels();
-    // Chosen ones stay listed even when no payment names them any more.
-    for (final k in _payees) {
-      labels.putIfAbsent(k, () => k);
-    }
+    final choices = _payeeChoices(ref.watch(ledgerProvider).value ?? const []);
+    final chosen = choices.where(_isPicked).length;
     final query = _search.text.trim().toLowerCase();
     final shown = [
-      for (final MapEntry(:key, :value) in labels.entries)
-        if (value.toLowerCase().contains(query) || key.contains(query)) key,
+      for (final p in choices)
+        if (p.label.toLowerCase().contains(query) ||
+            p.keys.any((k) => k.contains(query)))
+          p,
     ];
-    void flip(String key) => setState(() {
-      if (!_payees.remove(key)) _payees.add(key);
-    });
+    void flip(_Payee p) => setState(
+      () => _isPicked(p) ? _payees.removeAll(p.keys) : _payees.addAll(p.keys),
+    );
     return (
       [
         FincySearchField(
@@ -784,25 +852,23 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
                   : l10n.budgetNoPayee(_search.text.trim()),
             ),
           ),
-        for (final key in shown)
+        for (final p in shown)
           ListRow(
-            key: ValueKey('payee-$key'),
-            title: labels[key]!,
-            leading: FincyAppTile.initial(labels[key]!),
+            key: ValueKey('payee-${p.keys.first}'),
+            title: p.label,
+            leading: FincyAppTile.initial(p.label),
             keepChildSemantics: true,
             trailing: FincyCheck(
-              value: _payees.contains(key),
-              label: labels[key]!,
-              onChanged: (_) => flip(key),
+              value: _isPicked(p),
+              label: p.label,
+              onChanged: (_) => flip(p),
             ),
-            onTap: () => flip(key),
+            onTap: () => flip(p),
           ),
       ],
       [
         FincyButton(
-          label: _payees.isEmpty
-              ? l10n.budgetDone
-              : l10n.budgetDoneCount(_payees.length),
+          label: chosen == 0 ? l10n.budgetDone : l10n.budgetDoneCount(chosen),
           onPressed: () => _go(_Step.build),
         ),
       ],
@@ -810,10 +876,11 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   }
 
   (List<Widget>, List<Widget>) _amountStep(AppLocalizations l10n) {
-    final labels = _payeeLabels();
+    final entries = ref.watch(ledgerProvider).value ?? const [];
     final covers = [
       for (final c in _categories) categoryLabel(l10n, c),
-      for (final k in _payees) labels[k] ?? k,
+      for (final p in _payeeChoices(entries))
+        if (_isPicked(p)) p.label,
     ].join(', ');
     final when = switch (_period) {
       BudgetPeriod.week => l10n.budgetEveryWeek,
@@ -843,9 +910,9 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
       ),
     };
     final spent = customPayments(
-      ref.watch(ledgerProvider).value ?? const [],
+      entries,
       categories: _categories,
-      payees: _payees,
+      payees: _payeeKeys(entries),
       first: first,
       last: last,
     ).fold(0, (sum, e) => sum + e.amount.value);
@@ -862,9 +929,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         const SizedBox(height: Space.s4),
         _quiet(l10n.budgetAlreadySpent(formatRupees(Paise(spent)))),
         const SizedBox(height: Space.s16),
-        ..._pad(),
+        if (!_padPinned) ..._pad(),
       ],
       [
+        if (_padPinned) ...[..._pad(), const SizedBox(height: Space.s8)],
         FincyButton(
           label: l10n.budgetNewSave,
           onPressed: _saveCustom,

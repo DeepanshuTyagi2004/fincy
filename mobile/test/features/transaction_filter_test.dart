@@ -352,4 +352,24 @@ void main() {
       expect(alone.isActive, isFalse);
     });
   });
+
+  test('search finds the amounts and words a row shows', () {
+    final split = entry(
+      id: 1,
+      paise: 125000,
+      paidPaise: 500000,
+      myShare: 125000,
+    );
+    final bill = entry(id: 2, counterparty: null);
+    List<int> found(String q) => _ids(
+      filterEntries(
+        [split, bill],
+        TransactionFilter(query: q),
+        _now,
+        rowText: (e) => e.id == 2 ? 'UPI payment · HDFC' : 'Swiggy',
+      ),
+    );
+    expect(found('5000'), [1]);
+    expect(found('hdfc'), [2]);
+  });
 }

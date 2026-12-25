@@ -20,21 +20,25 @@ Future<SplitResult?> showSplitDrawer(
   final result = await showFincyBottomSheet<SplitResult>(
     context,
     framed: false,
-    builder: (sheet) => SplitForm(
-      args: args,
-      editing: editing,
-      host: SplitFormHost.sheet,
-      onDone: (result) => Navigator.of(sheet).pop(result),
-      onSaved: () => saved = true,
-      onViewSplit: (id) {
-        Navigator.of(sheet).pop(SplitResult.saved);
-        if (context.mounted) showSplitDetail(context, id);
-      },
-      // The paywall is a screen of the app: close the drawer, then go there.
-      onOpenApp: (route) {
-        Navigator.of(sheet).pop(SplitResult.cancelled);
-        if (context.mounted) context.push(route);
-      },
+    // Swipe down leaves even with the number pad open, which holds Back.
+    builder: (sheet) => FincySheetDismiss(
+      onDismiss: () => Navigator.of(sheet).pop(),
+      child: SplitForm(
+        args: args,
+        editing: editing,
+        host: SplitFormHost.sheet,
+        onDone: (result) => Navigator.of(sheet).pop(result),
+        onSaved: () => saved = true,
+        onViewSplit: (id) {
+          Navigator.of(sheet).pop(SplitResult.saved);
+          if (context.mounted) showSplitDetail(context, id);
+        },
+        // The paywall is a screen of the app: close the drawer, then go there.
+        onOpenApp: (route) {
+          Navigator.of(sheet).pop(SplitResult.cancelled);
+          if (context.mounted) context.push(route);
+        },
+      ),
     ),
   );
   return result ?? (saved ? SplitResult.saved : null);
