@@ -514,16 +514,12 @@ class _TrendsCard extends ConsumerWidget {
         for (final m in months?.take(months.length - 1) ?? <MonthTotals>[])
           (year: m.year, month: m.month, spend: m.spend.value),
       ],
-      firstPaymentAt(
-        ref.watch(ledgerProvider).value ?? const <LedgerEntry>[],
-      ),
+      firstPaymentAt(ref.watch(ledgerProvider).value ?? const <LedgerEntry>[]),
     );
     return _Glimpse(
       key: const ValueKey('entry-trends'),
       title: l10n.trendsTitle,
-      figure: usual == null
-          ? null
-          : formatRupees(Paise(usual), paise: false),
+      figure: usual == null ? null : formatRupees(Paise(usual), paise: false),
       line: !premium
           ? l10n.insightsTrendsPremium
           : usual == null

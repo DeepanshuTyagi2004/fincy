@@ -453,9 +453,7 @@ void main() {
         ),
       ],
     );
-    final rows = find.byWidgetPredicate(
-      (w) => '${w.key}'.contains('account-'),
-    );
+    final rows = find.byWidgetPredicate((w) => '${w.key}'.contains('account-'));
     expect(rows, findsNWidgets(bankAccounts(ledger).length));
     expect(find.text('HDFC ••2773'), findsOneWidget);
     expect(find.text('HDFC ••773'), findsNothing);

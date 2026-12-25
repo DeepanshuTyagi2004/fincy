@@ -249,8 +249,7 @@ class _AccountRow extends StatelessWidget {
       sameAccount(mask, account.last4) &&
           accounts
                   .where(
-                    (a) =>
-                        a.bank == account.bank && sameAccount(a.last4, mask),
+                    (a) => a.bank == account.bank && sameAccount(a.last4, mask),
                   )
                   .length ==
               1;

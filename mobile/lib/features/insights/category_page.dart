@@ -286,8 +286,7 @@ class CategoryPayments extends ConsumerWidget {
                   onTap: () => open(
                     merchantId: place.first.merchantId,
                     // The engine's name for payments with no payee.
-                    payee:
-                        place.first.payee?.trim().toLowerCase() ?? 'unknown',
+                    payee: place.first.payee?.trim().toLowerCase() ?? 'unknown',
                   ),
                 ),
             ],
@@ -320,11 +319,7 @@ String _placeName(AppLocalizations l10n, List<LedgerEntry> entries) =>
         ? l10n.insightsTopSpendUnnamed
         : entries.first.payeeLabelText(l10n));
 
-String _placeMeta(
-  AppLocalizations l10n,
-  List<LedgerEntry> entries,
-  int total,
-) {
+String _placeMeta(AppLocalizations l10n, List<LedgerEntry> entries, int total) {
   // A cash part is part of a payment already counted, not another one. A
   // place with nothing but cash parts still counts them.
   final own = entries.where((e) => e.cashPartOf == null).length;
