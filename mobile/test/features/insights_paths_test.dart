@@ -271,7 +271,7 @@ void main() {
       await _open(
         tester,
         Routes.insights,
-        ledger: spends,
+        ledger: [...spends, _food(99, 100, DateTime.utc(2026, 1, 1))],
         overrides: [
           _premium,
           trendsProvider.overrideWith(
@@ -305,7 +305,7 @@ void main() {
     await _open(
       tester,
       Routes.trends,
-      ledger: const [],
+      ledger: [_food(99, 100, DateTime.utc(2025, 1, 1))],
       overrides: [
         _premium,
         trendsProvider.overrideWith(

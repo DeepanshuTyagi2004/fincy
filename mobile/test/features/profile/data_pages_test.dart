@@ -316,7 +316,7 @@ void main() {
         overrides: [
           _premium,
           ledgerOf([
-            entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 2, 6)),
+            entry(id: 1, paise: 500, at: DateTime.utc(2026, 11, 1, 6)),
             entry(id: 2, paise: 900, at: DateTime.utc(2026, 12, 3, 6)),
           ]),
         ],

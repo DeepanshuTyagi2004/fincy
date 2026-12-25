@@ -153,6 +153,38 @@ List<PeriodRange> coveredMonths(
       r,
 ];
 
+/// When the first of [entries] happened, where the ledger begins; null with
+/// none.
+DateTime? firstPaymentAt(Iterable<LedgerEntry> entries) {
+  DateTime? first;
+  for (final e in entries) {
+    if (first == null || e.occurredAt.isBefore(first)) first = e.occurredAt;
+  }
+  return first;
+}
+
+/// A usual month: the mean spend (paise) of the [finished] IST months that are
+/// covered in full from [firstPayment], months of ₹0 among them, the rule
+/// Compare averages by ([coveredMonths]). Null when none is.
+int? usualMonth(
+  Iterable<({int year, int month, int spend})> finished,
+  DateTime? firstPayment,
+) {
+  final covered = [
+    for (final m in finished)
+      if (coveredMonths([
+        (
+          fromUtc: istDayStartUtc(m.year, m.month, 1),
+          toUtc: istDayStartUtc(m.year, m.month + 1, 1),
+        ),
+      ], firstPayment).isNotEmpty)
+        m.spend,
+  ];
+  return covered.isEmpty
+      ? null
+      : covered.fold(0, (a, b) => a + b) ~/ covered.length;
+}
+
 /// The past side of [ranges], the one the "not categorised" line covers. Side
 /// `a` is the current month unless a custom range was picked wholly in the
 /// past; then `a` is the past side. Several ranges (an average, last year)
