@@ -1786,6 +1786,12 @@ abstract class AppLocalizations {
   /// **'Save rule'**
   String get rulesAdd;
 
+  /// No description provided for @rulesPatternEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a payee name or UPI ID.'**
+  String get rulesPatternEmpty;
+
   /// No description provided for @yearEmptyTitle.
   ///
   /// In en, this message translates to:

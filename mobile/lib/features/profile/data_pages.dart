@@ -59,6 +59,9 @@ class _RulesPageState extends ConsumerState<RulesPage> {
   final _pattern = TextEditingController();
   String _category = kCategories.last;
 
+  /// Set when a rule was saved with no name; typing clears it.
+  bool _noPattern = false;
+
   @override
   void dispose() {
     _pattern.dispose();
@@ -67,7 +70,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
 
   Future<void> _add() async {
     final pattern = _pattern.text.trim();
-    if (pattern.isEmpty) return;
+    if (pattern.isEmpty) return setState(() => _noPattern = true);
     final ok = await runGuarded(
       context,
       () => ref.read(engineProvider).upsertRule(pattern, _category),
@@ -245,7 +248,13 @@ class _RulesPageState extends ConsumerState<RulesPage> {
             const SizedBox(height: Space.s8),
             TextField(
               controller: _pattern,
-              decoration: InputDecoration(labelText: l10n.rulesPatternLabel),
+              decoration: InputDecoration(
+                labelText: l10n.rulesPatternLabel,
+                errorText: _noPattern ? l10n.rulesPatternEmpty : null,
+              ),
+              onChanged: (_) {
+                if (_noPattern) setState(() => _noPattern = false);
+              },
             ),
             const SizedBox(height: Space.s12),
             ListRow(
