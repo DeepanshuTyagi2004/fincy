@@ -230,6 +230,13 @@ Future<List<TodayPayment>> _today(WidgetTester tester, _Rig rig) async =>
       () => rig.engine.watchTodayPayments(now: () => alertsNow).first,
     ))!;
 
+/// Opens Groceries on the card and picks it with no subcategory.
+Future<void> _groceries(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('sub-just-groceries')));
+}
+
 void main() {
   group('PaymentPopup change', () {
     shellTest('shows payee, amount and time', (tester) async {
@@ -244,7 +251,7 @@ void main() {
       tester,
     ) async {
       final rig = await _open(tester, PopupAction.change);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pumpAndSettle();
       final rules = (await tester.runAsync(rig.engine.rules))!;
       expect(rules.single.category, 'groceries');
@@ -255,11 +262,43 @@ void main() {
       expect(rig.closed, [rig.id]);
     });
 
+    shellTest('a category with subcategories opens them in a box right under '
+        'its line and saves nothing; one of them answers', (tester) async {
+      final rig = await _open(tester, PopupAction.change);
+      final chip = find.byKey(const ValueKey('back-chip-groceries'));
+      final box = find.byKey(const ValueKey('sub-box-groceries'));
+      expect(box, findsNothing);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect((await tester.runAsync(rig.engine.rules))!, isEmpty);
+      final tile = tester.getRect(chip);
+      final opened = tester.getRect(box);
+      expect(opened.top, greaterThanOrEqualTo(tile.bottom));
+      expect(opened.top - tile.bottom, lessThan(tile.height));
+      expect(
+        opened.bottom,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('back-new'))).dy,
+        ),
+      );
+      // A second tap closes it.
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(box, findsNothing);
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sub-groceries-dairy')));
+      await tester.pumpAndSettle();
+      final rules = (await tester.runAsync(rig.engine.rules))!;
+      expect(rules.single.pick, 'groceries/dairy');
+    });
+
     shellTest('just this payment calls setCategory', (tester) async {
       final rig = await _open(tester, PopupAction.change);
       await tester.tap(find.byKey(const ValueKey('back-scope')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pumpAndSettle();
       expect((await tester.runAsync(rig.engine.rules))!, isEmpty);
       expect(await _today(tester, rig), isEmpty);
@@ -274,7 +313,7 @@ void main() {
         syncFails: true,
         host: _ThrowingHost(),
       );
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pumpAndSettle();
       await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
@@ -283,7 +322,7 @@ void main() {
     shellTest('a failed write shows an error and stays open', (tester) async {
       final rig = await _open(tester, PopupAction.change);
       await tester.runAsync(rig.engine.close);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('popup-failed')), findsOneWidget);
       expect(rig.closed, isEmpty);
@@ -293,7 +332,7 @@ void main() {
     shellTest('a failed write can be tried again or closed', (tester) async {
       final rig = await _open(tester, PopupAction.change);
       await tester.runAsync(rig.engine.close);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pumpAndSettle();
       expect(find.text('That did not save'), findsOneWidget);
       expect(
@@ -312,7 +351,7 @@ void main() {
 
     shellTest('says what was saved', (tester) async {
       final rig = await _open(tester, PopupAction.change, reduced: false);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Saved as Groceries'), findsOneWidget);
@@ -328,7 +367,7 @@ void main() {
       tester,
     ) async {
       final rig = await _open(tester, PopupAction.change, reduced: false);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
@@ -343,7 +382,7 @@ void main() {
     ) async {
       final rig = await _open(tester, PopupAction.change);
       final before = (await _today(tester, rig)).first.entry.category;
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await settleReal(tester);
       expect((await tester.runAsync(rig.engine.rules))!, isNotEmpty);
 
@@ -358,7 +397,7 @@ void main() {
 
     shellTest('a failed Undo says so and stays', (tester) async {
       final rig = await _open(tester, PopupAction.change);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await settleReal(tester);
       await tester.runAsync(rig.engine.close);
       await tester.tap(find.byKey(const ValueKey('popup-undo')));
@@ -370,7 +409,7 @@ void main() {
 
     shellTest('it does not close itself under a screen reader', (tester) async {
       final rig = await _open(tester, PopupAction.change, reader: true);
-      await tester.tap(find.byKey(const ValueKey('back-chip-groceries')));
+      await _groceries(tester);
       await settleReal(tester);
       await tester.pump(const Duration(seconds: 30));
       expect(rig.closed, isEmpty);
@@ -472,10 +511,47 @@ void main() {
       // Only matches show: the doors to a new or another one are put away.
       expect(find.byKey(const ValueKey('back-more')), findsNothing);
       await tap(tester, find.byKey(const ValueKey('back-chip-travel')));
+      await tap(tester, find.byKey(const ValueKey('sub-just-travel')));
       expect(await pickOf(tester, rig), 'travel');
       await _closesByItself(tester);
       expect(rig.closed, [rig.id]);
     });
+
+    shellTest('"+ Add" in the box makes a subcategory and answers with it', (
+      tester,
+    ) async {
+      final rig = await _open(tester, PopupAction.change);
+      await tap(tester, find.byKey(const ValueKey('back-chip-groceries')));
+      await tap(tester, find.byKey(const ValueKey('sub-add-groceries')));
+      await tester.enterText(
+        find.byKey(const ValueKey('subcategory-name')),
+        'Spices',
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const ValueKey('subcategory-save')));
+      final made = (await tester.runAsync(
+        rig.engine.customSubcategories,
+      ))!.single;
+      expect(await pickOf(tester, rig), 'groceries/${made.id}');
+    });
+
+    for (final (query, pick) in [
+      ('Gifts', 'gifts'),
+      ('Dairy', 'groceries/dairy'),
+    ]) {
+      shellTest('$pick has nothing more to choose: one tap answers', (
+        tester,
+      ) async {
+        final rig = await _open(tester, PopupAction.change);
+        await tester.enterText(
+          find.byKey(const ValueKey('back-search')),
+          query,
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, find.byKey(ValueKey('back-chip-$pick')));
+        expect(await pickOf(tester, rig), pick);
+      });
+    }
 
     for (final (name, start) in [
       ('a name nothing matches', 'back-create'),
@@ -705,11 +781,9 @@ void main() {
       expect(args.occurredOn, istDay(entry.occurredAt));
     });
 
-    shellTest('split: paise in the header only when not whole rupees', (
-      tester,
-    ) async {
+    shellTest('split: the header rounds to whole rupees', (tester) async {
       await opening(tester, PopupAction.split, paise: 12050, payee: 'Diya');
-      expect(find.text('Split ₹120.50 · Diya'), findsOneWidget);
+      expect(find.text('Split ₹121 · Diya'), findsOneWidget);
     });
 
     shellTest('split without the notification text has no title', (

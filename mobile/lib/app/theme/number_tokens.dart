@@ -158,7 +158,6 @@ abstract final class AskingTokens {
   static const double buttonHeight = 48;
   static const int buttonLines = 1;
 
-  /// The rupee sign and the paise, as shares of the amount's size.
+  /// The rupee sign, as a share of the amount's size.
   static const double rupeeShare = .72;
-  static const double paiseShare = .46;
 }

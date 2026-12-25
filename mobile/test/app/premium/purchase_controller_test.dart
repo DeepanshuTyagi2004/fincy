@@ -106,8 +106,8 @@ void main() {
     test('come from the store', () async {
       final r = await _make();
       await r.ctl.load();
-      expect(r.state.priceOf(PremiumPlan.yearly), '₹749.00');
-      expect(r.state.priceOf(PremiumPlan.monthly), '₹95.00');
+      expect(r.state.priceOf(PremiumPlan.yearly), '₹749');
+      expect(r.state.priceOf(PremiumPlan.monthly), '₹95');
     });
 
     test('fall back to 799 and 99 when the store is unavailable', () async {
@@ -400,18 +400,21 @@ void main() {
       expect(r.store.restores, 0);
     });
 
-    test('a pending payment keeps Buy off for both plans, not Restore', () async {
-      final r = await _make();
-      r.store.emit(_bought(StorePurchaseStatus.pending));
-      await pumpEventQueue();
-      await r.ctl.buy();
-      expect(r.store.bought, isEmpty);
-      await r.ctl.restore();
-      expect(r.store.restores, 1);
-      r.ctl.select(PremiumPlan.monthly);
-      await r.ctl.buy();
-      expect(r.store.bought, isEmpty);
-    });
+    test(
+      'a pending payment keeps Buy off for both plans, not Restore',
+      () async {
+        final r = await _make();
+        r.store.emit(_bought(StorePurchaseStatus.pending));
+        await pumpEventQueue();
+        await r.ctl.buy();
+        expect(r.store.bought, isEmpty);
+        await r.ctl.restore();
+        expect(r.store.restores, 1);
+        r.ctl.select(PremiumPlan.monthly);
+        await r.ctl.buy();
+        expect(r.store.bought, isEmpty);
+      },
+    );
 
     test('load resets a finished state but not a busy one', () async {
       final r = await _make();

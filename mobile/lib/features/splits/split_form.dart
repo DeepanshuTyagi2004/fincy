@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fincy_engine/fincy_engine.dart' show LedgerEntry, Paise;
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -401,6 +402,17 @@ class _SplitFormState extends ConsumerState<SplitForm> {
   /// More than the server takes: said at once, and nothing goes on or out.
   bool get _tooLarge => (_total ?? 0) > maxSplitPaise;
 
+  /// Less than a split can be: said at once, and nothing goes on or out. An older split's own amount
+  /// may stay as it is.
+  bool get _tooSmall {
+    final total = _total;
+    return total != null &&
+        total < minSplitPaise &&
+        total != widget.editing?.paise;
+  }
+
+  bool get _badAmount => _tooLarge || _tooSmall;
+
   String? get _myName {
     final name = ref.watch(userNameProvider);
     return name.isEmpty ? null : name;
@@ -479,9 +491,34 @@ class _SplitFormState extends ConsumerState<SplitForm> {
 
   SplitCalc? _calc(List<_Who> people) {
     final total = _total;
-    return total == null
-        ? null
-        : computeSplit(total: total, ids: _ids(people), plan: _plan);
+    return total == null ? null : _compute(total, _ids(people), _plan);
+  }
+
+  /// The shares, with small ones allowed only where a saved split already has
+  /// them: its note or photos can still be changed.
+  SplitCalc _compute(int total, List<String> ids, SplitPlan plan) {
+    final calc = computeSplit(total: total, ids: ids, plan: plan);
+    final saved = widget.editing;
+    if (!calc.tooSmall || saved == null) return calc;
+    final small = computeSplit(
+      total: total,
+      ids: ids,
+      plan: plan,
+      allowSmall: true,
+    );
+    final me = ref.read(meIdProvider).value;
+    String server(String id) => id == 'me' ? me ?? id : id;
+    final now = {
+      for (final (i, share) in small.shares!.indexed)
+        if (share > 0) server(ids[i]): share,
+    };
+    final before = {
+      for (final s in saved.shares)
+        if (s.paise > 0) s.userId: s.paise,
+    };
+    return server(plan.payerId) == saved.payerUserId && mapEquals(now, before)
+        ? small
+        : calc;
   }
 
   /// Puts [id] in or out of the split. In a group the members are in unless
@@ -545,6 +582,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         () => _error = AppLocalizations.of(context).splitsNeedAmount,
       );
     }
+    if (_tooSmall) return;
     setState(() {
       _error = null;
       _step = SplitStep.who;
@@ -558,7 +596,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     if (step == SplitStep.how && _total == null) {
       return setState(() => _error = l10n.splitsNeedAmount);
     }
-    if (step == SplitStep.how && _tooLarge) return;
+    if (step == SplitStep.how && _badAmount) return;
     setState(() {
       _error = null;
       _step = step;
@@ -642,7 +680,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     final l10n = AppLocalizations.of(context);
     final total = _total;
     if (total == null) return setState(() => _error = l10n.splitsNeedAmount);
-    if (_tooLarge) return;
+    if (_badAmount) return;
     if (_photos.uploading) {
       setState(() {
         _busy = true;
@@ -657,7 +695,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     }
     final ids = _ids(people);
     final note = _note.text.trim();
-    final shares = computeSplit(total: total, ids: ids, plan: _plan).shares;
+    final shares = _compute(total, ids, _plan).shares;
     final draft = buildSplitDraft(
       total: total,
       ids: ids,
@@ -1111,7 +1149,7 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         () => _error = AppLocalizations.of(context).splitsNeedAmount,
       );
     }
-    if (_tooLarge) return;
+    if (_badAmount) return;
     if (_compact) return setState(() => _step = SplitStep.how);
     final plan = await showFincyBottomSheet<SplitPlan>(
       context,
@@ -1119,6 +1157,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
         total: total,
         people: people,
         plan: _plan,
+        compute: (plan) =>
+            _compute(total, [for (final p in people) p.id], plan),
         onDone: (plan) => Navigator.of(sheet).pop(plan),
         onBack: () => Navigator.of(sheet).pop(),
       ),
@@ -1140,7 +1180,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
     List<_Who> people,
   ) {
     final total = _total;
-    if (total == null || people.isEmpty || calc == null) return (null, false);
+    if (total == null || people.isEmpty || calc == null || _tooSmall) {
+      return (null, false);
+    }
     final shares = calc.shares;
     if (shares == null) {
       return (splitStatusText(l10n, calc, _plan.type), true);
@@ -1298,6 +1340,8 @@ class _SplitFormState extends ConsumerState<SplitForm> {
             : state.members.where((m) => m.id == joinWho.id).firstOrNull);
     final errorText = _tooLarge
         ? l10n.splitsAmountTooLarge(formatRupees(const Paise(maxSplitPaise)))
+        : _tooSmall
+        ? l10n.splitsAmountTooSmall(formatRupees(const Paise(minSplitPaise)))
         : _error ??
               (joinWho == null ? null : l10n.splitNeedsJoin(joinWho.name));
 
@@ -1458,6 +1502,9 @@ class _SplitFormState extends ConsumerState<SplitForm> {
                           _plan = plan;
                           _padOpen = padOpen;
                         },
+                        compute: (plan) => _compute(total, [
+                          for (final p in howPeople) p.id,
+                        ], plan),
                         onDone: (plan) => setState(() {
                           _error = null;
                           _plan = plan;

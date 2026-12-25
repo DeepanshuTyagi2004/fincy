@@ -311,8 +311,7 @@ class _PaymentPopupState extends ConsumerState<PaymentPopup> {
     );
   }
 
-  String _amount(Paise amount) =>
-      formatRupees(amount, paise: amount.value % 100 != 0);
+  String _amount(Paise amount) => formatRupees(amount);
 
   /// The check and what was saved, with Undo and Done.
   Widget _savedPanel(AppLocalizations l10n, FincyColors c) {
@@ -613,10 +612,7 @@ class PopupShellSheet extends StatelessWidget {
               header: true,
               child: Text(
                 // The same amount text as the real sheet's header.
-                l10n.splitPopupTitle(
-                  formatRupees(Paise(amount), paise: amount % 100 != 0),
-                  name,
-                ),
+                l10n.splitPopupTitle(formatRupees(Paise(amount)), name),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),

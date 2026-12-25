@@ -1,7 +1,5 @@
-import 'package:fincy_engine/fincy_engine.dart' show Paise;
 import 'package:flutter/material.dart';
 
-import '../app/format.dart';
 import '../app/money_input.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/fincy_type.dart';
@@ -37,12 +35,7 @@ class AmountReadout extends StatelessWidget {
         : switch (calc.error) {
             AmountError.divideByZero => l10n.calcDivideByZero,
             AmountError.notPositive => l10n.calcNotPositive,
-            AmountError.aboveMax => l10n.calcAboveMax(
-              formatRupees(
-                Paise(calc.maxPaise),
-                paise: calc.maxPaise % 100 != 0,
-              ),
-            ),
+            AmountError.aboveMax => l10n.calcAboveMax(calc.maxText),
             null => null,
           };
     return Column(

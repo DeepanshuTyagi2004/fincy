@@ -256,6 +256,28 @@ void main() {
     },
   );
 
+  for (final reduced in [true, false]) {
+    shellTest('switching from an open box above keeps the tapped category and '
+        'its box in view (reduced motion: $reduced)', (tester) async {
+      final engine = await openEngine(tester, messages: sampleMessages);
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: '/txn/3',
+        reducedMotion: reduced,
+      );
+      await settleReal(tester);
+      await _tap(tester, _key('txn-category'));
+      // Shopping is open; Travel is lines below it.
+      await _tap(tester, _key('cat-travel'));
+      await tester.pumpAndSettle();
+      expect(_key('sub-box-shopping'), findsNothing);
+      expect(_key('cat-travel').hitTestable(), findsOneWidget);
+      expect(_key('sub-just-travel').hitTestable(), findsOneWidget);
+      expect(_key('sub-add-travel').hitTestable(), findsOneWidget);
+    });
+  }
+
   shellTest('"Just Transport" picks the plain category', (tester) async {
     final engine = await _openSheet(tester);
     await _tap(tester, _key('cat-scope'));
@@ -360,6 +382,16 @@ void main() {
           : _startsWith('change-').first,
     );
     await _tap(tester, _key('cat-transport'));
+    // The chips on Transport's own line stay; its box is right under them.
+    final chip = tester.getRect(_key('cat-transport'));
+    final box = tester.getRect(_key('sub-box-transport'));
+    expect(box.top - chip.bottom, inInclusiveRange(0, 12));
+    expect(
+      _startsWith('cat-').evaluate().where(
+        (e) => tester.getTopLeft(find.byWidget(e.widget)).dy >= box.bottom,
+      ),
+      isNotEmpty,
+    );
     await _tap(tester, _key('sub-transport-auto'));
     expect((await _rules(tester, engine)).single.pick, 'transport/auto');
   });
@@ -406,17 +438,20 @@ void main() {
     return engine;
   }
 
-  shellTest('the popup: the chip of a sorted payment keeps Transport · Auto', (
+  shellTest('the popup: a sorted payment opens on its own subcategory', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
     final engine = await openChoices(tester);
-    final chip = _key('back-chip-transport/auto').hitTestable().first;
+    expect(
+      tester.getSemantics(_key('back-chip-transport')),
+      isSemantics(isSelected: true, isExpanded: true),
+    );
+    final chip = _key('sub-transport-auto');
     expect(
       tester.getSemantics(chip),
-      isSemantics(label: 'Transport · Auto', isSelected: true),
+      isSemantics(label: 'Auto', isSelected: true),
     );
-    expect(_key('back-chip-transport'), findsNothing);
     await _tap(tester, chip);
     expect((await _rules(tester, engine)).single.pick, 'transport/auto');
     handle.dispose();
@@ -424,7 +459,7 @@ void main() {
 
   shellTest("the popup names the user's own subcategory", (tester) async {
     await openChoices(tester, own: 'Office cab');
-    expect(find.text('Transport · Office cab'), findsWidgets);
+    expect(find.text('Office cab'), findsWidgets);
   });
 
   shellTest('the why line of a merchant names its subcategory', (tester) async {

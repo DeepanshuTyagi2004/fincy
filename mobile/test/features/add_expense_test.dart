@@ -376,7 +376,7 @@ void main() {
       );
       await tester.tap(_save);
       await _settle(tester);
-      expect(find.text('Added ₹480.50'), findsOneWidget);
+      expect(find.text('Added ₹481'), findsOneWidget);
       expect((await _ledger(tester, engine)).single.amount, const Paise(48050));
     });
 

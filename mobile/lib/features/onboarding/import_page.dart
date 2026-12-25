@@ -464,7 +464,6 @@ class _MonthSoFarState extends ConsumerState<_MonthSoFar> {
           AmountText(
             summary.spend,
             size: AmountSize.hero,
-            paise: true,
             alignment: AlignmentDirectional.centerStart,
           ),
           const SizedBox(height: Space.s8),

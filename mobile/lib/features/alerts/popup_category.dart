@@ -8,6 +8,7 @@ import '../../app/format.dart';
 import '../../app/mask_amounts.dart';
 import '../../app/providers.dart';
 import '../../app/subcategories.dart';
+import '../../app/theme/control_tokens.dart';
 import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/fincy_type.dart';
 import '../../app/theme/pigments.dart';
@@ -17,12 +18,15 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/reveal.dart';
 import '../../widgets/app_tile.dart';
 import '../../widgets/control_tap.dart';
+import '../../widgets/drawer_wrap.dart';
 import '../../widgets/fincy_bottom_sheet.dart';
 import '../../widgets/fincy_button.dart';
 import '../../widgets/fincy_toggle.dart';
 import '../../widgets/silk_panel.dart';
 import '../categories/category_editor.dart';
 import '../categories/category_search.dart';
+import '../categories/subcategory_chips.dart';
+import '../categories/subcategory_editor.dart';
 import '../sorting/question_when.dart';
 import '../transaction/category_sheet.dart';
 import '../transaction/entry_display.dart';
@@ -49,7 +53,8 @@ class PopupSilk extends StatelessWidget {
   );
 }
 
-/// "What was it for?": one tap on a tile saves the answer.
+/// "What was it for?": one tap on a tile saves the answer, or opens the
+/// subcategories of a category that has some right under it.
 class PopupCategory extends ConsumerStatefulWidget {
   const PopupCategory({
     super.key,
@@ -82,6 +87,24 @@ class PopupCategory extends ConsumerStatefulWidget {
 
 class _PopupCategoryState extends ConsumerState<PopupCategory> {
   String _query = '';
+
+  /// The category whose subcategories the user opened, once they [_chose].
+  String? _picked;
+  bool _chose = false;
+
+  /// The category whose subcategories are open. A sorted payment starts with
+  /// its own, so a tap never wipes its subcategory. Not kept from the first
+  /// build: the user's own subcategories load after it.
+  String? get _open => _chose
+      ? _picked
+      : widget.question.shown.shownSubcategory == null
+      ? null
+      : widget.question.shown.category;
+
+  void _toggle(String category) => setState(() {
+    _picked = category == _open ? null : category;
+    _chose = true;
+  });
 
   bool get _canRemember => widget.question.rulePattern != null;
 
@@ -120,14 +143,9 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
     final name = _query.trim();
     // Loads the user's own subcategories and rebuilds with their names.
     ref.watch(customSubcategoriesProvider);
-    // A sorted payment's own category is offered with its subcategory: the
-    // plain one would wipe it from the payee's rule.
     final sorted = q.shown.shownSubcategory == null ? null : q.shown.pick;
     final shown = name.isEmpty
-        ? [
-            for (final c in q.likely)
-              sorted != null && c == q.shown.category ? sorted : c,
-          ]
+        ? q.likely
         : matchCategories(
             l10n,
             name,
@@ -206,34 +224,68 @@ class _PopupCategoryState extends ConsumerState<PopupCategory> {
         LayoutBuilder(
           builder: (context, box) {
             final width = (box.maxWidth - Space.s8 * (columns - 1)) / columns;
-            return Wrap(
+            return DrawerWrap(
               spacing: Space.s8,
               runSpacing: Space.s8,
-              children: [
+              items: [
                 for (final c in shown)
-                  SizedBox(
-                    // A subcategory's label is long: it takes a whole row.
-                    width: splitPick(c).subcategory != null
-                        ? box.maxWidth
-                        : width,
-                    child: _Tile(
-                      key: ValueKey('back-chip-$c'),
-                      icon: categoryIcon(c),
-                      category: splitPick(c).category,
-                      label: categoryLabel(l10n, c),
-                      selected: c == q.guess || c == sorted,
-                      onTap: () => _answer(c),
+                  if (splitPick(c).subcategory == null &&
+                      subcategoriesOf(c).isNotEmpty)
+                    (
+                      item: SizedBox(
+                        key: ValueKey('back-item-$c'),
+                        width: width,
+                        child: _Tile(
+                          key: ValueKey('back-chip-$c'),
+                          icon: categoryIcon(c),
+                          category: c,
+                          label: categoryLabel(l10n, c),
+                          selected: c == (_open ?? q.guess),
+                          expanded: c == _open,
+                          onTap: () => _toggle(c),
+                        ),
+                      ),
+                      drawer: c == _open
+                          ? SubcategoryChips(
+                              category: c,
+                              current: sorted,
+                              onPick: _answer,
+                              onAdd: () => addSubcategory(context, c, _answer),
+                            )
+                          : null,
+                    )
+                  else
+                    (
+                      item: SizedBox(
+                        key: ValueKey('back-item-$c'),
+                        // A subcategory's label is long: it takes a whole row.
+                        width: splitPick(c).subcategory != null
+                            ? box.maxWidth
+                            : width,
+                        child: _Tile(
+                          key: ValueKey('back-chip-$c'),
+                          icon: categoryIcon(c),
+                          category: splitPick(c).category,
+                          label: categoryLabel(l10n, c),
+                          selected: c == sorted || c == (_open ?? q.guess),
+                          onTap: () => _answer(c),
+                        ),
+                      ),
+                      drawer: null,
                     ),
-                  ),
                 if (creates)
-                  SizedBox(
-                    width: box.maxWidth,
-                    child: _Tile(
-                      key: const ValueKey('back-create'),
-                      icon: Icons.add_rounded,
-                      label: l10n.categoryCreateFromSearch(name),
-                      onTap: () => _create(name),
+                  (
+                    item: SizedBox(
+                      key: const ValueKey('back-item-create'),
+                      width: box.maxWidth,
+                      child: _Tile(
+                        key: const ValueKey('back-create'),
+                        icon: Icons.add_rounded,
+                        label: l10n.categoryCreateFromSearch(name),
+                        onTap: () => _create(name),
+                      ),
                     ),
+                    drawer: null,
                   ),
               ],
             );
@@ -304,12 +356,16 @@ class _Tile extends StatelessWidget {
     required this.onTap,
     this.category,
     this.selected = false,
+    this.expanded,
   });
 
   final IconData icon;
   final String label;
   final String? category;
   final bool selected;
+
+  /// Whether its subcategories are open; null when it has none.
+  final bool? expanded;
   final VoidCallback onTap;
 
   @override
@@ -318,6 +374,7 @@ class _Tile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      expanded: expanded,
       label: label,
       excludeSemantics: true,
       onTap: onTap,
@@ -345,6 +402,12 @@ class _Tile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: FincyType.s.copyWith(color: colors.text),
                 ),
+                if (expanded != null)
+                  Icon(
+                    expanded! ? Icons.expand_less : Icons.expand_more,
+                    size: ControlTokens.smallIcon,
+                    color: colors.soft,
+                  ),
               ],
             ),
           ),

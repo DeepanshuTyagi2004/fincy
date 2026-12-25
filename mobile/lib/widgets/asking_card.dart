@@ -176,17 +176,7 @@ class AskFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.fincyColors;
     final base = style.copyWith(color: colors.askInk);
-    TextSpan small(String text, double share, [Color? color]) => TextSpan(
-      text: text,
-      style: base.apply(
-        fontSizeFactor: share,
-        letterSpacingFactor: 0,
-        color: color,
-      ),
-    );
     final sign = amount.indexOf('₹');
-    final dot = amount.lastIndexOf('.');
-    final end = dot < 0 ? amount.length : dot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -199,15 +189,15 @@ class AskFigure extends StatelessWidget {
               children: [
                 if (sign >= 0) ...[
                   TextSpan(text: amount.substring(0, sign)),
-                  small('₹', AskingTokens.rupeeShare),
-                ],
-                TextSpan(text: amount.substring(sign + 1, end)),
-                if (dot >= 0)
-                  small(
-                    amount.substring(dot),
-                    AskingTokens.paiseShare,
-                    colors.askSoft,
+                  TextSpan(
+                    text: '₹',
+                    style: base.apply(
+                      fontSizeFactor: AskingTokens.rupeeShare,
+                      letterSpacingFactor: 0,
+                    ),
                   ),
+                ],
+                TextSpan(text: amount.substring(sign + 1)),
               ],
             ),
           ),

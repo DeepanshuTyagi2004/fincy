@@ -276,10 +276,10 @@ bool _matchesQuery(
   final amount = _plainAmount(q);
   // Both amounts a row shows: the share, and what was paid.
   return amount.isNotEmpty &&
-      [e.amount, e.paidAmount].any(
-        (shown) =>
-            _plainAmount(formatRupees(shown, paise: true)).contains(amount),
-      );
+      [
+        e.amount,
+        e.paidAmount,
+      ].any((shown) => amountSearchText(shown).contains(amount));
 }
 
 /// The top-spends group [e] belongs to.

@@ -34,13 +34,12 @@ const rows = async (em: EntityManager, sql: string, params: unknown[]): Promise<
   (await em.execute(sql, params as never[])) as unknown as Row[];
 const marks = (n: number) => Array.from({ length: n }, () => '?').join(', ');
 
-/** Paise as rupees with Indian grouping and no paise when whole: 125000 -> "₹1,250", 125050 -> "₹1,250.50", 12500000 -> "₹1,25,000". */
+/** Paise as whole rupees, rounded half up like the app, with Indian grouping: 125050 -> "₹1,251", 12500000 -> "₹1,25,000". */
 export function formatRupees(paise: number): string {
-  const whole = String(Math.floor(paise / 100));
-  const cents = paise % 100;
+  const whole = String(Math.round(paise / 100));
   const head = whole.slice(0, -3);
   const grouped = head === '' ? whole : `${head.replace(/\B(?=(\d{2})+$)/g, ',')},${whole.slice(-3)}`;
-  return `₹${grouped}${cents === 0 ? '' : `.${String(cents).padStart(2, '0')}`}`;
+  return `₹${grouped}`;
 }
 
 /**

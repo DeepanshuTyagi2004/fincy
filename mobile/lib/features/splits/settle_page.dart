@@ -37,7 +37,7 @@ import 'people_repository.dart';
 import 'person_view.dart';
 import 'save_tries.dart';
 import 'settle_parts.dart';
-import 'split_math.dart' show maxSplitPaise;
+import 'split_math.dart' show maxSplitPaise, openPaise;
 import 'settle_payment_picker.dart';
 import 'settlement_link.dart';
 import 'split_date_row.dart';
@@ -280,7 +280,8 @@ class _FlowState extends ConsumerState<_Flow> {
   bool _leftOut(_Over how) =>
       _cutOff?.over == how || (_overDue && _over == how);
 
-  bool get _overDue => _sum > _due;
+  /// More than is owed, by enough to read as an amount (#257).
+  bool get _overDue => openPaise(_sum - _due) > 0;
 
   /// The parts that count: an extra that is not carried is cut from the last.
   List<SettlePart> get _counted =>
@@ -627,7 +628,7 @@ class _FlowState extends ConsumerState<_Flow> {
 
   /// What is still open after [paid], in the direction of this settle-up. From
   /// the real balance: with nothing owed, any payment leaves one owing.
-  int _leftAfter(int paid) => _owed - paid;
+  int _leftAfter(int paid) => openPaise(_owed - paid);
 
   /// What the balance reads after this settle-up.
   String _after(AppLocalizations l10n, int left) {
@@ -769,12 +770,12 @@ class _FlowState extends ConsumerState<_Flow> {
       state = widget.groupId != null && !person.pending
           ? l10n.splitsSettledInGroup(person.name)
           : l10n.splitsSettledWith(person.name);
-    } else if (paise != null && paise < net.abs()) {
+    } else if (paise != null && openPaise(net.abs() - paise) > 0) {
       state = l10n.settleStaysOpen(
         _money(net.abs()),
         _money(net.abs() - paise),
       );
-    } else if (paise != null && paise > net.abs()) {
+    } else if (paise != null && openPaise(paise - net.abs()) > 0) {
       state = l10n.settleOverDue(_money(paise - net.abs()), _money(net.abs()));
     } else if (_iOwe) {
       state = l10n.settleYouOweSettles(_money(-net));
@@ -995,8 +996,8 @@ class _FlowState extends ConsumerState<_Flow> {
 
   (Widget, List<Widget>) _partsStep(AppLocalizations l10n) {
     final sum = _sum;
-    final short = _target - sum;
-    final over = sum - _due;
+    final short = openPaise(_target - sum);
+    final over = openPaise(sum - _due);
     final String state;
     if (_parts.isEmpty) {
       state = l10n.settleNothingAdded;

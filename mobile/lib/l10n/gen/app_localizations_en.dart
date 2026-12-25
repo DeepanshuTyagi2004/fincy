@@ -2206,6 +2206,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String splitsAmountTooSmall(String least) {
+    return 'A split should be $least or more.';
+  }
+
+  @override
+  String splitShareTooSmall(String least) {
+    return 'Each person\'s share should be $least or more.';
+  }
+
+  @override
   String get splitsHistoryFailed => 'Could not load the history.';
 
   @override

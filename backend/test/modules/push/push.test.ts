@@ -261,7 +261,7 @@ describe('splits', () => {
     const [tb, tc] = [await tokenFor(b.id), await tokenFor(c.id)];
     const res = await send('post', '/v1/splits', a.id, split(a.id, b.id, { paise: 125050, shares: [{ userId: a.id, paise: 25 }, { userId: b.id, paise: 125025 }] }));
     expect(res.status).toBe(201);
-    expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha added a ₹1,250.50 split with you', data: { kind: 'split_added', splitId: res.body.id } });
+    expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha added a ₹1,251 split with you', data: { kind: 'split_added', splitId: res.body.id } });
     expect(lastTo(tc)).toBeUndefined();
   });
 
@@ -343,13 +343,13 @@ describe('splits', () => {
     expect(sent.length).toBe(before);
   });
 
-  it('settlement notifies with amount formatted ₹1,250.50', async () => {
+  it('settlement notifies with amount formatted ₹1,251', async () => {
     const [a, b] = [await user({ name: 'Asha' }), await user()];
     await connect(a, b);
     const tb = await tokenFor(b.id);
     const res = await send('post', '/v1/settlements', a.id, { withUserId: b.id, paise: 125050, direction: 'paid' });
     expect(res.status).toBe(201);
-    expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha recorded a ₹1,250.50 settle-up with you', data: { kind: 'settlement' } });
+    expect(lastTo(tb)!.msg).toEqual({ title: 'Fincy', body: 'Asha recorded a ₹1,251 settle-up with you', data: { kind: 'settlement' } });
   });
 
   it('a group settlement push carries the group id', async () => {
@@ -391,7 +391,7 @@ describe('splits', () => {
       const [a, b] = [await user({ name: '' }), await user()];
       const jobs: PushMessage[] = [];
       await createSplitEvents(async (j) => void jobs.push(j.msg)).settlement(em(), a.id, b.id, 5);
-      expect(jobs[0]!.body).toBe('Someone recorded a ₹0.05 settle-up with you');
+      expect(jobs[0]!.body).toBe('Someone recorded a ₹0 settle-up with you');
       // Balances that cancelled out moved no money, so no "₹0".
       await createSplitEvents(async (j) => void jobs.push(j.msg)).settlementDeleted(em(), a.id, b.id, crypto.randomUUID(), 0);
       expect(jobs[1]!.body).toBe('Someone removed a settle-up with you');
@@ -433,12 +433,13 @@ describe('notifyUsers', () => {
 describe('formatRupees', () => {
   it.each([
     [0, '₹0'],
-    [5, '₹0.05'],
+    [5, '₹0'],
+    [50, '₹1'],
     [100, '₹1'],
     [99900, '₹999'],
     [100000, '₹1,000'],
     [125000, '₹1,250'],
-    [125050, '₹1,250.50'],
+    [125050, '₹1,251'],
     [1234500, '₹12,345'],
     [12500000, '₹1,25,000'],
     [1000000000, '₹1,00,00,000'],

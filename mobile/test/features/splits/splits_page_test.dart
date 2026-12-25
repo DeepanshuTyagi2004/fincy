@@ -101,7 +101,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('You owe ₹350.50'), findsOneWidget);
+      expect(find.text('You owe ₹351'), findsOneWidget);
     });
 
     shellTest('group balance is Settled at zero', (tester) async {
@@ -156,7 +156,7 @@ void main() {
       expect(find.textContaining('Kabir Shah'), findsNothing);
     });
 
-    shellTest('an amount with paise reads in full on an Overview row', (
+    shellTest('an amount with paise shows whole rupees on an Overview row', (
       tester,
     ) async {
       await openSplits(
@@ -165,7 +165,7 @@ void main() {
         keys: await keysWithKabir(owes: 81050),
       );
       await openOverview(tester);
-      expect(balanceRow('Kabir Shah owes you ₹810.50'), findsOneWidget);
+      expect(balanceRow('Kabir Shah owes you ₹811'), findsOneWidget);
     });
 
     shellTest('opens a pending person', (tester) async {
@@ -330,7 +330,7 @@ void main() {
         await overview(tester);
         expect(balanceRow('You owe Priya Nair ₹420'), findsOneWidget);
         expect(find.textContaining('Flat 302 · +₹560'), findsOneWidget);
-        expect(find.textContaining('Just you two · +₹260.50'), findsOneWidget);
+        expect(find.textContaining('Just you two · +₹261'), findsOneWidget);
         expect(
           find.textContaining('Just you two · −\u2060₹420'),
           findsOneWidget,

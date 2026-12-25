@@ -50,15 +50,9 @@ void main() {
         find.text(left < 0 ? 'Spent over what came in' : 'Still with you'),
         findsOneWidget,
       );
+      expect(find.text(formatRupees(Paise(left.abs()))), findsOneWidget);
       expect(
-        find.text(formatRupees(Paise(left.abs()), paise: false)),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining(
-          'you received in December.',
-          skipOffstage: false,
-        ),
+        find.textContaining('you received in December.', skipOffstage: false),
         findsOneWidget,
       );
       // A sum is on brass, never in a category's colour (#246).

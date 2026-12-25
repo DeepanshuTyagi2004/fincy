@@ -184,11 +184,11 @@ describe('remove and leave', () => {
     expect(refused.status).toBe(403);
     const split = await send('post', '/v1/splits', a.id, {
       groupId: gid,
-      paise: 100,
+      paise: 200,
       payerUserId: a.id,
       shares: [
-        { userId: a.id, paise: 50 },
-        { userId: b.id, paise: 50 },
+        { userId: a.id, paise: 100 },
+        { userId: b.id, paise: 100 },
       ],
     });
     expect(split.status).toBe(400);
@@ -265,18 +265,18 @@ describe('rejoin and connection', () => {
     const b = await user();
     const gid = await group(a, b);
     const direct = (payer: string, other: string) => ({
-      paise: 100,
+      paise: 200,
       payerUserId: payer,
       shares: [
-        { userId: payer, paise: 50 },
-        { userId: other, paise: 50 },
+        { userId: payer, paise: 100 },
+        { userId: other, paise: 100 },
       ],
     });
     expect((await send('post', '/v1/splits', a.id, direct(a.id, b.id))).status).toBe(201);
     const [owed] = (await send('get', '/v1/balances', a.id)).body as { userId: string }[];
     expect(owed!.userId).toBe(b.id);
     // The direct split sits outside the group balance, so the group is already settled.
-    await send('post', '/v1/settlements', b.id, { withUserId: a.id, paise: 50, direction: 'paid' });
+    await send('post', '/v1/settlements', b.id, { withUserId: a.id, paise: 100, direction: 'paid' });
     await send('delete', `/v1/groups/${gid}/members/${b.id}`, b.id);
     const res = await send('post', '/v1/splits', a.id, direct(a.id, b.id));
     expect(res.status).toBe(403);

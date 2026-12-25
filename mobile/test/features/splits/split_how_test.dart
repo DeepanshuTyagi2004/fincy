@@ -187,14 +187,12 @@ void main() {
   });
 
   group('tabs and equal', () {
-    testWidgets('equal shows exact amounts, paise when not whole', (
-      tester,
-    ) async {
+    testWidgets('equal shows whole rupees', (tester) async {
       await _pump(tester, people: const [_me, _a], total: 51700);
       await showWays(tester);
-      // 517 / 2 = 258.50 each, never rounded to 259.
-      expect(find.text('₹258.50'), findsNWidgets(2));
-      expect(find.text('₹259'), findsNothing);
+      // 517 / 2 = 258.50 each.
+      expect(find.text('₹259'), findsNWidgets(2));
+      expect(find.textContaining('.50'), findsNothing);
     });
 
     testWidgets('equal: toggling a person updates out and Done returns it', (
@@ -318,7 +316,7 @@ void main() {
       await _type(tester, 'me', '100');
       await _type(tester, 'a', '100.5');
       // The row left over takes the rest.
-      expect(_text(tester, 'c'), '₹99.50');
+      expect(_text(tester, 'c'), '₹100');
       expect(find.text('Adds up to ₹300'), findsOneWidget);
       expect(_doneEnabled(tester), isTrue);
       // Typing the row left over keeps it where it is.
@@ -363,8 +361,8 @@ void main() {
       await tester.pump();
       await _type(tester, 'me', '33.33');
       // 66.67 over two rows: 33.34 and 33.33, never lost or invented.
-      expect(_text(tester, 'a'), '₹33.34');
-      expect(_text(tester, 'c'), '₹33.33');
+      expect(_text(tester, 'a'), '₹33');
+      expect(_text(tester, 'c'), '₹33');
       await tester.tap(find.byKey(const ValueKey('split-how-done')));
       expect(done.single.inputs, {'me': 3333, 'a': 3334, 'c': 3333});
     });
@@ -461,7 +459,7 @@ void main() {
           inputs: {'me': 10000, 'a': 12050, 'c': 7950},
         ),
       );
-      expect(_text(tester, 'a'), '₹120.50');
+      expect(_text(tester, 'a'), '₹121');
       expect(_text(tester, 'me'), '₹100');
       expect(_doneEnabled(tester), isTrue);
     });
@@ -491,7 +489,7 @@ void main() {
           inputs: {'a': -2050, 'c': 3000},
         ),
       );
-      expect(find.text('−₹20.50'), findsOneWidget);
+      expect(find.text('−₹21'), findsOneWidget);
       expect(find.text('+₹30'), findsOneWidget);
     });
 
@@ -631,16 +629,16 @@ void main() {
 
     testWidgets('sub-lines come from the real total in paise', (tester) async {
       await _pump(tester, people: const [_me, _a], total: 51700);
-      expect(find.text('Asha owes ₹258.50'), findsOneWidget);
+      expect(find.text('Asha owes ₹259'), findsOneWidget);
       expect(find.text('Asha owes ₹517'), findsOneWidget);
-      expect(find.text('You owe ₹258.50'), findsOneWidget);
+      expect(find.text('You owe ₹259'), findsOneWidget);
       expect(find.text('You owe ₹517'), findsOneWidget);
     });
 
     testWidgets('an odd paisa goes to the first person', (tester) async {
       await _pump(tester, people: const [_me, _a], total: 10001);
       expect(find.text('Asha owes ₹50'), findsOneWidget);
-      expect(find.text('You owe ₹50.01'), findsOneWidget);
+      expect(find.text('You owe ₹50'), findsOneWidget);
     });
 
     testWidgets('the four cards sit two by two', (tester) async {

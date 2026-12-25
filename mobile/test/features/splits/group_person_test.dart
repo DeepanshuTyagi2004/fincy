@@ -39,7 +39,7 @@ void main() {
     });
 
     shellTest('history names a member who left, and Someone for a deleted '
-        'account; balances keep their paise (#87)', (tester) async {
+        'account; balances show whole rupees', (tester) async {
       const goneId = '00000000-0000-4000-8000-0000000000b7';
       const deletedId = '00000000-0000-4000-8000-0000000000b8';
       final detail = groupDetail(
@@ -74,11 +74,11 @@ void main() {
         ),
         location: '/group/$flatId',
       );
-      expect(find.text('You get back ₹1,620.33'), findsOneWidget);
+      expect(find.text('You get back ₹1,620'), findsOneWidget);
       await openBalances(tester);
-      expect(find.text('+₹1,240.33', findRichText: true), findsOneWidget);
+      expect(find.text('+₹1,240', findRichText: true), findsOneWidget);
       await closeSheet(tester);
-      expect(find.text('you lent ₹33.33'), findsOneWidget);
+      expect(find.text('you lent ₹33'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Water'),
         200,
@@ -1120,7 +1120,7 @@ void main() {
       );
     });
 
-    shellTest('a split with paise is not rounded in the list', (tester) async {
+    shellTest('a split with paise is rounded in the list', (tester) async {
       final group = groupDetail(expenses: [expense(paise: 9950)]);
       await openSplits(
         tester,
@@ -1128,7 +1128,7 @@ void main() {
         location: '/group/$flatId',
       );
       // The row, and the day's total over it.
-      expect(find.text('₹99.50'), findsNWidgets(2));
+      expect(find.text('₹100'), findsNWidgets(2));
     });
 
     shellTest('a group that is gone says so, in the settings too', (

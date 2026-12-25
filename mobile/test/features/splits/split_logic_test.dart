@@ -202,6 +202,22 @@ void main() {
     });
   });
 
+  test('a few paise left with someone on this phone is nothing owed', () {
+    PendingState state(List<int> amounts) => PendingState(
+      entries: [
+        for (final paise in amounts)
+          PendingEntry(
+            memberId: 'p-1',
+            paise: paise,
+            note: null,
+            at: DateTime.utc(2026, 12, 5),
+          ),
+      ],
+    );
+    expect(state([10033, -10000]).net('p-1'), 0);
+    expect(state([10050, -10000]).net('p-1'), 50);
+  });
+
   group('pending people across engines', () {
     PendingEntry entry(String memberId, int paise) => PendingEntry(
       memberId: memberId,

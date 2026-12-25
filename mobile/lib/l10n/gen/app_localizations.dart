@@ -3754,6 +3754,18 @@ abstract class AppLocalizations {
   /// **'The most you can split or settle at once is {limit}. Enter a smaller amount.'**
   String splitsAmountTooLarge(String limit);
 
+  /// A split below the least amount.
+  ///
+  /// In en, this message translates to:
+  /// **'A split should be {least} or more.'**
+  String splitsAmountTooSmall(String least);
+
+  /// A split where someone would owe less than the least amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Each person\'s share should be {least} or more.'**
+  String splitShareTooSmall(String least);
+
   /// Person page: the history read failed
   ///
   /// In en, this message translates to:

@@ -6,6 +6,14 @@ export '../../app/money_input.dart' show paiseToField, paiseToInput, parsePaise;
 /// more.
 const int maxSplitPaise = 1000000000;
 
+/// The least a split, or what one person owes from it, can be (#257): less
+/// would show as ₹0 or be a debt nobody can see.
+const int minSplitPaise = 100;
+
+/// A balance as people see it: under 50 paise it reads "₹0", so it is nothing
+/// owed (#257). The server leaves the same balances out.
+int openPaise(int paise) => paise.abs() < 50 ? 0 : paise;
+
 /// Equal shares of [total] paise among [count] people. The remainder paise go
 /// one each to the first people, so the shares always sum to [total].
 List<int> equalShares(int total, int count) {
@@ -27,12 +35,16 @@ class SplitCalc {
     this.left = 0,
     this.unit = SplitUnit.paise,
     this.negative = false,
+    this.tooSmall = false,
   });
 
   final List<int>? shares;
   final int left;
   final SplitUnit unit;
   final bool negative;
+
+  /// Adds up, but someone would owe less than [minSplitPaise].
+  final bool tooSmall;
 }
 
 /// Splits [total] paise in proportion to [weights] (largest remainder). The
@@ -55,8 +67,27 @@ List<int> apportion(int total, List<int> weights) {
   return result;
 }
 
-/// Paise per person in [ids] order (`ids[0]` is 'me') for [plan].
+/// Paise per person in [ids] order (`ids[0]` is 'me') for [plan]. A share under
+/// [minSplitPaise] that someone would owe is refused unless [allowSmall]; the
+/// payer owes nobody, so theirs can be any size.
 SplitCalc computeSplit({
+  required int total,
+  required List<String> ids,
+  required SplitPlan plan,
+  bool allowSmall = false,
+}) {
+  final calc = _divide(total: total, ids: ids, plan: plan);
+  final shares = calc.shares;
+  if (allowSmall || shares == null) return calc;
+  for (final (i, share) in shares.indexed) {
+    if (ids[i] != plan.payerId && share > 0 && share < minSplitPaise) {
+      return SplitCalc(unit: calc.unit, tooSmall: true);
+    }
+  }
+  return calc;
+}
+
+SplitCalc _divide({
   required int total,
   required List<String> ids,
   required SplitPlan plan,

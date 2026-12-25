@@ -634,3 +634,7 @@ The "Payment alerts" default is the notification permission. Read once, it kept 
 - **A date preset** must clear picked `from`/`to`, as `withDates` clears the preset.
 - **A capture-then-write action with Undo** needs a busy flag: a second tap captures the half-written state and its Undo replaces the good one.
 
+
+## Pickers that open in place (2026-12-25, #254)
+
+- **Opening one box closes another, and the page moves under the finger.** When the box that closes is above the tapped category, everything shifts up and the category can leave the screen. `SubcategoryBox` follows until both have finished moving, keeping the line above it in view too. An animation's first tick is at time zero, so "nothing moved this frame" does not mean it has ended.

@@ -48,8 +48,6 @@ Finder _type(String text) => find.byWidgetPredicate(
 Color _amountColour(WidgetTester tester, String text) =>
     (tester.widget<RichText>(find.text(text, findRichText: true)).text
             as TextSpan)
-        .children!
-        .single
         .style!
         .color!;
 

@@ -4,24 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('formatRupees', () {
-    test('paise show only when there are some', () {
+    test('paise never show', () {
       expect(formatRupees(const Paise(4238000)), '₹42,380');
-      expect(formatRupees(const Paise(4238020)), '₹42,380.20');
+      expect(formatRupees(const Paise(4238020)), '₹42,380');
     });
 
-    test('paise when asked', () {
-      expect(formatRupees(const Paise(4238050), paise: true), '₹42,380.50');
-      expect(formatRupees(const Paise(5), paise: true), '₹0.05');
+    test('a negative amount that rounds to nothing has no minus', () {
+      expect(formatRupees(const Paise(-49)), '₹0');
+      expect(formatRupees(const Paise(-50)), '−₹1');
     });
 
     test('Indian grouping', () {
       expect(formatRupees(const Paise(1000000000)), '₹1,00,00,000');
       expect(formatRupees(const Paise(100000)), '₹1,000');
       expect(formatRupees(const Paise(0)), '₹0');
-      expect(
-        formatRupees(const Paise(9999999999), paise: true),
-        '₹9,99,99,999.99',
-      );
     });
 
     test('spend uses U+2212, income uses plus, none has no sign', () {
@@ -34,10 +30,10 @@ void main() {
     });
 
     test('whole rupees round half up', () {
-      expect(formatRupees(const Paise(4238099), paise: false), '₹42,381');
-      expect(formatRupees(const Paise(4238049), paise: false), '₹42,380');
-      expect(formatRupees(const Paise(4238050), paise: false), '₹42,381');
-      expect(formatRupees(const Paise(99), paise: false), '₹1');
+      expect(formatRupees(const Paise(4238099)), '₹42,381');
+      expect(formatRupees(const Paise(4238049)), '₹42,380');
+      expect(formatRupees(const Paise(4238050)), '₹42,381');
+      expect(formatRupees(const Paise(99)), '₹1');
     });
 
     test('an explicit sign wins over the sign of the amount', () {
@@ -54,6 +50,29 @@ void main() {
     test('a negative amount keeps its magnitude', () {
       expect(formatRupees(const Paise(-25000)), '−₹250');
     });
+  });
+
+  test('an amount being typed keeps its paise', () {
+    expect(formatTypedRupees(const Paise(4238050)), '₹42,380.50');
+    expect(formatTypedRupees(const Paise(5)), '₹0.05');
+    expect(formatTypedRupees(const Paise(-1200)), '−₹12');
+  });
+
+  test('a small cell never has a decimal point', () {
+    String cell(int rupees) => formatRupeesCompact(Paise(rupees * 100));
+    expect(cell(420), '₹420');
+    // Rounded once, from the paise.
+    expect(formatRupeesCompact(const Paise(10049950)), '₹100k');
+    expect(formatRupeesCompact(const Paise(124999950)), '₹12L');
+    expect(cell(1234), '₹1,234');
+    expect(cell(99999), '₹99,999');
+    expect(cell(123456), '₹123k');
+    expect(cell(1250000), '₹13L');
+    expect(cell(12345678), '₹123L');
+  });
+
+  test('a search finds the exact amount and the one that shows', () {
+    expect(amountSearchText(const Paise(48650)), '486.50 487');
   });
 
   group('IST time', () {

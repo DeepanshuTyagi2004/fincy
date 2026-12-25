@@ -96,8 +96,8 @@ void main() {
       await _open(tester);
       expect(find.byType(PaywallPage), findsOneWidget);
       expect(find.text('Fincy Premium'), findsOneWidget);
-      expect(find.text('₹749.00'), findsOneWidget);
-      expect(find.text('₹95.00'), findsOneWidget);
+      expect(find.text('₹749'), findsOneWidget);
+      expect(find.text('₹95'), findsOneWidget);
       expect(find.text('History beyond 3 months'), findsOneWidget);
       expect(find.text('Start 7-day free trial'), findsOneWidget);
       expect(find.text('Restore purchases'), findsOneWidget);
@@ -219,7 +219,7 @@ void main() {
           isInMutuallyExclusiveGroup: true,
           hasTapAction: true,
           hasEnabledState: false,
-          label: 'Yearly ₹749.00 · Save 33%. Billed once a year',
+          label: 'Yearly ₹749 · Save 33%. Billed once a year',
         ),
       );
       handle.dispose();

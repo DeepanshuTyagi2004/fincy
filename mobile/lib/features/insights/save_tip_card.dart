@@ -60,7 +60,7 @@ class BiggestTipCard extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  formatRupees(tip.monthlySaving, paise: false),
+                  formatRupees(tip.monthlySaving),
                   style: FincyType.say48.copyWith(color: colors.text),
                 ),
               ),

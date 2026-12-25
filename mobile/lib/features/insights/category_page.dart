@@ -328,10 +328,7 @@ String _placeMeta(AppLocalizations l10n, List<LedgerEntry> entries, int total) {
   // place with nothing but cash parts still counts them.
   final own = entries.where((e) => e.cashPartOf == null).length;
   final count = own == 0 ? entries.length : own;
-  return l10n.categoryPagePlaceMeta(
-    count,
-    formatRupees(Paise(total ~/ count), paise: false),
-  );
+  return l10n.categoryPagePlaceMeta(count, formatRupees(Paise(total ~/ count)));
 }
 
 /// One shop or person of the category, with how often and about how much.

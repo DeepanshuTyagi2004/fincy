@@ -63,11 +63,7 @@ Finder _text(String t) => find.text(t, findRichText: true);
 
 /// The colour of the amount [text].
 Color? _amountColour(WidgetTester tester, String text) =>
-    (tester.widget<RichText>(_text(text)).text as TextSpan)
-        .children!
-        .single
-        .style
-        ?.color;
+    (tester.widget<RichText>(_text(text)).text as TextSpan).style?.color;
 
 BoxDecoration _tileDecoration(WidgetTester tester) =>
     tester

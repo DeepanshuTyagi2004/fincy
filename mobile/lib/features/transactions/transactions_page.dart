@@ -23,6 +23,8 @@ import '../../app/theme/pigments.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/txn_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/drawer_wrap.dart';
+import '../categories/subcategory_box.dart';
 import '../../widgets/morph.dart';
 import '../../widgets/reveal.dart';
 import '../../widgets/poster_text.dart';
@@ -949,42 +951,47 @@ class _FilterSheet extends StatelessWidget {
           ],
           text: (c) => categoryLabel(l10n, c),
           hint: l10n.categorySearchOnly,
-          builder: (context, shown) => chips([
-            for (final c in shown)
-              FincyChip(
-                key: ValueKey('category-$c'),
-                label: categoryLabel(l10n, c),
-                category: c,
-                icon: categoryIcon(c),
-                selected: category == c,
-                single: true,
-                // A second tap takes the choice back.
-                onTap: () => onCategory(category == c ? null : c),
-              ),
-          ]),
-        ),
-        Reveal(
-          child: subcategories.isEmpty
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.only(top: Space.s12),
-                  child: chips([
-                    sub(
-                      'sub-filter-all',
-                      l10n.transactionsSubcategoryAll(
-                        categoryLabel(l10n, category!),
-                      ),
-                      null,
-                    ),
-                    for (final s in subcategories)
-                      sub(
-                        'sub-filter-$s',
-                        subcategoryLabel(l10n, category, s),
-                        s,
-                      ),
-                    sub('sub-filter-none', l10n.subcategoryNotSet, ''),
-                  ]),
+          builder: (context, shown) => DrawerWrap(
+            spacing: Space.s8,
+            runSpacing: Space.s4,
+            items: [
+              for (final c in shown)
+                (
+                  item: FincyChip(
+                    key: ValueKey('category-$c'),
+                    label: categoryLabel(l10n, c),
+                    category: c,
+                    icon: categoryIcon(c),
+                    selected: category == c,
+                    expanded: subcategoriesOf(c).isEmpty ? null : category == c,
+                    single: true,
+                    // A second tap takes the choice back.
+                    onTap: () => onCategory(category == c ? null : c),
+                  ),
+                  drawer: category == c && subcategories.isNotEmpty
+                      ? SubcategoryBox(
+                          category: c,
+                          child: chips([
+                            sub(
+                              'sub-filter-all',
+                              l10n.transactionsSubcategoryAll(
+                                categoryLabel(l10n, c),
+                              ),
+                              null,
+                            ),
+                            for (final s in subcategories)
+                              sub(
+                                'sub-filter-$s',
+                                subcategoryLabel(l10n, c, s),
+                                s,
+                              ),
+                            sub('sub-filter-none', l10n.subcategoryNotSet, ''),
+                          ]),
+                        )
+                      : null,
                 ),
+            ],
+          ),
         ),
         const SizedBox(height: Space.s16),
         Divider(height: 1, color: colors.line),
