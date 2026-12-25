@@ -84,27 +84,40 @@ class _TodayPageState extends ConsumerState<TodayPage> {
     await _answer(p, choice.category, always: choice.always);
   }
 
+  /// Set while [_looksRight] writes: a second tap would capture the payments
+  /// as handled already, and its Undo would restore nothing.
+  bool _confirming = false;
+
   /// Marks every sorted payment handled, with one Undo for all of them.
   Future<void> _looksRight(List<TodayPayment> sorted) async {
+    if (_confirming) return;
+    _confirming = true;
     final engine = ref.read(engineProvider);
     final overlay = Overlay.of(context, rootOverlay: true);
+    final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
-    final before = [
-      for (final p in sorted) await engine.captureAnswer(p.entry.id),
-    ];
-    for (final p in sorted) {
-      await engine.markHandled(p.entry.id, HandledHow.yes);
+    try {
+      final before = [
+        for (final p in sorted) await engine.captureAnswer(p.entry.id),
+      ];
+      for (final p in sorted) {
+        await engine.markHandled(p.entry.id, HandledHow.yes);
+      }
+      showFincyIsland(
+        overlay,
+        l10n.todayConfirmed(sorted.length),
+        actionLabel: l10n.justPaidUndo,
+        onAction: () async {
+          for (final answer in before) {
+            await engine.restoreAnswer(answer);
+          }
+        },
+      );
+    } on Object {
+      showFincySnack(messenger, l10n.txnSaveFailed);
+    } finally {
+      _confirming = false;
     }
-    showFincyIsland(
-      overlay,
-      l10n.todayConfirmed(sorted.length),
-      actionLabel: l10n.justPaidUndo,
-      onAction: () async {
-        for (final answer in before) {
-          await engine.restoreAnswer(answer);
-        }
-      },
-    );
   }
 
   @override
