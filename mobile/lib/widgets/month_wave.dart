@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../app/theme/fincy_type.dart';
 import '../app/theme/fincy_colors.dart';
 import '../app/theme/number_tokens.dart';
 import '../app/theme/pigments.dart';
@@ -280,4 +281,24 @@ class _WavePainter extends CustomPainter {
       old.ink != ink ||
       old.page != page ||
       !listEquals(old.payments, payments);
+}
+
+/// How wide a day label under the wave is.
+double waveLabelWidth(
+  BuildContext context,
+  String text, {
+  bool strong = false,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: FincyType.s.copyWith(fontWeight: strong ? FontWeight.w600 : null),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }

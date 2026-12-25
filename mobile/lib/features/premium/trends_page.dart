@@ -19,6 +19,7 @@ import '../../app/theme/premium_tokens.dart';
 import '../../app/providers.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../widgets/fincy_button.dart';
 import '../../widgets/amount_text.dart';
 import '../../widgets/drag_line_chart.dart';
 import '../../widgets/fincy_card.dart';
@@ -293,32 +294,42 @@ class _TrendsDataState extends State<_TrendsData> {
         _ByCategory(months: months, at: at),
         const SizedBox(height: Space.s24),
         SectionHeader(title: l10n.trendsCashFlow(name)),
-        ListRow(
-          title: l10n.trendsMoneyIn,
-          trailing: AmountText(
+        _cashRow(
+          context,
+          l10n.trendsMoneyIn,
+          AmountText(
             month.income,
             sign: _signOf(month.income, AmountSign.income),
           ),
         ),
-        ListRow(
-          title: l10n.trendsMoneyOut,
-          trailing: AmountText(
-            month.spend,
-            sign: _signOf(month.spend, AmountSign.spend),
-          ),
+        _cashRow(
+          context,
+          l10n.trendsMoneyOut,
+          AmountText(month.spend, sign: _signOf(month.spend, AmountSign.spend)),
         ),
-        ListRow(
-          title: left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
+        _cashRow(
+          context,
+          left < 0 ? l10n.trendsOverspent : l10n.trendsLeftOver,
           // "Overspent" already says which way it went.
-          trailing: AmountText(
+          AmountText(
             Paise(left.abs()),
             sign: left > 0 ? AmountSign.income : AmountSign.none,
           ),
-          titleMaxLines: InsightsTokens.titleLines,
         ),
       ],
     );
   }
+}
+
+/// A cash flow figure beside its name, under it at large text.
+Widget _cashRow(BuildContext context, String title, Widget amount) {
+  final stacked = stackButtons(context);
+  return ListRow(
+    title: title,
+    titleMaxLines: InsightsTokens.titleLines,
+    trailing: stacked ? null : amount,
+    footer: stacked ? amount : null,
+  );
 }
 
 /// The category history of the last [count] months, the ones on show.

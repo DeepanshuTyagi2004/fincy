@@ -166,7 +166,10 @@ class HomeEmpty extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: Space.s24),
-          Text(month, style: FincyType.say34.copyWith(color: colors.text)),
+          PosterText(
+            month,
+            style: FincyType.say34.copyWith(color: colors.text),
+          ),
           const SizedBox(height: Space.s32),
           Semantics(
             header: true,

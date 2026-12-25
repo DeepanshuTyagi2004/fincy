@@ -265,6 +265,25 @@ class LinkedPaymentRow extends ConsumerWidget {
           ? AmountSign.income
           : AmountSign.spend,
     );
+    final shown = on
+        ? amount
+        : Stack(
+            key: ValueKey('linked-strike-${entry.id}'),
+            alignment: Alignment.center,
+            children: [
+              amount,
+              Positioned.fill(
+                child: Center(
+                  child: SizedBox(
+                    height: _GroupTokens.strike,
+                    child: ColoredBox(color: colors.text3),
+                  ),
+                ),
+              ),
+            ],
+          );
+    // At large text the amount goes under the words, shrunk if it must.
+    final stacked = stackButtons(context);
     final body = Row(
       children: [
         if (tiled) ...[
@@ -298,29 +317,12 @@ class LinkedPaymentRow extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (stacked) FittedBox(fit: BoxFit.scaleDown, child: shown),
               ],
             ),
           ),
         ),
-        const SizedBox(width: Space.s12),
-        if (on)
-          amount
-        else
-          Stack(
-            key: ValueKey('linked-strike-${entry.id}'),
-            alignment: Alignment.center,
-            children: [
-              amount,
-              Positioned.fill(
-                child: Center(
-                  child: SizedBox(
-                    height: _GroupTokens.strike,
-                    child: ColoredBox(color: colors.text3),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        if (!stacked) ...[const SizedBox(width: Space.s12), shown],
       ],
     );
     final card = Opacity(
