@@ -480,6 +480,14 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
   Widget _quiet(String text) =>
       Text(text, style: FincyType.s.copyWith(color: context.fincyColors.soft));
 
+  /// Whether there is room to keep the pad over Save, so it is never scrolled
+  /// to. Large text and short screens scroll it with the page instead.
+  bool get _padPinned {
+    final media = MediaQuery.of(context);
+    return !stackButtons(context) &&
+        media.size.height - media.viewInsets.bottom >= Sizes.pinnedPadHeight;
+  }
+
   /// The pad and what was typed on it.
   List<Widget> _pad() => [
     AmountReadout(calc: _calc),
@@ -526,6 +534,47 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
             ...open.take(_chipCount),
             if (open.contains(picked)) picked!,
           }.toList();
+    final pad = [
+      // Over the pad, so it is seen without scrolling.
+      Reveal(
+        child: link == null
+            ? null
+            : Center(
+                child: TextButton(
+                  key: const ValueKey('budget-use-suggestion'),
+                  onPressed: () => setState(() {
+                    _edited = true;
+                    _calc = AmountCalc(
+                      initialPaise: link.amount.value,
+                      maxPaise: maxBudgetPaise,
+                    );
+                    _error = null;
+                  }),
+                  child: Text(
+                    l10n.budgetUseSuggestion(
+                      formatRupees(link.amount),
+                      link.months,
+                    ),
+                    style: FincyType.p.copyWith(
+                      color: colors.text,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+      ),
+      ..._pad(),
+      Reveal(
+        child: offer != null && !_edited
+            ? Padding(
+                padding: const EdgeInsets.only(top: Space.s8),
+                child: Center(
+                  child: _quiet(l10n.budgetSuggestBasis(offer.months)),
+                ),
+              )
+            : null,
+      ),
+    ];
     return (
       [
         _quiet(l10n.budgetNewCategoryTitle),
@@ -593,47 +642,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
           _quiet(l10n.budgetNewCategoryHint),
         ],
         const SizedBox(height: Space.s16),
-        // Over the pad, so it is seen without scrolling.
-        Reveal(
-          child: link == null
-              ? null
-              : Center(
-                  child: TextButton(
-                    key: const ValueKey('budget-use-suggestion'),
-                    onPressed: () => setState(() {
-                      _edited = true;
-                      _calc = AmountCalc(
-                        initialPaise: link.amount.value,
-                        maxPaise: maxBudgetPaise,
-                      );
-                      _error = null;
-                    }),
-                    child: Text(
-                      l10n.budgetUseSuggestion(
-                        formatRupees(link.amount),
-                        link.months,
-                      ),
-                      style: FincyType.p.copyWith(
-                        color: colors.text,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-        ..._pad(),
-        Reveal(
-          child: offer != null && !_edited
-              ? Padding(
-                  padding: const EdgeInsets.only(top: Space.s8),
-                  child: Center(
-                    child: _quiet(l10n.budgetSuggestBasis(offer.months)),
-                  ),
-                )
-              : null,
-        ),
+        if (!_padPinned) ...pad,
       ],
       [
+        if (_padPinned) ...pad,
         FincyButton(
           label: l10n.budgetNewSave,
           onPressed: _saveOne,
@@ -886,9 +898,10 @@ class _BudgetNewPageState extends ConsumerState<BudgetNewPage> {
         const SizedBox(height: Space.s4),
         _quiet(l10n.budgetAlreadySpent(formatRupees(Paise(spent)))),
         const SizedBox(height: Space.s16),
-        ..._pad(),
+        if (!_padPinned) ..._pad(),
       ],
       [
+        if (_padPinned) ...[..._pad(), const SizedBox(height: Space.s8)],
         FincyButton(
           label: l10n.budgetNewSave,
           onPressed: _saveCustom,
