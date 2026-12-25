@@ -427,6 +427,13 @@ void main() {
     expect(gmail.requests, isEmpty);
   });
 
+  test('"Sync now" shows Offline when Google cannot answer', () async {
+    await linkStore(lastSync: DateTime.utc(2026, 12, 6));
+    auth.tokenError = StateError('google down');
+    await sync().catchUp();
+    expect(state(), isA<Offline>());
+  });
+
   test('a token that opens another mailbox reads nothing', () async {
     await linkStore();
     gmail.add(gmailMessage('m1', plain: debitBody));
@@ -570,6 +577,14 @@ void main() {
       final poll = sync().poll();
       await sync().cancel();
       await poll;
+      expect(state(), isA<Linked>());
+    });
+
+    test('a Google failure never shows Reconnect', () async {
+      await linked();
+      auth.tokenError = StateError('google down');
+      await sync().poll();
+      await sync().poll();
       expect(state(), isA<Linked>());
     });
 

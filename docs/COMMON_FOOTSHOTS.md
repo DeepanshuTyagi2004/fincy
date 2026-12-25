@@ -610,3 +610,7 @@ A payment linked as the copy of another keeps its row but gives its messages to 
 - **A moving snack or card keeps `pumpAndSettle` running (2026-12-24).** Brass silk flows on notices too, so a test that settles after a snack waits until the snack has gone and then finds no text. Override `ambientMotionProvider` with false in the test's own `ProviderScope`.
 - **An empty amount opens the pad by itself (2026-12-24).** The sheet covers the form, so a test that taps the form first finds nothing. Use `tapPastPad`, `typeAmount` or `closePad` from `test/support/amount_field.dart`.
 - **`AppLifecycleListener` asserts on a jump in state (2026-12-24).** It throws when the app goes to `resumed` without the states between. Use a `WidgetsBindingObserver` where any order can come.
+
+## A failed silent token is not "consent gone" (2026-12-25)
+
+`silentToken()` answers null only when the user must act: the plugin's own null (no consent), `canceled` or `userMismatch`. Every other `GoogleSignInException` is thrown, so a poll retries and "Sync now" shows Offline. Catching all of them showed "Reconnect Gmail" after a network failure and switched the background read off.

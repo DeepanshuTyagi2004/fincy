@@ -368,8 +368,14 @@ class GoogleGmailAuthorizer implements GmailAuthorizer {
       final authz = await GoogleSignIn.instance.authorizationClient
           .authorizationForScopes(_scopes);
       return authz?.accessToken;
-    } on GoogleSignInException {
-      return null;
+    } on GoogleSignInException catch (e) {
+      // Null means "the user must act" (no consent is already null). Anything
+      // else (no network, Play services) is thrown, so the caller retries.
+      if (e.code == GoogleSignInExceptionCode.canceled ||
+          e.code == GoogleSignInExceptionCode.userMismatch) {
+        return null;
+      }
+      rethrow;
     }
   }
 
