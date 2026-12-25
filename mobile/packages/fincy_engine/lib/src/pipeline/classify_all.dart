@@ -206,6 +206,13 @@ Future<void> classifyAll(
           ambiguous: ambiguous,
         ),
   ];
+  await _refreshUndetected(
+    db,
+    detected: {for (final c in detected) c.id},
+    patternTxns: patternTxns,
+    computed: computed,
+    nowUtc: nowUtc,
+  );
   final verdicts = {for (final c in computed) c.txnId: c};
   for (final MapEntry(key: entry, value: paid) in cash.entries) {
     final of = verdicts[paid]!;
@@ -938,7 +945,8 @@ Future<List<ConfirmedPattern>> confirmedPatterns(FincyDatabase db) async {
 /// category and dismissal (see [_driftedRow]; a confirmed row's new rule also
 /// covers its old one); a dismissed row stays dismissed until
 /// [dismissalPeriod] passes or its evidence doubles; a suggested or insight
-/// row that is no longer detected is deleted.
+/// row that is no longer detected is deleted. A confirmed or turned off row
+/// that is no longer detected is left to [_refreshUndetected].
 Future<void> _savePatterns(
   FincyDatabase db,
   List<PatternCandidate> detected,
@@ -1037,6 +1045,62 @@ Future<void> _savePatterns(
     await (db.delete(
       db.patternCandidates,
     )..where((p) => p.id.isIn(stale))).go();
+  }
+}
+
+/// Counts again the payments of every confirmed or turned off pattern that is
+/// not [detected] any more (payments were deleted, linked or marked as
+/// transfers), so its card says as many as its list shows. They are the
+/// payments it had that are still P2P spend, plus the recent ones it sorted.
+/// The user's answer and rule stay, even with no payments left.
+Future<void> _refreshUndetected(
+  FincyDatabase db, {
+  required Set<String> detected,
+  required List<PatternTxn> patternTxns,
+  required List<ClassRow> computed,
+  required DateTime nowUtc,
+}) async {
+  final answered =
+      await (db.select(db.patternCandidates)..where(
+            (p) =>
+                p.status.isIn([
+                  PatternStatus.confirmed.name,
+                  PatternStatus.off.name,
+                ]) &
+                p.id.isNotIn(detected),
+          ))
+          .get();
+  if (answered.isEmpty) return;
+  final p2p = [
+    for (final t in patternTxns)
+      if (t.p2p) t,
+  ];
+  final recent = {for (final t in recentTxns(p2p, nowUtc)) t.id};
+  final patternOf = {for (final c in computed) c.txnId: c.patternId};
+  for (final row in answered) {
+    final stored = jsonDecode(row.factsJson) as Map<String, Object?>;
+    final had = {...?(stored[patternTxnIdsKey] as List<Object?>?)?.cast<int>()};
+    final left = [
+      for (final t in p2p)
+        if (had.contains(t.id) ||
+            (recent.contains(t.id) && patternOf[t.id] == row.id))
+          t,
+    ];
+    final facts = jsonEncode({
+      ...stored,
+      ...paymentFacts(left),
+      patternTxnIdsKey: [for (final t in left) t.id],
+    });
+    if (facts == row.factsJson && row.evidence == left.length) continue;
+    await (db.update(
+      db.patternCandidates,
+    )..where((p) => p.id.equals(row.id))).write(
+      PatternCandidatesCompanion(
+        evidence: Value(left.length),
+        factsJson: Value(facts),
+        updatedAt: Value(nowUtc),
+      ),
+    );
   }
 }
 

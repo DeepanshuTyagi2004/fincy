@@ -3007,6 +3007,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get patternFactsNone => 'No payments right now';
+
+  @override
   String patternFactsRecurring(int count, String range) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

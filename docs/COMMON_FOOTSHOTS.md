@@ -270,6 +270,8 @@ Home "N unsure" counted one rule in the engine (`monthSummary`) while the list i
 
 **Fix:** when adding a count that opens a list, put the rule in one function, call it from both sides, and test count == list length.
 
+A stored count goes stale too. A confirmed or turned off pattern keeps its row when the detectors stop finding it, so `_refreshUndetected` (`classify_all.dart`) counts its payments again on every full classify. A card with no payments must not open a list: an empty `ids` means no filter, so it would show every transaction.
+
 ## `when` swaps settled content for a spinner during a re-read (2026-12-09)
 
 A provider that awaits `untilSettled` (or watches `ledgerProvider`/`nowProvider`) rebuilds during a read and goes to `AsyncLoading` with the old value attached. Plain `.when(loading: ...)` shows the loading card then, so the Home month card became a "Loading your transactions" spinner for about 5 seconds after a pull, against #115. The settled-snapshot tests missed it because they only ingested rows (no rebuild).
