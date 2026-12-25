@@ -12,6 +12,8 @@ import '../../app/refresh_actions.dart';
 import '../../app/auth/entitlement.dart';
 import '../../app/categories.dart';
 import '../../app/format.dart';
+import '../../app/import_controller.dart'
+    show platformProvider, smsPermissionGrantedProvider;
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/subcategories.dart';
@@ -468,13 +470,30 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final entries = withoutClubbedMembers(ledger);
     final linked = linkedCounts(ledger);
     if (entries.isEmpty) {
+      // Without SMS access nothing will be found: say so, as Home does.
+      final smsOff =
+          ref.watch(platformProvider) == TargetPlatform.android &&
+          ref.watch(smsPermissionGrantedProvider) == false;
+      void add() => context.push(Routes.add);
       return [
         SliverFillRemaining(
           hasScrollBody: true,
-          child: EmptyState(
-            title: l10n.transactionsEmptyTitle,
-            message: l10n.transactionsEmptyMessage,
-          ),
+          child: smsOff
+              ? EmptyState(
+                  title: l10n.homePermissionTitle,
+                  message: l10n.homePermissionMessage,
+                  actionLabel: l10n.homePermissionAction,
+                  // The disclosure comes first.
+                  onAction: () => context.push('/onboarding/sms'),
+                  secondaryLabel: l10n.homeEmptyAdd,
+                  onSecondary: add,
+                )
+              : EmptyState(
+                  title: l10n.transactionsEmptyTitle,
+                  message: l10n.transactionsEmptyMessage,
+                  actionLabel: l10n.homeEmptyAdd,
+                  onAction: add,
+                ),
         ),
       ];
     }
