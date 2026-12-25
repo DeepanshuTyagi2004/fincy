@@ -128,6 +128,10 @@ abstract final class Routes {
 
   /// Shown once after a deletion; open while signed out.
   static const accountDeleted = '/account-deleted';
+
+  /// The farewell for [outcome], a `DeleteOutcome` name.
+  static String accountDeletedAs(String outcome) =>
+      '$accountDeleted?outcome=$outcome';
   static const helpTopic = '/help/:topic';
   static String helpTopicOf(int topic) => '/help/$topic';
   static const settings = '/settings';

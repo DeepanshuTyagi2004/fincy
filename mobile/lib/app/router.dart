@@ -53,6 +53,7 @@ import '../features/premium/trends_page.dart';
 import '../features/profile/data_pages.dart';
 import '../features/profile/edit_profile_page.dart';
 import '../features/profile/list_pages.dart';
+import '../features/profile/profile_providers.dart' show DeleteOutcome;
 import '../features/profile/profile_page.dart';
 import '../features/profile/account_deleted_page.dart';
 import '../features/profile/settings_pages.dart';
@@ -167,7 +168,12 @@ GoRouter createRouter({
     ),
     GoRoute(
       path: Routes.accountDeleted,
-      builder: (_, _) => const AccountDeletedPage(),
+      builder: (_, state) => AccountDeletedPage(
+        outcome:
+            DeleteOutcome.values
+                .asNameMap()[state.uri.queryParameters['outcome']] ??
+            DeleteOutcome.deleted,
+      ),
     ),
     GoRoute(
       path: Routes.transactions,

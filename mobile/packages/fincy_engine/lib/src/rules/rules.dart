@@ -39,7 +39,8 @@ String normalizeRulePattern(String raw) {
 }
 
 /// Resolves a transaction to a category from the stored rules. A UPI id match
-/// wins over a payee name match.
+/// wins over a payee name match, and both win over the name of the shop the
+/// payee was recognised as (what the app shows, so what a user may type).
 final class RuleResolver {
   RuleResolver(Iterable<CategoryRule> rules)
     : _byPattern = {for (final r in rules) r.pattern: r};
@@ -47,9 +48,14 @@ final class RuleResolver {
   final Map<String, CategoryRule> _byPattern;
 
   /// The matching rule, or null when none matches.
-  CategoryRule? ruleOf({String? upiId, String? counterparty}) =>
+  CategoryRule? ruleOf({
+    String? upiId,
+    String? counterparty,
+    String? merchantName,
+  }) =>
       _byPattern[upiId == null ? null : _normalize(upiId)] ??
-      _byPattern[counterparty == null ? null : _normalize(counterparty)];
+      _byPattern[counterparty == null ? null : _normalize(counterparty)] ??
+      _byPattern[merchantName == null ? null : _normalize(merchantName)];
 
   /// The matching rule's category, or null when none matches.
   String? ruleCategoryOf({String? upiId, String? counterparty}) =>

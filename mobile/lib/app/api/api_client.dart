@@ -158,7 +158,9 @@ class ApiClient {
     final used = public ? null : (await _session())?.accessToken;
     var res = await _once(method, path, body, used, bytes, headers, accept);
     if (res.statusCode == 401 && !public) {
-      if (!await _refresh(used)) throw const ApiException(401);
+      if (!await _refresh(used)) {
+        throw const ApiException(401, code: ApiException.sessionEnded);
+      }
       res = await _once(
         method,
         path,

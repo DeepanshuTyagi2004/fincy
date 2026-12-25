@@ -56,11 +56,16 @@ export function bankRequestsRouter(): Router {
   router.post('/', rateLimit('bank-request', 5, 86400, (req) => req.userId!), async (req, res) => {
     const body = Body.safeParse(req.body);
     if (!body.success) throw new HttpError(400, 'invalid_request');
-    await req.em.getConnection().execute(
+    // An access token outlives its account by a few minutes: nothing is stored for a deleted one. The row
+    // lock waits out a deletion in progress, whose cleanup would otherwise miss this request.
+    const stored = await req.em.execute<unknown[]>(
       `insert into bank_requests (id, created_at, updated_at, user_id, bank_name, bank_key, sample)
-       values (gen_random_uuid(), now(), now(), ?, ?, ?, ?)`,
-      [req.userId!, body.data.bankName, bankKey(body.data.bankName), body.data.sample ?? null],
+       select gen_random_uuid(), now(), now(), id, ?, ?, ?
+         from users where id = ? and deleted_at is null for share
+       returning id`,
+      [body.data.bankName, bankKey(body.data.bankName), body.data.sample ?? null, req.userId!],
     );
+    if (stored.length === 0) throw new HttpError(401, 'unauthorized');
     res.status(204).end();
   });
 

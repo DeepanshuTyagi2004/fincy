@@ -14,6 +14,7 @@ import {
   noSplitEvents,
   notifyUsers,
   runPushJob,
+  type PushJob,
   upsertPushToken,
   type PushMessage,
   type PushPort,
@@ -511,8 +512,40 @@ describe('push.send job', () => {
       await vi.waitFor(() => expect(sent.length).toBe(before + 1), { timeout: 15_000 });
       expect(sent.at(-1)).toEqual({ tokens: [tb], msg: { title: 'T', body: 'queued', data: {} } });
       expect(PUSH_QUEUE).toBe('push.send');
+      // The text has names and amounts: a sent job does not stay in the job table.
+      await vi.waitFor(async () => expect(await sql('select 1 from pgboss.job where name = ?', [PUSH_QUEUE])).toEqual([]));
     } finally {
       await boss.stop({ graceful: false });
+    }
+  });
+});
+
+describe('push.send job that fails', () => {
+  it('is retried, then given up on and deleted, so its text is not kept', async () => {
+    let work!: (jobs: unknown[]) => Promise<void>;
+    const boss = {
+      createQueue: vi.fn(),
+      work: vi.fn(async (_queue: string, _options: unknown, handler: typeof work) => void (work = handler)),
+      send: vi.fn(),
+      deleteJob: vi.fn(),
+    };
+    const enqueue = await registerPushJobs(boss as unknown as PgBoss, db.orm, port);
+    const b = await user();
+    await tokenFor(b.id);
+    const data: PushJob = { userIds: [b.id], msg: { title: 'T', body: 'Rohan added a split', data: {} } };
+    await enqueue(data);
+    expect(boss.send).toHaveBeenCalledWith(PUSH_QUEUE, data, expect.objectContaining({ retryLimit: 3, retentionSeconds: 3600, deleteAfterSeconds: 1 }));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failSend = true;
+    try {
+      await expect(work([{ id: 'j1', data, retryCount: 2, retryLimit: 3 }])).rejects.toThrow('fcm down');
+      expect(boss.deleteJob).not.toHaveBeenCalled();
+      await work([{ id: 'j1', data, retryCount: 3, retryLimit: 3 }]);
+      expect(boss.deleteJob).toHaveBeenCalledWith(PUSH_QUEUE, 'j1');
+      expect(error).toHaveBeenCalledWith('push_send_failed');
+    } finally {
+      failSend = false;
+      error.mockRestore();
     }
   });
 });

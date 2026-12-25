@@ -220,6 +220,22 @@ void main() {
       expect(h.signedOut, 0);
     });
 
+    test('only a refused refresh says the session ended', () async {
+      api
+        ..on('DELETE', '/v1/me', (_) => const FakeReply(401))
+        ..on('POST', '/v1/auth/refresh', (_) => const FakeReply(401));
+      await expectLater(
+        h.client.delete('/v1/me'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.code,
+            'code',
+            ApiException.sessionEnded,
+          ),
+        ),
+      );
+    });
+
     test('a second 401 after the refresh is an error, no loop', () async {
       api.on('GET', '/v1/me', (_) => const FakeReply(401));
       refreshOk();

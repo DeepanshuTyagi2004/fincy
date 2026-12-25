@@ -88,9 +88,17 @@ export async function removeFilesQuietly(em: EntityManager, blobs: BlobStore, fi
   }
 }
 
-/** Account deletion: every file the user uploaded goes, and no group keeps pointing at one. */
-export async function removeOwnedFiles(em: EntityManager, blobs: BlobStore, userId: string): Promise<void> {
+/**
+ * Account deletion, inside the delete transaction: every file the user uploaded leaves its split or group, so
+ * nobody else can read it from that moment and the purge job can finish a removal that fails or never runs.
+ */
+export async function detachOwnedFiles(em: EntityManager, userId: string): Promise<void> {
   await rows(em, 'update groups set photo_file_id = null where photo_file_id in (select id from files where owner_id = ?)', [userId]);
+  await rows(em, 'update files set group_id = null, split_id = null, updated_at = now() where owner_id = ?', [userId]);
+}
+
+/** Account deletion, after the commit: removes the user's files. */
+export async function removeOwnedFiles(em: EntityManager, blobs: BlobStore, userId: string): Promise<void> {
   await removeFiles(em, blobs, await idsOf(em, 'select id from files where owner_id = ?', [userId]));
 }
 

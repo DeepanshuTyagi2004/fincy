@@ -167,6 +167,16 @@ describe('POST /v1/settlements with a deleted account (#40)', () => {
     expect((await send('delete', `/v1/groups/${g}`, a.id)).status).toBe(204);
   });
 
+  it('clears the notes of the settle-ups they recorded, not those of others', async () => {
+    const [a, gone] = await pair();
+    const mine = await post(gone, a, { paise: 100, direction: 'paid', note: 'my own words' });
+    const theirs = await post(a, gone, { paise: 100, direction: 'paid', note: 'kept' });
+    expect([mine.status, theirs.status]).toEqual([201, 201]);
+    await remove(gone);
+    expect(await sql('select note from settlements where id = ?', [mine.body.id])).toEqual([{ note: null }]);
+    expect(await sql('select note from settlements where id = ?', [theirs.body.id])).toEqual([{ note: 'kept' }]);
+  });
+
   it('closes a one to one balance, in parts', async () => {
     const [a, gone] = await pair();
     await owe(a, gone);

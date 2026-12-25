@@ -153,7 +153,11 @@ Future<void> classifyAll(
         mark: marks[r.id],
         merchant: merchantOf[r.id],
         userSubcategory: subcategories[r.id],
-        rule: resolver.ruleOf(upiId: r.upiId, counterparty: r.counterparty),
+        rule: resolver.ruleOf(
+          upiId: r.upiId,
+          counterparty: r.counterparty,
+          merchantName: merchantOf[r.id]?.name,
+        ),
       ),
   ];
 
