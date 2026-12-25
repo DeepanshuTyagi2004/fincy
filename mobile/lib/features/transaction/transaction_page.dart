@@ -1107,6 +1107,19 @@ class _MonthReceived extends ConsumerWidget {
               context,
             ).txnMonthReceived(monthName(month.month, locale)),
             total: formatRupees(Paise(total)),
+            // The total is of the whole month; the list holds only a few.
+            actionLabel: others.length > _rows
+                ? AppLocalizations.of(context).insightsViewAll
+                : null,
+            onAction: others.length > _rows
+                ? () => context.push(
+                    Routes.transactionsFiltered(
+                      from: DateTime.utc(month.year, month.month),
+                      to: DateTime.utc(month.year, month.month + 1, 0),
+                      receivedOnly: true,
+                    ),
+                  )
+                : null,
           ),
           for (final e in others.take(_rows))
             TransactionRow(entry: e, now: now, linkedCount: linked[e.groupId]),

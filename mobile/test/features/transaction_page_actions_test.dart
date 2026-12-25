@@ -1,3 +1,4 @@
+import 'package:fincy/features/transactions/transactions_page.dart';
 import 'package:fincy/features/add/entry_details_form.dart';
 import 'package:fincy/features/transaction/entry_display.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -85,5 +86,31 @@ void main() {
       ],
     );
     expect(find.text('HDFC'), findsWidgets);
+  });
+
+  shellTest('more money received this month than shown can all be opened', (
+    tester,
+  ) async {
+    final engine = await openEngine(tester);
+    await pumpApp(
+      tester,
+      engine,
+      reducedMotion: true,
+      size: const Size(390, 2400),
+      initialLocation: '/txn/1',
+      overrides: [
+        ledgerOf([
+          for (var id = 1; id <= 7; id++)
+            entry(id: id, direction: Direction.credit),
+        ]),
+      ],
+    );
+    await tester.ensureVisible(find.text('View all'));
+    await tester.tap(find.text('View all'));
+    await tester.pumpAndSettle();
+    final page = tester.widget<TransactionsPage>(find.byType(TransactionsPage));
+    expect(page.initial.direction, Direction.credit);
+    expect(page.initial.from, DateTime.utc(2026, 12));
+    expect(page.initial.to, DateTime.utc(2026, 12, 31));
   });
 }

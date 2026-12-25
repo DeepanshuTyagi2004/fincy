@@ -161,11 +161,14 @@ PeriodRange pastSide(CompareRanges ranges, DateTime nowUtc) {
   final past = ranges.a.toUtc.isAfter(istMonthStartUtc(nowUtc))
       ? ranges.b
       : [ranges.a];
-  return (
-    fromUtc: past.map((r) => r.fromUtc).reduce((x, y) => x.isBefore(y) ? x : y),
-    toUtc: past.map((r) => r.toUtc).reduce((x, y) => x.isAfter(y) ? x : y),
-  );
+  return spanOf(past);
 }
+
+/// From the earliest start to the latest end of [ranges] (at least one).
+PeriodRange spanOf(List<PeriodRange> ranges) => (
+  fromUtc: ranges.map((r) => r.fromUtc).reduce((x, y) => x.isBefore(y) ? x : y),
+  toUtc: ranges.map((r) => r.toUtc).reduce((x, y) => x.isAfter(y) ? x : y),
+);
 
 /// The mean of [summaries] (at least one): totals and each category and day
 /// divided by their number, so a day a shorter month lacks counts as 0.
