@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,14 +33,24 @@ import 'insights_providers.dart';
 /// against other periods (most Premium), narrowed by filters. Every figure is
 /// computed on the phone and waits for the ledger to be fully read (#95).
 class ComparePage extends ConsumerStatefulWidget {
-  const ComparePage({super.key});
+  const ComparePage({super.key, this.month});
+
+  /// Opens on this month against the one before it, from the Calendar; null
+  /// for the usual month so far.
+  final DateTime? month;
 
   @override
   ConsumerState<ComparePage> createState() => _ComparePageState();
 }
 
 class _ComparePageState extends ConsumerState<ComparePage> {
-  ComparePeriod _period = ComparePeriod.monthSoFar;
+  late ComparePeriod _period = widget.month == null
+      ? ComparePeriod.monthSoFar
+      : ComparePeriod.months;
+  late MonthPair? _months = switch (widget.month) {
+    null => null,
+    final m => (a: m, b: DateTime.utc(m.year, m.month - 1)),
+  };
   PeriodRange? _custom;
   String? _category;
   PayeeKind? _payee;
@@ -127,12 +139,76 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     });
   }
 
+  /// Asks for one month, then for the one to set it against: every month since
+  /// the first payment, newest first.
+  Future<void> _pickMonths() async {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.read(nowProvider);
+    final ist = istNow(now);
+    final first = istNow(
+      firstPaymentAt(ref.read(ledgerProvider).value ?? const []) ?? now,
+    );
+    final count =
+        (ist.year - first.year) * DateTime.monthsPerYear +
+        ist.month -
+        first.month +
+        1;
+    // Always the month before too, so there are two to choose.
+    final months = [
+      for (var i = 0; i < math.max(count, 2); i++)
+        DateTime.utc(ist.year, ist.month - i),
+    ];
+    Future<DateTime?> ask(
+      String title,
+      DateTime? picked, {
+      DateTime? without,
+    }) => showFincyBottomSheet<DateTime>(
+      context,
+      title: title,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final m in months)
+            if (m != without)
+              ListRow(
+                key: ValueKey('compare-month-${m.year}-${m.month}'),
+                title: _monthName(m),
+                selected: m == picked,
+                trailing: m == picked ? const Icon(Icons.check_rounded) : null,
+                onTap: () => Navigator.of(sheet).pop(m),
+              ),
+        ],
+      ),
+    );
+    final one = await ask(l10n.compareMonthFirst, _months?.a);
+    if (one == null || !mounted) return;
+    final two = await ask(
+      l10n.compareMonthSecond(_monthName(one)),
+      _months?.b,
+      without: one,
+    );
+    if (two == null || !mounted) return;
+    setState(() {
+      _period = ComparePeriod.months;
+      _months = monthPair(one, two);
+    });
+  }
+
+  /// `November`, with the year when it is not this one (`Nov 2025`).
+  String _monthName(DateTime month) {
+    final locale = Localizations.localeOf(context).toString();
+    return month.year == istNow(ref.read(nowProvider)).year
+        ? monthName(month.month, locale)
+        : monthYear(month, locale);
+  }
+
   String _periodName(AppLocalizations l10n, ComparePeriod p) => switch (p) {
     ComparePeriod.monthSoFar => l10n.compareTabMonthSoFar,
     ComparePeriod.fullMonth => l10n.compareTabFullMonth,
     ComparePeriod.average3 => l10n.comparePeriodAverage3,
     ComparePeriod.average6 => l10n.comparePeriodAverage6,
     ComparePeriod.lastYear => l10n.comparePeriodLastYear,
+    ComparePeriod.months => l10n.comparePeriodMonths,
     ComparePeriod.custom => l10n.comparePeriodCustom,
   };
 
@@ -142,6 +218,15 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     final now = ref.read(nowProvider);
     String month(PeriodRange r) => monthName(istNow(r.fromUtc).month, locale);
     if (p == ComparePeriod.custom) return l10n.comparePeriodCustomSub;
+    if (p == ComparePeriod.months) {
+      final picked = _months;
+      return picked == null
+          ? l10n.comparePeriodMonthsSub
+          : l10n.comparePeriodMonthSub(
+              _monthName(picked.a),
+              _monthName(picked.b),
+            );
+    }
     final ranges = compareRanges(p, now);
     return switch (p) {
       ComparePeriod.monthSoFar => l10n.comparePeriodMonthSub(
@@ -192,6 +277,8 @@ class _ComparePageState extends ConsumerState<ComparePage> {
       context.push(Routes.paywall);
     } else if (choice == ComparePeriod.custom) {
       await _pickCustom();
+    } else if (choice == ComparePeriod.months) {
+      await _pickMonths();
     } else {
       setState(() => _period = choice);
     }
@@ -239,6 +326,12 @@ class _ComparePageState extends ConsumerState<ComparePage> {
         l10n.compareSoFar(monthName(istNow(r.a.fromUtc).month, locale)),
         monthName(istNow(r.b.first.fromUtc).month, locale),
       ),
+      ComparePeriod.months => (
+        r.a == monthSoFarRange(ref.read(nowProvider))
+            ? l10n.compareSoFar(_monthName(istNow(r.a.fromUtc)))
+            : _monthName(istNow(r.a.fromUtc)),
+        _monthName(istNow(r.b.first.fromUtc)),
+      ),
       ComparePeriod.average3 || ComparePeriod.average6 => (
         _range(r.a),
         l10n.compareAverageLabel('${r.b.length}'),
@@ -263,7 +356,10 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           FincyScreenHeader(title: l10n.compareTitle),
           // The past side of the comparison.
           UncategorisedLine(
-            period: pastSide(compareRanges(_period, now, custom: _custom), now),
+            period: pastSide(
+              compareRanges(_period, now, custom: _custom, months: _months),
+              now,
+            ),
           ),
           Expanded(child: _scroll(l10n, premium)),
         ],
@@ -440,7 +536,12 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     if (ref.watch(firstReadProvider)) {
       return wait('reading', const ReadingState());
     }
-    final query = (period: _period, custom: _custom, filters: _filters);
+    final query = (
+      period: _period,
+      custom: _custom,
+      months: _months,
+      filters: _filters,
+    );
     return ref
         .watch(compareProvider(query))
         .whenKept(

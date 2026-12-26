@@ -9,6 +9,10 @@ abstract final class Routes {
   static const insightsPatterns = '/insights/patterns';
   static const insightsCompare = '/insights/compare';
 
+  /// Compare on one month against the month before it.
+  static String insightsCompareOf(int year, int month) =>
+      '$insightsCompare?month=${year * 12 + month}';
+
   /// Save more: the monthly savings tips (#97, #99).
   static const saveMore = '/insights/save';
 

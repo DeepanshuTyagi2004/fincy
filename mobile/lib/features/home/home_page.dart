@@ -167,12 +167,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   List<Widget> _notices(BuildContext context, List<LedgerEntry> entries) {
     final l10n = AppLocalizations.of(context);
     final month = istYearMonth(ref.watch(nowProvider));
-    final owed =
-        owedToYouTotal(
-          shownSummary(ref.watch(balanceSummaryProvider(month))),
-          ref.watch(pendingPeopleProvider).value,
-        ) ??
-        0;
+    final balances = shownSummary(ref.watch(balanceSummaryProvider(month)));
+    final pending = ref.watch(pendingPeopleProvider).value;
+    final owed = owedToYouTotal(balances, pending) ?? 0;
+    final owe = youOweTotal(balances, pending) ?? 0;
+    String shown(int paise) =>
+        AmountMask.of(context) ? maskedAmount : formatRupees(Paise(paise));
     final invites = incomingInvites(ref.watch(invitesProvider)).length;
     Widget? spaced(Widget? child) => child == null
         ? null
@@ -249,14 +249,30 @@ class _HomePageState extends ConsumerState<HomePage> {
               : null,
         ),
       ),
-      // What friends owe you; hidden while loading or on error (#95).
+      // What friends owe you and what you owe them (#260); hidden while
+      // loading or on error (#95).
       Reveal(
         child: spaced(
-          owed > 0
-              ? _OwedRow(
-                  amount: AmountMask.of(context)
-                      ? maskedAmount
-                      : formatRupees(Paise(owed)),
+          owed > 0 || owe > 0
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (owed > 0)
+                      _BalanceRow(
+                        key: const ValueKey('owed-chip'),
+                        label: l10n.homeOwedLabel,
+                        amount: shown(owed),
+                        spoken: l10n.homeOwedToYou(shown(owed)),
+                      ),
+                    if (owe > 0)
+                      _BalanceRow(
+                        key: const ValueKey('owe-chip'),
+                        label: l10n.splitsYouOweThem,
+                        amount: shown(owe),
+                        spoken: l10n.homeYouOwe(shown(owe)),
+                        first: owed <= 0,
+                      ),
+                  ],
                 )
               : null,
         ),
@@ -717,29 +733,39 @@ class _Words extends StatelessWidget {
   }
 }
 
-/// "Owed to you" between two hairlines; opens the splits overview.
-class _OwedRow extends StatelessWidget {
-  const _OwedRow({required this.amount});
+/// "Owed to you" or "You owe" between two hairlines; opens the splits
+/// overview.
+class _BalanceRow extends StatelessWidget {
+  const _BalanceRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.spoken,
+    this.first = true,
+  });
 
+  final String label;
   final String amount;
+  final String spoken;
+
+  /// Draws the line above too; a row under another has that one's.
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
     final rule = BorderSide(color: colors.line);
     return Semantics(
       button: true,
-      label: l10n.homeOwedToYou(amount),
+      label: spoken,
       excludeSemantics: true,
       onTap: () => context.push(Routes.splitsOverview),
       child: ControlTap(
-        key: const ValueKey('owed-chip'),
         radius: Radii.small,
         onTap: () => context.push(Routes.splitsOverview),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(top: rule, bottom: rule),
+            border: Border(top: first ? rule : BorderSide.none, bottom: rule),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: Space.s48 + Space.s16),
@@ -747,7 +773,7 @@ class _OwedRow extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    l10n.homeOwedLabel,
+                    label,
                     style: FincyType.body.copyWith(color: colors.text),
                   ),
                 ),

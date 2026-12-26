@@ -6764,16 +6764,10 @@ abstract class AppLocalizations {
   /// **'Settled {amount}'**
   String linkedNetSettled(String amount);
 
-  /// Button that clubs the chosen payments of a suggested group; the number is how many are chosen.
-  ///
-  /// In en, this message translates to:
-  /// **'Club {count}'**
-  String linkedClubCount(int count);
-
   /// Hint on the suggestion card when fewer than two payments are ticked.
   ///
   /// In en, this message translates to:
-  /// **'Keep at least 2 payments ticked to club them.'**
+  /// **'Keep at least 2 payments ticked to count them as one.'**
   String get linkedPickTwo;
 
   /// Title of the sheet that lists nearby payments with the same person.
@@ -6919,12 +6913,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manual'**
   String get linkedSourceManual;
-
-  /// Group page button that clubs the ticked payments.
-  ///
-  /// In en, this message translates to:
-  /// **'Club {count, plural, =1{1 payment} other{{count} payments}}'**
-  String linkedClubPayments(int count);
 
   /// Group page button text while fewer than two payments are ticked.
   ///
@@ -7109,7 +7097,7 @@ abstract class AppLocalizations {
   /// Review screen: what the user decided, shown when done.
   ///
   /// In en, this message translates to:
-  /// **'{clubbed} clubbed · {kept} kept separate'**
+  /// **'{clubbed} counted as one · {kept} kept separate'**
   String linkedReviewDoneCounts(int clubbed, int kept);
 
   /// Review screen: button that goes back when every suggestion is answered.
@@ -11142,6 +11130,30 @@ abstract class AppLocalizations {
   /// **'Same days, {from} to {to}'**
   String comparePeriodAverageSub(String from, String to);
 
+  /// Compare: sets one whole month against another
+  ///
+  /// In en, this message translates to:
+  /// **'Any two months'**
+  String get comparePeriodMonths;
+
+  /// Compare: under Any two months before a choice
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the months'**
+  String get comparePeriodMonthsSub;
+
+  /// Compare: title of the sheet for the first of two months
+  ///
+  /// In en, this message translates to:
+  /// **'First month'**
+  String get compareMonthFirst;
+
+  /// Compare: title of the sheet for the second month
+  ///
+  /// In en, this message translates to:
+  /// **'Compare {month} with'**
+  String compareMonthSecond(String month);
+
   /// No description provided for @comparePeriodCustomSub.
   ///
   /// In en, this message translates to:
@@ -11742,18 +11754,6 @@ abstract class AppLocalizations {
   /// **'Count these as one? {net}.'**
   String askLinkBody(String net);
 
-  /// No description provided for @askCountAsOne.
-  ///
-  /// In en, this message translates to:
-  /// **'Count as one'**
-  String get askCountAsOne;
-
-  /// No description provided for @askKeepApart.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep apart'**
-  String get askKeepApart;
-
   /// No description provided for @askSeeLinked.
   ///
   /// In en, this message translates to:
@@ -11819,6 +11819,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Owed to you'**
   String get homeOwedLabel;
+
+  /// Home row, spoken: what you owe friends in total
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String homeYouOwe(String amount);
 
   /// No description provided for @homeReadingTitle.
   ///
@@ -12111,7 +12117,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkedKeptApart.
   ///
   /// In en, this message translates to:
-  /// **'Kept apart'**
+  /// **'Kept separate'**
   String get linkedKeptApart;
 
   /// Words under the file outline on the statement import screen.
@@ -12431,12 +12437,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get linkedRemove;
-
-  /// Answer: these are separate payments.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep apart'**
-  String get linkedKeepApart;
 
   /// Answer: count the ticked payments as one.
   ///

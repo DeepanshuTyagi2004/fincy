@@ -1374,10 +1374,7 @@ class _OpenBalancesState extends ConsumerState<_OpenBalances> {
     final pending = _pending;
     if (summary == null || pending == null) return const Reveal();
     final owed = owedToYouTotal(summary, pending) ?? 0;
-    final owe = pending.members
-        .map((m) => pending.net(m.id))
-        .where((n) => n < 0)
-        .fold(summary.youOwe, (a, n) => a - n);
+    final owe = youOweTotal(summary, pending) ?? 0;
     if (owed <= 0 && owe <= 0) return const Reveal();
     Widget line(String words) => Padding(
       padding: const EdgeInsets.only(top: Space.s12),

@@ -219,7 +219,7 @@ void main() {
 
   for (final (key, words) in [
     ('ask-club', 'Counted as one'),
-    ('ask-keep', 'Kept apart'),
+    ('ask-keep', 'Kept separate'),
   ]) {
     shellTest('$key answers the linked card', (tester) async {
       final engine = await _open(

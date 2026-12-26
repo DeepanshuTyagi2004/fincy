@@ -266,12 +266,6 @@ class ProfilePage extends ConsumerWidget {
             ),
             navRow(
               context,
-              icon: Icons.phone_android_outlined,
-              title: l10n.upiTitle,
-              route: Routes.upi,
-            ),
-            navRow(
-              context,
               icon: Icons.language,
               title: l10n.languageTitle,
               route: Routes.language,

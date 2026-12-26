@@ -319,7 +319,7 @@ class _SuggestedBodyState extends ConsumerState<_SuggestedBody>
         primary: LinkedSilverButton(
           key: const ValueKey('link-club'),
           label: canClub
-              ? l10n.linkedClubPayments(ticked.length)
+              ? l10n.linkedCountAsOne(ticked.length)
               : l10n.linkedPickTwoMore,
           onTap: canClub && !answering
               ? () => answer(

@@ -343,3 +343,12 @@ int? owedToYouTotal(BalanceSummary? summary, PendingState? pending) {
   }
   return summary.owedToYou + local;
 }
+
+/// What you owe friends, put together like [owedToYouTotal].
+int? youOweTotal(BalanceSummary? summary, PendingState? pending) {
+  if (summary == null || pending == null) return null;
+  return pending.members
+      .map((m) => pending.net(m.id))
+      .where((net) => net < 0)
+      .fold<int>(summary.youOwe, (sum, net) => sum - net);
+}

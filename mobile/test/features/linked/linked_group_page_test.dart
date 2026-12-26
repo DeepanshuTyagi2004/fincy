@@ -7,6 +7,7 @@ import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/entries.dart';
@@ -144,6 +145,15 @@ final _field = find.byKey(const ValueKey('list-search'));
 final _none = find.byKey(const ValueKey('list-search-none'));
 
 void main() {
+  // Where a label wraps depends on the real letters.
+  setUpAll(() async {
+    final font = FontLoader('Geist');
+    for (final w in ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']) {
+      font.addFont(rootBundle.load('assets/fonts/Geist-$w.ttf'));
+    }
+    await font.load();
+  });
+
   group('suggested group', () {
     testWidgets('hero, totals, rows and source tags', (tester) async {
       await _pump(tester, _group());
@@ -161,7 +171,7 @@ void main() {
       for (final tag in ['UPI', 'Manual', 'Email', 'Notification']) {
         expect(_text(tag), findsOneWidget);
       }
-      expect(_text('Club 4 payments'), findsOneWidget);
+      expect(_text('Count 4 as one'), findsOneWidget);
       expect(_text('Keep separate'), findsOneWidget);
       expect(find.byType(FincyCheck), findsNWidgets(4));
     });
@@ -271,7 +281,7 @@ void main() {
       expect(_text('net received · 3 payments · 3–7 Dec'), findsOneWidget);
       expect(_in('linked-total-received', '₹1,100'), findsOneWidget);
       expect(_in('linked-total-paid', '₹600'), findsOneWidget);
-      expect(_text('Club 3 payments'), findsOneWidget);
+      expect(_text('Count 3 as one'), findsOneWidget);
       // The unticked row is struck through; the others are not.
       expect(find.byKey(const ValueKey('linked-strike-2')), findsOneWidget);
       expect(find.byKey(const ValueKey('linked-strike-1')), findsNothing);
@@ -294,7 +304,7 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(48));
       await tester.tap(find.byKey(const ValueKey('linked-check-1')));
       await tester.pump();
-      expect(_text('Club 3 payments'), findsOneWidget);
+      expect(_text('Count 3 as one'), findsOneWidget);
     });
 
     testWidgets('a net paid reads paid, equal sides read settled', (
@@ -318,14 +328,14 @@ void main() {
       await _pump(tester, _group());
       await _tapKeys(tester, [1, 2, 3]);
       expect(_text('Pick 2 or more'), findsOneWidget);
-      expect(_text('Club 1 payment'), findsNothing);
+      expect(_text('Count 1 as one'), findsNothing);
       expect(_club(tester).onTap, isNull);
       // A tap does nothing (no engine is wired here).
       await tester.tap(find.byKey(const ValueKey('link-club')));
       await tester.pump();
       expect(tester.takeException(), isNull);
       await _tapRow(tester, 1);
-      expect(_text('Club 2 payments'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsOneWidget);
       expect(_club(tester).onTap, isNotNull);
     });
 
@@ -348,7 +358,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('linked-select-all')));
       await tester.pump();
       expect(_text('Deselect all'), findsOneWidget);
-      expect(_text('Club 4 payments'), findsOneWidget);
+      expect(_text('Count 4 as one'), findsOneWidget);
     });
 
     testWidgets('a refreshed group keeps ticks, a grown one starts ticked', (
@@ -379,10 +389,10 @@ void main() {
       }
 
       await _tapRow(tester, 1);
-      expect(_text('Club 3 payments'), findsOneWidget);
+      expect(_text('Count 3 as one'), findsOneWidget);
       // The same payments again: the tick stays off.
       await update(_group());
-      expect(_text('Club 3 payments'), findsOneWidget);
+      expect(_text('Count 3 as one'), findsOneWidget);
       // One more payment arrives: everything starts ticked.
       final g = _group();
       await update(
@@ -397,7 +407,7 @@ void main() {
           netDirection: Direction.credit,
         ),
       );
-      expect(_text('Club 5 payments'), findsOneWidget);
+      expect(_text('Count 5 as one'), findsOneWidget);
     });
 
     for (final dark in [true, false]) {
@@ -438,7 +448,7 @@ void main() {
       expect(k.height, greaterThanOrEqualTo(48));
       expect(k.top, c.top);
       expect(k.right + 12, c.left);
-      expect(c.width, greaterThan(k.width));
+      expect(c.width, k.width);
     });
 
     testWidgets('disabled Club keeps the layout', (tester) async {
@@ -486,7 +496,7 @@ void main() {
       }
     });
 
-    for (final scale in [1.0, 2.0]) {
+    for (final scale in [1.0, 1.4, 2.0]) {
       testWidgets('320 dp, ${scale}x: bar buttons equal height, no overflow', (
         tester,
       ) async {

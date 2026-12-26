@@ -31,6 +31,7 @@ import '../../widgets/states.dart';
 import '../../widgets/silk_panel.dart';
 import '../sorting/sorting_providers.dart' show QuestionPeriod;
 import '../sorting/uncategorised_line.dart';
+import '../insights/compare_periods.dart' show firstPaymentAt;
 import '../transaction/entry_display.dart';
 import '../transactions/transaction_filter.dart' show freeHistoryStartUtc;
 import '../../widgets/day_heading.dart';
@@ -300,9 +301,7 @@ class _MonthPage extends ConsumerWidget {
                                       ),
                                     ),
                             ),
-                            // Compare sets this month against the one before:
-                            // on a past month it would show other months.
-                            if (month == istYearMonth(now)) ...[
+                            if (_comparable(ref, now)) ...[
                               const SizedBox(height: Space.s16),
                               FincyButton(
                                 key: const ValueKey('calendar-compare'),
@@ -316,8 +315,17 @@ class _MonthPage extends ConsumerWidget {
                                   ),
                                 ),
                                 kind: FincyButtonKind.secondary,
-                                onPressed: () =>
-                                    context.push(Routes.insightsCompare),
+                                // A past month is a Premium comparison (#97).
+                                onPressed: () => context.push(
+                                  month == istYearMonth(now)
+                                      ? Routes.insightsCompare
+                                      : ref.read(entitlementProvider).premium
+                                      ? Routes.insightsCompareOf(
+                                          month.year,
+                                          month.month,
+                                        )
+                                      : Routes.paywall,
+                                ),
                               ),
                             ],
                           ],
@@ -327,6 +335,16 @@ class _MonthPage extends ConsumerWidget {
                   ),
                 ),
     );
+  }
+
+  /// Whether Compare has a month to set this one against: a past month needs
+  /// payments from before it, since a month the ledger does not reach is not a
+  /// month of ₹0.
+  bool _comparable(WidgetRef ref, DateTime now) {
+    if (month == istYearMonth(now)) return true;
+    final first = firstPaymentAt(ref.watch(ledgerProvider).value ?? const []);
+    return first != null &&
+        first.isBefore(istDayStartUtc(month.year, month.month, 1));
   }
 
   /// Each day's spend, with the colour of its biggest payment.

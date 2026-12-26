@@ -22,11 +22,6 @@ import 'open_payment_body.dart';
 abstract final class _GroupTokens {
   static const double dimmed = .45;
   static const double strike = 1;
-
-  /// Above this text scale the review bar stacks its two buttons.
-  static const double stackTextScale = 1.5;
-  static const int ghostFlex = 2;
-  static const int primaryFlex = 3;
 }
 
 /// `5 Dec`, or `5 Dec 2025` when the IST date [d] is not in [thisYear].
@@ -416,10 +411,7 @@ class LinkedBottomBar extends StatelessWidget {
         Space.screen,
         Space.s12 + MediaQuery.paddingOf(context).bottom,
       ),
-      child:
-          stacked ||
-              MediaQuery.textScalerOf(context).scale(1) >
-                  _GroupTokens.stackTextScale
+      child: stacked || stackButtons(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -432,9 +424,9 @@ class LinkedBottomBar extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(flex: _GroupTokens.ghostFlex, child: ghost),
+                  Expanded(child: ghost),
                   const SizedBox(width: Space.s12),
-                  Expanded(flex: _GroupTokens.primaryFlex, child: primary),
+                  Expanded(child: primary),
                 ],
               ),
             ),

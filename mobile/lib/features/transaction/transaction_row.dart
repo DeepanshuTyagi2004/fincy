@@ -10,6 +10,7 @@ import '../../app/theme/fincy_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../widgets/amount_text.dart';
+import '../../widgets/fincy_button.dart' show stackButtons;
 import '../../widgets/fincy_chip.dart';
 import '../../widgets/list_row.dart';
 import '../linked/link_suggestion_card.dart';
@@ -102,6 +103,9 @@ class TransactionRow extends StatelessWidget {
                 ? AmountSign.income
                 : AmountSign.none,
           );
+    // At large text the amount goes under the words, so the name keeps the
+    // row's width (#261).
+    final stacked = stackButtons(context);
     // A split or a settle-up leaves less than was paid: say what was paid.
     final partOfPayment = entry.myShare != null || entry.settledPaise != null;
     final subtitle = [
@@ -111,6 +115,42 @@ class TransactionRow extends StatelessWidget {
       // The same rows the Home "unsure" count opens (#121).
       if (entry.showsUnsure) l10n.txnRowUnsure,
     ].join(' · ');
+
+    final figures = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Under the name the amount comes first, in line with it.
+        if (guess != null && !stacked) GuessConfirmButton(entry: entry),
+        Flexible(
+          child: !partOfPayment
+              ? amount
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: stacked
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.end,
+                  children: [
+                    amount,
+                    ExcludeSemantics(
+                      child: _OfPaid(
+                        paid: entry.paidAmount,
+                        icon: entry.myShare != null
+                            ? Icons.call_split_rounded
+                            : Icons.link_rounded,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+        if (guess != null && stacked) GuessConfirmButton(entry: entry),
+      ],
+    );
+    final chip = entry.groupStatus == GroupStatus.suggested
+        ? Padding(
+            padding: const EdgeInsets.only(top: Space.s4),
+            child: _LinkedChip(groupId: entry.groupId!),
+          )
+        : null;
 
     return SwipeToSplit(
       enabled: swipeToSplit && canSwipeToSplit(entry),
@@ -135,37 +175,13 @@ class TransactionRow extends StatelessWidget {
         customSemanticsActions: swipeToSplit
             ? splitSemanticsActions(context, entry)
             : null,
-        footer: entry.groupStatus == GroupStatus.suggested
-            ? Padding(
-                padding: const EdgeInsets.only(top: Space.s4),
-                child: _LinkedChip(groupId: entry.groupId!),
+        footer: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [figures, ?chip],
               )
-            : null,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (guess != null) GuessConfirmButton(entry: entry),
-            Flexible(
-              child: !partOfPayment
-                  ? amount
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        amount,
-                        ExcludeSemantics(
-                          child: _OfPaid(
-                            paid: entry.paidAmount,
-                            icon: entry.myShare != null
-                                ? Icons.call_split_rounded
-                                : Icons.link_rounded,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
+            : chip,
+        trailing: stacked ? null : figures,
         onTap: () {
           if (kind == TxnKind.linked) {
             context.push(Routes.linkedGroupOf(entry.groupId!));

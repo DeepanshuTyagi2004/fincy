@@ -74,6 +74,22 @@ void main() {
     expect(r.b.single.toUtc, istDayStartUtc(2025, 12, 10));
   });
 
+  test('any two months: the later against the earlier, today at most', () {
+    final december = DateTime.utc(2026, 12);
+    final march = DateTime.utc(2025, 3);
+    for (final pair in [
+      monthPair(december, march),
+      monthPair(march, december),
+    ]) {
+      final r = compareRanges(ComparePeriod.months, now, months: pair);
+      expect(r.a, monthSoFarRange(now));
+      expect(r.b.single, (
+        fromUtc: istDayStartUtc(2025, 3, 1),
+        toUtc: istDayStartUtc(2025, 4, 1),
+      ));
+    }
+  });
+
   test('custom is set against the range just before it', () {
     final custom = (
       fromUtc: istDayStartUtc(2026, 12, 3),

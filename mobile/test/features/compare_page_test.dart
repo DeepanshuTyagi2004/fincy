@@ -214,11 +214,86 @@ void main() {
     final engine = await _engine(tester);
     await _open(tester, engine);
     await _tap(tester, find.byKey(const ValueKey('compare-period')));
-    expect(find.text('Premium'), findsNWidgets(4));
+    expect(find.text('Premium'), findsNWidgets(5));
     await tester.tap(find.byKey(const ValueKey('compare-period-average3')));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PaywallPage), findsOneWidget);
+  });
+
+  shellTest('any two months are picked one after the other', (tester) async {
+    final engine = await _engine(
+      tester,
+      more: [
+        _october(),
+        fixtureSms(
+          'hdfc_upi_sent',
+          receivedAt: DateTime.utc(2025, 10, 5, 13),
+          rename: {
+            '05/12/26': '05/10/25',
+            'Rs.250.00': 'Rs.700.00',
+            '634512345678': '444444444444',
+          },
+        ),
+      ],
+    );
+    await _open(tester, engine, overrides: [_premium]);
+    await _period(tester, 'months');
+    expect(find.text('First month'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2025-10')));
+    expect(find.text('Compare Oct 2025 with'), findsOneWidget);
+    expect(find.byKey(const ValueKey('compare-month-2025-10')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-11')));
+    // The later month is the one set against the other.
+    expect(_total('₹2,500'), findsOneWidget);
+    expect(_total('₹700'), findsOneWidget);
+    expect(_total('November'), findsOneWidget);
+    expect(_total('Oct 2025'), findsOneWidget);
+    // One month of two years: the bars name the years.
+    await _period(tester, 'months');
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2025-10')));
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-10')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('compare-category-food')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('2026'), findsWidgets);
+    expect(find.text('2025'), findsWidgets);
+    await _period(tester, 'months');
+    // The pair on show is marked.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('compare-month-2026-10')),
+        matching: find.byIcon(Icons.check_rounded),
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-11')));
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2025-10')));
+    // The choice says what it holds, and the current month is "so far".
+    await _tap(tester, find.byKey(const ValueKey('compare-period')));
+    expect(find.text('November against Oct 2025'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('compare-period-months')));
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-12')));
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-10')));
+    expect(_total('December so far'), findsOneWidget);
+    expect(_total('October'), findsOneWidget);
+    expect(_total('₹250'), findsOneWidget);
+  });
+
+  shellTest('leaving either month sheet changes nothing', (tester) async {
+    final engine = await _engine(tester);
+    await _open(tester, engine, overrides: [_premium]);
+    await _period(tester, 'months');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('1–9 Nov'), findsOneWidget);
+    await _period(tester, 'months');
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-11')));
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('1–9 Nov'), findsOneWidget);
   });
 
   shellTest('an average has nothing to set against without a full month', (

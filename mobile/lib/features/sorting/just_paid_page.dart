@@ -290,12 +290,12 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
           actions: [
             (
               key: ValueKey('club-$place'),
-              label: l10n.askCountAsOne,
+              label: l10n.linkedCountAsOne(suggestion.members.length),
               onPressed: () => unawaited(_link(suggestion, club: true)),
             ),
             (
               key: ValueKey('keep-$place'),
-              label: l10n.askKeepApart,
+              label: l10n.linkedKeepSeparate,
               onPressed: () => unawaited(_link(suggestion, club: false)),
             ),
             (

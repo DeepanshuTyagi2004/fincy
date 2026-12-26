@@ -267,6 +267,14 @@ void main() {
       expect(find.byType(SupportedBanksPage), findsOneWidget);
     });
 
+    shellTest('Profile does not offer UPI IDs yet', (tester) async {
+      final rig = await _rig();
+      final engine = await openEngine(tester);
+      await rig.pump(tester, engine, location: '/profile');
+      expect(find.text('Supported banks', skipOffstage: false), findsOneWidget);
+      expect(find.text('My UPI IDs', skipOffstage: false), findsNothing);
+    });
+
     shellTest('UPI IDs says it cannot list them yet', (tester) async {
       final rig = await _rig();
       final engine = await openEngine(tester);

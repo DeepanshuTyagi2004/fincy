@@ -110,6 +110,7 @@ class BanksPage extends ConsumerWidget {
   }
 }
 
+/// Not linked from anywhere until IDs can be added (#258).
 /// The user's own UPI IDs. Fincy cannot tell them from payees yet, so the
 /// list card says so instead of listing anything; the layout is the
 /// prototype's (hero, list card, self-transfer note).

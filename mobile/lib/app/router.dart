@@ -204,7 +204,12 @@ GoRouter createRouter({
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
     GoRoute(
       path: Routes.insightsCompare,
-      builder: (_, _) => const ComparePage(),
+      builder: (_, state) => ComparePage(
+        month: switch (int.tryParse(state.uri.queryParameters['month'] ?? '')) {
+          null => null,
+          final m => DateTime.utc(0, m),
+        },
+      ),
     ),
     GoRoute(path: Routes.insightsHabits, builder: (_, _) => const HabitsPage()),
     GoRoute(

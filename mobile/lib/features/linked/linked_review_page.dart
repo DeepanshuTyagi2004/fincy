@@ -248,8 +248,12 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
                 controller: _controller,
                 items: _deck,
                 itemKey: _keyOf,
-                laterLabel: l10n.linkedKeepApart,
+                laterLabel: l10n.linkedKeepSeparate,
                 yesLabel: l10n.linkedCountAsOneHint,
+                yesLabelOf: (s) => switch (_tickedOf(s).length) {
+                  final n when n >= linkMinChosen => l10n.linkedCountAsOne(n),
+                  _ => l10n.linkedCountAsOneHint,
+                },
                 canSwipe: (s, dir) =>
                     dir == SwipeDirection.left ||
                     _tickedOf(s).length >= linkMinChosen,
@@ -294,7 +298,7 @@ class _LinkedReviewPageState extends ConsumerState<LinkedReviewPage> {
           return LinkedBottomBar(
             ghost: LinkedOutlineButton(
               key: const ValueKey('review-keep'),
-              label: l10n.linkedKeepApart,
+              label: l10n.linkedKeepSeparate,
               onTap: _busy
                   ? null
                   : () => _controller.swipe(SwipeDirection.left),

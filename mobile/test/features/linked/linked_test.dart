@@ -184,7 +184,7 @@ void main() {
       expect(_text('−₹600'), findsOneWidget);
       expect(_text('+₹500'), findsOneWidget);
       expect(_text('Net ₹100 paid'), findsOneWidget);
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsOneWidget);
       expect(find.byKey(const ValueKey('link-more')), findsNothing);
     });
 
@@ -201,8 +201,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('link-check-2')));
       await tester.pump();
       expect(_text('Net ₹600 paid'), findsOneWidget);
-      expect(_text('Club 1'), findsOneWidget);
-      expect(_text('Keep at least 2 payments ticked to club them.'), findsOne);
+      expect(_text('Count as one'), findsOneWidget);
+      expect(
+        _text('Keep at least 2 payments ticked to count them as one.'),
+        findsOne,
+      );
       // Under two ticked, Club does nothing.
       await tester.tap(find.byKey(const ValueKey('link-club')));
       expect(calls, isEmpty);
@@ -223,7 +226,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(_text('Club 1'), findsOneWidget);
+      expect(_text('Count as one'), findsOneWidget);
     });
 
     testWidgets('club passes only the ticked payments', (tester) async {
@@ -259,7 +262,7 @@ void main() {
       ]);
       // A refreshed suggestion with new members ticks them all again.
       await _card(tester, _suggestion(), onClub: calls.add);
-      expect(_text('Club 2'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsOneWidget);
     });
 
     testWidgets('a zero net reads Settled', (tester) async {
@@ -629,7 +632,7 @@ void main() {
       // The newest payment (the last row) is left out.
       await tester.tap(find.byType(FincyCheck).last);
       await tester.pump();
-      expect(_text('Club 2 payments'), findsOneWidget);
+      expect(_text('Count 2 as one'), findsOneWidget);
       await _answer(tester, find.byKey(const ValueKey('link-club')));
       await tester.pageBack();
       await tester.pumpAndSettle();
