@@ -114,8 +114,8 @@ void main() {
       ],
     );
     expect(_onTop('2 payments with Ravi'), findsOneWidget);
-    expect(find.text('Count as one'), findsWidgets);
-    expect(find.text('Keep apart'), findsWidgets);
+    expect(find.text('Count 2 as one'), findsWidgets);
+    expect(find.text('Keep separate'), findsWidgets);
     await _fling(tester, -300);
     expect(_onTop('Came in without a message'), findsOneWidget);
     expect(find.text('Add it'), findsWidgets);

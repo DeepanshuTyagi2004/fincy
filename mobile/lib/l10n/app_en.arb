@@ -5203,16 +5203,7 @@
       }
     }
   },
-  "linkedClubCount": "Club {count}",
-  "@linkedClubCount": {
-    "description": "Button that clubs the chosen payments of a suggested group; the number is how many are chosen.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "linkedPickTwo": "Keep at least 2 payments ticked to club them.",
+  "linkedPickTwo": "Keep at least 2 payments ticked to count them as one.",
   "@linkedPickTwo": {
     "description": "Hint on the suggestion card when fewer than two payments are ticked."
   },
@@ -5358,15 +5349,6 @@
   "linkedSourceManual": "Manual",
   "@linkedSourceManual": {
     "description": "Small tag: the user added the payment by hand."
-  },
-  "linkedClubPayments": "Club {count, plural, =1{1 payment} other{{count} payments}}",
-  "@linkedClubPayments": {
-    "description": "Group page button that clubs the ticked payments.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "linkedPickTwoMore": "Pick 2 or more",
   "@linkedPickTwoMore": {
@@ -5537,7 +5519,7 @@
   "@linkedReviewDoneTitle": {
     "description": "Review screen: shown when every suggestion has an answer."
   },
-  "linkedReviewDoneCounts": "{clubbed} clubbed · {kept} kept separate",
+  "linkedReviewDoneCounts": "{clubbed} counted as one · {kept} kept separate",
   "@linkedReviewDoneCounts": {
     "description": "Review screen: what the user decided, shown when done.",
     "placeholders": {
@@ -5958,6 +5940,14 @@
     "placeholders": {
       "from": {"type": "String"},
       "to": {"type": "String"}
+    }
+  },
+  "periodPair": "{first} and {second}",
+  "@periodPair": {
+    "description": "Two separate spans of time asked about together (Aug 2026 and Nov 2026).",
+    "placeholders": {
+      "first": {"type": "String"},
+      "second": {"type": "String"}
     }
   },
   "periodDayMonth": "{day} {month}",
@@ -8174,6 +8164,14 @@
   "@comparePeriodFullSub": {"placeholders": {"month": {"type": "String"}}},
   "comparePeriodAverageSub": "Same days, {from} to {to}",
   "@comparePeriodAverageSub": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "comparePeriodMonths": "Any two months",
+  "@comparePeriodMonths": {"description": "Compare: sets one whole month against another"},
+  "comparePeriodMonthsSub": "Pick the months",
+  "@comparePeriodMonthsSub": {"description": "Compare: under Any two months before a choice"},
+  "compareMonthFirst": "First month",
+  "@compareMonthFirst": {"description": "Compare: title of the sheet for the first of two months"},
+  "compareMonthSecond": "Compare {month} with",
+  "@compareMonthSecond": {"description": "Compare: title of the sheet for the second month", "placeholders": {"month": {"type": "String"}}},
   "comparePeriodCustomSub": "Pick the dates",
   "@comparePeriodCustomSub": {},
   "comparePremium": "Premium",
@@ -8742,8 +8740,6 @@
       }
     }
   },
-  "askCountAsOne": "Count as one",
-  "askKeepApart": "Keep apart",
   "askSeeLinked": "See them",
   "askGapReceived": "{amount} came in without a message",
   "@askGapReceived": {
@@ -8813,6 +8809,8 @@
   "homeWholeMonth": "Whole month",
   "homeAllPayments": "All payments",
   "homeOwedLabel": "Owed to you",
+  "homeYouOwe": "You owe {amount}",
+  "@homeYouOwe": {"description": "Home row, spoken: what you owe friends in total", "placeholders": {"amount": {"type": "String"}}},
   "homeReadingTitle": "Reading your messages",
   "homeReadingCount": "{n, plural, =1{1 message read} other{{n} messages read}}",
   "@homeReadingCount": {
@@ -8924,7 +8922,7 @@
   },
   "balanceEdit": "Edit",
   "linkedCountedAsOne": "Counted as one",
-  "linkedKeptApart": "Kept apart",
+  "linkedKeptApart": "Kept separate",
   "statementYourStatement": "Your statement",
   "@statementYourStatement": {
     "description": "Words under the file outline on the statement import screen."
@@ -9061,8 +9059,6 @@
   "@linkedAddOrRemove": {"description": "Opens the sheet with the payments of a group."},
   "linkedRemove": "Remove",
   "@linkedRemove": {"description": "Takes one payment out of a group."},
-  "linkedKeepApart": "Keep apart",
-  "@linkedKeepApart": {"description": "Answer: these are separate payments."},
   "linkedCountAsOne": "Count {count} as one",
   "@linkedCountAsOne": {"description": "Answer: count the ticked payments as one.", "placeholders": {"count": {"type": "int"}}},
   "linkedSetsLeft": "{count, plural, =1{1 set left} other{{count} sets left}}",

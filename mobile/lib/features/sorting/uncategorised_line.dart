@@ -26,13 +26,21 @@ import 'sorting_providers.dart';
 /// The cross puts it away on every screen until 12 am
 /// ([uncategorisedHiddenProvider]).
 class UncategorisedLine extends ConsumerWidget {
-  const UncategorisedLine({super.key, required this.period});
+  const UncategorisedLine({super.key, required this.period, this.also});
 
   final QuestionPeriod period;
 
+  /// A second span counted and opened with [period]: Compare's other month.
+  final QuestionPeriod? also;
+
+  AsyncValue<int> _count(WidgetRef ref) => switch (also) {
+    null => ref.watch(uncategorisedCountProvider(period)),
+    final also => ref.watch(pairCountProvider((period: period, also: also))),
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(uncategorisedCountProvider(period));
+    final async = _count(ref);
     // A new period loading: the line stays as it is (no close and reopen on
     // a month change).
     return Reveal(
@@ -46,11 +54,11 @@ class UncategorisedLine extends ConsumerWidget {
   /// The section, or null while there is nothing to show ([Reveal] opens
   /// and closes it).
   Widget? _section(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(uncategorisedCountProvider(period)).value ?? 0;
+    final count = _count(ref).value ?? 0;
     if (count == 0 || ref.watch(uncategorisedHiddenProvider)) return null;
     final l10n = AppLocalizations.of(context);
     final colors = context.fincyColors;
-    void open() => context.push(Routes.justPaidIn(period));
+    void open() => context.push(Routes.justPaidIn(period, also));
     final message = Row(
       children: [
         ExcludeSemantics(
@@ -59,7 +67,10 @@ class UncategorisedLine extends ConsumerWidget {
         const SizedBox(width: Space.s12),
         Expanded(
           child: Text(
-            l10n.uncategorisedLineMessage(count, periodLabel(l10n, period)),
+            l10n.uncategorisedLineMessage(
+              count,
+              periodsLabel(l10n, period, also),
+            ),
             style: FincyType.s.copyWith(color: colors.text),
           ),
         ),

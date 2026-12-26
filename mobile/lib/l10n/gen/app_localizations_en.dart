@@ -4156,12 +4156,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String linkedClubCount(int count) {
-    return 'Club $count';
-  }
-
-  @override
-  String get linkedPickTwo => 'Keep at least 2 payments ticked to club them.';
+  String get linkedPickTwo =>
+      'Keep at least 2 payments ticked to count them as one.';
 
   @override
   String get linkedAddTitle => 'Add a payment';
@@ -4267,17 +4263,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedSourceManual => 'Manual';
-
-  @override
-  String linkedClubPayments(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count payments',
-      one: '1 payment',
-    );
-    return 'Club $_temp0';
-  }
 
   @override
   String get linkedPickTwoMore => 'Pick 2 or more';
@@ -4390,7 +4375,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String linkedReviewDoneCounts(int clubbed, int kept) {
-    return '$clubbed clubbed · $kept kept separate';
+    return '$clubbed counted as one · $kept kept separate';
   }
 
   @override
@@ -4700,6 +4685,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String periodRange(String from, String to) {
     return '$from–$to';
+  }
+
+  @override
+  String periodPair(String first, String second) {
+    return '$first and $second';
   }
 
   @override
@@ -6969,6 +6959,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get comparePeriodMonths => 'Any two months';
+
+  @override
+  String get comparePeriodMonthsSub => 'Pick the months';
+
+  @override
+  String get compareMonthFirst => 'First month';
+
+  @override
+  String compareMonthSecond(String month) {
+    return 'Compare $month with';
+  }
+
+  @override
   String get comparePeriodCustomSub => 'Pick the dates';
 
   @override
@@ -7391,12 +7395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get askCountAsOne => 'Count as one';
-
-  @override
-  String get askKeepApart => 'Keep apart';
-
-  @override
   String get askSeeLinked => 'See them';
 
   @override
@@ -7449,6 +7447,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeOwedLabel => 'Owed to you';
+
+  @override
+  String homeYouOwe(String amount) {
+    return 'You owe $amount';
+  }
 
   @override
   String get homeReadingTitle => 'Reading your messages';
@@ -7632,7 +7635,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkedCountedAsOne => 'Counted as one';
 
   @override
-  String get linkedKeptApart => 'Kept apart';
+  String get linkedKeptApart => 'Kept separate';
 
   @override
   String get statementYourStatement => 'Your statement';
@@ -7823,9 +7826,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedRemove => 'Remove';
-
-  @override
-  String get linkedKeepApart => 'Keep apart';
 
   @override
   String linkedCountAsOne(int count) {

@@ -185,7 +185,9 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
             question.guess!,
           ),
           PaymentAsk() => l10n.justPaidPick,
-          LinkAsk() => l10n.askCountAsOne,
+          LinkAsk(:final suggestion) => l10n.linkedCountAsOne(
+            suggestion.members.length,
+          ),
           GapAsk() => l10n.balanceGapAdd,
         },
         canSwipe: _canSwipe,
@@ -251,13 +253,13 @@ class _HomeAskStackState extends ConsumerState<HomeAskStack> {
         [
           AskingButton(
             key: const ValueKey('ask-club'),
-            label: l10n.askCountAsOne,
+            label: l10n.linkedCountAsOne(suggestion.members.length),
             filled: true,
             onPressed: () => deck.swipe(SwipeDirection.right),
           ),
           AskingButton(
             key: const ValueKey('ask-keep'),
-            label: l10n.askKeepApart,
+            label: l10n.linkedKeepSeparate,
             onPressed: () => _link(suggestion, club: false),
           ),
           AskingButton(

@@ -77,32 +77,62 @@ QuestionPeriod justPaidPeriod(DateTime nowUtc) => (
   toUtc: istMonthStartUtc(nowUtc, monthsBack: -1),
 );
 
+/// Two spans asked about together, such as the two past months Compare sets
+/// side by side (#262). They need not touch.
+typedef QuestionPair = ({QuestionPeriod period, QuestionPeriod also});
+
+Stream<List<CategoryQuestion>> _questionsIn(
+  Ref ref,
+  QuestionPeriod period, [
+  QuestionPeriod? also,
+]) {
+  if (ref.watch(firstReadProvider)) {
+    return Stream.value(const <CategoryQuestion>[]);
+  }
+  ref.listen(settledProvider, (prev, next) {
+    if (prev?.value != true && next.value == true) ref.invalidateSelf();
+  });
+  final clock = ref.watch(clockSourceProvider);
+  _refreshAtIstMidnight(ref, clock());
+  return whileSettled(
+    ref,
+    ref
+        .watch(engineProvider)
+        .watchCategoryQuestions(now: clock, period: period, also: also),
+  );
+}
+
 /// The questions about the payments inside [period] only, for the month
 /// warning and the Full view it opens (#156, #157). Same settled rules as
 /// [categoryQuestionsProvider].
 final periodQuestionsProvider = StreamProvider.autoDispose
-    .family<List<CategoryQuestion>, QuestionPeriod>((ref, period) {
-      if (ref.watch(firstReadProvider)) {
-        return Stream.value(const <CategoryQuestion>[]);
-      }
-      ref.listen(settledProvider, (prev, next) {
-        if (prev?.value != true && next.value == true) ref.invalidateSelf();
-      });
-      final clock = ref.watch(clockSourceProvider);
-      _refreshAtIstMidnight(ref, clock());
-      return whileSettled(
-        ref,
-        ref
-            .watch(engineProvider)
-            .watchCategoryQuestions(now: clock, period: period),
-      );
-    }, retry: (_, _) => null);
+    .family<List<CategoryQuestion>, QuestionPeriod>(
+      (ref, period) => _questionsIn(ref, period),
+      retry: (_, _) => null,
+    );
+
+/// [periodQuestionsProvider] for both spans of a pair: one question per payee
+/// over the two.
+final pairQuestionsProvider = StreamProvider.autoDispose
+    .family<List<CategoryQuestion>, QuestionPair>(
+      (ref, pair) => _questionsIn(ref, pair.period, pair.also),
+      retry: (_, _) => null,
+    );
+
+int _paymentsOf(List<CategoryQuestion> questions) =>
+    questions.fold(0, (sum, q) => sum + q.count);
 
 /// How many uncategorised payments [period]'s Full view asks about (#158). It
 /// counts payments, not cards (one payee with 3 payments is 1 card).
 final uncategorisedCountProvider = Provider.autoDispose
     .family<AsyncValue<int>, QuestionPeriod>(
-      (ref, period) => ref
-          .watch(periodQuestionsProvider(period))
-          .whenData((qs) => qs.fold(0, (sum, q) => sum + q.count)),
+      (ref, period) =>
+          ref.watch(periodQuestionsProvider(period)).whenData(_paymentsOf),
+    );
+
+/// [uncategorisedCountProvider] for both spans of a pair.
+final pairCountProvider = Provider.autoDispose
+    .family<AsyncValue<int>, QuestionPair>(
+      (ref, pair) =>
+          ref.watch(pairQuestionsProvider(pair)).whenData(_paymentsOf),
     );

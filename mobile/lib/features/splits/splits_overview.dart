@@ -398,12 +398,9 @@ class _Total extends ConsumerWidget {
       for (final b in data.balances.value ?? const <Balance>[]) b.netPaise,
       for (final m in pending.members) pending.net(m.id),
     ];
-    final deviceOwe = [
-      for (final m in pending.members) pending.net(m.id),
-    ].where((n) => n < 0).fold<int>(0, (a, n) => a - n);
-    final owe = summary == null
-        ? nets.where((n) => n < 0).fold<int>(0, (a, n) => a - n)
-        : summary.youOwe + deviceOwe;
+    final owe =
+        youOweTotal(summary, pending) ??
+        nets.where((n) => n < 0).fold<int>(0, (a, n) => a - n);
     final lent = summary?.lentThisMonth;
     final net = owed == null ? null : openPaise(owed - owe);
 

@@ -7,7 +7,9 @@ import 'package:fincy/features/shell/chooser.dart';
 import 'package:fincy/features/splits/more_sheet.dart';
 import 'package:fincy/features/splits/split_form_popup.dart';
 import 'package:fincy/features/transaction/category_sheet.dart';
+import 'package:fincy/features/transaction/income_guess.dart';
 import 'package:fincy/features/transaction/payment_detail_parts.dart';
+import 'package:fincy/features/transaction/transaction_row.dart';
 import 'package:fincy/widgets/amount_text.dart';
 import 'package:fincy/widgets/fincy_toggle.dart';
 import 'package:fincy_engine/fincy_engine.dart';
@@ -81,6 +83,44 @@ void main() {
       font.addFont(rootBundle.load('assets/fonts/Geist-$w.ttf'));
     }
     await font.load();
+  });
+
+  testWidgets('a payment row puts its amount under the name', (tester) async {
+    Widget row() => TransactionRow(
+      entry: entry(counterparty: 'Sharma Tea Stall', paise: 12345600),
+      now: DateTime.utc(2026, 12, 8),
+      swipeToSplit: false,
+    );
+    Rect of(Finder f) => tester.getRect(f);
+    final name = find.text('Sharma Tea Stall');
+    await _pump(tester, row(), scale: 1);
+    expect(
+      of(find.byType(AmountText)).left,
+      greaterThan(of(name).left + of(name).width / 2),
+    );
+    await _pump(tester, row());
+    expect(of(find.byType(AmountText)).top, greaterThan(of(name).bottom));
+    expect(of(find.byType(AmountText)).left, of(name).left);
+    // Half the screen or more is the name's.
+    expect(of(name).width, greaterThan(_small.width / 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a guessed income keeps its amount in line with the name', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      TransactionRow(
+        entry: entry(counterparty: 'ACME PVT LTD', direction: Direction.credit),
+        now: DateTime.utc(2026, 12, 8),
+        swipeToSplit: false,
+      ),
+    );
+    final confirm = tester.getRect(find.byType(GuessConfirmButton));
+    final amount = tester.getRect(find.byType(AmountText));
+    expect(amount.left, tester.getRect(find.text('ACME PVT LTD')).left);
+    expect(confirm.left, greaterThanOrEqualTo(amount.right));
   });
 
   testWidgets('the empty month is one word on one line', (tester) async {

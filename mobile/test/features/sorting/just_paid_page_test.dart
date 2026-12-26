@@ -416,6 +416,36 @@ void main() {
       await settleReal(tester);
       expect(_row(7), findsOneWidget);
     });
+
+    shellTest('a failed read of two months retries both', (tester) async {
+      final sep2026 = (
+        fromUtc: istDayStartUtc(2026, 9, 1),
+        toUtc: istDayStartUtc(2026, 10, 1),
+      );
+      final engine = await openEngine(tester);
+      var reads = 0;
+      await pumpApp(
+        tester,
+        engine,
+        initialLocation: Routes.justPaidIn(sep2026, nov2026()),
+        overrides: [
+          pairQuestionsProvider((
+            period: sep2026,
+            also: nov2026(),
+          )).overrideWith((ref) {
+            reads++;
+            return reads == 1
+                ? Stream<List<CategoryQuestion>>.error(StateError('x'))
+                : Stream.value([_q(7)]);
+          }),
+        ],
+      );
+      await settleReal(tester);
+      expect(reads, 1);
+      await tester.tap(find.byType(FincyButton));
+      await settleReal(tester);
+      expect(_row(7), findsOneWidget);
+    });
   });
 
   shellTest('under 8 questions, no search field', (tester) async {

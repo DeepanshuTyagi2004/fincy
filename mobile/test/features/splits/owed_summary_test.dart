@@ -99,6 +99,23 @@ void main() {
     expect(find.textContaining('1,240'), findsNothing);
   });
 
+  shellTest('Home says what you owe too, and it opens splits', (tester) async {
+    await openSplits(tester, _api(owe: 35000), location: '/home');
+    expect(balanceRow('Owed to you ₹1,240'), findsOneWidget);
+    expect(balanceRow('You owe ₹350'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('owe-chip')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SplitsOverviewPage), findsOneWidget);
+  });
+
+  shellTest('Home shows only what you owe when no one owes you', (
+    tester,
+  ) async {
+    await openSplits(tester, _api(owed: 0, owe: 35000), location: '/home');
+    expect(find.byKey(const ValueKey('owed-chip')), findsNothing);
+    expect(balanceRow('You owe ₹350'), findsOneWidget);
+  });
+
   shellTest('home chip hidden at 0', (tester) async {
     await openSplits(tester, _api(owed: 0), location: '/home');
     expect(find.byKey(const ValueKey('owed-chip')), findsNothing);

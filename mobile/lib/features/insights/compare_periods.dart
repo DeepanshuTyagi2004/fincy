@@ -62,6 +62,9 @@ enum ComparePeriod {
   /// This month so far against the same days a year ago.
   lastYear,
 
+  /// One month against any other.
+  months,
+
   /// A range the user picked against the equally long range before it.
   custom,
 }
@@ -77,6 +80,9 @@ int averageMonths(ComparePeriod period) =>
 /// The two sides of a comparison: [a] is the period shown as "now" and [b] the
 /// ranges it is set against (one, or several to average).
 typedef CompareRanges = ({PeriodRange a, List<PeriodRange> b});
+
+/// Two months to compare, each by its first day.
+typedef MonthPair = ({DateTime a, DateTime b});
 
 /// Day 1 to today (IST) of the month holding [nowUtc].
 PeriodRange monthSoFarRange(DateTime nowUtc) =>
@@ -95,12 +101,29 @@ PeriodRange sameDaysMonthsBack(DateTime nowUtc, int monthsBack) {
   );
 }
 
+/// The IST month holding [month] (a day of it), up to today when it is the
+/// current one.
+PeriodRange monthRange(DateTime month, DateTime nowUtc) {
+  final ist = istNow(nowUtc);
+  return ist.year == month.year && ist.month == month.month
+      ? monthSoFarRange(nowUtc)
+      : (
+          fromUtc: istDayStartUtc(month.year, month.month, 1),
+          toUtc: istDayStartUtc(month.year, month.month + 1, 1),
+        );
+}
+
+/// [one] and [two] as the pair [ComparePeriod.months] takes, the later first.
+MonthPair monthPair(DateTime one, DateTime two) =>
+    one.isBefore(two) ? (a: two, b: one) : (a: one, b: two);
+
 /// The ranges [period] compares. [custom] is the picked range for
-/// [ComparePeriod.custom].
+/// [ComparePeriod.custom], [months] the pair for [ComparePeriod.months].
 CompareRanges compareRanges(
   ComparePeriod period,
   DateTime nowUtc, {
   PeriodRange? custom,
+  MonthPair? months,
 }) {
   final soFar = monthSoFarRange(nowUtc);
   switch (period) {
@@ -129,6 +152,11 @@ CompareRanges compareRanges(
       );
     case ComparePeriod.lastYear:
       return (a: soFar, b: [sameDaysMonthsBack(nowUtc, _monthsInYear)]);
+    case ComparePeriod.months:
+      return (
+        a: monthRange(months!.a, nowUtc),
+        b: [monthRange(months.b, nowUtc)],
+      );
     case ComparePeriod.custom:
       final range = custom!;
       final length = range.toUtc.difference(range.fromUtc);
@@ -187,14 +215,25 @@ int? usualMonth(
 
 /// The past side of [ranges], the one the "not categorised" line covers. Side
 /// `a` is the current month unless a custom range was picked wholly in the
-/// past; then `a` is the past side. Several ranges (an average, last year)
-/// become one span, earliest start to latest end.
+/// past; then `a`, the period measured, is the past side (two past months are
+/// [pastMonths]). Several ranges (an average, last year) become one span,
+/// earliest start to latest end.
 PeriodRange pastSide(CompareRanges ranges, DateTime nowUtc) {
   final past = ranges.a.toUtc.isAfter(istMonthStartUtc(nowUtc))
       ? ranges.b
       : [ranges.a];
   return spanOf(past);
 }
+
+/// The two months of [ranges], the earlier first, when both are over: the
+/// "not categorised" line then covers both. Null when the later one is still
+/// running; [pastSide] is then the other month.
+({PeriodRange period, PeriodRange also})? pastMonths(
+  CompareRanges ranges,
+  DateTime nowUtc,
+) => ranges.a.toUtc.isAfter(istMonthStartUtc(nowUtc))
+    ? null
+    : (period: ranges.b.single, also: ranges.a);
 
 /// From the earliest start to the latest end of [ranges] (at least one).
 PeriodRange spanOf(List<PeriodRange> ranges) => (

@@ -165,7 +165,7 @@ void main() {
 
   for (final (key, words) in [
     ('club-', 'Counted as one'),
-    ('keep-', 'Kept apart'),
+    ('keep-', 'Kept separate'),
   ]) {
     shellTest('$key answers linked payments', (tester) async {
       final engine = await _open(

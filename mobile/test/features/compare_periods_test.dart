@@ -74,6 +74,22 @@ void main() {
     expect(r.b.single.toUtc, istDayStartUtc(2025, 12, 10));
   });
 
+  test('any two months: the later against the earlier, today at most', () {
+    final december = DateTime.utc(2026, 12);
+    final march = DateTime.utc(2025, 3);
+    for (final pair in [
+      monthPair(december, march),
+      monthPair(march, december),
+    ]) {
+      final r = compareRanges(ComparePeriod.months, now, months: pair);
+      expect(r.a, monthSoFarRange(now));
+      expect(r.b.single, (
+        fromUtc: istDayStartUtc(2025, 3, 1),
+        toUtc: istDayStartUtc(2025, 4, 1),
+      ));
+    }
+  });
+
   test('custom is set against the range just before it', () {
     final custom = (
       fromUtc: istDayStartUtc(2026, 12, 3),
@@ -132,6 +148,26 @@ void main() {
         toUtc: istDayStartUtc(2026, 12, 8),
       );
       final r = compareRanges(ComparePeriod.custom, now, custom: custom);
+      expect(pastSide(r, now), r.b.single);
+    });
+  });
+
+  group('pastMonths', () {
+    CompareRanges of(int one, int two) => compareRanges(
+      ComparePeriod.months,
+      now,
+      months: monthPair(DateTime.utc(2026, one), DateTime.utc(2026, two)),
+    );
+
+    test('two months that are over are both covered, the earlier first', () {
+      final r = of(11, 9);
+      expect(pastMonths(r, now), (period: r.b.single, also: r.a));
+      expect(r.b.single.fromUtc, istDayStartUtc(2026, 9, 1));
+    });
+
+    test('with the current month, only the other one is past', () {
+      final r = of(12, 9);
+      expect(pastMonths(r, now), isNull);
       expect(pastSide(r, now), r.b.single);
     });
   });

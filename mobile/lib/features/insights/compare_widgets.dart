@@ -112,20 +112,20 @@ class _CompareBodyState extends State<CompareBody> {
     );
   }
 
-  /// The months beside the bars when the two sides are one month each, else
-  /// "Now" and "Before".
+  /// The months beside the bars when the two sides are one month each (their
+  /// years for one month of two years), else "Now" and "Before".
   (String, String) _barLabels() {
     final l10n = AppLocalizations.of(context);
     final result = widget.result;
     final locale = Localizations.localeOf(context).toString();
     final now = istNow(result.a.fromUtc);
     final then = istNow(result.b.first.fromUtc);
-    return result.b.length == 1 &&
-            now.day == 1 &&
-            then.day == 1 &&
-            now.month != then.month
-        ? (monthShort(now.month, locale), monthShort(then.month, locale))
-        : (l10n.compareNowBar, l10n.compareThenBar);
+    if (result.b.length != 1 || now.day != 1 || then.day != 1) {
+      return (l10n.compareNowBar, l10n.compareThenBar);
+    }
+    return now.month == then.month
+        ? ('${now.year}', '${then.year}')
+        : (monthShort(now.month, locale), monthShort(then.month, locale));
   }
 
   Widget _chart(List<Paise> now, List<Paise> then) {

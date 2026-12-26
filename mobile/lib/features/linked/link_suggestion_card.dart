@@ -383,7 +383,9 @@ class _LinkSuggestionCardState extends State<LinkSuggestionCard> {
           ),
           pill: LinkPillButton(
             key: const ValueKey('link-club'),
-            label: l10n.linkedClubCount(ticked.length),
+            label: canClub
+                ? l10n.linkedCountAsOne(ticked.length)
+                : l10n.linkedCountAsOneHint,
             icon: Icons.link_rounded,
             onTap: canClub ? () => widget.onClub({..._chosen}) : null,
           ),

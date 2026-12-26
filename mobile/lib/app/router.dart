@@ -204,7 +204,12 @@ GoRouter createRouter({
     GoRoute(path: Routes.paywall, builder: (_, _) => const PaywallPage()),
     GoRoute(
       path: Routes.insightsCompare,
-      builder: (_, _) => const ComparePage(),
+      builder: (_, state) => ComparePage(
+        month: switch (int.tryParse(state.uri.queryParameters['month'] ?? '')) {
+          null => null,
+          final m => DateTime.utc(0, m),
+        },
+      ),
     ),
     GoRoute(path: Routes.insightsHabits, builder: (_, _) => const HabitsPage()),
     GoRoute(
@@ -349,6 +354,7 @@ GoRouter createRouter({
       builder: (_, state) => JustPaidPage(
         questionKey: state.uri.queryParameters['q'],
         period: Routes.periodOf(state.uri),
+        also: Routes.alsoOf(state.uri),
       ),
     ),
     GoRoute(

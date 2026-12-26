@@ -11,6 +11,7 @@ import 'package:fincy/features/transaction/transaction_page.dart';
 import 'package:fincy/widgets/swipe_deck.dart';
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/pump_fincy.dart';
@@ -101,6 +102,15 @@ Future<List<LinkSuggestion>> _groups(
 LinkedSilverButton _clubButton(WidgetTester tester) => tester.widget(_club);
 
 void main() {
+  // Where a label wraps depends on the real letters.
+  setUpAll(() async {
+    final font = FontLoader('Geist');
+    for (final w in ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold']) {
+      font.addFont(rootBundle.load('assets/fonts/Geist-$w.ttf'));
+    }
+    await font.load();
+  });
+
   group('Review button', () {
     shellTest('shows on the Insights row and opens the review', (tester) async {
       await _open(tester, messages: _ravi(), location: Routes.insights);
@@ -157,7 +167,7 @@ void main() {
       expect(_text('Paid to ASHA NAIR'), findsOneWidget);
       expect(_text('Count 2 as one'), findsWidgets);
       expect(
-        find.descendant(of: _keep, matching: _text('Keep apart')),
+        find.descendant(of: _keep, matching: _text('Keep separate')),
         findsOneWidget,
       );
       expect(tester.getSize(_club).height, greaterThanOrEqualTo(48));
@@ -181,7 +191,7 @@ void main() {
 
     shellTest('the side previews say what each swipe does', (tester) async {
       await _open(tester, messages: [..._ravi(), ..._other('ASHA NAIR', '99')]);
-      expect(_text('Keep apart'), findsWidgets);
+      expect(_text('Keep separate'), findsWidgets);
       expect(_text('Count 2 as one'), findsWidgets);
       await _tap(tester, find.byKey(const ValueKey('review-select-all')));
       expect(_text('Pick 2 or more'), findsOneWidget);
@@ -216,7 +226,7 @@ void main() {
       };
       expect(clubbed, {for (final m in ravi.members) m.id}..remove(dropped));
       expect(_text('All linked payments reviewed'), findsOneWidget);
-      expect(_text('1 clubbed · 1 kept separate'), findsOneWidget);
+      expect(_text('1 counted as one · 1 kept separate'), findsOneWidget);
     });
 
     shellTest('a row opens its payment, the checkbox only ticks', (
@@ -249,7 +259,7 @@ void main() {
         () => engine.groupDetail(asha.id),
       ))!;
       expect(detail.members.first.groupStatus, isNull);
-      expect(_text('0 clubbed · 1 kept separate'), findsOneWidget);
+      expect(_text('0 counted as one · 1 kept separate'), findsOneWidget);
     });
 
     shellTest('club is blocked under two ticked, select all brings it back', (
@@ -270,7 +280,7 @@ void main() {
       expect(deck.canSwipe!(s, SwipeDirection.right), isFalse);
       expect(deck.canSwipe!(s, SwipeDirection.left), isTrue);
       expect(deck.blockedHint!(s, SwipeDirection.right), 'Pick 2 or more');
-      expect(deck.leftLabel, 'Keep apart');
+      expect(deck.leftLabel, 'Keep separate');
       expect(deck.rightLabel, 'Count as one');
 
       await _tap(tester, toggle);
@@ -426,7 +436,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(_club, findsOneWidget);
-        expect(find.bySemanticsLabel('Keep apart'), findsWidgets);
+        expect(find.bySemanticsLabel('Keep separate'), findsWidgets);
         expect(find.bySemanticsLabel('Count 2 as one'), findsWidgets);
         expect(find.bySemanticsLabel(RegExp('1 of 2')), findsOneWidget);
       });

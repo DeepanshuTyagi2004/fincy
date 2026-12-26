@@ -30,10 +30,11 @@ const noCompareFilters = (
 );
 
 /// What the Compare screen asks for. [custom] is set for
-/// [ComparePeriod.custom] only.
+/// [ComparePeriod.custom] only, [months] for [ComparePeriod.months].
 typedef CompareQuery = ({
   ComparePeriod period,
   PeriodRange? custom,
+  MonthPair? months,
   CompareFilters filters,
 });
 
@@ -78,6 +79,7 @@ final compareProvider = FutureProvider.family<CompareResult, CompareQuery>((
     query.period,
     ref.watch(nowProvider),
     custom: query.custom,
+    months: query.months,
   );
   await untilSettled(ref);
   final filters = engineFilters(query.filters);
@@ -151,6 +153,7 @@ final savingsReportProvider = FutureProvider<SavingsReport>((ref) async {
 const monthSoFarQuery = (
   period: ComparePeriod.monthSoFar,
   custom: null,
+  months: null,
   filters: noCompareFilters,
 );
 

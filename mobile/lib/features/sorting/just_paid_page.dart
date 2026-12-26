@@ -43,7 +43,7 @@ import '../../widgets/poster_text.dart';
 /// it; a payment question that arrives meanwhile waits for the next visit.
 /// "Later" moves a question to the end.
 class JustPaidPage extends ConsumerStatefulWidget {
-  const JustPaidPage({super.key, this.questionKey, this.period});
+  const JustPaidPage({super.key, this.questionKey, this.period, this.also});
 
   /// Opens the page with this question (`?q=`) first; the rest follow in
   /// their usual order. A key that is not in the list changes nothing.
@@ -52,6 +52,9 @@ class JustPaidPage extends ConsumerStatefulWidget {
   /// Only this period's payments (`?from=&to=`, the month warning). Null is
   /// everything Home asks.
   final QuestionPeriod? period;
+
+  /// A second span asked about with [period] (`?from2=&to2=`).
+  final QuestionPeriod? also;
 
   @override
   ConsumerState<JustPaidPage> createState() => _JustPaidPageState();
@@ -182,6 +185,7 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
         category,
         always: always,
         period: widget.period,
+        also: widget.also,
         onUndo: forget,
       );
     } finally {
@@ -290,12 +294,12 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
           actions: [
             (
               key: ValueKey('club-$place'),
-              label: l10n.askCountAsOne,
+              label: l10n.linkedCountAsOne(suggestion.members.length),
               onPressed: () => unawaited(_link(suggestion, club: true)),
             ),
             (
               key: ValueKey('keep-$place'),
-              label: l10n.askKeepApart,
+              label: l10n.linkedKeepSeparate,
               onPressed: () => unawaited(_link(suggestion, club: false)),
             ),
             (
@@ -337,16 +341,15 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final all = ref.watch(questionsFor(widget.period));
+    final all = ref.watch(questionsFor(widget.period, widget.also));
     final body = all.whenKept(
       loading: () => LoadingState(message: l10n.homeLoading),
       error: (_, _) => ErrorState(
         title: l10n.homeErrorTitle,
         message: l10n.homeErrorMessage,
         actionLabel: l10n.homeErrorRetry,
-        onAction: () => widget.period == null
-            ? ref.invalidate(categoryQuestionsProvider)
-            : ref.invalidate(periodQuestionsProvider(widget.period!)),
+        onAction: () =>
+            ref.invalidate(questionsFor(widget.period, widget.also)),
         pinAction: true,
       ),
       data: (questions) => _body(context, l10n, _ordered(_asks(questions))),
@@ -389,7 +392,9 @@ class _JustPaidPageState extends ConsumerState<JustPaidPage> {
                 Semantics(
                   header: true,
                   child: Text(
-                    l10n.justPaidPeriodTitle(periodLabel(l10n, period)),
+                    l10n.justPaidPeriodTitle(
+                      periodsLabel(l10n, period, widget.also),
+                    ),
                     key: const ValueKey('just-paid-period-title'),
                     style: FincyType.body.copyWith(color: colors.text),
                   ),

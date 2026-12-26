@@ -672,6 +672,42 @@ void main() {
       );
     });
 
+    test('a second span is asked about too, not what lies between', () async {
+      Future<void> on(int month, String payee) => db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              amountPaise: 30000,
+              direction: Direction.debit.name,
+              ledgerClass: LedgerClass.spend.name,
+              occurredAt: DateTime.utc(2026, month, 5, 6),
+              bank: 'HDFC',
+              counterparty: Value(payee),
+              method: PaymentMethod.upi.name,
+            ),
+          );
+      await on(9, 'Kiran Store');
+      await on(10, 'Middle Shop');
+      await on(10, 'Kiran Store');
+      await on(11, 'Kiran Store');
+      await on(11, 'Late Shop');
+      ({DateTime fromUtc, DateTime toUtc}) month(int m) => (
+        fromUtc: DateTime.utc(2026, m, 0, 18, 30),
+        toUtc: DateTime.utc(2026, m + 1, 0, 18, 30),
+      );
+      final asked = await engine
+          .watchCategoryQuestions(
+            now: () => fixedNow,
+            period: month(9),
+            also: month(11),
+          )
+          .first;
+      expect(
+        {for (final q in asked) q.key: q.count},
+        {'kiran store': 2, 'late shop': 1},
+      );
+    });
+
     test('today payments are not questions', () async {
       // 2026-12-10 10:00 IST is today at fixedNow (11:30 IST).
       final today = await db
