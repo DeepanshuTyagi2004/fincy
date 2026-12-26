@@ -1404,10 +1404,12 @@ final class FincyEngine {
   /// a custom category changes. [now] is the clock for the recency and
   /// history windows; it defaults to the real time. With [period] only the
   /// payments inside it (`fromUtc` inclusive, `toUtc` exclusive) are asked
-  /// about; the learning still uses every payment.
+  /// about, and with [also] those inside that second span too; the learning
+  /// still uses every payment.
   Stream<List<CategoryQuestion>> watchCategoryQuestions({
     DateTime Function()? now,
     ({DateTime fromUtc, DateTime toUtc})? period,
+    ({DateTime fromUtc, DateTime toUtc})? also,
   }) {
     return _db
         .customSelect(
@@ -1443,6 +1445,7 @@ final class FincyEngine {
             categoryKeys: {...categoryKeys, for (final c in custom) c.id},
             now: (now ?? DateTime.now)(),
             period: period,
+            also: also,
           );
         });
   }

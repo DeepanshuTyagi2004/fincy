@@ -166,6 +166,19 @@ void main() {
       }
     });
 
+    test('a second span round trips beside the first', () {
+      final sep = _months(2026, 9, 2026, 10);
+      final link = Routes.justPaidIn(sep, _nov);
+      expect(
+        link,
+        '/just-paid?from=2026-09-01&to=2026-10-01'
+        '&from2=2026-11-01&to2=2026-12-01',
+      );
+      expect(Routes.periodOf(Uri.parse(link)), sep);
+      expect(Routes.alsoOf(Uri.parse(link)), _nov);
+      expect(Routes.alsoOf(Uri.parse(Routes.justPaidIn(sep))), isNull);
+    });
+
     test('a part-day end rounds up to the next IST day', () {
       final p = (
         fromUtc: istDayStartUtc(2026, 11, 1),

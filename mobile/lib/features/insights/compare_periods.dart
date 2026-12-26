@@ -214,15 +214,26 @@ int? usualMonth(
 }
 
 /// The past side of [ranges], the one the "not categorised" line covers. Side
-/// `a` is the current month unless a custom range or a month was picked wholly
-/// in the past; then `a`, the period measured, is the past side. Several ranges (an average, last year)
-/// become one span, earliest start to latest end.
+/// `a` is the current month unless a custom range was picked wholly in the
+/// past; then `a`, the period measured, is the past side (two past months are
+/// [pastMonths]). Several ranges (an average, last year) become one span,
+/// earliest start to latest end.
 PeriodRange pastSide(CompareRanges ranges, DateTime nowUtc) {
   final past = ranges.a.toUtc.isAfter(istMonthStartUtc(nowUtc))
       ? ranges.b
       : [ranges.a];
   return spanOf(past);
 }
+
+/// The two months of [ranges], the earlier first, when both are over: the
+/// "not categorised" line then covers both. Null when the later one is still
+/// running; [pastSide] is then the other month.
+({PeriodRange period, PeriodRange also})? pastMonths(
+  CompareRanges ranges,
+  DateTime nowUtc,
+) => ranges.a.toUtc.isAfter(istMonthStartUtc(nowUtc))
+    ? null
+    : (period: ranges.b.single, also: ranges.a);
 
 /// From the earliest start to the latest end of [ranges] (at least one).
 PeriodRange spanOf(List<PeriodRange> ranges) => (

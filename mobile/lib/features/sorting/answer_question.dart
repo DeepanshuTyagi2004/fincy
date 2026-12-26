@@ -1,7 +1,6 @@
 import 'package:fincy_engine/fincy_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../app/categories.dart';
 import '../../app/providers.dart';
@@ -13,12 +12,16 @@ import '../transaction/entry_display.dart';
 import 'sorting_providers.dart';
 
 /// The questions a Full view works on: the Home window, or [period]'s
-/// payments. The one place that chooses, so a deck never mixes the two.
-ProviderListenable<AsyncValue<List<CategoryQuestion>>> questionsFor(
-  QuestionPeriod? period,
-) => period == null
-    ? categoryQuestionsProvider
-    : periodQuestionsProvider(period);
+/// payments, with [also]'s when it has a second span. The one place that
+/// chooses, so a deck never mixes them.
+StreamProvider<List<CategoryQuestion>> questionsFor(
+  QuestionPeriod? period, [
+  QuestionPeriod? also,
+]) => switch ((period, also)) {
+  (null, _) => categoryQuestionsProvider,
+  (final p?, null) => periodQuestionsProvider(p),
+  (final p?, final a?) => pairQuestionsProvider((period: p, also: a)),
+};
 
 /// Answers [q] with [category] and says so with an Undo island.
 ///
@@ -27,8 +30,8 @@ ProviderListenable<AsyncValue<List<CategoryQuestion>>> questionsFor(
 /// this payment". Undo removes that rule, or clears that one payment's
 /// category, which brings the question back.
 ///
-/// [period] is the Full view's period, if it has one: the live question is
-/// then read from that period's list.
+/// [period] is the Full view's period, if it has one, and [also] its second
+/// span: the live question is then read from that list.
 ///
 /// [onUndo] runs once Undo has put everything back.
 ///
@@ -45,10 +48,11 @@ Future<bool> answerQuestion(
   String category, {
   required bool always,
   QuestionPeriod? period,
+  QuestionPeriod? also,
   VoidCallback? onUndo,
 }) async {
   final live = ref
-      .read(questionsFor(period))
+      .read(questionsFor(period, also))
       .value
       ?.where((c) => c.key == q.key)
       .firstOrNull;

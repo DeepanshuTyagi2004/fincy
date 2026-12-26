@@ -354,6 +354,7 @@ GoRouter createRouter({
       builder: (_, state) => JustPaidPage(
         questionKey: state.uri.queryParameters['q'],
         period: Routes.periodOf(state.uri),
+        also: Routes.alsoOf(state.uri),
       ),
     ),
     GoRoute(

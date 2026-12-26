@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/profile_harness.dart' show settleReal;
 import '../support/shell_harness.dart';
 
 const _route = '/insights/compare';
@@ -280,6 +281,43 @@ void main() {
     expect(_total('December so far'), findsOneWidget);
     expect(_total('October'), findsOneWidget);
     expect(_total('₹250'), findsOneWidget);
+  });
+
+  shellTest('two past months: the line counts and opens both', (tester) async {
+    IncomingSms unsorted(int month, String payee, String ref) => fixtureSms(
+      'hdfc_upi_sent',
+      receivedAt: DateTime.utc(2026, month, 7, 13),
+      rename: {
+        'SWIGGY': payee,
+        '05/12/26': '07/${'$month'.padLeft(2, '0')}/26',
+        '634512345678': ref,
+      },
+    );
+    final engine = await _engine(
+      tester,
+      more: [
+        unsorted(9, 'QWERTYA', '555555555551'),
+        unsorted(10, 'QWERTYB', '555555555552'),
+        unsorted(11, 'QWERTYA', '555555555553'),
+        unsorted(11, 'QWERTYC', '555555555554'),
+      ],
+    );
+    await _open(tester, engine, overrides: [_premium]);
+    await _period(tester, 'months');
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-9')));
+    await _tap(tester, find.byKey(const ValueKey('compare-month-2026-11')));
+    await settleReal(tester);
+    // October lies between them and is not on the screen.
+    expect(
+      find.text('3 payments left to categorise in Sep 2026 and Nov 2026'),
+      findsOneWidget,
+    );
+    await _tap(tester, find.byKey(const ValueKey('uncategorised-line-action')));
+    await settleReal(tester);
+    expect(find.text('Categorise Sep 2026 and Nov 2026'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-row-qwertya')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-row-qwertyc')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-row-qwertyb')), findsNothing);
   });
 
   shellTest('leaving either month sheet changes nothing', (tester) async {

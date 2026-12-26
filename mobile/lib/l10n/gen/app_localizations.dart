@@ -7537,6 +7537,12 @@ abstract class AppLocalizations {
   /// **'{from}–{to}'**
   String periodRange(String from, String to);
 
+  /// Two separate spans of time asked about together (Aug 2026 and Nov 2026).
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String periodPair(String first, String second);
+
   /// A day and a short month name, one end of a day span (3 Nov).
   ///
   /// In en, this message translates to:

@@ -5942,6 +5942,14 @@
       "to": {"type": "String"}
     }
   },
+  "periodPair": "{first} and {second}",
+  "@periodPair": {
+    "description": "Two separate spans of time asked about together (Aug 2026 and Nov 2026).",
+    "placeholders": {
+      "first": {"type": "String"},
+      "second": {"type": "String"}
+    }
+  },
   "periodDayMonth": "{day} {month}",
   "@periodDayMonth": {
     "description": "A day and a short month name, one end of a day span (3 Nov).",

@@ -30,20 +30,39 @@ abstract final class Routes {
   /// The Full view of one period's questions: `?from=YYYY-MM-DD&to=YYYY-MM-DD`,
   /// IST days, `to` exclusive (the month warning, #156). A `toUtc` that is not
   /// an IST day start (an end like "now") is rounded up to the next IST day
-  /// start, so the route's period still covers every payment of [p].
-  static String justPaidIn(({DateTime fromUtc, DateTime toUtc}) p) => Uri(
+  /// start, so the route's period still covers every payment of [p]. [also], a
+  /// second span, goes in `from2` and `to2`.
+  static String justPaidIn(
+    ({DateTime fromUtc, DateTime toUtc}) p, [
+    ({DateTime fromUtc, DateTime toUtc})? also,
+  ]) => Uri(
     path: justPaid,
     queryParameters: {
       'from': _istDay(p.fromUtc),
       'to': _istDay(p.toUtc, roundUp: true),
+      if (also != null) ...{
+        'from2': _istDay(also.fromUtc),
+        'to2': _istDay(also.toUtc, roundUp: true),
+      },
     },
   ).toString();
 
   /// The period in [uri]'s `from` and `to`, or null (the normal Home window)
   /// when either is missing, not a real date, or the span is empty.
-  static ({DateTime fromUtc, DateTime toUtc})? periodOf(Uri uri) {
-    final from = _parseIstDay(uri.queryParameters['from']);
-    final to = _parseIstDay(uri.queryParameters['to']);
+  static ({DateTime fromUtc, DateTime toUtc})? periodOf(Uri uri) =>
+      _spanOf(uri, 'from', 'to');
+
+  /// The second span in [uri]'s `from2` and `to2`, by the same rules.
+  static ({DateTime fromUtc, DateTime toUtc})? alsoOf(Uri uri) =>
+      _spanOf(uri, 'from2', 'to2');
+
+  static ({DateTime fromUtc, DateTime toUtc})? _spanOf(
+    Uri uri,
+    String fromKey,
+    String toKey,
+  ) {
+    final from = _parseIstDay(uri.queryParameters[fromKey]);
+    final to = _parseIstDay(uri.queryParameters[toKey]);
     if (from == null || to == null || !to.isAfter(from)) return null;
     return (fromUtc: from, toUtc: to);
   }

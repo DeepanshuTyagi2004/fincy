@@ -91,7 +91,8 @@ int newestFirst(LedgerEntry a, LedgerEntry b) {
 /// a scan gave it a payee to show. [categoryKeys] are the keys that exist now
 /// (built-in and live custom ones); nothing else is ever suggested. With
 /// [period] only payments inside it (`fromUtc` inclusive, `toUtc` exclusive)
-/// are asked about; the learning still uses every payment.
+/// are asked about, or inside [also], a second span that need not touch the
+/// first; the learning still uses every payment.
 List<CategoryQuestion> buildCategoryQuestions({
   required List<LedgerEntry> entries,
   required Map<String, DateTime> snoozes,
@@ -99,8 +100,12 @@ List<CategoryQuestion> buildCategoryQuestions({
   required Set<String> categoryKeys,
   required DateTime now,
   ({DateTime fromUtc, DateTime toUtc})? period,
+  ({DateTime fromUtc, DateTime toUtc})? also,
   required ShopWords words,
 }) {
+  assert(also == null || period != null, 'also is a second period');
+  bool inside(LedgerEntry e, ({DateTime fromUtc, DateTime toUtc}) p) =>
+      !e.occurredAt.isBefore(p.fromUtc) && e.occurredAt.isBefore(p.toUtc);
   final groups = <String, List<LedgerEntry>>{};
   final profile = _Profile(
     now,
@@ -112,8 +117,8 @@ List<CategoryQuestion> buildCategoryQuestions({
     if (e.cashPartOf != null) continue;
     if (_isUncategorised(e, now)) {
       if (period != null &&
-          (e.occurredAt.isBefore(period.fromUtc) ||
-              !e.occurredAt.isBefore(period.toUtc))) {
+          !inside(e, period) &&
+          (also == null || !inside(e, also))) {
         continue;
       }
       final payee = payeeKeys[e.id];

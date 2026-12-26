@@ -4688,6 +4688,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String periodPair(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
   String periodDayMonth(int day, String month) {
     return '$day $month';
   }

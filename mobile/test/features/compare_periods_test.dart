@@ -152,6 +152,26 @@ void main() {
     });
   });
 
+  group('pastMonths', () {
+    CompareRanges of(int one, int two) => compareRanges(
+      ComparePeriod.months,
+      now,
+      months: monthPair(DateTime.utc(2026, one), DateTime.utc(2026, two)),
+    );
+
+    test('two months that are over are both covered, the earlier first', () {
+      final r = of(11, 9);
+      expect(pastMonths(r, now), (period: r.b.single, also: r.a));
+      expect(r.b.single.fromUtc, istDayStartUtc(2026, 9, 1));
+    });
+
+    test('with the current month, only the other one is past', () {
+      final r = of(12, 9);
+      expect(pastMonths(r, now), isNull);
+      expect(pastSide(r, now), r.b.single);
+    });
+  });
+
   test('a usual month is the mean of the months covered in full', () {
     final months = [
       (year: 2026, month: 9, spend: 100),

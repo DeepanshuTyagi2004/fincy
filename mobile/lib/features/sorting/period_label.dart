@@ -45,3 +45,13 @@ String periodLabel(AppLocalizations l10n, QuestionPeriod p) {
   }
   return l10n.periodRange(dayYear(from), dayYear(last));
 }
+
+/// [periodLabel] of [p], joined with [also]'s when there is a second span
+/// (`Aug 2026 and Nov 2026`).
+String periodsLabel(
+  AppLocalizations l10n,
+  QuestionPeriod p,
+  QuestionPeriod? also,
+) => also == null
+    ? periodLabel(l10n, p)
+    : l10n.periodPair(periodLabel(l10n, p), periodLabel(l10n, also));

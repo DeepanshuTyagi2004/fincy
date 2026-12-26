@@ -186,7 +186,7 @@ A user can make categories (`features/categories/category_editor.dart`): a name 
 
 ## 4g. Month warning line (#154-#158; spec `docs/superpowers/specs/2026-12-10-month-warning-design.md`)
 
-- **`UncategorisedLine`** (`features/sorting/`): one slim full-width line, "{n} payments left to categorise in {period}" (payments, not cards) with a **Categorise** action that opens `/just-paid?from&to`. It is pinned under the screen header, so it never scrolls away. It shows only at a count above 0 and hides while loading, on error and at 0. At large text the action drops under the message. Its cross hides it on every screen until 12 am IST (#241, `uncategorisedHiddenProvider`). Screens: Calendar, Transactions (past ranges), Compare, Save more, Habits, Trends; not Home, Insights or Budgets.
+- **`UncategorisedLine`** (`features/sorting/`): one slim full-width line, "{n} payments left to categorise in {period}" (payments, not cards) with a **Categorise** action that opens `/just-paid?from&to`. On Compare, two months that are both over are counted and opened together ("… in Sep 2026 and Nov 2026", `from2&to2`), without the months between them; with the current month in the pair, only the other month counts. It is pinned under the screen header, so it never scrolls away. It shows only at a count above 0 and hides while loading, on error and at 0. At large text the action drops under the message. Its cross hides it on every screen until 12 am IST (#241, `uncategorisedHiddenProvider`). Screens: Calendar, Transactions (past ranges), Compare, Save more, Habits, Trends; not Home, Insights or Budgets.
 
 ## 4h. Home notices (#160)
 

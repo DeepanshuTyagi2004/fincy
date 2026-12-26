@@ -350,16 +350,23 @@ class _ComparePageState extends ConsumerState<ComparePage> {
       _period = ComparePeriod.monthSoFar;
     }
     final now = ref.watch(nowProvider);
+    final ranges = compareRanges(
+      _period,
+      now,
+      custom: _custom,
+      months: _months,
+    );
+    final months = _period == ComparePeriod.months
+        ? pastMonths(ranges, now)
+        : null;
     return FincyScaffold(
       body: Column(
         children: [
           FincyScreenHeader(title: l10n.compareTitle),
-          // The past side of the comparison.
+          // The past side of the comparison, or both months when both are over.
           UncategorisedLine(
-            period: pastSide(
-              compareRanges(_period, now, custom: _custom, months: _months),
-              now,
-            ),
+            period: months?.period ?? pastSide(ranges, now),
+            also: months?.also,
           ),
           Expanded(child: _scroll(l10n, premium)),
         ],
